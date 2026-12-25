@@ -4,21 +4,19 @@ import { useQuery } from '@tanstack/react-query'
 import {
   fetchProjectSummaries,
   fetchWorkspaceMemberIdentities,
+  useWorkspaceMemberNames,
 } from '#/components/projects/project-data'
 import {
+  addDays,
   fetchCalendarBookings,
   fetchCalendarInstruments,
   fetchCalendarResources,
   isSameDayInZone,
   toCalendarBooking,
 } from '#/lib/calendar'
-import type { CalendarBookingWire } from '#/lib/calendar'
+import type { CalendarBooking, CalendarBookingWire } from '#/lib/calendar'
 import { notebookDataClient } from '#/lib/notebook-data'
-import {
-  describeRecentChange,
-  fetchRecentItems,
-  recentStatusLabel,
-} from '#/lib/recents'
+import { fetchRecentItems } from '#/lib/recents'
 import {
   fetchWorkspaceCertifications,
   isCurrentStatement,
@@ -31,18 +29,18 @@ import {
   isRoutineAuditCheck,
 } from '#/lib/audit-history'
 import {
-  buildComingUp,
-  continueWorkingItems,
-  fetchProjectApprovalProgress,
-  fetchUpcomingMilestones,
-  fetchUpcomingRecordEnds,
+  HOME_PLAN_DAYS,
+  fetchHomeExperiments,
+  fetchHomeMilestones,
+  fetchHomeProjects,
+  fetchMyBookingIds,
   freeInstruments,
-  groupComingUp,
-  homePace,
-  homeUpcomingWindow,
-  homeWaitingItem,
-  pickUpItems,
-} from '#/lib/home-quiet'
+  homeIsoDay,
+  homeTasks,
+  projectLanes,
+  timelineWindow,
+} from '#/lib/home-plan'
+import type { HomeView } from '#/lib/home-view'
 import {
   fetchHomeCounts,
   fetchHomeDatasetIssues,
@@ -53,7 +51,6 @@ import {
   homeAssignedProjects,
   homeDayRange,
   homeDueLabel,
-  homeMaterialExpiryLabel,
 } from '#/lib/home-data'
 import {
   fetchLabSetupSkipped,
@@ -82,7 +79,6 @@ import {
   firstRunSteps,
   unavailableSections,
 } from './-home-first-run'
-import type { HomeQueryState } from './-home-first-run'
 import { formatLongDay, formatTime } from '#/lib/format-date'
 
 export const HOME_ACTIVITY_ROWS = 6
@@ -125,8 +121,6 @@ export function useHomeBaseReads({
   const now = appNow()
   const range = homeDayRange(now, timeZone)
 
-  const upcomingWindow = homeUpcomingWindow(now, timeZone)
-
   const countsQuery = useQuery({
     queryKey: ['home-counts', workspaceId, userId, range.start, range.end],
     queryFn: () => fetchHomeCounts(notebookDataClient, workspaceId!, range),
@@ -140,7 +134,7 @@ export function useHomeBaseReads({
         notebookDataClient,
         workspaceId!,
         range.start,
-        upcomingWindow.end,
+        addDays(new Date(range.start), HOME_PLAN_DAYS).toISOString(),
       ),
     enabled: Boolean(workspaceId) && workspaceQuery.isSuccess,
   })
@@ -173,20 +167,8 @@ export function useHomeBaseReads({
 
   const counts = countsQuery.data
 
-  const waitingCounts = counts
-    ? {
-        inbox: counts.inbox,
-        datasetsWithErrors: counts.datasetsWithErrors,
-        unreadNotifications: counts.unreadNotifications,
-      }
-    : null
-
-  const pace = waitingCounts ? homePace(waitingCounts) : 'busy'
   const recents = recentsQuery.data ?? []
   const showFirstRun = recentsQuery.isSuccess && recents.length === 0
-
-  const calm = !showFirstRun && pace !== 'busy'
-  const needsProjects = showFirstRun || calm
 
   return {
     reviewsQuery,
@@ -203,13 +185,8 @@ export function useHomeBaseReads({
     timeZone,
     now,
     range,
-    upcomingWindow,
     recents,
     showFirstRun,
-    calm,
-    needsProjects,
-    pace,
-    waitingCounts,
     userId,
   }
 }
@@ -219,32 +196,22 @@ export type HomeBaseReads = ReturnType<typeof useHomeBaseReads>
 export function useHomeProjectsReads({
   workspaceId,
   userId,
-  needsProjects,
   showFirstRun,
-  calm,
-  upcomingWindow,
-  dayStart,
 }: {
   workspaceId: string | undefined
   userId: string
-  needsProjects: boolean
   showFirstRun: boolean
-  calm: boolean
-  upcomingWindow: ReturnType<typeof homeUpcomingWindow>
-
-  dayStart: string
 }) {
   const assignmentsQuery = useQuery({
     queryKey: workspaceAccessKeys.assignments(workspaceId ?? '', userId),
     queryFn: () => fetchMyProjectAssignments(notebookDataClient),
-    enabled: Boolean(workspaceId) && needsProjects,
+    enabled: Boolean(workspaceId) && showFirstRun,
   })
 
   const projectsQuery = useQuery({
     queryKey: ['home-first-run-projects', workspaceId, userId],
     queryFn: () => fetchProjectSummaries(workspaceId),
-    enabled:
-      Boolean(workspaceId) && needsProjects && assignmentsQuery.isSuccess,
+    enabled: Boolean(workspaceId) && showFirstRun && assignmentsQuery.isSuccess,
   })
 
   const projects = homeAssignedProjects(
@@ -266,30 +233,6 @@ export function useHomeProjectsReads({
     enabled: showFirstRun && projectsQuery.isSuccess,
   })
 
-  const milestonesQuery = useQuery({
-    queryKey: [
-      'home-upcoming-milestones',
-      workspaceId,
-      userId,
-      dayStart,
-      projectIds.join(','),
-    ],
-    queryFn: () =>
-      fetchUpcomingMilestones(notebookDataClient, projectIds, upcomingWindow),
-    enabled: calm && projectsQuery.isSuccess && projectIds.length > 0,
-  })
-
-  const approvalsQuery = useQuery({
-    queryKey: [
-      'home-project-approvals',
-      workspaceId,
-      userId,
-      projectIds.join(','),
-    ],
-    queryFn: () => fetchProjectApprovalProgress(notebookDataClient, projects),
-    enabled: calm && projectsQuery.isSuccess && projects.length > 0,
-  })
-
   return {
     assignmentsQuery,
     projectsQuery,
@@ -297,8 +240,6 @@ export function useHomeProjectsReads({
     projectIds,
     projectOpensQuery,
     peopleQuery,
-    milestonesQuery,
-    approvalsQuery,
   }
 }
 
@@ -403,53 +344,83 @@ export function useHomeFirstRunReads({
 
 export type HomeFirstRunReads = ReturnType<typeof useHomeFirstRunReads>
 
-export function useHomeQuietReads({
+/** What the tabs share, and what only the day planner needs once it is open. */
+export function useHomePlanReads({
+  base,
   workspaceId,
-  userId,
-  calm,
-  workspaceReady,
-  range,
-  upcomingWindow,
+  view,
 }: {
+  base: HomeBaseReads
   workspaceId: string | undefined
-  userId: string
-  calm: boolean
-
-  workspaceReady: boolean
-  range: ReturnType<typeof homeDayRange>
-  upcomingWindow: ReturnType<typeof homeUpcomingWindow>
+  view: HomeView
 }) {
+  const { userId, timeZone, now } = base
+  const today = homeIsoDay(now, timeZone)
+
+  // Someone with no work yet sees the setup steps instead of the tabs.
+  const enabled =
+    Boolean(workspaceId) &&
+    base.workspaceQuery.isSuccess &&
+    base.recentsQuery.isSuccess &&
+    !base.showFirstRun
+
+  const experimentsQuery = useQuery({
+    queryKey: ['home-experiments', workspaceId, userId],
+    queryFn: () => fetchHomeExperiments(notebookDataClient, workspaceId!),
+    enabled,
+  })
+
+  const milestonesQuery = useQuery({
+    queryKey: ['home-milestones', workspaceId, userId, today],
+    queryFn: () =>
+      fetchHomeMilestones(
+        notebookDataClient,
+        new Date(timelineWindow(today).start).toISOString(),
+      ),
+    enabled,
+  })
+
+  const projectTitlesQuery = useQuery({
+    queryKey: ['home-projects', workspaceId, userId],
+    queryFn: () => fetchHomeProjects(notebookDataClient, workspaceId!),
+    enabled,
+  })
+
+  const planning = enabled && view === 'day'
+
   const resourcesQuery = useQuery({
     queryKey: ['home-resources', workspaceId],
     queryFn: () => fetchCalendarResources(notebookDataClient, workspaceId!),
-    enabled: Boolean(workspaceId) && workspaceReady && calm,
+    enabled: planning,
   })
 
   const instrumentsQuery = useQuery({
     queryKey: ['home-instruments', workspaceId],
     queryFn: () => fetchCalendarInstruments(notebookDataClient, workspaceId!),
-    enabled: Boolean(workspaceId) && workspaceReady && calm,
+    enabled: planning,
   })
 
-  const upcomingEndsQuery = useQuery({
-    queryKey: ['home-upcoming', workspaceId, userId, range.start],
-    queryFn: () =>
-      fetchUpcomingRecordEnds(notebookDataClient, workspaceId!, upcomingWindow),
-    enabled: Boolean(workspaceId) && workspaceReady && calm,
+  const bookingIds = (base.bookingsQuery.data ?? []).map((row) => row.id)
+
+  const myBookingsQuery = useQuery({
+    queryKey: ['home-my-bookings', workspaceId, userId, bookingIds],
+    queryFn: () => fetchMyBookingIds(notebookDataClient, userId, bookingIds),
+    enabled: planning && base.bookingsQuery.isSuccess,
   })
 
-  return { resourcesQuery, instrumentsQuery, upcomingEndsQuery }
+  return {
+    experimentsQuery,
+    milestonesQuery,
+    projectTitlesQuery,
+    resourcesQuery,
+    instrumentsQuery,
+    myBookingsQuery,
+  }
 }
 
-export type HomeQuietReads = ReturnType<typeof useHomeQuietReads>
+export type HomePlanReads = ReturnType<typeof useHomePlanReads>
 
-export function useHomeWorkReads({
-  base,
-  projects,
-}: {
-  base: HomeBaseReads
-  projects: HomeProjectsReads
-}) {
+export function useHomeWorkReads({ base }: { base: HomeBaseReads }) {
   const seen = base.seenQuery.data ?? EMPTY_SEEN
 
   const reviews = (base.reviewsQuery.data ?? []).filter((review) =>
@@ -464,11 +435,6 @@ export function useHomeWorkReads({
       seen,
     ),
   )
-
-  const reviewsSettledEmpty =
-    base.reviewsQuery.isSuccess &&
-    base.seenQuery.isSuccess &&
-    reviews.length === 0
 
   const datasetIssues = base.datasetIssuesQuery.data ?? []
 
@@ -491,126 +457,85 @@ export function useHomeWorkReads({
 
   const calendarBookings = bookings.map((booking) => toCalendarBooking(booking))
 
-  const todayBookings = calendarBookings.filter((booking) =>
-    isSameDayInZone(new Date(booking.startsAt), base.now, base.timeZone),
-  )
-
-  const waiting =
-    base.pace === 'near-quiet' && base.waitingCounts
-      ? homeWaitingItem({
-          counts: base.waitingCounts,
-          reviews: reviews.map((review) => ({
-            revisionId: review.revisionId,
-            identifier: review.identifier,
-          })),
-          materials: materials.map((material) => ({
-            recordId: material.recordId,
-            identifier: material.identifier,
-            reason: homeMaterialExpiryLabel(material, base.now, base.timeZone),
-          })),
-          datasetIssues: datasetIssues.map((issue) => ({
-            id: issue.id,
-            identifier: issue.identifier,
-            rowId: issue.rowId,
-            fieldId: issue.fieldId,
-            label: issue.label,
-          })),
-        })
-      : null
-
-  const pickUp = base.calm
-    ? pickUpItems(base.recents, recentStatusLabel, describeRecentChange)
-    : []
-
-  const continueWorking = base.calm
-    ? continueWorkingItems(base.recents, pickUp)
-    : base.recents
-
   return {
-    seen,
     reviews,
-    reviewsSettledEmpty,
     datasetIssues,
     materials,
     bookings,
     activity,
     calendarBookings,
-    todayBookings,
-    waiting,
-    pickUp,
-    continueWorking,
-    approvals: projects.approvalsQuery.data ?? [],
   }
 }
 
 export type HomeWorkReads = ReturnType<typeof useHomeWorkReads>
 
-export function useHomeQuietPlan({
+export function useHomePlan({
   base,
-  projects,
-  quiet,
+  plan,
   work,
 }: {
   base: HomeBaseReads
-  projects: HomeProjectsReads
-  quiet: HomeQuietReads
+  plan: HomePlanReads
   work: HomeWorkReads
 }) {
-  const comingUp = base.calm
-    ? groupComingUp(
-        buildComingUp({
-          bookings: work.calendarBookings,
+  const members = useWorkspaceMemberNames()
+  const { userId, now, timeZone } = base
 
-          resourceNames: new Map(
-            (quiet.resourcesQuery.data ?? []).map((resource) => [
-              resource.id,
-              resource.name,
-            ]),
-          ),
-          reviews: work.reviews.flatMap((review) =>
-            review.dueAt
-              ? [
-                  {
-                    revisionId: review.revisionId,
-                    identifier: review.identifier,
-                    dueAt: review.dueAt,
-                  },
-                ]
-              : [],
-          ),
-          materials: work.materials.map((material) => ({
-            recordId: material.recordId,
-            identifier: material.identifier,
-            title: material.title,
-            dueAt: material.dueAt,
-            reason: homeMaterialExpiryLabel(material, base.now, base.timeZone),
-          })),
-          plannedEnds: quiet.upcomingEndsQuery.data ?? [],
-          milestones: projects.milestonesQuery.data ?? [],
-          projectNames: new Map(
-            projects.projects.map((project) => [project.id, project.title]),
-          ),
-          now: base.now,
-          timeZone: base.timeZone,
-        }),
-        base.now,
-        base.timeZone,
-      )
-    : []
+  const all = {
+    reviews: work.reviews,
+    datasetIssues: work.datasetIssues,
+    materials: work.materials,
+    experiments: plan.experimentsQuery.data ?? [],
+    milestones: plan.milestonesQuery.data ?? [],
+    projects: plan.projectTitlesQuery.data ?? [],
+    userId,
+    now,
+    timeZone,
+  }
 
-  const instrumentsFree = base.calm
-    ? freeInstruments(
-        quiet.instrumentsQuery.data ?? [],
-        work.calendarBookings,
-        base.now,
-        base.timeZone,
-      )
-    : []
+  const makers = new Map(
+    work.bookings.map((booking) => [booking.id, booking.created_by_user_id]),
+  )
 
-  return { comingUp, instrumentsFree }
+  const resources = new Map(
+    (plan.resourcesQuery.data ?? []).map((resource) => [
+      resource.id,
+      resource.name,
+    ]),
+  )
+
+  const taking = new Set(plan.myBookingsQuery.data ?? [])
+
+  return {
+    tasks: homeTasks(all),
+    lanes: projectLanes(all),
+    describeBooking: (booking: CalendarBooking) => {
+      const maker = makers.get(booking.id) ?? null
+
+      return {
+        mine: maker === userId || taking.has(booking.id),
+        resource: resources.get(booking.resourceId) ?? null,
+        person: maker ? (members.data?.get(maker) ?? null) : null,
+      }
+    },
+    freeNow: plan.instrumentsQuery.data
+      ? freeInstruments(
+          plan.instrumentsQuery.data,
+          work.calendarBookings,
+          now,
+          timeZone,
+        )
+      : [],
+  }
 }
 
-export function useHomeModel({ context }: { context: CurrentContext }) {
+export function useHomeModel({
+  context,
+  view,
+}: {
+  context: CurrentContext
+  view: HomeView
+}) {
   const workspaceId = context.workspace?.id
 
   const userId = context.user.id
@@ -623,11 +548,7 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
   const projects = useHomeProjectsReads({
     workspaceId,
     userId,
-    needsProjects: base.needsProjects,
     showFirstRun: base.showFirstRun,
-    calm: base.calm,
-    upcomingWindow: base.upcomingWindow,
-    dayStart: base.range.start,
   })
 
   const firstRun = useHomeFirstRunReads({
@@ -645,17 +566,9 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
     timeZone: base.timeZone,
   })
 
-  const quiet = useHomeQuietReads({
-    workspaceId,
-    userId,
-    calm: base.calm,
-    workspaceReady: base.workspaceQuery.isSuccess,
-    range: base.range,
-    upcomingWindow: base.upcomingWindow,
-  })
-
-  const work = useHomeWorkReads({ base, projects })
-  const plan = useHomeQuietPlan({ base, projects, quiet, work })
+  const reads = useHomePlanReads({ base, workspaceId, view })
+  const work = useHomeWorkReads({ base })
+  const plan = useHomePlan({ base, plan: reads, work })
 
   const homeQueries = [
     base.workspaceQuery,
@@ -677,20 +590,11 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
           projects.peopleQuery,
           firstRun.experimentsQuery,
         ]
-      : []),
-    ...(base.calm
-      ? [
-          quiet.resourcesQuery,
-          quiet.upcomingEndsQuery,
-
-          projects.assignmentsQuery,
-          projects.projectsQuery,
-
-          ...(projects.projectsQuery.isSuccess && projects.projectIds.length > 0
-            ? [projects.milestonesQuery, projects.approvalsQuery]
-            : []),
-        ]
-      : []),
+      : [
+          reads.experimentsQuery,
+          reads.milestonesQuery,
+          reads.projectTitlesQuery,
+        ]),
   ]
 
   const pageFailed = [base.workspaceQuery, base.recentsQuery].some(
@@ -730,27 +634,16 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
             ],
           },
         ]
-      : []),
-    ...(base.calm
-      ? [
+      : [
           {
-            label: t('projects.home.sections.comingUp'),
-            queries: [
-              quiet.resourcesQuery,
-              quiet.upcomingEndsQuery,
-              projects.milestonesQuery,
-            ],
+            label: t('projects.home.sections.experiments'),
+            queries: [reads.experimentsQuery],
           },
           {
-            label: t('projects.home.sections.yourProjects'),
-            queries: [
-              projects.assignmentsQuery,
-              projects.projectsQuery,
-              projects.approvalsQuery,
-            ],
+            label: t('projects.home.sections.projects'),
+            queries: [reads.milestonesQuery, reads.projectTitlesQuery],
           },
-        ]
-      : []),
+        ]),
   ])
 
   const retryUnavailable = () => {
@@ -762,19 +655,6 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
   const retryAll = () => {
     for (const query of homeQueries) void query.refetch()
   }
-
-  const sectionFailed = (...queries: HomeQueryState[]) =>
-    queries.some((query) => query.isError)
-
-  // A section that has not answered yet must not say it is empty.
-  const sectionLoading = (...queries: Pick<HomeQueryState, 'isPending'>[]) =>
-    queries.some((query) => query.isPending)
-
-  const retrySection =
-    (...queries: HomeQueryState[]) =>
-    () => {
-      for (const query of queries) if (query.isError) void query.refetch()
-    }
 
   const today = formatLongDay(appNow(), { timeZone: base.timeZone })
 
@@ -791,12 +671,8 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
     unavailable,
     retryUnavailable,
     retryAll,
-    sectionFailed,
-    sectionLoading,
-    retrySection,
     projects: projects.projects,
     projectIds: projects.projectIds,
-    approvals: work.approvals,
     onboarding: firstRun.onboarding,
     onboardingQuery: firstRun.onboardingQuery,
     certificationsQuery: firstRun.certificationsQuery,
@@ -815,9 +691,7 @@ export function useHomeModel({ context }: { context: CurrentContext }) {
         base.timeZone,
       ),
     readWork: work,
-    comingUp: plan.comingUp,
-    instrumentsFree: plan.instrumentsFree,
-    approvalsQuery: projects.approvalsQuery,
+    plan,
   }
 }
 

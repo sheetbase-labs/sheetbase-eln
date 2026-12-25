@@ -1,4 +1,5 @@
 import { expect, test } from 'playwright/test'
+import type { Page } from 'playwright/test'
 import { Client } from 'pg'
 import { z } from 'zod'
 
@@ -129,6 +130,14 @@ test.afterEach(async () => {
   }
 })
 
+const queueOf = (page: Page) =>
+  page.getByRole('navigation', { name: 'Work queue', exact: true })
+
+const tabOf = (page: Page, name: RegExp) =>
+  page.getByRole('navigation', { name: 'Home views' }).getByRole('link', {
+    name,
+  })
+
 for (const theme of ['light', 'dark'] as const) {
   test(`Home ${theme} gives each job one way in`, async ({
     page,
@@ -159,19 +168,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       main.getByRole('link', { name: 'Inbox', exact: true }),
     ).toHaveCount(0)
-    await expect(
-      main.getByText(/^(Viewed|Edited|Submitted) \S/).first(),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('columnheader', { name: 'Project', exact: true }),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('columnheader', { name: 'Submitted by', exact: true }),
-    ).toBeVisible()
     const submissions = z.array(z.object({ revision_id: z.string() })).parse(
       await page.evaluate(async () => {
         const response = await fetch(
-          '/api/db/review_submissions?state=eq.submitted&assigned_reviewer_user_ids=cs.%7B00000000-0000-4000-8000-000000000310%7D&select=revision_id&order=due_at.asc.nullslast,submitted_at.desc&limit=5',
+          '/api/db/review_submissions?state=eq.submitted&assigned_reviewer_user_ids=cs.%7B00000000-0000-4000-8000-000000000310%7D&select=revision_id&order=due_at.asc.nullslast,submitted_at.desc&limit=30',
         )
         if (!response.ok)
           throw new Error(`Submission read failed: ${response.status}`)
@@ -183,7 +183,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       main.getByRole('button', { name: 'Review', exact: true }),
     ).toHaveCount(0)
-    const reviewLinks = main.locator('a.mono[href^="/review/"]')
+    const reviewLinks = queueOf(page).locator('a[href^="/review/"]')
     await expect(reviewLinks).toHaveCount(submissions.length)
     for (let index = 0; index < submissions.length; index++) {
       await expect(reviewLinks.nth(index)).toHaveAttribute(
@@ -192,7 +192,9 @@ for (const theme of ['light', 'dark'] as const) {
       )
     }
     await expect(
-      page.getByRole('link', { name: /^DS-0298 · 2 columns missing units/ }),
+      queueOf(page).getByRole('link', {
+        name: /^DS-0298 2 columns missing units/,
+      }),
     ).toBeVisible()
     await page.waitForFunction(() => document.fonts.status === 'loaded')
     if (theme === 'dark')
@@ -257,34 +259,155 @@ test('Home material attention opens the actual lot instead of the first registry
       return rows[0]
     }),
   )
-  const attention = page.getByRole('link', { name: /^MAT-0420 · lot expires/ })
+  const attention = page.getByRole('link', { name: /^MAT-0420 .*Lot expires/ })
   await expect(attention).toHaveAttribute(
     'href',
     `/materials/${material.record_id}`,
   )
   await attention.click()
+
+  // It opens beside the list, and Home stays where it was.
+  const beside = page.getByRole('region', { name: 'MAT-0420', exact: true })
+  await expect(beside.getByText(material.title).first()).toBeVisible({
+    timeout: 20000,
+  })
+  await expect(queueOf(page)).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe('/')
+
+  await page.getByRole('link', { name: 'Open full page' }).click()
   await expect(page).toHaveURL(new RegExp(`/materials/${material.record_id}`))
   await expect(page.getByText('MAT-0420').first()).toBeVisible()
   await expect(page.getByText(material.title).first()).toBeVisible()
 })
 
-test('A Home review row reaches the submitted revision workspace', async ({
+test('A Home review row opens the submitted revision beside the list', async ({
   page,
 }) => {
   await page.goto('/')
-  await expect(
-    page.getByRole('heading', { name: 'Continue working' }),
-  ).toBeVisible({ timeout: 20000 })
-  const action = page.locator('main a.mono[href^="/review/"]').first()
-  const destination = await action.getAttribute('href')
+  const rows = queueOf(page).locator('a[href^="/review/"]')
+  await expect(rows.nth(1)).toBeVisible({ timeout: 20000 })
+  const destination = await rows.nth(1).getAttribute('href')
   expect(destination).toMatch(/^\/review\/[\da-f-]+$/)
-  await action.click()
-  await expect(page).toHaveURL(new RegExp(`${destination}$`))
 
-  await expect(
-    page.getByRole('region', { name: 'Review', exact: true }),
-  ).toBeVisible({
+  const review = page.getByRole('region', { name: 'Review', exact: true })
+
+  // The first item is open before anything is picked.
+  await expect(review).toBeVisible({ timeout: 20000 })
+  await expect(rows.first()).toHaveAttribute('aria-current', 'true')
+
+  await rows.nth(1).click()
+  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true')
+  const identifier = (await rows.nth(1).innerText()).match(/[A-Z]+-\d+/)?.[0]
+  expect(identifier).toBeTruthy()
+  await expect(review.getByText(identifier!, { exact: true })).toBeVisible({
     timeout: 20000,
+  })
+  // Home's own bar keeps Home's name, and the page brings no way back to the Inbox.
+  await expect(review.getByRole('link', { name: 'Inbox' })).toHaveCount(0)
+  await expect(
+    page.locator('[data-pane-header]').getByText('Home', { exact: true }),
+  ).toBeVisible()
+
+  await page.getByRole('link', { name: 'Open full page' }).click()
+  await expect(page).toHaveURL(new RegExp(`${destination}$`))
+  await expect(review.getByRole('link', { name: 'Inbox' })).toBeVisible({
+    timeout: 20000,
+  })
+})
+
+test('After a decision on Home, the next review opens and the list follows it', async ({
+  page,
+}) => {
+  // The decision itself is covered by journeys/review; answering for the
+  // database here keeps the seeded reviews waiting for the other specs.
+  await page.route('**/rpc/request_changes_on_review*', (route) =>
+    route.fulfill({ json: {} }),
+  )
+  await page.goto('/')
+  const open = queueOf(page).locator('[aria-current="true"]')
+  await expect(open).toHaveAttribute('href', /^\/review\//, { timeout: 20000 })
+  const first = await open.getAttribute('href')
+
+  const embedded = page.locator('[data-embedded-page]')
+  await embedded.getByRole('button', { name: 'Request changes' }).click()
+  const ask = page.getByRole('alertdialog').or(page.getByRole('dialog'))
+  await ask.getByRole('textbox').fill('Please add the third replicate.')
+  await ask.getByRole('button', { name: 'Request changes' }).click()
+
+  await expect(open).not.toHaveAttribute('href', first!, { timeout: 20000 })
+  await expect(open).toHaveAttribute('href', /^\/review\//)
+  const next = await open.getAttribute('href')
+  await expect(
+    page.getByRole('link', { name: 'Open full page' }),
+  ).toHaveAttribute('href', new RegExp(`^${next}`))
+
+  // The one it started on can be opened again.
+  await queueOf(page).locator(`a[href="${first}"]`).click()
+  await expect(open).toHaveAttribute('href', first!)
+})
+
+test('Home opens on the tab used last, and each tab leads into the work', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(queueOf(page)).toBeVisible({ timeout: 20000 })
+
+  await tabOf(page, /Day planner/).click()
+  const days = page
+    .getByRole('group', { name: 'Pick a day' })
+    .getByRole('button')
+  await expect(days).toHaveCount(14)
+  await expect(page.locator('[data-day-now]')).toBeVisible()
+  await days.nth(3).click()
+  await expect(days.nth(3)).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-day-now]')).toHaveCount(0)
+
+  await tabOf(page, /Project timeline/).click()
+  const lane = page.getByRole('region', { name: 'AAV9 process transfer' })
+  await expect(lane.first()).toBeVisible()
+
+  await page.goto('/')
+  await expect(lane.first()).toBeVisible({ timeout: 20000 })
+  await expect(tabOf(page, /Project timeline/)).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+
+  const run = lane
+    .first()
+    .getByRole('link', { name: /^EXP-\d+/ })
+    .first()
+  const href = await run.getAttribute('href')
+  await run.click()
+  await expect(page).toHaveURL(new RegExp(`${href?.split('/').pop()}`))
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('Home keeps its three tabs in reach and a row opens the page itself', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await expect(queueOf(page)).toBeVisible({ timeout: 20000 })
+
+    for (const name of [/Day planner/, /Project timeline/, /Work queue/]) {
+      await tabOf(page, name).click()
+      await expect(tabOf(page, name)).toHaveAttribute('aria-current', 'page')
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(1)
+    }
+
+    await expect(page.locator('[data-embedded-page]')).toHaveCount(0)
+    const row = queueOf(page).locator('a[href^="/review/"]').first()
+    const href = await row.getAttribute('href')
+    await row.click()
+    await expect(page).toHaveURL(new RegExp(`${href}$`))
   })
 })
 
@@ -303,8 +426,8 @@ test('Home has an explicit empty-review state without fabricated review actions'
     page.getByRole('heading', { name: 'Continue working' }),
   ).toBeVisible({ timeout: 20000 })
   await expect(
-    page.getByText('Nothing awaiting your review', { exact: true }),
-  ).toBeVisible()
+    page.getByRole('heading', { name: 'Review', exact: true }),
+  ).toHaveCount(0)
   await expect(page.locator('main a[href^="/review/"]')).toHaveCount(0)
 })
 

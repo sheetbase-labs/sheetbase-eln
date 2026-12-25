@@ -36,7 +36,7 @@ import type {
   ScheduleInstrument,
 } from '#/components/schedule/schedule-data'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
-import { homeIsoDay } from '#/lib/home-quiet'
+import { homeIsoDay } from '#/lib/home-plan'
 import {
   cancelBooking,
   describeCalendarError,

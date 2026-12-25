@@ -23,7 +23,7 @@ import { formatDay } from '#/lib/format-date'
 export async function fetchHomeMaterials(client: DataClient) {
   const rows = await client.list<WorkItemWire>(
     'my_work_items',
-    '?kind=eq.material_expiring&state=in.(needs_action,overdue)&order=due_at.asc&limit=5',
+    '?kind=eq.material_expiring&state=in.(needs_action,overdue)&order=due_at.asc&limit=20',
   )
 
   return rows.map((row) => toWorkItem(row))
@@ -97,7 +97,7 @@ export async function fetchHomePeople(
 export async function fetchHomeReviews(client: DataClient, userId: string) {
   const submissions = await client.list<ReviewSubmissionWire>(
     'review_submissions',
-    `?state=eq.submitted&assigned_reviewer_user_ids=cs.${encodeURIComponent(`{${userId}}`)}&select=id,record_id,revision_id,due_at,submitted_by_user_id&order=due_at.asc.nullslast,submitted_at.desc&limit=5`,
+    `?state=eq.submitted&assigned_reviewer_user_ids=cs.${encodeURIComponent(`{${userId}}`)}&select=id,record_id,revision_id,due_at,submitted_by_user_id&order=due_at.asc.nullslast,submitted_at.desc&limit=30`,
   )
 
   if (!submissions.length) return []
@@ -158,7 +158,7 @@ export function homeDatasetIssueLabel(row: DatasetListRow) {
 export async function fetchHomeDatasetIssues(client: DataClient) {
   const datasets = await client.list<Parameters<typeof toDatasetListRow>[0]>(
     'rpc/dataset_list_summary',
-    '?issue_count=gt.0&archived_at=is.null&order=updated_at.desc&limit=5',
+    '?issue_count=gt.0&archived_at=is.null&order=updated_at.desc&limit=10',
   )
 
   return Promise.all(

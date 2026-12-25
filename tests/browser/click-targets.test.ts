@@ -90,14 +90,14 @@ for (const path of PAGES) {
   })
 }
 
-test('Home: a Needs attention row opens the flagged value, wherever it is clicked', async ({
+test('Home: a flagged dataset opens the flagged value, wherever it is clicked', async ({
   page,
 }) => {
   await open(page, '/')
 
   const row = page
     .getByRole('link')
-    .filter({ hasText: /DS-\d+ · \d+ value/ })
+    .filter({ hasText: /DS-\d+ \d+ value/ })
     .first()
 
   await expect(row).toBeVisible({ timeout: 15_000 })
@@ -112,33 +112,32 @@ test('Home: a Needs attention row opens the flagged value, wherever it is clicke
     (box?.x ?? 0) + (box?.width ?? 0) - 12,
     (box?.y ?? 0) + (box?.height ?? 0) / 2,
   )
+  await expect(row).toHaveAttribute('aria-current', 'true')
+  await page.getByRole('link', { name: 'Open full page' }).click()
   await expect(page).toHaveURL(/\/datasets\/[^/]+\/rows\?row=/)
 })
 
-test('Home: the review and recent tables open the record from any cell', async ({
+test('Home: a row opens beside the list from anywhere on it', async ({
   page,
 }) => {
   await open(page, '/')
 
-  await expect(
-    page.getByRole('columnheader', { name: 'ID', exact: true }),
-  ).toHaveCount(2, { timeout: 15_000 })
-  await expect(
-    page.getByRole('columnheader', { name: 'Name', exact: true }),
-  ).toHaveCount(2)
+  const row = page
+    .getByRole('navigation', { name: 'Work queue', exact: true })
+    .getByRole('link', { name: /^EXP-/ })
+    .nth(1)
 
-  const first = page
-    .getByRole('row')
-    .filter({ hasText: /Viewed|Edited/ })
-    .first()
-
-  const box = await first.boundingBox()
+  await expect(row).toBeVisible({ timeout: 15_000 })
+  const box = await row.boundingBox()
 
   await page.mouse.click(
     (box?.x ?? 0) + (box?.width ?? 0) - 12,
     (box?.y ?? 0) + (box?.height ?? 0) / 2,
   )
-  await expect(page).not.toHaveURL(/\/$/)
+  await expect(row).toHaveAttribute('aria-current', 'true')
+  await expect(
+    page.locator('[data-embedded-page]').getByRole('heading').first(),
+  ).toBeVisible({ timeout: 20_000 })
 })
 
 test('Inbox: a row opens the thing it is about, wherever it is clicked', async ({

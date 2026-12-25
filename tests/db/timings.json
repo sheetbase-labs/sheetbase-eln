@@ -120,7 +120,7 @@
   "tests/db/gov-03-audit-events.test.ts": 2,
   "tests/db/gov-04-review-signatures.test.ts": 3,
   "tests/db/handover.test.ts": 1,
-  "tests/db/home-quiet.test.ts": 2,
+  "tests/db/home-counts.test.ts": 2,
   "tests/db/id-sequences.test.ts": 1,
   "tests/db/identifier-resolution.test.ts": 1,
   "tests/db/idp-group-roles.test.ts": 1,

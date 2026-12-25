@@ -8,11 +8,12 @@ root.innerHTML = `
     <div class="col">
       <label for="seq">Paste a DNA sequence</label>
       <textarea id="seq" rows="8" spellcheck="false"></textarea>
-      <button id="go" class="primary">Analyse</button>
+      <span id="go" data-sb-button="Analyse" data-primary></span>
       <div id="note" class="muted"></div>
     </div>
     <div class="col"><div id="ring" class="ring"></div><div id="stats" class="stats"></div></div>
   </div>`
+sheetbase.ui.buttons(root)
 const box = root.querySelector<HTMLTextAreaElement>('#seq')!
 const go = root.querySelector<HTMLButtonElement>('#go')!
 const note = root.querySelector<HTMLElement>('#note')!

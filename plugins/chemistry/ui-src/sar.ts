@@ -47,14 +47,14 @@ const root = app()
 root.innerHTML = `
   <div class="sar">
     <div class="row controls">
-      <label class="field">Registry<select id="model"></select></label>
-      <label class="field">Shade by<select id="measure"><option value="">No measurement</option></select></label>
-      <label class="field">Compare with<select id="reference"><option value="">No reference</option></select></label>
+      <div class="field">Registry<span id="model-slot"></span></div>
+      <div class="field">Shade by<span id="measure-slot"></span></div>
+      <div class="field">Compare with<span id="reference-slot"></span></div>
       <div class="field">Core to keep
         <span class="row buttons">
           <span id="scaffold-picture" class="picture small"></span>
-          <button type="button" id="draw">Draw a core</button>
-          <button type="button" id="clear" hidden>Clear</button>
+          <span id="draw-slot"></span>
+          <span id="clear-slot"></span>
         </span>
       </div>
       <span class="grow"></span>
@@ -63,25 +63,47 @@ root.innerHTML = `
     <div id="editor" class="editor" hidden>
       <div id="canvas" class="canvas"></div>
       <div class="row buttons">
-        <button type="button" id="done" class="primary">Use this core</button>
-        <button type="button" id="cancel">Cancel</button>
+        <span id="done-slot"></span>
+        <span id="cancel-slot"></span>
       </div>
     </div>
     <div id="error" class="err" role="alert"></div>
-    <div class="row buttons"><button type="button" id="more" hidden>Load more</button></div>
+    <div class="row buttons"><span id="more-slot"></span></div>
   </div>`
 const $ = <T extends HTMLElement>(id: string) =>
   root.querySelector<T>(`#${id}`)!
-const modelBox = $<HTMLSelectElement>('model')
-const measureBox = $<HTMLSelectElement>('measure')
-const referenceBox = $<HTMLSelectElement>('reference')
+// The app's own look for the controls, from the plugin kit.
+const NO_MEASURE = [{ value: '', label: 'No measurement' }]
+const NO_REFERENCE = [{ value: '', label: 'No reference' }]
+const slot = <T extends HTMLElement>(id: string, control: T): T => {
+  $(`${id}-slot`).replaceWith(control)
+  control.id = id
+  return control
+}
+const modelBox = slot('model', sheetbase.ui.select({ label: 'Registry' }))
+const measureBox = slot(
+  'measure',
+  sheetbase.ui.select({ label: 'Shade by', options: NO_MEASURE }),
+)
+const referenceBox = slot(
+  'reference',
+  sheetbase.ui.select({ label: 'Compare with', options: NO_REFERENCE }),
+)
+const button = (id: string, label: string, primary = false, hide = false) => {
+  const b = sheetbase.ui.button(label, { primary })
+  b.hidden = hide
+  return slot(id, b)
+}
+button('draw', 'Draw a core')
+button('clear', 'Clear', false, true)
+button('done', 'Use this core', true)
+button('cancel', 'Cancel')
 const countBox = $('count')
 const errorBox = $('error')
-const moreButton = $('more')
 const editorBox = $('editor')
 const scaffoldPicture = $('scaffold-picture')
+const moreButton = button('more', 'Load more', false, true)
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 const numberOf = (value: unknown): number | null => {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value === 'string' && value.trim() !== '') {
@@ -267,13 +289,24 @@ function render() {
       id: row.record.id,
       cells: Object.fromEntries(
         columns.map((c) => {
-          const href = `/records/${row.record.id}`
           if (c.key === 'structure')
             return [c.key, { svg: cellSvg(row.parent, 150, 64) }]
           if (c.key === 'identifier')
-            return [c.key, { text: row.record.identifier, href }]
+            return [
+              c.key,
+              {
+                text: row.record.identifier,
+                link: { kind: 'record', id: row.record.id },
+              },
+            ]
           if (c.key === 'title')
-            return [c.key, { text: row.record.title, href }]
+            return [
+              c.key,
+              {
+                text: row.record.title,
+                link: { kind: 'record', id: row.record.id },
+              },
+            ]
           const value = valueFor(row, c.key)
           const shaded =
             measure && c.key === `field:${measure}` && typeof value === 'number'
@@ -304,14 +337,13 @@ function render() {
 
 function fillReference() {
   const keep = referenceBox.value
-  referenceBox.innerHTML =
-    '<option value="">No reference</option>' +
-    rows
-      .map(
-        (row) =>
-          `<option value="${esc(row.record.id)}">${esc(row.record.identifier)} ${esc(row.record.title)}</option>`,
-      )
-      .join('')
+  referenceBox.setOptions([
+    ...NO_REFERENCE,
+    ...rows.map((row) => ({
+      value: row.record.id,
+      label: `${row.record.identifier} ${row.record.title}`,
+    })),
+  ])
   referenceBox.value = keep
 }
 
@@ -344,19 +376,15 @@ async function chooseRegistry(next: string) {
         f.lifecycle === 'active' &&
         (f.logical_type === 'decimal' || f.logical_type === 'integer'),
     )
-    measureBox.innerHTML =
-      '<option value="">No measurement</option>' +
-      numeric
-        .map(
-          (f) =>
-            `<option value="${esc(f.field_name)}">${esc(f.label)}</option>`,
-        )
-        .join('')
+    measureBox.setOptions([
+      ...NO_MEASURE,
+      ...numeric.map((f) => ({ value: f.field_name, label: f.label })),
+    ])
   } catch (e) {
     errorBox.textContent =
       e instanceof Error ? e.message : 'Could not load the fields.'
   }
-  referenceBox.innerHTML = '<option value="">No reference</option>'
+  referenceBox.setOptions(NO_REFERENCE, false)
   await loadMore(false)
   fillReference()
 }
@@ -412,10 +440,11 @@ sheetbase.onContext(async () => {
       models.push(...page.items)
       offset = page.nextOffset
     }
-    modelBox.innerHTML = models
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((m) => `<option value="${esc(m.key)}">${esc(m.name)}</option>`)
-      .join('')
+    modelBox.setOptions(
+      models
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((m) => ({ value: m.key, label: m.name })),
+    )
     modelBox.value = models.some((m) => m.key === 'compound')
       ? 'compound'
       : (models[0]?.key ?? '')

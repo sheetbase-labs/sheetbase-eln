@@ -6,7 +6,7 @@ root.innerHTML = `
   <div class="col">
     <input id="seq" type="text" spellcheck="false" placeholder="Paste a sequence" aria-label="Sequence" />
     <div id="out" class="stats muted">GC content appears here.</div>
-    <div><a id="more" href="#" class="muted">Open the library</a></div>
+    <div id="more"></div>
   </div>`
 const box = root.querySelector<HTMLInputElement>('#seq')!
 const out = root.querySelector<HTMLElement>('#out')!
@@ -20,7 +20,10 @@ box.addEventListener('change', async () => {
     out.textContent = (error as Error).message
   }
 })
-root.querySelector('#more')!.addEventListener('click', (event) => {
-  event.preventDefault()
-  sheetbase.navigate('/plugins/sequence-tools/library')
-})
+root
+  .querySelector('#more')!
+  .replaceWith(
+    sheetbase.ui.link('Open the library', '/plugins/sequence-tools/library', {
+      mono: false,
+    }),
+  )

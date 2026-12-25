@@ -138,9 +138,16 @@ function hasValues(
 }
 
 export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
-  const { page, rows, columns, blank, planned } = useDatasetPreview(
-    dataset.uuid,
-  )
+  const {
+    page,
+    rows: read,
+    columns,
+    blank,
+    planned,
+  } = useDatasetPreview(dataset.uuid)
+
+  // A row with nothing in the columns shown says nothing in a preview.
+  const rows = read.filter((row) => hasValues([row], columns))
 
   const linkIds = linkedRecordIds(
     rows.flatMap((row) =>
@@ -225,7 +232,13 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
           </Table>
         </TableBox>
       ) : page.isPending ? null : (
-        <Muted>{t('data.datasetOverview.noRowsYet')}</Muted>
+        <Muted>
+          {read.length && columns.length
+            ? t('data.datasetOverview.firstRowsAllBlank', {
+                count: read.length,
+              })
+            : t('data.datasetOverview.noRowsYet')}
+        </Muted>
       )}
     </Section>
   )

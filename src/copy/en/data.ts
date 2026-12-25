@@ -655,6 +655,10 @@ export const data = {
     rowsNotFilledIn:
       '{count} rows, none filled in yet. Add readings on the Data tab.',
     noRowsYet: 'No rows yet. Import a file or add rows in a sheet.',
+    firstRowsAllBlank: {
+      one: 'The first {count} row is blank.',
+      other: 'The first {count} rows are blank.',
+    },
     checks: 'Checks',
     valueFlags: 'Value flags',
     noneOpen: 'None open',

@@ -95,6 +95,7 @@ import {
   useFrozenPinnedRows,
   useLiveChartDataset,
 } from '#/lib/chart-data'
+import { keepsFirstSeriesLook } from '#/lib/chart-series-style'
 import { CHART_SPEC_VERSION } from '#/lib/chart-spec'
 import type { ChartBlockPayload, ChartSpec } from '#/lib/chart-spec'
 import { PluginBlockView } from '#/components/extensions/plugin-block'
@@ -2611,21 +2612,25 @@ function FrozenAnalysisEvidence({
   const parts = analysisBlockParts(frozen.definition)
 
   const chartMaterialised = parts.chart
-    ? materialiseLiveChart(parts.chart, {
-        source: {
-          datasetId: pin.datasetId,
-          name: 'Pinned Dataset Version',
-          workspaceId: '',
-          schemaVersionId: '',
-          schemaVersionNumber: pin.schemaVersionNumber,
-          revision: pin.sourceDatasetRevision,
-          columns,
+    ? materialiseLiveChart(
+        parts.chart,
+        {
+          source: {
+            datasetId: pin.datasetId,
+            name: 'Pinned Dataset Version',
+            workspaceId: '',
+            schemaVersionId: '',
+            schemaVersionNumber: pin.schemaVersionNumber,
+            revision: pin.sourceDatasetRevision,
+            columns,
+          },
+          rows: rows.rows,
+          flags: rows.flags,
+          truncated: false,
+          totalCount: pin.rowCount,
         },
-        rows: rows.rows,
-        flags: rows.flags,
-        truncated: false,
-        totalCount: pin.rowCount,
-      })
+        keepsFirstSeriesLook(frozen),
+      )
     : null
 
   return (

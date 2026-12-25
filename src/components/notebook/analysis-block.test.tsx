@@ -444,6 +444,75 @@ describe('merged analysis block: a chart, a statistic or both', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('draws a chart as it was signed, and a later one in the new style', async () => {
+    const FIELD_VESSEL = 'aaaaaaaa-aaaa-1aaa-8aaa-aaaaaaaaaa03'
+
+    const vesselRows = ['V01', 'V02', 'V04', 'V03'].flatMap((vessel, index) =>
+      [0, 24].map((time) => ({
+        [FIELD_TIME]: time,
+        [FIELD_RECOVERY]: 10 + index + time,
+        [FIELD_VESSEL]: vessel,
+      })),
+    )
+
+    const legendOf = async (chartStyle?: number) => {
+      pinnedRows = {
+        flags: [],
+        rows: vesselRows,
+        totalCount: vesselRows.length,
+        matchesProvenance: true,
+      }
+      renderPreview({
+        title: 'Recovery',
+        definitionId: 'def-1',
+        frozen: {
+          ...FROZEN,
+          chartStyle,
+          columns: [
+            ...columns,
+            {
+              fieldId: FIELD_VESSEL,
+              label: 'Vessel',
+              logicalType: 'category',
+            },
+          ],
+          definition: {
+            definitionVersion: 1,
+            kind: 'chart',
+            datasets: [{ datasetId: DATASET }],
+            chart: {
+              ...CHART,
+              fields: { ...CHART.fields, series: { fieldId: FIELD_VESSEL } },
+            },
+          },
+        },
+      })
+      await screen.findByRole('group', { name: /scatter chart/ })
+
+      const look = [...document.querySelectorAll('li svg [fill]')].map(
+        (mark) =>
+          `${mark.closest('li')?.textContent} ${mark.getAttribute('fill')}`,
+      )
+
+      cleanup()
+
+      return look
+    }
+
+    expect(await legendOf()).toEqual([
+      'V01 var(--series-a)',
+      'V02 var(--series-b)',
+      'V04 var(--series-c)',
+      'V03 var(--series-a)',
+    ])
+    expect(await legendOf(2)).toEqual([
+      'V01 var(--series-a)',
+      'V02 var(--series-b)',
+      'V03 var(--series-c)',
+      'V04 var(--series-d)',
+    ])
+  })
+
   it('keeps a frozen statistic-only payload from before the merge rendering as it did', async () => {
     pinnedRows = {
       flags: [],

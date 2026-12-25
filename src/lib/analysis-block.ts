@@ -37,6 +37,9 @@ export interface FrozenAnalysis {
 
   methodVersion?: number
 
+  /** The chart style it was frozen with; none means the first. */
+  chartStyle?: number
+
   exclusionPolicy?: 'include_flagged' | 'exclude_bound_fields'
   columns: FrozenAnalysisColumn[]
   datasetProvenance: FrozenDatasetProvenance[]

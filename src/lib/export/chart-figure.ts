@@ -44,6 +44,8 @@ export interface PdfFigure {
   heatmap?: FigureHeatmap
 
   panels?: Array<{ value: string; figure: PdfFigure }>
+  /** Drawn as when it was signed: three colours, then again from the first. */
+  firstSeriesLook?: boolean
   note: string | null
 }
 
@@ -122,6 +124,7 @@ export function figureFromChart(
     ),
     edges: kind === 'hist' ? chart.bins?.edges : undefined,
     heatmap: kind === 'heat' ? heat : undefined,
+    firstSeriesLook: chart.firstSeriesLook,
     note: null,
   }
 }

@@ -661,6 +661,9 @@ export interface FrozenChart {
   frozenAt: string
   frozenByUserId: string
 
+  /** The chart style it was frozen with; none means the first. */
+  chartStyle?: number
+
   exclusionPolicy?: 'include_flagged' | 'exclude_bound_fields'
   datasetProvenance: FrozenDatasetProvenance[]
   data: FrozenChartData
@@ -1861,6 +1864,9 @@ export interface MaterialisedChart {
   /** Sentences saying how results at a limit (such as <LOD) were counted. */
   limitNotes?: string[]
 
+  /** Drawn as it was when it was signed; see `keepsFirstSeriesLook`. */
+  firstSeriesLook?: boolean
+
   bins?: { edges: number[] }
 
   heatmap?: HeatmapMatrix
@@ -1917,7 +1923,9 @@ const NUMBERED_NAME = /^(\D*)\d+$/
  * other names keep the order of the rows, which may mean something (low,
  * medium, high).
  */
-function inNumberOrder<Group>(groups: [string, Group][]): [string, Group][] {
+export function inNumberOrder<Group>(
+  groups: [string, Group][],
+): [string, Group][] {
   const stems = groups.map(([name]) => NUMBERED_NAME.exec(name)?.[1])
 
   if (stems.some((stem) => stem === undefined || stem !== stems[0]))
@@ -1932,6 +1940,18 @@ export function materialiseChart<Row>(
   spec: ChartSpec,
   columns: ChartColumn[],
   rows: Row[],
+  firstSeriesLook = false,
+): MaterialisedChart {
+  const chart = seriesChart(spec, columns, rows, firstSeriesLook)
+
+  return firstSeriesLook ? { ...chart, firstSeriesLook } : chart
+}
+
+function seriesChart<Row>(
+  spec: ChartSpec,
+  columns: ChartColumn[],
+  rows: Row[],
+  keepRowOrder: boolean,
 ): MaterialisedChart {
   const xCol = resolveColumn(columns, spec.fields.x)
   const yCol = resolveColumn(columns, spec.fields.y)
@@ -2121,64 +2141,64 @@ export function materialiseChart<Row>(
     spec.display.series.map((s) => [s.identifier, s]),
   )
 
-  const series: MaterialisedSeries[] = inNumberOrder([...groups]).map(
-    ([key, group], i) => {
-      const configured = paletteLookup.get(key)
+  const ordered = keepRowOrder ? [...groups] : inNumberOrder([...groups])
 
-      const color = (
-        configured?.color ?? CHART_PALETTE[i % CHART_PALETTE.length]
-      ).toLowerCase()
+  const series: MaterialisedSeries[] = ordered.map(([key, group], i) => {
+    const configured = paletteLookup.get(key)
 
-      const label = configured?.label ?? key
+    const color = (
+      configured?.color ?? CHART_PALETTE[i % CHART_PALETTE.length]
+    ).toLowerCase()
 
-      const points: FrozenChartPoint[] = group.map((row, rowIndex) => {
-        const x = xCol ? toNumber(row[xCol.id]) : rowIndex + 1
-        const y = toNumber(row[yCol.id])
-        const yError = errorCol ? toNumber(row[errorCol.id]) : undefined
+    const label = configured?.label ?? key
 
-        const lo =
-          spec.overlays.errorBars?.lowerFieldId !== undefined
-            ? toNumber(row[spec.overlays.errorBars.lowerFieldId])
-            : null
+    const points: FrozenChartPoint[] = group.map((row, rowIndex) => {
+      const x = xCol ? toNumber(row[xCol.id]) : rowIndex + 1
+      const y = toNumber(row[yCol.id])
+      const yError = errorCol ? toNumber(row[errorCol.id]) : undefined
 
-        const hi =
-          spec.overlays.errorBars?.upperFieldId !== undefined
-            ? toNumber(row[spec.overlays.errorBars.upperFieldId])
-            : null
+      const lo =
+        spec.overlays.errorBars?.lowerFieldId !== undefined
+          ? toNumber(row[spec.overlays.errorBars.lowerFieldId])
+          : null
 
-        const sizeCol = resolveColumn(columns, spec.fields.size)
-        const size = sizeCol ? toNumber(row[sizeCol.id]) : undefined
+      const hi =
+        spec.overlays.errorBars?.upperFieldId !== undefined
+          ? toNumber(row[spec.overlays.errorBars.upperFieldId])
+          : null
 
-        const rowId = isString(row[CHART_ROW_ID_KEY])
-          ? String(row[CHART_ROW_ID_KEY])
-          : undefined
+      const sizeCol = resolveColumn(columns, spec.fields.size)
+      const size = sizeCol ? toNumber(row[sizeCol.id]) : undefined
 
-        const recordId = isString(row[CHART_RECORD_ID_KEY])
-          ? String(row[CHART_RECORD_ID_KEY])
-          : undefined
+      const rowId = isString(row[CHART_ROW_ID_KEY])
+        ? String(row[CHART_ROW_ID_KEY])
+        : undefined
 
-        return {
-          x,
-          y,
-          yError: yError ?? null,
-          yErrorLo: lo,
-          yErrorHi: hi,
-          label: key,
-          rowId,
-          recordId,
-          size: size ?? undefined,
-        }
-      })
+      const recordId = isString(row[CHART_RECORD_ID_KEY])
+        ? String(row[CHART_RECORD_ID_KEY])
+        : undefined
 
       return {
-        identifier: key,
-        label,
-        color,
-        points: xCol && JOINED_IN_X_ORDER.has(type) ? inXOrder(points) : points,
-        visible: configured?.visible,
+        x,
+        y,
+        yError: yError ?? null,
+        yErrorLo: lo,
+        yErrorHi: hi,
+        label: key,
+        rowId,
+        recordId,
+        size: size ?? undefined,
       }
-    },
-  )
+    })
+
+    return {
+      identifier: key,
+      label,
+      color,
+      points: xCol && JOINED_IN_X_ORDER.has(type) ? inXOrder(points) : points,
+      visible: configured?.visible,
+    }
+  })
 
   const droppedPoints = series.reduce(
     (acc, s) =>
@@ -2827,6 +2847,7 @@ export function materialiseFacetedCharts<Row>(
   spec: ChartSpec,
   columns: ChartColumn[],
   rows: Row[],
+  firstSeriesLook = false,
 ): FacetedResult {
   const facetCol = resolveColumn(columns, spec.fields.facet)
 
@@ -2854,7 +2875,7 @@ export function materialiseFacetedCharts<Row>(
   return {
     panels: entries.slice(0, MAX_FACETS).map(([value, group]) => ({
       value,
-      chart: materialiseChart(panelSpec, columns, group),
+      chart: materialiseChart(panelSpec, columns, group, firstSeriesLook),
     })),
     total: entries.length,
   }

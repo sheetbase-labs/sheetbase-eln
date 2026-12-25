@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { buildPackageFigure } from './chart-package'
+import { emptyChartSpec } from './visualisation-presets'
 import { z } from 'zod'
 
 import {
@@ -723,6 +725,45 @@ describe('materialiseFrozenChart', () => {
     const result = materialiseFrozenChart(makeFrozen())
     expect(result.xUnit).toBe('d')
     expect(result.yUnit).toBe('log₁₀')
+  })
+
+  it('keeps the order and look a chart was signed with, and gives a later one its own', () => {
+    const signed = (chartStyle?: number) => {
+      const frozen = makeFrozen()
+      const [first] = frozen.data.series
+
+      const series = ['V01', 'V02', 'V04', 'V03'].map((name) => ({
+        ...first,
+        identifier: name,
+        label: name,
+      }))
+
+      const chart = materialiseFrozenChart({
+        ...frozen,
+        chartStyle,
+        data: { ...frozen.data, series },
+      })
+
+      const figure = buildPackageFigure(
+        { ...emptyChartSpec(DATASET_ID), type: 'line' },
+        chart,
+      )
+
+      return figure?.legend.map((item) => `${item.label} ${item.style.colour}`)
+    }
+
+    expect(signed()).toEqual([
+      'V01 var(--series-a)',
+      'V02 var(--series-b)',
+      'V04 var(--series-c)',
+      'V03 var(--series-a)',
+    ])
+    expect(signed(2)).toEqual([
+      'V01 var(--series-a)',
+      'V02 var(--series-b)',
+      'V03 var(--series-c)',
+      'V04 var(--series-d)',
+    ])
   })
 })
 

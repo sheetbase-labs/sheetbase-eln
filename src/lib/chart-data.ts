@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
+import { keepsFirstSeriesLook } from './chart-series-style'
+
 import { createDataClient } from './data-client'
 import type { DataClient } from './data-client'
 import {
@@ -19,6 +21,7 @@ import type { BlockWire, NotebookBlock } from './notebook-data'
 import {
   chartSpecReferencedFieldIds,
   chartUnitSymbol,
+  inNumberOrder,
   materialiseChart,
   materialiseFacetedCharts,
 } from './chart-spec'
@@ -474,6 +477,7 @@ export function chartUsedFieldIds(spec: ChartSpec): string[] {
 export function materialiseLiveChart(
   spec: ChartSpec,
   dataset: ResolvedDataset | null,
+  firstSeriesLook = false,
 ): MaterialisedChart {
   if (!dataset) {
     return {
@@ -513,7 +517,13 @@ export function materialiseLiveChart(
     chartUsedFieldIds(spec),
   )
 
-  const chart = materialiseChart(spec, dataset.source.columns, rows)
+  const chart = materialiseChart(
+    spec,
+    dataset.source.columns,
+    rows,
+    firstSeriesLook,
+  )
+
   const used = new Set(chartUsedFieldIds(spec))
 
   const limitNotes = (dataset.limits ?? [])
@@ -521,6 +531,18 @@ export function materialiseLiveChart(
     .map(limitNoteText)
 
   return limitNotes.length > 0 ? { ...chart, limitNotes } : chart
+}
+
+/** The stored series, in the order the same chart has when it is live. */
+function frozenSeries<Series extends { identifier: string }>(
+  frozen: FrozenChart,
+  series: Series[],
+): Series[] {
+  return keepsFirstSeriesLook(frozen)
+    ? series
+    : inNumberOrder(
+        series.map((item): [string, Series] => [item.identifier, item]),
+      ).map(([, item]) => item)
 }
 
 export function materialiseFrozenChart(frozen: FrozenChart): MaterialisedChart {
@@ -531,7 +553,7 @@ export function materialiseFrozenChart(frozen: FrozenChart): MaterialisedChart {
     unit: c.unit,
   }))
 
-  const series = frozen.data.series.map((s) => ({
+  const series = frozenSeries(frozen, frozen.data.series).map((s) => ({
     identifier: s.identifier,
     label: s.label,
     color: s.color,
@@ -551,6 +573,7 @@ export function materialiseFrozenChart(frozen: FrozenChart): MaterialisedChart {
     yLabel: columns[1]?.label ?? 'y',
     xUnit: chartUnitSymbol(columns[0]?.unit),
     yUnit: chartUnitSymbol(columns[1]?.unit),
+    firstSeriesLook: keepsFirstSeriesLook(frozen),
   }
 }
 
@@ -582,10 +605,11 @@ export function reconstructFrozenVisualisation(input: {
     chartUsedFieldIds(input.spec),
   )
 
-  const chart = materialiseChart(input.spec, columns, rows)
+  const firstLook = keepsFirstSeriesLook(input.frozen)
+  const chart = materialiseChart(input.spec, columns, rows, firstLook)
 
   if (!input.spec.fields.facet) return { chart, facets: null }
-  const facets = materialiseFacetedCharts(input.spec, columns, rows)
+  const facets = materialiseFacetedCharts(input.spec, columns, rows, firstLook)
 
   return { chart, facets }
 }
@@ -602,7 +626,7 @@ export function materialiseFrozenFacets(
     total: frozen.data.facetsTotal ?? facets.length,
     panels: facets.map((facet) => ({
       value: facet.value,
-      chart: { ...base, series: facet.series },
+      chart: { ...base, series: frozenSeries(frozen, facet.series) },
     })),
   }
 }

@@ -448,6 +448,7 @@ describe('merged analysis block', () => {
         await freeze(await insertAnalysisBlock({ definitionId: selectedId }))
       ).payload.frozen
       expect(snapshot.exclusionPolicy).toBe('include_flagged')
+      expect(snapshot.chartStyle).toBe(2)
       expect(snapshot.datasetProvenance[0]).toMatchObject({
         datasetVersionId: pin.datasetVersionId,
         schemaVersionNumber: pin.schemaVersionNumber,
@@ -527,6 +528,7 @@ describe('merged analysis block', () => {
         ).label,
       ).toBe('Recovery')
       expect(chart.exclusionPolicy).toBe('include_flagged')
+      expect(chart.chartStyle).toBe(2)
 
       const denied = await asRole('authenticator')
       clients.push(denied)

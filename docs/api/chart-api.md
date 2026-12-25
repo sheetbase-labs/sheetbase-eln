@@ -137,6 +137,10 @@ and bumps `blocks.version`. A stale `p_expected_version` returns
 `stale_version` (SB001). An empty dataset returns a validation error. The
 frozen payload is immutable to ordinary `update_block_payload` edits.
 
+`frozen.chartStyle` records how the chart was drawn when it was frozen (currently
+`2`). The page and the PDF keep drawing it that way, so a signed chart never
+changes order or colour. Charts without it use the first style.
+
 ## Revision binding at submission
 
 Submitting the record stamps `frozen.revisionId` on every frozen

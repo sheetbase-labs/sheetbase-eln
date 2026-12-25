@@ -533,7 +533,10 @@ export function buildPackageFigure(
   })
 
   if (!built) return null
-  const figure = withDistinctSeries(built)
+
+  const figure = materialised.firstSeriesLook
+    ? built
+    : withDistinctSeries(built)
 
   if (!pointLine)
     return relabelAxes(applyDisplayOptions(figure, spec), spec, materialised)

@@ -98,7 +98,7 @@ function StartList({
       <div
         role="radiogroup"
         aria-label={t('projects.newExperiment.startFrom')}
-        className="flex max-h-80 flex-col overflow-y-auto"
+        className="flex flex-col md:max-h-80 md:overflow-y-auto"
       >
         {shown.map((choice) => {
           const heading = choice.group !== lastGroup ? choice.group : ''
@@ -201,10 +201,8 @@ function StartPreview({
       aria-live="polite"
       className="min-w-0 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0"
     >
-      <p className="text-caption font-semibold text-fg-muted">
-        {t('projects.newExperiment.previewTitle')}
-      </p>
-      <p className="mt-1 text-doc text-fg">{label}</p>
+      <p className="sr-only">{t('projects.newExperiment.previewTitle')}</p>
+      <p className="text-doc text-fg">{label}</p>
       {startFrom === 'blank' ? (
         <p className="mt-2 text-prose text-fg-muted">
           {t('projects.newExperiment.previewBlank')}

@@ -57,6 +57,16 @@ export function NewExperiment({ client }: { client?: DataClient } = {}) {
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     form.attemptCreate()
+
+    // A refused field can be scrolled off a phone: bring the first one back.
+    const root = event.currentTarget
+
+    requestAnimationFrame(() => {
+      const first = root.querySelector<HTMLElement>('[aria-invalid="true"]')
+
+      first?.scrollIntoView({ block: 'center' })
+      first?.focus({ preventScroll: true })
+    })
   }
 
   return (

@@ -72,17 +72,15 @@ export function instrumentColumns(evidence: {
       },
 
       cell: ({ row }) => (
-        <span className="block py-1.5 leading-[17px]">
-          <span className="block">
-            <Link
-              to="/instruments/$instrumentId"
-              params={{ instrumentId: row.original.id }}
-              onClick={(event) => openInstrument(row.original, event)}
-            >
-              {row.original.name}
-            </Link>
-          </span>
-          <span className="block text-label text-fg-muted">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <Link
+            to="/instruments/$instrumentId"
+            params={{ instrumentId: row.original.id }}
+            onClick={(event) => openInstrument(row.original, event)}
+          >
+            {row.original.name}
+          </Link>
+          <span className="shrink-0 text-label text-fg-muted">
             {instrumentTypeOrNothing(row.original.instrumentType)}
             {isOutOfService(row.original) ? (
               <>
@@ -103,15 +101,14 @@ export function instrumentColumns(evidence: {
       header: t('library.instruments.list.makeAndModel'),
       accessorFn: (i) => i.model ?? undefined,
       meta: {
-        cellClassName: 'max-w-[180px]',
         exportValue: (i: InstrumentRow) =>
           [i.vendor, i.model].filter(Boolean).join(' '),
       },
       cell: ({ row }) => (
-        <span className="block py-1.5 leading-[17px]">
-          <span className="block truncate">{row.original.model ?? '—'}</span>
-          <span className="block truncate text-label text-fg-muted">
-            {row.original.vendor ?? '—'}
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span>{row.original.model ?? '—'}</span>
+          <span className="shrink-0 text-label text-fg-muted">
+            {row.original.vendor}
           </span>
         </span>
       ),
@@ -155,7 +152,6 @@ export function instrumentColumns(evidence: {
 
       accessorFn: (i) => latest.get(i.id)?.dueAt ?? undefined,
       meta: {
-        cellClassName: 'py-1.5 leading-[17px]',
         exportValue: (i: InstrumentRow) => latest.get(i.id)?.dueAt ?? '',
       },
       cell: ({ row }) => {
@@ -170,7 +166,7 @@ export function instrumentColumns(evidence: {
               c.tone === 'warn' && 'text-warning-text',
             )}
           >
-            {c.label.split(' · ').at(-1)}
+            {c.label.split(' · ')[0]}
           </span>
         )
       },

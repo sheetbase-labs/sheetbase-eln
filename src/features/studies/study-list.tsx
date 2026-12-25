@@ -25,6 +25,7 @@ import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ObjectLink } from '#/components/ui/object-link'
+import { Tabs } from '#/components/ui/tabs'
 import { t } from '#/copy'
 
 import { NewStudyDialog } from './new-study-dialog'
@@ -185,6 +186,7 @@ export function StudyList({
 }) {
   const navigate = useNavigate()
   const [q, setQ] = useState('')
+  const [tab, setTab] = useState<'active' | 'archived'>('active')
   const [creating, setCreating] = useState(false)
 
   const studies = useQuery({
@@ -196,9 +198,16 @@ export function StudyList({
   const all = useMemo(() => studies.data ?? [], [studies.data])
   const needle = q.trim().toLowerCase()
 
+  const archivedCount = all.filter((s) => s.archivedAt).length
+
   const matching = useMemo(
-    () => all.filter((s) => studyMatches(s, needle)),
-    [all, needle],
+    () =>
+      all.filter(
+        (s) =>
+          Boolean(s.archivedAt) === (tab === 'archived') &&
+          studyMatches(s, needle),
+      ),
+    [all, needle, tab],
   )
 
   const { filter, rows: visible } = useRowFilter(matching)
@@ -221,7 +230,34 @@ export function StudyList({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListHeader title={t('studies.title')} />
+      <ListHeader
+        title={t('studies.title')}
+        tabs={
+          <Tabs
+            mode="state"
+            variant="strip"
+            label={t('studies.title')}
+            value={tab}
+            onValueChange={(value) =>
+              setTab(value === 'archived' ? 'archived' : 'active')
+            }
+            items={[
+              {
+                key: 'active',
+                label: t('studies.tabs.active'),
+                count: studies.isPending
+                  ? undefined
+                  : all.length - archivedCount,
+              },
+              {
+                key: 'archived',
+                label: t('studies.tabs.archived'),
+                count: studies.isPending ? undefined : archivedCount,
+              },
+            ]}
+          />
+        }
+      />
       <ListToolbar
         q={q}
         onSearch={setQ}

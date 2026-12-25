@@ -416,8 +416,8 @@ export function RegistryGrid<T extends RowData>({
   )
 
   const allColumns = useMemo<RegistryColumn<RegistryRow<T>>[]>(() => {
-    // SAFETY: The decorated cell below intercepts every band before invoking a record column's renderer.
     const sized = stableWidths ? sizedFromContent(columns, rows) : columns
+    // SAFETY: The decorated cell below intercepts every band before invoking a record column's renderer.
     const body = sized as RegistryColumn<RegistryRow<T>>[]
 
     const tools: RegistryColumn<RegistryRow<T>>[] = []
@@ -579,9 +579,9 @@ export function RegistryGrid<T extends RowData>({
     const column = columns.find((c) => c.id === id)
     const header = column?.header
 
-    return typeof header === 'string'
-      ? header
-      : (column?.meta?.headerTitle ?? id)
+    return (
+      column?.meta?.headerTitle ?? (isFunction(header) ? id : (header ?? id))
+    )
   }
 
   const showPhoneRows = phoneRows && phone && !isLoading
@@ -669,8 +669,8 @@ function RegistryTable<T extends RowData>({
       style={style}
       data-arriving={entering ? '' : undefined}
       className={cn(
-        hidden && 'hidden',
-        'group/registry relative flex h-full min-h-0 flex-col [&_[data-pinned]]:shadow-none! [&>*]:min-h-0 [&>*]:flex-1',
+        hidden ? 'hidden' : 'flex',
+        'group/registry relative h-full min-h-0 flex-col [&_[data-pinned]]:shadow-none! [&>*]:min-h-0 [&>*]:flex-1',
         className,
       )}
     >

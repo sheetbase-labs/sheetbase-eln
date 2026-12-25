@@ -315,15 +315,21 @@ function ReportTabs({
       label={t('projects.reports.page.lists')}
       keepFilter
       value={tab}
-      items={tabs.map((item) => ({
-        key: item,
-        label: tabLabel[item],
-        count: pending ? undefined : counts[item],
-        link: {
-          to: '/reports',
-          search: { tab: item === 'all' ? undefined : item, q },
-        },
-      }))}
+      items={tabs.flatMap((item) =>
+        item === 'draft' || item === 'review' || item === 'approved'
+          ? []
+          : [
+              {
+                key: item,
+                label: tabLabel[item],
+                count: pending ? undefined : counts[item],
+                link: {
+                  to: '/reports' as const,
+                  search: { tab: item === 'all' ? undefined : item, q },
+                },
+              },
+            ],
+      )}
     />
   )
 }

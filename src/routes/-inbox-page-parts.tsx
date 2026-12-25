@@ -397,7 +397,7 @@ function RowLead({
   ) : (
     <Status
       tone={toneFor(item.kind)}
-      className="min-w-0 whitespace-normal max-md:col-span-2 max-md:justify-self-start"
+      className="min-w-0 whitespace-nowrap max-md:col-span-2 max-md:justify-self-start"
     >
       {labelFor(item.kind)}
     </Status>
@@ -418,7 +418,9 @@ function RowWhen({
         queue && 'max-md:hidden',
       )}
     >
-      {queue ? queueWhen(item, queue) : dueLabel(item.dueAt)}
+      {queue
+        ? queueWhen(item, queue)
+        : (dueLabel(item.dueAt) ?? '').replace(/^—$/, '')}
     </span>
   )
 }
@@ -512,14 +514,17 @@ export function InboxRow({
           )
         }}
         className={cn(
-          'grid min-h-11 w-full cursor-pointer grid-cols-[104px_minmax(0,1fr)_180px] items-center gap-3 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:py-2 border-0 border-b border-border-subtle bg-transparent px-4 py-1.5 text-left md:px-6',
+          'grid min-h-10 w-full cursor-pointer grid-cols-[132px_minmax(0,1fr)_auto] items-center gap-3 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:py-2 border-0 border-b border-border-subtle bg-transparent px-4 py-1 text-left md:px-6',
           entry.repeat && 'pl-8 md:pl-10',
         )}
       >
         <RowLead item={i} queued={queue !== undefined} />
         <span className="min-w-0">
           <span className="block truncate text-body font-medium text-fg">
-            {!queue && i.identifier && !isMachineKey(i.identifier) ? (
+            {!queue &&
+            i.identifier &&
+            !isMachineKey(i.identifier) &&
+            !i.title.startsWith(i.identifier) ? (
               <span className="mono mr-1.5 font-normal text-fg-muted">
                 {i.identifier}
               </span>

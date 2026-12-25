@@ -230,7 +230,14 @@ function ReportPage() {
         />
       }
       favourite={{ kind: 'record', objectId: report.recordId }}
-      more={<ReportMore onShare={() => setShareOpen(true)} />}
+      more={
+        <ReportMore
+          report={report}
+          changing={changeStatus.isPending}
+          onShare={() => setShareOpen(true)}
+          onChangeStatus={(next) => changeStatus.mutate(next)}
+        />
+      }
       detailsInPhoneMenu
       stateLine={
         locked || !canEdit ? (

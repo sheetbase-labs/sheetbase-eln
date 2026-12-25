@@ -47,6 +47,13 @@ const KINDS = [
       AND deleted_at IS NULL ORDER BY identifier LIMIT 1`,
   },
   {
+    kind: 'report in review',
+    path: '/reports/',
+    lastPart: `SELECT id FROM api.records WHERE kind = 'report'
+      AND status = 'in_review' AND deleted_at IS NULL
+      ORDER BY identifier LIMIT 1`,
+  },
+  {
     kind: 'plate',
     path: '/plates?run=',
     lastPart: 'SELECT id FROM api.plate_runs ORDER BY created_at LIMIT 1',
@@ -132,6 +139,9 @@ async function orderProblems(page: Page): Promise<string[]> {
         if (Math.abs(right - frame.right) > 1)
           out.push('the actions do not end the ID line')
       }
+
+      if (Math.max(...buttons.map((b) => b.top)) > top + 8)
+        out.push('the actions take more than one row')
 
       if (right > frame.right + 1) out.push('the actions run off the screen')
 

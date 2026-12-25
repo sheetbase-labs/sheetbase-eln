@@ -260,6 +260,19 @@ function DayBookings({
           </div>
         ))}
         <div className="absolute inset-y-0 left-16 right-0">
+          {/* Under the bookings, so it never runs through their text. */}
+          {nowMinute !== null &&
+          nowMinute >= from * 60 &&
+          nowMinute <= to * 60 ? (
+            <div
+              aria-hidden
+              data-day-now
+              className="pointer-events-none absolute -left-2 right-0 h-0.5 bg-danger-text"
+              style={{ top: top(nowMinute) - 1 }}
+            >
+              <span className="absolute -left-1 -top-1 size-2.5 rounded-full bg-danger-text" />
+            </div>
+          ) : null}
           {placed.map((item) => (
             <DayBookingBlock
               key={item.booking.id}
@@ -270,18 +283,6 @@ function DayBookings({
               timeZone={timeZone}
             />
           ))}
-          {nowMinute !== null &&
-          nowMinute >= from * 60 &&
-          nowMinute <= to * 60 ? (
-            <div
-              aria-hidden
-              data-day-now
-              className="pointer-events-none absolute inset-x-0 h-0.5 bg-danger-text"
-              style={{ top: top(nowMinute) - 1 }}
-            >
-              <span className="absolute -left-1 -top-1 size-2.5 rounded-full bg-danger-text" />
-            </div>
-          ) : null}
         </div>
       </div>
     </section>

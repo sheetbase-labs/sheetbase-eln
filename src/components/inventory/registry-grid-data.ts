@@ -247,6 +247,7 @@ export function sizedFromContent<T extends RowData>(
     const longest = data.reduce((most, row) => {
       const text =
         'accessorFn' in column ? column.accessorFn(row, 0) : undefined
+
       const scalar = cellScalar.safeParse(text)
 
       return scalar.success ? Math.max(most, String(scalar.data).length) : most

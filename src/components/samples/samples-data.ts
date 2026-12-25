@@ -84,9 +84,9 @@ export function toSampleListRow(
   } else if (record.status === 'consumed' || record.status === 'disposed') {
     tabs.push('consumed')
   } else {
-    tabs.push('instock')
-
+    // Quarantine has its own tab; In stock is what is usable.
     if (record.status === 'quarantined') tabs.push('quarantine')
+    else tabs.push('instock')
 
     if (record.status === 'reserved') tabs.push('awaiting')
   }
@@ -150,7 +150,8 @@ export function sampleListFilters(
     tab === 'archived' ? 'archived_at=not.is.null' : 'archived_at=is.null',
   ]
 
-  if (tab === 'instock') clauses.push('status=not.in.(consumed,disposed)')
+  if (tab === 'instock')
+    clauses.push('status=not.in.(consumed,disposed,quarantined)')
   else if (tab === 'quarantine') clauses.push('status=eq.quarantined')
   else if (tab === 'awaiting') clauses.push('status=eq.reserved')
   else if (tab === 'consumed') clauses.push('status=in.(consumed,disposed)')
@@ -184,7 +185,7 @@ export function sampleInTab(
 
     switch (tab) {
       case 'instock':
-        return !gone
+        return !gone && row.status !== 'quarantined'
       case 'quarantine':
         return row.status === 'quarantined'
       case 'awaiting':

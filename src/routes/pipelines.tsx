@@ -676,9 +676,10 @@ function PipelinesList() {
   const scheduledIds = useMemo<Set<string>>(
     () =>
       new Set(
-        (schedules.data ?? []).map(
-          (s: { definition_id: string }) => s.definition_id,
-        ),
+        // Scheduled means by the clock; a run on a dataset change is an event.
+        (schedules.data ?? [])
+          .filter((s) => s.kind !== 'event')
+          .map((s) => s.definition_id),
       ),
     [schedules.data],
   )

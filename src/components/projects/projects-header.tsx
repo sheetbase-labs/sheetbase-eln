@@ -43,18 +43,20 @@ export function ProjectsHeader({
             mode="url"
             value={tab}
             label={t('projects.projectsPage.views')}
-            items={tabs.map((tabKey) => ({
-              key: tabKey,
-              label: tabLabel(tabKey),
-              count: counts.get(tabKey) ?? 0,
-              link: {
-                to: '/projects' as const,
-                search: {
-                  ...search,
-                  tab: tabKey === 'all' ? undefined : tabKey,
+            items={tabs
+              .filter((key) => key !== 'inprogress' && key !== 'inreview')
+              .map((tabKey) => ({
+                key: tabKey,
+                label: tabLabel(tabKey),
+                count: counts.get(tabKey) ?? 0,
+                link: {
+                  to: '/projects' as const,
+                  search: {
+                    ...search,
+                    tab: tabKey === 'all' ? undefined : tabKey,
+                  },
                 },
-              },
-            }))}
+              }))}
           />
         ) : undefined
       }

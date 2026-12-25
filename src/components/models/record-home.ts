@@ -14,7 +14,7 @@ import { fetchIncidentModels, qualityKeys } from '#/lib/result-quality'
 import { useWorkspaceRecordModel } from './models-data'
 
 /** The sidebar page a kind of record is listed on; a lab's own model has none. */
-export function recordHome({
+function recordHome({
   kind,
   isRegistry = false,
   isIncident = false,
@@ -36,14 +36,17 @@ export function recordHome({
   return recordNav.find((item) => item.key === key) ?? null
 }
 
+interface OpenRecordPage {
+  record: OpenRecord | null
+  /** The sidebar page the record belongs under. */
+  home: NavItem | null
+}
+
 /**
  * `/records/<id>` says nothing about what the record is, so the page's icon,
  * the sidebar and the + button read its model from here.
  */
-export function useOpenRecord(pathname: string): {
-  record: OpenRecord | null
-  home: NavItem | null
-} {
+export function useOpenRecord(pathname: string): OpenRecordPage {
   const recordId = /^\/records\/([^/?#]+)/.exec(pathname)?.[1] ?? ''
 
   const opened = useQuery({

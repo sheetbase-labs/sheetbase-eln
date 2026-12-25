@@ -12,7 +12,7 @@ import {
   useRecordHeaderFacts,
 } from '#/components/models/record-model-record'
 import { useWorkspaceRecordModel } from '#/components/models/models-data'
-import { recordHome } from '#/components/models/record-home'
+import { useOpenRecord } from '#/components/models/record-home'
 import {
   RecordActionItems,
   RecordActionsProvider,
@@ -273,6 +273,7 @@ function RecordShell({
   const onNotebook = tab === 'notebook'
   const isRequest = asked.form !== null
   const sideInView = useSideInView()
+  const { home } = useOpenRecord(`/records/${record.id}`)
   const facts = useShellFacts(record, isRequest, isRegistry ? modelName : null)
 
   const properties = (
@@ -296,11 +297,7 @@ function RecordShell({
       <RecordPage
         recordId={record.id}
         aliasRecordId={record.id}
-        trail={recordShellTrail(
-          record,
-          modelName,
-          recordHome({ kind: record.kind, isRegistry, isRequest }),
-        )}
+        trail={recordShellTrail(record, modelName, home)}
         title={shownTitle}
         identifier={record.identifier}
         status={recordShellStatus(record)}

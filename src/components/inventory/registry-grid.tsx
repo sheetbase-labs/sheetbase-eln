@@ -40,6 +40,7 @@ import type {
 import { DataGridScrollArea } from '#/components/reui/data-grid/data-grid-scroll-area'
 import { DataGridTableVirtual } from '#/components/reui/data-grid/data-grid-table-virtual'
 import { Checkbox } from '#/components/ui/checkbox'
+import { GROW_MIN_PX } from '#/lib/data-grid'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import type { BulkSelection } from './bulk-selection'
@@ -503,6 +504,8 @@ function useRecordTicks<T extends RowData>(
 }
 
 /** The leading column of tick boxes, shown once a row has been ticked. */
+const TICK_PX = 48
+
 function tickColumn<T extends RowData>(
   bulk: NonNullable<RegistryGridProps<T>['bulk']>,
   allTicked: boolean,
@@ -514,10 +517,14 @@ function tickColumn<T extends RowData>(
     enableSorting: false,
     enableResizing: false,
 
-    size: 48,
-    minSize: 48,
-    maxSize: 48,
-    meta: { headerClassName: 'w-9', cellClassName: 'w-9' },
+    size: TICK_PX,
+    minSize: TICK_PX,
+    maxSize: TICK_PX,
+    // The box is all there is, so a tight cell must not add an ellipsis.
+    meta: {
+      headerClassName: 'w-9 pr-0! text-clip!',
+      cellClassName: 'w-9 pr-0! text-clip!',
+    },
     header: () => (
       <Checkbox
         aria-label={t('library.bulk.selectAll')}
@@ -546,8 +553,15 @@ function decorateColumns<T extends RowData>(
     const result = { ...column }
     Object.assign(result, sortingFor(column, o.sortable))
 
-    if (o.growId !== undefined && column.id === o.growId)
+    if (o.growId !== undefined && column.id === o.growId) {
       result.meta = { ...result.meta, grow: true }
+
+      // The tick column takes its width from the name, so ticking a row never
+      // makes another column disappear.
+      if (o.labelIndex > 0)
+        result.size =
+          Math.min(result.size ?? GROW_MIN_PX, GROW_MIN_PX) - TICK_PX
+    }
 
     // In a table that sizes itself, the name column gives up spare width
     // before anything is hidden: it takes what the others leave and cuts
@@ -690,8 +704,12 @@ export function RegistryGrid<T extends RowData>({
   })
   const gridRef = useRegistryRowKeys(selectable, rows)
 
+  const { collapsed, toggleBand, shownRows } = useFoldedGroups(rows)
+
+  // Only rows on screen can be ticked: "select all" then Archive must never
+  // reach a record inside a folded group.
   const { recordIdsRef, ticked, allTicked, showTicks } = useRecordTicks(
-    rows,
+    shownRows,
     getRowId,
     bulk,
     isLoading,
@@ -722,12 +740,7 @@ export function RegistryGrid<T extends RowData>({
 
     const tick = tickColumn<T>(bulk, allTicked, ticked.length, recordIdsRef)
 
-    // The ID column keeps its own room beside the tick box.
-    const [first, ...rest] = body
-
-    const widened = [{ ...first, size: (first.size ?? 110) + 24 }, ...rest]
-
-    return [tick, ...widened, ...tools]
+    return [tick, ...body, ...tools]
   }, [columns, rows, bulk, showTicks, allTicked, ticked.length, recordIdsRef])
 
   const labelIndex = showTicks ? 1 : 0
@@ -769,8 +782,6 @@ export function RegistryGrid<T extends RowData>({
   if (sortable) state.sorting = sorting
 
   if (visibility) state.columnVisibility = visibility
-
-  const { collapsed, toggleBand, shownRows } = useFoldedGroups(rows)
 
   const table = useTable({
     features: dataGridFeatures,

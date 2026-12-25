@@ -59,3 +59,6 @@ export function formatDataGridValue(
 
   return String(value)
 }
+
+/** The least width a name column keeps before the table scrolls. */
+export const GROW_MIN_PX = 224

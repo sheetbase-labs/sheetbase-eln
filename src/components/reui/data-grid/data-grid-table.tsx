@@ -33,6 +33,7 @@ import type {
 } from '#/components/reui/data-grid/data-grid'
 import { flexRender, Subscribe } from '@tanstack/react-table'
 import type { Cell, Column, Header, Row, RowData } from '@tanstack/react-table'
+import { GROW_MIN_PX } from '#/lib/data-grid'
 import { cn } from '#/lib/utils'
 
 import {
@@ -888,9 +889,6 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
     </table>
   )
 }
-
-/** The least width a name column keeps before the table scrolls. */
-const GROW_MIN_PX = 224
 
 /**
  * A fixed table needs its columns' widths, except the name column, which is

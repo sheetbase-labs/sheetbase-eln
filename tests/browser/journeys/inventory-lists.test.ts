@@ -326,8 +326,16 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
 
     await focused.focus()
     await page.keyboard.press('Space')
+    // Escape closes the peek, but before the peek is open it clears the
+    // ticks instead, so wait for the peek itself.
+    await expect(
+      page.getByRole('dialog', { name: `Peek ${focusedId}` }),
+    ).toBeVisible()
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
     await page.keyboard.press('Escape')
+    await expect(
+      page.getByRole('dialog', { name: `Peek ${focusedId}` }),
+    ).toBeHidden()
     await focused.focus()
     await page.keyboard.press('Shift+Space')
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)

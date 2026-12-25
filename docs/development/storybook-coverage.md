@@ -71,6 +71,7 @@ return `null` by contract.
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/components/instruments/edit-instrument-dialog.tsx` | A dialog over one instrument row that saves through the data client; nothing renders without a running app, and the lab-edits journey fills it in.   |
 | `src/components/plates/plate-layout-templates.tsx`      | Reads and saves the workspace's saved layouts through the data client inside the New plate run dialog; the lab-edits journey saves and reuses one.   |
+| `src/components/record-page/record-alias-context.ts`    | A context only; nothing renders.                                                                                                                     |
 | `src/components/record-page/record-aliases.tsx`         | Reads and edits a record's other names through the data client and the user's capabilities; the lab-edits journey adds and removes one.              |
 | `src/components/recurring/repeat-edit-dialog.tsx`       | A dialog over one repeating schedule that saves through the data client; the lab-edits journey changes one.                                          |
 | `src/components/settings/lab-spaces-panel.tsx`          | Lists and edits the workspace's rooms, hoods and benches through the data client; the lab-edits journey adds, renames, archives and books one.       |

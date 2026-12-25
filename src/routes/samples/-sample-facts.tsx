@@ -1,12 +1,9 @@
 import type { RecordFact } from '#/components/record-page/record-page'
-import { ObjectLink } from '#/components/ui/object-link'
 import type { SampleRecord } from '#/lib/samples'
 import { t } from '#/copy'
 
-export function sampleFacts(
-  sample: SampleRecord,
-  project: { id: string; title: string } | null,
-): RecordFact[] {
+/** Three at most; the rest are in Properties, never in both. */
+export function sampleFacts(sample: SampleRecord): RecordFact[] {
   const facts: (RecordFact | null)[] = [
     sample.quantity == null
       ? null
@@ -26,16 +23,6 @@ export function sampleFacts(
       ? {
           label: t('library.samples.record.typeFact'),
           value: sample.sampleType,
-        }
-      : null,
-    project
-      ? {
-          label: t('library.samples.record.projectFact'),
-          value: (
-            <ObjectLink kind="project" id={project.id}>
-              {project.title}
-            </ObjectLink>
-          ),
         }
       : null,
   ]

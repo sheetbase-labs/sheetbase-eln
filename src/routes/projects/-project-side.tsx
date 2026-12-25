@@ -11,6 +11,7 @@ import type { ProjectSummary } from '#/components/projects/project-data'
 import {
   ActivityList,
   RecordProperties,
+  RecordSide,
 } from '#/components/record-page/record-side-panel'
 import { InspectorSection } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -42,32 +43,41 @@ export function ProjectSidePanel({ project }: { project: ProjectSummary }) {
   })
 
   return (
-    <>
-      <RecordProperties
-        items={[
-          {
-            label: t('projects.projectOverview.details.members'),
-            value: memberSummary(members.data ?? []),
-            wrap: true,
-          },
-          {
-            label: t('projects.projectOverview.details.started'),
-            value: project.startedOn ? formatDate(project.startedOn) : null,
-          },
-          {
-            label: t('projects.projectOverview.details.agreement'),
-            value: project.agreementReference,
-            mono: true,
-          },
-        ]}
-      />
-      <AddedFields modelKey="project" objectId={project.id} labelWidth={104} />
-      <OverviewReview records={records.data ?? []} />
+    <RecordSide
+      properties={
+        <>
+          <RecordProperties
+            items={[
+              {
+                label: t('projects.projectOverview.details.members'),
+                value: memberSummary(members.data ?? []),
+                wrap: true,
+              },
+              {
+                label: t('projects.projectOverview.details.started'),
+                value: project.startedOn ? formatDate(project.startedOn) : null,
+              },
+              {
+                label: t('projects.projectOverview.details.agreement'),
+                value: project.agreementReference,
+                mono: true,
+              },
+            ]}
+          />
+          <AddedFields
+            modelKey="project"
+            objectId={project.id}
+            labelWidth={104}
+          />
+        </>
+      }
+      extra={<OverviewReview records={records.data ?? []} />}
+    >
       <OverviewActivity
         activity={activity.data ?? []}
         loading={activity.isLoading}
       />
-    </>
+    </RecordSide>
   )
 }
 

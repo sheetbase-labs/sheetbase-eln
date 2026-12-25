@@ -60,7 +60,7 @@ function page(props: Partial<RecordPageProps> = {}) {
 }
 
 describe('RecordPage', () => {
-  it('says the ID and status once, with at most four facts', () => {
+  it('says the ID and status once, with at most three facts', () => {
     render(page())
 
     // SAFETY: the page passes a meta, so the header renders its meta row.
@@ -68,7 +68,7 @@ describe('RecordPage', () => {
 
     expect(within(meta).getByText('MAT-0420')).toBeTruthy()
     expect(within(meta).getAllByText('Released')).toHaveLength(1)
-    expect(meta.querySelectorAll('[data-record-fact]')).toHaveLength(4)
+    expect(meta.querySelectorAll('[data-record-fact]')).toHaveLength(3)
     expect(within(meta).queryByText('Tom H.')).toBeNull()
   })
 

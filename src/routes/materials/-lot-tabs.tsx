@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { RecordResults } from '#/components/record/record-results'
 import { RecordHistoryTab } from '#/components/record-page/record-side-panel'
 
-import { DescriptionList } from '#/components/ui/layout'
+import { DescriptionList, Section } from '#/components/ui/layout'
+import { Button } from '#/components/ui/button'
+import { ObjectLink } from '#/components/ui/object-link'
 import {
   Table,
   TableBody,
@@ -155,6 +157,10 @@ export function LotDetailsTab({
   madeFrom,
   certificate,
   certificateNote,
+  ledger,
+  usage,
+  userLabel,
+  onTab,
 }: {
   lotId: string
   row: MaterialListRow
@@ -164,6 +170,10 @@ export function LotDetailsTab({
   madeFrom: readonly MadeFromIngredient[] | null | undefined
   certificate: CertificateFile | null | undefined
   certificateNote: string | null
+  ledger: readonly ReagentMovement[] | undefined
+  usage: readonly ReagentUsageLink[] | undefined
+  userLabel: (userId: string) => string
+  onTab: (tab: LotTab) => void
 }) {
   return (
     <>
@@ -216,12 +226,90 @@ export function LotDetailsTab({
           </p>
         )}
       </section>
+      <LotRecentSections
+        ledger={ledger}
+        usage={usage}
+        userLabel={userLabel}
+        onTab={onTab}
+      />
       <MaterialSafetySection
         recordId={lotId}
         name={title}
         projectId={projectId}
         canEdit={canEdit}
       />
+    </>
+  )
+}
+
+const OVERVIEW_ROWS = 5
+
+/** A few rows of what happened to the lot and where it went; the tabs have all of it. */
+function LotRecentSections({
+  ledger,
+  usage,
+  userLabel,
+  onTab,
+}: {
+  ledger: readonly ReagentMovement[] | undefined
+  usage: readonly ReagentUsageLink[] | undefined
+  userLabel: (userId: string) => string
+  onTab: (tab: LotTab) => void
+}) {
+  return (
+    <>
+      {ledger?.length ? (
+        <Section
+          title={t('library.materials.lot.recentMovements')}
+          count={ledger.length}
+          action={
+            <Button variant="quiet" size="sm" onClick={() => onTab('ledger')}>
+              {t('library.materials.lot.ledger')}
+            </Button>
+          }
+        >
+          <DescriptionList
+            labelWidth={140}
+            items={ledger
+              .slice(0, OVERVIEW_ROWS)
+              .map((m): [string, React.ReactNode] => [
+                `${dayLabel(m.createdAt)} · ${MOVEMENT_LABELS[m.operation]}`,
+                <span key={m.id}>
+                  <span className="mono">{movementChange(m)}</span>
+                  <span className="text-fg-muted">
+                    {m.actorUserId ? ` · ${userLabel(m.actorUserId)}` : ''}
+                  </span>
+                </span>,
+              ])}
+          />
+        </Section>
+      ) : null}
+      {usage?.length ? (
+        <Section
+          title={t('library.materials.lot.usedIn')}
+          count={usage.length}
+          action={
+            <Button variant="quiet" size="sm" onClick={() => onTab('used')}>
+              {t('library.materials.lot.usedIn')}
+            </Button>
+          }
+        >
+          <ul className="flex flex-col gap-1">
+            {usage.slice(0, OVERVIEW_ROWS).map((link) => (
+              <li key={link.id} className="text-label">
+                <ObjectLink
+                  kind="experiment"
+                  id={link.sourceRecordId ?? undefined}
+                  identifier={link.sourceIdentifier}
+                />
+                {link.quantity != null
+                  ? ` · ${amount(link.quantity, link.unit)}`
+                  : ''}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
     </>
   )
 }
@@ -358,6 +446,7 @@ export function LotTabPanel({
   userLabel,
   preparedWith,
   usage,
+  onTab,
 }: {
   tab: LotTab
   lotId: string
@@ -372,6 +461,7 @@ export function LotTabPanel({
   userLabel: (userId: string) => string
   preparedWith: readonly PreparedWithLot[] | null | undefined
   usage: { data: readonly ReagentUsageLink[] | undefined; isLoading: boolean }
+  onTab: (tab: LotTab) => void
 }) {
   switch (tab) {
     case 'details':
@@ -385,6 +475,10 @@ export function LotTabPanel({
           madeFrom={madeFrom}
           certificate={certificate}
           certificateNote={row.certificate}
+          ledger={ledger.data}
+          usage={usage.data}
+          userLabel={userLabel}
+          onTab={onTab}
         />
       )
     case 'ledger':

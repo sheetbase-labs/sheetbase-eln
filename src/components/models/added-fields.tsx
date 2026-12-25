@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AddedFieldValueCell } from './added-field-value-cell'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -88,6 +88,7 @@ function useAddedFieldsRecord({
   objectId,
   editable = true,
   exclude,
+  control,
 }: {
   modelKey: string
   objectId: string
@@ -97,12 +98,30 @@ function useAddedFieldsRecord({
   editable?: boolean
 
   exclude?: readonly string[]
+
+  /** The page owns the Edit button: it opens the dialog and hears if there is one. */
+  control?: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    onEditableChange: (editable: boolean) => void
+  }
 }) {
   const { model, values, family, pinned, builtInFields, typeFields } =
     useAddedFieldsSource(modelKey, objectId)
 
-  const [editing, setEditing] = useState(false)
+  const [ownEditing, setOwnEditing] = useState(false)
   const [changingType, setChangingType] = useState(false)
+  const editing = control ? control.open : ownEditing
+  const setEditing = control ? control.onOpenChange : setOwnEditing
+  const reportEditable = control?.onEditableChange
+
+  const editableNow = Boolean(
+    model && editable && !values.data?.locked && values.isSuccess,
+  )
+
+  useEffect(() => {
+    reportEditable?.(editableNow)
+  }, [reportEditable, editableNow])
 
   if (!model) return null
 
@@ -171,7 +190,7 @@ export function AddedFields(props: Parameters<typeof useAddedFieldsRecord>[0]) {
   } = state
 
   const actions =
-    canEdit && (allFields.length > 0 || hasTypes) ? (
+    !props.control && canEdit && (allFields.length > 0 || hasTypes) ? (
       <AddedFieldActions
         hasFields={allFields.length > 0}
         hasTypes={hasTypes}

@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router'
+
 import { Section } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
 import { TableBox } from '#/components/ui/table'
@@ -14,11 +16,13 @@ import { t } from '#/copy'
 import { formatVolume } from './-sample-details-data'
 
 export function WithdrawalsSection({
+  sampleId,
   withdrawals,
   purposes,
   userLabel,
   unit,
 }: {
+  sampleId: string
   withdrawals: SampleEvent[]
   purposes: Map<string, RecordWire> | undefined
   userLabel: (userId: string) => string
@@ -80,11 +84,20 @@ export function WithdrawalsSection({
     <Section
       title={t('library.samples.summary.withdrawals')}
       count={withdrawals.length}
+      action={
+        <Link
+          to="/samples/$sampleId/usage"
+          params={{ sampleId }}
+          className="text-caption text-link"
+        >
+          {t('library.samples.summary.allUsage')}
+        </Link>
+      }
     >
       <TableBox>
         <RegistryGrid
           label={t('library.samples.summary.withdrawals')}
-          rows={withdrawals}
+          rows={withdrawals.slice(0, 5)}
           columns={columns}
           getRowId={(event) => event.id}
           selectable={false}

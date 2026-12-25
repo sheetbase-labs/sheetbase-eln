@@ -10,13 +10,18 @@ import { RecordTitleInput } from '../records/$recordId/-notebook-page'
 import { ExperimentLifecycleActions } from './$expId/-lifecycle-actions'
 import type { ExperimentRecordRow } from './-experiment-data'
 import { t } from '#/copy'
+import { useProjectEditable } from '#/lib/use-project-editable'
 
 export function ExperimentTitle({
   experiment: e,
 }: {
   experiment: ExperimentRecordRow
 }) {
-  if (e.locked_at || e.archived_at) return e.title
+  // The server refuses a rename in a project the person can only view, or
+  // one that is archived, so the name is plain text there.
+  const editable = useProjectEditable(e.project_id)
+
+  if (e.locked_at || e.archived_at || !editable) return e.title
 
   return (
     <RecordTitleInput

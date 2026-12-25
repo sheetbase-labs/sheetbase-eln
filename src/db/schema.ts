@@ -5391,7 +5391,7 @@ export const userFavourites = api.table(
     ),
     check(
       'chk_user_favourites_object_kind',
-      sql`${table.objectKind} IN ('record', 'dataset', 'sheet', 'project', 'notebook_template', 'instrument', 'pipeline', 'analysis_view')`,
+      sql`${table.objectKind} IN ('record', 'dataset', 'sheet', 'project', 'notebook_template', 'instrument', 'pipeline', 'analysis_view', 'analysis_definition')`,
     ),
 
     index('idx_user_favourites_user_created').on(table.userId, table.createdAt),

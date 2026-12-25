@@ -1,28 +1,7 @@
-import { SearchableSelect } from '#/components/record-picker/searchable-select'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { PrintLabelsDialog } from '#/components/samples/sample-label-sheet'
-import { useStorageLocations } from '#/components/samples/samples-data'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
-import { Field, Input } from '#/components/ui/input'
-import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
-import { undoToast } from '#/lib/undo-toast'
-import { ModelFieldInput } from '#/components/scientific/model-field-input'
-import { isRecordFormulaField } from '#/lib/record-formula'
-import {
-  fetchProjectSummaries,
-  fetchWorkspaceMemberIdentities,
-} from '#/components/projects/project-data'
 import { t } from '#/copy'
 import {
   bulkArchive,
@@ -31,50 +10,28 @@ import {
   bulkMoveToLocation,
   bulkMoveToProject,
   bulkSetField,
-  fetchBulkLabelRecords,
   fetchBulkTargets,
 } from '#/lib/bulk-records'
-import type { BulkOutcome, BulkTarget } from '#/lib/bulk-records'
-import {
-  BACKGROUND_THRESHOLD,
-  backgroundTaskKeys,
-  startBackgroundTask,
-  subjectWord,
-} from '#/lib/background-tasks/client'
-import type { StartTaskInput } from '#/lib/background-tasks/client'
-import { holdRecords } from '#/lib/background-tasks/hold'
-import { formatCount } from '#/lib/format-numbers'
+import { BACKGROUND_THRESHOLD } from '#/lib/background-tasks/client'
 import type { JsonValue } from '#/lib/workspace-admin'
 import type { DataClient } from '#/lib/data-client'
-import {
-  fetchModelFields,
-  parseModelFieldInput,
-  validateModelFieldValue,
-} from '#/lib/model-fields'
-import type { ModelFieldDefinition } from '#/lib/model-fields'
 import { notebookDataClient } from '#/lib/notebook-data'
 
 import type { BulkSelection } from './bulk-selection'
 import { Toolbar } from '#/components/ui/toolbar'
+import {
+  ArchiveDialog,
+  AssignDialog,
+  BulkLabels,
+  MoveDialog,
+  SetFieldDialog,
+} from './record-bulk-dialogs'
+import { useBulkRunners } from './record-bulk-runners'
+import type { BulkInstant } from './record-bulk-runners'
 
-// Shows a change to a small selection on every row at once, runs `save`
-// behind it and puts back only the rows the server refused. `save` gets the
-// version of each row as the person saw it. A list passes one of these
-// (built by useBulkInstant) when its rows are on the shared save path.
-export type BulkRun = (
-  keys: readonly string[],
-  save: (versions: ReadonlyMap<string, number>) => Promise<BulkOutcome>,
-) => Promise<BulkOutcome>
-
-export interface BulkInstant {
-  archive: BulkRun
-  restore: BulkRun
-  move?: (location: string) => BulkRun
-}
+export type { BulkInstant, BulkRun } from './record-bulk-runners'
 
 type DialogName = 'archive' | 'move' | 'assign' | 'field' | 'labels'
-
-type ActionName = 'archive' | 'restore' | 'move' | 'assign' | 'field'
 
 export function RecordBulkBar({
   selection,
@@ -106,133 +63,19 @@ export function RecordBulkBar({
 }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const [restoring, setRestoring] = useState(false)
-  const queryClient = useQueryClient()
+
+  const { queue, runSmall, report } = useBulkRunners({
+    selection,
+    client,
+    closeDialog: () => setDialog(null),
+    onChanged,
+  })
 
   if (selection.count === 0) return null
 
   // A big selection is handed to the background worker, so the person isn't
   // held up (or lost if they close the tab) while hundreds of saves run.
   const inBackground = selection.count > BACKGROUND_THRESHOLD
-
-  const queue = async (
-    action: StartTaskInput['kind'],
-    targets: readonly BulkTarget[],
-    params: Record<string, JsonValue> = {},
-  ): Promise<BulkOutcome> => {
-    const kinds = new Set(targets.map((target) => target.kind))
-    const subject = kinds.size === 1 ? [...kinds][0] : 'record'
-
-    const started = await startBackgroundTask(client, {
-      kind: action,
-      items: targets.map((target) => ({
-        id: target.id,
-        version: target.metadataVersion,
-      })),
-      params,
-      subject,
-    })
-
-    // Archived and restored records leave this list now; the worker catches up.
-    if (action === 'archive' || action === 'restore') {
-      holdRecords(
-        started.id,
-        targets.map((target) => target.id),
-      )
-    }
-
-    void queryClient.invalidateQueries({ queryKey: backgroundTaskKeys.all })
-
-    return {
-      doneIds: [],
-      done: [],
-      failed: [],
-      queued: { taskId: started.id, count: targets.length, subject },
-    }
-  }
-
-  // A small selection: show the change at once and run the server work behind
-  // it, when the list supports that. Anything else waits for the server.
-  const runSmall = async (
-    runner: BulkRun | undefined,
-    change: (targets: readonly BulkTarget[]) => Promise<BulkOutcome>,
-  ): Promise<BulkOutcome> => {
-    if (!runner) return change(await fetchBulkTargets(client, selection.ids))
-
-    setDialog(null)
-
-    return runner(selection.ids, async (versions) => {
-      const fetched = await fetchBulkTargets(client, selection.ids)
-
-      return change(
-        fetched.map((target) => ({
-          ...target,
-          metadataVersion: versions.get(target.id) ?? target.metadataVersion,
-        })),
-      )
-    })
-  }
-
-  const report = (action: ActionName, outcome: BulkOutcome) => {
-    if (outcome.queued) {
-      toast(
-        t('backgroundTasks.toast.started', {
-          count: formatCount(outcome.queued.count),
-          subject: subjectWord(outcome.queued.subject, outcome.queued.count),
-        }),
-        { description: t('backgroundTasks.toast.startedBody') },
-      )
-      selection.clear()
-      setDialog(null)
-
-      return
-    }
-
-    if (outcome.failed.length === 0) {
-      const message = t(`library.bulk.done.${action}`, {
-        count: outcome.done.length,
-      })
-
-      if (action === 'archive' || action === 'restore') {
-        undoToast(
-          message,
-          async () => {
-            const targets = await fetchBulkTargets(client, outcome.doneIds)
-
-            const undone = await (action === 'archive'
-              ? bulkRestore(client, targets)
-              : bulkArchive(client, targets))
-
-            if (undone.failed.length > 0) {
-              throw new Error(undone.failed[0].message)
-            }
-          },
-          onChanged,
-        )
-      } else {
-        toast(message)
-      }
-    } else {
-      const first = outcome.failed[0]
-      toast.error(
-        t('library.bulk.partial', {
-          done: outcome.done.length,
-          total: outcome.done.length + outcome.failed.length,
-        }),
-        {
-          description: `${outcome.failed
-            .slice(0, 3)
-            .map((failure) => failure.identifier)
-            .join(
-              ', ',
-            )}${outcome.failed.length > 3 ? '…' : ''}: ${first.message}`,
-        },
-      )
-    }
-
-    selection.replace(outcome.failed.map((failure) => failure.id))
-    setDialog(null)
-    onChanged()
-  }
 
   const close = (open: boolean) => {
     if (!open) setDialog(null)
@@ -401,388 +244,5 @@ export function RecordBulkBar({
         />
       </Toolbar>
     </div>
-  )
-}
-
-function ActionDialog({
-  open,
-  onOpenChange,
-  title,
-  description,
-  confirm,
-  busyLabel,
-  busy,
-  disabled,
-  danger,
-  onConfirm,
-  children,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  title: string
-  description?: string
-  confirm: string
-  busyLabel: string
-  busy: boolean
-  disabled?: boolean
-  danger?: boolean
-  onConfirm: () => void
-  children?: React.ReactNode
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(480px,calc(100vw-32px))]">
-        <DialogHeader title={title} description={description} />
-        {children ? <DialogBody>{children}</DialogBody> : null}
-        <DialogFooter>
-          <DialogClose render={<Button />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant={danger ? 'danger-fill' : 'primary'}
-            disabled={busy || disabled}
-            onClick={onConfirm}
-          >
-            {busy ? busyLabel : confirm}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function useBulkRun<TArgs extends unknown[]>(
-  run: (...args: TArgs) => Promise<BulkOutcome>,
-  onDone: (outcome: BulkOutcome) => void,
-) {
-  return useMutation({
-    mutationFn: (args: TArgs) => run(...args),
-    onSuccess: onDone,
-    onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t('library.bulk.errors.generic'),
-      ),
-  })
-}
-
-function ArchiveDialog({
-  open,
-  onOpenChange,
-  count,
-  run,
-  onDone,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  count: number
-  run: () => Promise<BulkOutcome>
-  onDone: (outcome: BulkOutcome) => void
-}) {
-  const archive = useBulkRun(run, onDone)
-
-  return (
-    <ActionDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t('library.bulk.archiveDialog.title', { count })}
-      description={t('library.bulk.archiveDialog.body')}
-      confirm={t('library.bulk.archiveDialog.confirm', { count })}
-      busyLabel={t('library.bulk.archiveDialog.busy')}
-      busy={archive.isPending}
-      danger
-      onConfirm={() => archive.mutate([])}
-    />
-  )
-}
-
-function MoveDialog({
-  open,
-  onOpenChange,
-  how,
-  count,
-  client,
-  run,
-  onDone,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  how: 'project' | 'location'
-  count: number
-  client: DataClient
-  run: (destination: string) => Promise<BulkOutcome>
-  onDone: (outcome: BulkOutcome) => void
-}) {
-  const [destination, setDestination] = useState('')
-
-  const projects = useQuery({
-    queryKey: ['bulk', 'projects'],
-    queryFn: () => fetchProjectSummaries(undefined),
-    enabled: open && how === 'project',
-    staleTime: 30_000,
-  })
-
-  const locations = useStorageLocations(client, open && how === 'location')
-  const move = useBulkRun(run, onDone)
-  const trimmed = destination.trim()
-
-  return (
-    <ActionDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t(`library.bulk.moveDialog.${how}.title`, { count })}
-      description={t(`library.bulk.moveDialog.${how}.hint`)}
-      confirm={t('library.bulk.moveDialog.confirm', { count })}
-      busyLabel={t('library.bulk.moveDialog.busy')}
-      busy={move.isPending}
-      disabled={!trimmed}
-      onConfirm={() => move.mutate([trimmed])}
-    >
-      {how === 'project' ? (
-        <Field label={t('library.bulk.moveDialog.project.label')}>
-          <SearchableSelect
-            noun="project"
-            value={destination}
-            onValueChange={(value) => setDestination(value)}
-          >
-            <option value="" disabled>
-              {t('library.bulk.moveDialog.project.choose')}
-            </option>
-            {(projects.data ?? [])
-              .filter((project) => !project.archivedAt)
-              .map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.displayId
-                    ? `${project.displayId} · ${project.title}`
-                    : project.title}
-                </option>
-              ))}
-          </SearchableSelect>
-        </Field>
-      ) : (
-        <Field label={t('library.bulk.moveDialog.location.label')}>
-          <Input
-            value={destination}
-            list="bulk-locations"
-            onChange={(event) => setDestination(event.target.value)}
-          />
-          <datalist id="bulk-locations">
-            {(locations.data ?? []).map((location) => (
-              <option key={location} value={location} />
-            ))}
-          </datalist>
-        </Field>
-      )}
-    </ActionDialog>
-  )
-}
-
-const NOBODY = '__nobody'
-
-function AssignDialog({
-  open,
-  onOpenChange,
-  count,
-  run,
-  onDone,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  count: number
-  run: (userId: string | null) => Promise<BulkOutcome>
-  onDone: (outcome: BulkOutcome) => void
-}) {
-  const [person, setPerson] = useState('')
-
-  const members = useQuery({
-    queryKey: ['bulk', 'members'],
-    queryFn: fetchWorkspaceMemberIdentities,
-    enabled: open,
-    staleTime: 60_000,
-  })
-
-  const assign = useBulkRun(run, onDone)
-
-  return (
-    <ActionDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t('library.bulk.assignDialog.title', { count })}
-      description={t('library.bulk.assignDialog.hint')}
-      confirm={t('library.bulk.assignDialog.confirm', { count })}
-      busyLabel={t('library.bulk.assignDialog.busy')}
-      busy={assign.isPending}
-      disabled={!person}
-      onConfirm={() => assign.mutate([person === NOBODY ? null : person])}
-    >
-      <Field label={t('library.bulk.assignDialog.person')}>
-        <SearchableSelect
-          noun="member"
-          value={person}
-          onValueChange={(value) => setPerson(value)}
-        >
-          <option value="" disabled>
-            {t('library.bulk.assignDialog.choose')}
-          </option>
-          <option value={NOBODY}>
-            {t('library.bulk.assignDialog.nobody')}
-          </option>
-          {(members.data ?? [])
-            .map((member) => ({
-              userId: member.user_id,
-              name: member.name || member.user_id,
-            }))
-            .sort((x, y) => x.name.localeCompare(y.name, 'en-GB'))
-            .map(({ userId, name }) => (
-              <option key={userId} value={userId}>
-                {name}
-              </option>
-            ))}
-        </SearchableSelect>
-      </Field>
-    </ActionDialog>
-  )
-}
-
-function SetFieldDialog({
-  open,
-  onOpenChange,
-  kind,
-  count,
-  client,
-  run,
-  onDone,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  kind: string
-  count: number
-  client: DataClient
-  run: (
-    fieldName: string,
-    value: ReturnType<typeof parseModelFieldInput>,
-  ) => Promise<BulkOutcome>
-  onDone: (outcome: BulkOutcome) => void
-}) {
-  const [fieldName, setFieldName] = useState('')
-  const [value, setValue] = useState<string | boolean>('')
-
-  const fields = useQuery({
-    queryKey: ['bulk', 'fields', kind],
-    queryFn: () => fetchModelFields(client, kind),
-    enabled: open,
-    staleTime: 30_000,
-  })
-
-  const choices = (fields.data ?? []).filter(
-    (field) => field.lifecycle === 'active' && !isRecordFormulaField(field),
-  )
-
-  const field: ModelFieldDefinition | undefined = choices.find(
-    (candidate) => candidate.fieldName === fieldName,
-  )
-
-  const parsed = field ? parseModelFieldInput(field, value) : undefined
-  const problem = field ? validateModelFieldValue(field, parsed) : null
-  const set = useBulkRun(run, onDone)
-
-  return (
-    <ActionDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t('library.bulk.fieldDialog.title', { count })}
-      description={t('library.bulk.fieldDialog.hint')}
-      confirm={t('library.bulk.fieldDialog.confirm', { count })}
-      busyLabel={t('library.bulk.fieldDialog.busy')}
-      busy={set.isPending}
-      disabled={!field || Boolean(problem)}
-      onConfirm={() =>
-        field && parsed !== undefined && set.mutate([field.fieldName, parsed])
-      }
-    >
-      {fields.isPending ? null : choices.length === 0 ? (
-        <p className="m-0 text-body text-fg-muted">
-          {t('library.bulk.fieldDialog.none')}
-        </p>
-      ) : (
-        <>
-          <Field label={t('library.bulk.fieldDialog.field')}>
-            <Select
-              value={fieldName}
-              onChange={(event) => {
-                setFieldName(event.target.value)
-
-                const next = choices.find(
-                  (candidate) => candidate.fieldName === event.target.value,
-                )
-
-                setValue(next?.logicalType === 'boolean' ? false : '')
-              }}
-            >
-              <option value="" disabled>
-                {t('library.bulk.fieldDialog.choose')}
-              </option>
-              {choices.map((candidate) => (
-                <option key={candidate.id} value={candidate.fieldName}>
-                  {candidate.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {field ? (
-            <div key={field.fieldName}>
-              <ModelFieldInput
-                definition={field}
-                value={value}
-                onChange={setValue}
-              />
-              {problem && value !== '' ? (
-                <p
-                  role="alert"
-                  className="m-0 mt-1 text-label text-danger-text"
-                >
-                  {problem}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-        </>
-      )}
-    </ActionDialog>
-  )
-}
-
-function BulkLabels({
-  open,
-  onOpenChange,
-  ids,
-  client,
-  onPrinted,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  ids: readonly string[]
-  client: DataClient
-  onPrinted: () => void
-}) {
-  const records = useQuery({
-    queryKey: ['bulk', 'label-records', ids],
-    queryFn: () => fetchBulkLabelRecords(client, ids),
-    enabled: open,
-    staleTime: 0,
-  })
-
-  if (!open) return null
-
-  return (
-    <PrintLabelsDialog
-      open
-      onOpenChange={onOpenChange}
-      records={records.data ?? []}
-      scope={t('library.bulk.labels.scope', { count: ids.length })}
-      client={client}
-      onPrinted={onPrinted}
-    />
   )
 }

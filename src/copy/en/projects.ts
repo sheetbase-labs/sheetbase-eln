@@ -4012,7 +4012,7 @@ export const projects = {
       generateFailed: 'The document could not be generated',
       generateDenied:
         'You can read this report but can’t generate it. Ask someone with edit or review access to its project, or ask an admin to give you access.',
-      readOnlyTitle: 'You can read this report but not change it',
+      readOnlyTitle: 'You can read this report but not change it.',
       readOnlyBody:
         'Generating needs edit or review access to its project; checking and changing the status need edit access. Ask an admin or the project owner for it.',
       reviewerBody:
@@ -4032,7 +4032,7 @@ export const projects = {
       restore: 'Restore',
       statusChanged: 'Report is now {status}',
       statusFailed: 'The status could not be changed',
-      lockedTitle: 'This report is locked',
+      lockedTitle: 'This report is locked.',
       lockedBody:
         'It was submitted for review, so its sections can no longer change.',
       shareWithClient: 'Share with client',

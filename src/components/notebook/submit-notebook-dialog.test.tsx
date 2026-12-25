@@ -42,6 +42,7 @@ let members: WorkspaceMember[] = []
 let allowedReviewers: string[] | undefined
 let digest: SubmissionDigestPreview
 let digestResponse: (() => Promise<Response>) | undefined
+let projectResponse: Promise<Response> | undefined
 let certificationsUnavailable = true
 let stepUpDenied = false
 let revisionId = 'rev-1'
@@ -77,6 +78,7 @@ beforeEach(() => {
     calculationInputRevision: 1,
   }
   digestResponse = undefined
+  projectResponse = undefined
   certificationsUnavailable = true
   stepUpDenied = false
   revisionId = 'rev-1'
@@ -147,8 +149,9 @@ beforeEach(() => {
               expiresAt: '2026-10-04T12:05:00Z',
               authMethod: 'password',
             })
-      case '/api/db/records':
       case '/api/db/projects':
+        return projectResponse ?? Response.json([])
+      case '/api/db/records':
       case '/api/db/member_absences':
       case '/api/db/workspace_settings':
         return Response.json([])
@@ -421,6 +424,59 @@ describe('SubmitNotebookDialog', () => {
           .parse(requestsTo('/api/db/rpc/run_revision_checks')[0][1]?.body),
       ),
     ).toMatchObject({ p_revision_id: 'rev-1' })
+  })
+
+  it('keeps the reviewer boxes off until the automatic choice has landed', async () => {
+    names.byId = { '22222222-reviewer': 'Mei L.', u1: 'Gareth P.' }
+
+    const member = (
+      id: string,
+      userId: string,
+      role: WorkspaceMember['role'],
+    ) => ({
+      id,
+      workspaceId: 'ws',
+      userId,
+      role,
+      suspendedAt: null,
+      createdAt: '2026-08-01T00:00:00.000Z',
+      updatedAt: '2026-08-01T00:00:00.000Z',
+    })
+
+    members = [
+      member('m1', 'u1', 'scientist'),
+      member('m2', '22222222-reviewer', 'reviewer'),
+    ]
+    // The project's default reviewer arrives after the member list. The
+    // automatic choice lands with it, so a tick made before would be turned
+    // back off.
+    const late = pendingResponse()
+    projectResponse = late.promise
+    renderDialog(
+      <SubmitNotebookDialog
+        open
+        onOpenChange={vi.fn()}
+        recordId="r1"
+        projectId="p1"
+        reviewerUserId="u1"
+        workspaceId="ws"
+        record={testRecord}
+      />,
+    )
+
+    const box = await screen.findByRole('checkbox', { name: /Mei L\./ })
+    expect(box.hasAttribute('data-disabled')).toBe(true)
+
+    late.resolve(Response.json([{ default_reviewer_user_id: null }]))
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole('checkbox', { name: /Mei L\./ })
+          .getAttribute('aria-checked'),
+      ).toBe('true'),
+    )
+    const settled = screen.getByRole('checkbox', { name: /Mei L\./ })
+    expect(settled.hasAttribute('data-disabled')).toBe(false)
   })
 
   it('names every reviewer candidate instead of the shared uuid prefix', async () => {

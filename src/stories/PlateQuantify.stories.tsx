@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import {
   QuantifyResultsTab,
+  StandardCurvePanel,
   StandardCurveTab,
 } from '#/components/plates/quantify-tabs'
 import { StandardCurvePlot } from '#/components/plates/standard-curve-plot'
@@ -79,4 +80,8 @@ export const CurveTab: Story = {
 
 export const CurvePlot: Story = {
   render: () => <StandardCurvePlot result={result} />,
+}
+
+export const CurveBesideThePlate: Story = {
+  render: () => <StandardCurvePanel result={result} />,
 }

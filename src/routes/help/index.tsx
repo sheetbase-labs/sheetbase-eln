@@ -162,26 +162,29 @@ function HelpCentre() {
           ) : null}
 
           <Section title={t('settings.help.index.gettingStarted')}>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              {guides.map((g, i) => (
-                <Card key={g.id} tone="plain" className="flex flex-col gap-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-label text-fg-muted">
-                      {t('settings.help.index.step', { n: i + 1 })}
-                    </span>
-                    <span className="num text-label text-fg-muted">
-                      {g.time}
-                    </span>
-                  </div>
-                  <SectionHeading as="h3" level="group">
-                    {g.title}
-                  </SectionHeading>
-                  <ol className="m-0 flex flex-1 list-decimal flex-col gap-1 pl-4 text-label leading-[17px]">
-                    {g.steps.map((s) => (
-                      <li key={s}>{s}</li>
-                    ))}
-                  </ol>
-                  <div>
+            <Card tone="plain" className="p-0">
+              <ol className="m-0 flex list-none flex-col p-0">
+                {guides.map((g, i) => (
+                  <li
+                    key={g.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border-subtle px-3 py-2 last:border-b-0"
+                  >
+                    <div className="min-w-0 flex-1 basis-72">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-label text-fg-muted">
+                          {t('settings.help.index.step', { n: i + 1 })}
+                        </span>
+                        <SectionHeading as="h3" level="group">
+                          {g.title}
+                        </SectionHeading>
+                        <span className="num text-label text-fg-muted">
+                          {g.time}
+                        </span>
+                      </div>
+                      <p className="m-0 text-label text-fg-muted">
+                        {g.steps.join(' · ')}
+                      </p>
+                    </div>
                     <Button
                       size="sm"
                       nativeButton={false}
@@ -189,10 +192,10 @@ function HelpCentre() {
                     >
                       {g.linkLabel}
                     </Button>
-                  </div>
-                </Card>
-              ))}
-            </div>
+                  </li>
+                ))}
+              </ol>
+            </Card>
           </Section>
 
           <Section

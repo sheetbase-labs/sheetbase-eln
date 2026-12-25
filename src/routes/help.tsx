@@ -59,6 +59,9 @@ export function ReleaseCard() {
       ])
   }
 
+  // A card with a title and nothing under it says nothing.
+  if (help && rows.length === 0) return null
+
   return (
     <Card
       render={<section />}

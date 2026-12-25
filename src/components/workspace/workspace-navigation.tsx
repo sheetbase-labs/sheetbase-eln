@@ -123,6 +123,9 @@ export interface PaneContextValue {
   followedSelection?: string
 
   editingPane?: { identifier?: string; sameRecord: boolean }
+
+  /** The page is shown inside another page, so it leaves the pane's bar alone. */
+  embedded?: boolean
 }
 
 const standalone: PaneContextValue = {

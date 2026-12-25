@@ -350,7 +350,13 @@ export function useWorkspaceSession({
 
         if (!id) continue
 
-        const title = Array.from(element.querySelectorAll('h1'))
+        // A page shown inside this one keeps its own title and trail to itself.
+        const own = (selector: string) =>
+          Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
+            (found) => !found.closest('[data-embedded-page]'),
+          )
+
+        const title = own('h1')
           .map(
             (heading) =>
               heading.dataset.paneTitle ||
@@ -362,11 +368,11 @@ export function useWorkspaceSession({
 
         const pageTrail = 'nav[aria-label="Breadcrumb"]:not([data-pane-path])'
 
-        const crumb = element
-          .querySelector(`${pageTrail} [aria-current="page"]`)
+        const crumb = own(`${pageTrail} [aria-current="page"]`)
+          .at(0)
           ?.textContent.trim()
 
-        const path = Array.from(element.querySelectorAll(`${pageTrail} li`))
+        const path = own(`${pageTrail} li`)
           .map((item) => ({
             label: Array.from(item.children)
               .filter((child) => child.getAttribute('aria-hidden') !== 'true')

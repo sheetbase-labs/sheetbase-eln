@@ -96,10 +96,13 @@ export function ExperimentLayout() {
   // A rename in the title field shows in the pane title at once.
   const shownTitle = useShownTitle(titleOfRow(e))
 
+  // The viewer's own name is known at once, so a record they just made shows
+  // them as owner before the server's name lookup answers.
   const { userLabel } = useUserNames(
     [e?.created_by_user_id, e?.reviewer_user_id].filter((id): id is string =>
       Boolean(id),
     ),
+    { id: context.user.id, name: context.user.name },
   )
 
   const { regulated } = useRegulatedLab(e?.workspace_id)

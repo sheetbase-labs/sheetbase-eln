@@ -242,7 +242,9 @@ export function sizedFromContent<T extends RowData>(
   return columns.map((column) => {
     const hasValue = 'accessorFn' in column || 'accessorKey' in column
 
-    if (!hasValue || column.meta?.grow || !column.size) return column
+    if (!hasValue || column.meta?.grow) return column
+
+    const head = z.string().safeParse(column.header).data?.length ?? 0
 
     const longest = data.reduce((most, row) => {
       const text =
@@ -255,8 +257,13 @@ export function sizedFromContent<T extends RowData>(
 
     const need = Math.min(
       MAX_FIT_PX,
-      Math.ceil(longest * CHAR_PX + CELL_PAD_PX),
+      Math.ceil(Math.max(longest, head) * CHAR_PX + CELL_PAD_PX),
     )
+
+    // A column that gave no width takes what its content needs (the grid's
+    // 150 px default is what pushed Lot, Stock and Location out). One that
+    // gave a width keeps it unless its longest value needs more.
+    if (column.size === undefined) return { ...column, size: need }
 
     return need > column.size ? { ...column, size: need } : column
   })

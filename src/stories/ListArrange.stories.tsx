@@ -82,7 +82,7 @@ function ArrangedList() {
         q=""
         onSearch={() => undefined}
         label="Search the registry"
-        placeholder="Search by number, name or details…"
+        placeholder="Search registry"
         arrange={arrange}
       />
       <RegistryGrid

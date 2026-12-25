@@ -16,7 +16,7 @@ export function Toolbar({
     <div
       data-toolbar
       className={cn(
-        'flex flex-wrap items-center gap-1 border-b border-border-subtle px-4 py-2 max-md:flex-nowrap md:px-6',
+        'flex flex-wrap items-center gap-1 border-b border-border-subtle px-4 py-2 max-md:flex-nowrap max-md:py-1.5 md:px-6',
         className,
       )}
     >

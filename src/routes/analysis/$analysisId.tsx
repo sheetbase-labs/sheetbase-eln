@@ -6,8 +6,11 @@ import { useMemo, useState } from 'react'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { AnalysisTab } from '#/components/analysis/analysis-document'
 import {
-  AnalysisTabs,
+  AnalysisPanel,
+  analysisTabItems,
+  isAnalysisTab,
   ChartSettings,
   ChartStack,
   FieldsPane,
@@ -25,12 +28,16 @@ import type {
   ChartSpec,
   MaterialisedChart,
 } from '#/lib/chart-spec'
+import { PageHeader, InspectorSection, Muted } from '#/components/ui/layout'
+import { RecordPage } from '#/components/record-page/record-page'
+import type { RecordFact } from '#/components/record-page/record-page'
+import { RecordStateLine } from '#/components/record-page/record-state-line'
 import {
-  PageHeader,
-  Inspector,
-  InspectorSection,
-  Muted,
-} from '#/components/ui/layout'
+  RecordProperties,
+  RecordSide,
+} from '#/components/record-page/record-side-panel'
+import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
+import { ObjectLink } from '#/components/ui/object-link'
 import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -55,6 +62,7 @@ import { CitationList } from '#/components/viz/citation-list'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { analysisTrail, useAnalysisPlace } from './-analysis-trail'
+import type { AnalysisPlace } from './-analysis-trail'
 import { SavedStatisticPage } from './-saved-statistic-page'
 import {
   analysisDefinitionQueryKeys,
@@ -83,42 +91,40 @@ export const Route = createFileRoute('/analysis/$analysisId')({
 
 type AnalysisSpecCheck = ReturnType<typeof validateAnalysisSpec>
 
-function AnalysisMeta({
+function AnalysisSourceStatus({
   statusQuery,
   status,
-  version,
-  updatedAt,
 }: {
   statusQuery: { isPending: boolean }
   status: AnalysisViewSourceStatus | null
-  version: number
-  updatedAt: string
 }) {
   return (
-    <>
-      <span className="text-fg">
-        {statusQuery.isPending ? (
-          <Status tone="progress">
-            {t('data.analysisPage.checkingSources')}
-          </Status>
-        ) : !status ? (
-          <Status tone="none">
-            {t('data.analysisPage.sourceCheckUnavailable')}
-          </Status>
-        ) : status.state === 'stale' ? (
-          <Status tone="warn">{t('data.analysisPage.sourcesChanged')}</Status>
-        ) : (
-          <Status tone="ok">{t('data.analysisPage.upDate')}</Status>
-        )}
-      </span>
-      <span>
-        {t('data.analysisPage.savedVersion')} {version}
-      </span>
-      <span className="max-lg:hidden">
-        {t('data.analysisPage.updated', { slice: formatDate(updatedAt) })}
-      </span>
-    </>
+    <span className="text-fg">
+      {statusQuery.isPending ? (
+        <Status tone="progress">
+          {t('data.analysisPage.checkingSources')}
+        </Status>
+      ) : !status ? (
+        <Status tone="none">
+          {t('data.analysisPage.sourceCheckUnavailable')}
+        </Status>
+      ) : status.state === 'stale' ? (
+        <Status tone="warn">{t('data.analysisPage.sourcesChanged')}</Status>
+      ) : (
+        <Status tone="ok">{t('data.analysisPage.upDate')}</Status>
+      )}
+    </span>
   )
+}
+
+function analysisFacts(version: number, updatedAt: string): RecordFact[] {
+  return [
+    { label: t('data.analysisPage.savedVersion'), value: version },
+    {
+      label: '',
+      value: t('data.analysisPage.updated', { slice: formatDate(updatedAt) }),
+    },
+  ]
 }
 
 function AnalysisActions({
@@ -128,7 +134,6 @@ function AnalysisActions({
   dirty,
   savePending,
   onSave,
-  onDuplicate,
 }: {
   analysisId: string
   view: AnalysisViewWire
@@ -136,7 +141,6 @@ function AnalysisActions({
   dirty: boolean
   savePending: boolean
   onSave: () => void
-  onDuplicate: () => void
 }) {
   const queryClient = useQueryClient()
 
@@ -157,22 +161,6 @@ function AnalysisActions({
       >
         {t('data.analysisPage.reRun')}
       </Button>
-      <Button
-        icon="link"
-        onClick={() => {
-          void Promise.resolve()
-            .then(() => navigator.clipboard.writeText(window.location.href))
-            .then(() => toast(t('data.analysisPage.linkCopied')))
-            .catch(() => toast.error(t('data.analysisPage.couldCopyLink')))
-        }}
-      >
-        {t('common.actions.share')}
-      </Button>
-      {datasetId ? (
-        <Button onClick={onDuplicate}>
-          {t('data.analysisPage.runOtherData')}
-        </Button>
-      ) : null}
       <Link
         to="/analysis/new"
         search={{ view: view.id, dataset: datasetId ?? undefined }}
@@ -191,7 +179,36 @@ function AnalysisActions({
   )
 }
 
-function SourceNotices({
+function AnalysisMore({
+  datasetId,
+  onDuplicate,
+}: {
+  datasetId: string | null
+  onDuplicate: () => void
+}) {
+  return (
+    <>
+      <DropdownMenuItem
+        icon="link"
+        onClick={() => {
+          void Promise.resolve()
+            .then(() => navigator.clipboard.writeText(window.location.href))
+            .then(() => toast(t('data.analysisPage.linkCopied')))
+            .catch(() => toast.error(t('data.analysisPage.couldCopyLink')))
+        }}
+      >
+        {t('common.actions.share')}
+      </DropdownMenuItem>
+      {datasetId ? (
+        <DropdownMenuItem onClick={onDuplicate}>
+          {t('data.analysisPage.runOtherData')}
+        </DropdownMenuItem>
+      ) : null}
+    </>
+  )
+}
+
+function SourceStateLines({
   movedSources,
   status,
   checkError,
@@ -200,36 +217,44 @@ function SourceNotices({
   status: AnalysisViewSourceStatus | null
   checkError: Error | null
 }) {
-  return (
-    <>
-      {movedSources.map((item) => (
-        <Notice key={item.datasetId} tone="warn">
-          {item.detail}
-        </Notice>
-      ))}
-      {checkError ? (
-        <Notice tone="warn">
-          {t('data.analysisPage.canonicalSourceCheckCould', {
-            error: String(checkError),
-          })}
-        </Notice>
-      ) : null}
-      {status?.acknowledged ? (
-        <Notice tone="info">
-          {t('data.analysisPage.keepingPinnedVersionsAcknowledged', {
-            slice: status.acknowledged.at.slice(0, 10),
-            viewVersion: status.acknowledged.viewVersion,
-          })}
-        </Notice>
-      ) : null}
-      {status && status.citedByCount > 0 ? (
-        <Notice tone="info">
-          {t('data.analysisPage.citedByRecords', {
-            count: status.citedByCount,
-          })}
-        </Notice>
-      ) : null}
-    </>
+  const lines = [
+    ...movedSources.map((item) => (
+      <RecordStateLine key={item.datasetId} tone="warn">
+        {item.detail}
+      </RecordStateLine>
+    )),
+    ...(checkError
+      ? [
+          <RecordStateLine key="check" tone="warn">
+            {t('data.analysisPage.canonicalSourceCheckCould', {
+              error: String(checkError),
+            })}
+          </RecordStateLine>,
+        ]
+      : []),
+    ...(status?.acknowledged
+      ? [
+          <RecordStateLine key="acknowledged" tone="info">
+            {t('data.analysisPage.keepingPinnedVersionsAcknowledged', {
+              slice: status.acknowledged.at.slice(0, 10),
+              viewVersion: status.acknowledged.viewVersion,
+            })}
+          </RecordStateLine>,
+        ]
+      : []),
+    ...(status && status.citedByCount > 0
+      ? [
+          <RecordStateLine key="cited" tone="info">
+            {t('data.analysisPage.citedByRecords', {
+              count: status.citedByCount,
+            })}
+          </RecordStateLine>,
+        ]
+      : []),
+  ]
+
+  return lines.length === 0 ? null : (
+    <div className="flex flex-col gap-1">{lines}</div>
   )
 }
 
@@ -292,6 +317,7 @@ function ChartDiagnostics({
 }
 
 function AnalysisDocument({
+  tab,
   charts,
   selected,
   onSelect,
@@ -302,15 +328,13 @@ function AnalysisDocument({
   updatedAt,
   earlier,
   savedCharts,
-  movedSources,
-  status,
-  checkError,
   specOk,
   specCheck,
   materialised,
   onAddChart,
   onRestore,
 }: {
+  tab: AnalysisViewTab
   charts: ChartSpec[]
   selected: number
   onSelect: (index: number) => void
@@ -321,40 +345,17 @@ function AnalysisDocument({
   updatedAt: string
   earlier: AnalysisVersionWire[]
   savedCharts: ChartSpec[]
-  movedSources: AnalysisViewSourceStatus['sources']
-  status: AnalysisViewSourceStatus | null
-  checkError: Error | null
   specOk: boolean
   specCheck: AnalysisSpecCheck | null
   materialised: MaterialisedChart | null
   onAddChart: (() => void) | null
   onRestore: (charts: ChartSpec[]) => void
 }) {
-  return (
-    <div className="flex min-h-0 flex-1">
-      <FieldsPane dataset={dataset} charts={charts} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto px-4 py-4 md:px-6">
-        <SourceNotices
-          movedSources={movedSources}
-          status={status}
-          checkError={checkError}
-        />
-        {specOk ? (
-          <ChartStack
-            charts={charts}
-            selected={Math.min(selected, charts.length - 1)}
-            onSelect={onSelect}
-            dataset={dataset}
-            loading={datasetLoading}
-            title={title}
-            onAdd={onAddChart}
-          />
-        ) : (
-          <Notice tone="warn" title={t('data.analysisPage.savedSpecValid')}>
-            {t('data.analysisPage.openStudioRepairStored')}
-          </Notice>
-        )}
-        <AnalysisTabs
+  if (tab !== 'chart') {
+    return (
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-2 md:px-6">
+        <AnalysisPanel
+          tab={tab}
           charts={charts}
           dataset={dataset}
           version={version}
@@ -370,11 +371,37 @@ function AnalysisDocument({
           }
         />
       </div>
-    </div>
+    )
+  }
+
+  return (
+    <>
+      <FieldsPane dataset={dataset} charts={charts} />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-auto px-4 py-4 md:px-6">
+        {specOk ? (
+          <ChartStack
+            charts={charts}
+            selected={Math.min(selected, charts.length - 1)}
+            onSelect={onSelect}
+            dataset={dataset}
+            loading={datasetLoading}
+            title={title}
+            onAdd={onAddChart}
+          />
+        ) : (
+          <Notice tone="warn" title={t('data.analysisPage.savedSpecValid')}>
+            {t('data.analysisPage.openStudioRepairStored')}
+          </Notice>
+        )}
+      </div>
+    </>
   )
 }
 
-function AnalysisInspector({
+type AnalysisViewTab = 'chart' | AnalysisTab
+
+function AnalysisSide({
+  place,
   charts,
   selected,
   columns,
@@ -386,6 +413,7 @@ function AnalysisInspector({
   onYChange,
   onRemove,
 }: {
+  place: AnalysisPlace
   charts: ChartSpec[]
   selected: number
   columns: ChartColumn[]
@@ -398,40 +426,67 @@ function AnalysisInspector({
   onRemove: (() => void) | null
 }) {
   return (
-    <Inspector aria-label={t('data.analysisPage.ariaAnalysisDetails')}>
-      <ChartSettings
-        charts={charts}
-        selected={Math.min(selected, charts.length - 1)}
-        columns={columns}
-        editable={editable}
-        onYChange={(columnId) => {
-          const column = columns.find((c) => c.id === columnId)
-
-          if (column) onYChange(column)
-        }}
-        onRemove={onRemove}
-      />
-      <InspectorSection title={t('data.analysisPage.exclusions')}>
-        <Muted>
-          {flagged.values === 0
-            ? t('data.analysisPage.flaggedValuesFieldsThese')
-            : t('data.analysisPage.flaggedLeftOutEvery', {
-                count: flagged.values,
-                rows: t('common.counts.rows', { count: flagged.rows }),
-              })}
-        </Muted>
-      </InspectorSection>
-      <InspectorSection title={t('data.analysisPage.usedIn')}>
-        <CitationList
-          citations={citations}
-          loading={citationsLoading}
-          error={citationsError}
+    <RecordSide
+      properties={
+        <RecordProperties
+          items={[
+            {
+              label: t('data.analysisDocument.source'),
+              value: place.source ? (
+                <ObjectLink kind="dataset" id={place.source.uuid}>
+                  {place.source.id}
+                </ObjectLink>
+              ) : null,
+            },
+            {
+              label: t('data.analysisPage.project'),
+              value:
+                place.projectId && place.projectTitle ? (
+                  <ObjectLink kind="project" id={place.projectId} mono={false}>
+                    {place.projectTitle}
+                  </ObjectLink>
+                ) : null,
+            },
+          ]}
         />
-        <Muted className="mt-1">
-          {t('data.analysisPage.embeddedFiguresUpdateWhen')}
-        </Muted>
-      </InspectorSection>
-    </Inspector>
+      }
+      extra={
+        <>
+          <ChartSettings
+            charts={charts}
+            selected={Math.min(selected, charts.length - 1)}
+            columns={columns}
+            editable={editable}
+            onYChange={(columnId) => {
+              const column = columns.find((c) => c.id === columnId)
+
+              if (column) onYChange(column)
+            }}
+            onRemove={onRemove}
+          />
+          <InspectorSection title={t('data.analysisPage.exclusions')}>
+            <Muted>
+              {flagged.values === 0
+                ? t('data.analysisPage.flaggedValuesFieldsThese')
+                : t('data.analysisPage.flaggedLeftOutEvery', {
+                    count: flagged.values,
+                    rows: t('common.counts.rows', { count: flagged.rows }),
+                  })}
+            </Muted>
+          </InspectorSection>
+          <InspectorSection title={t('data.analysisPage.usedIn')}>
+            <CitationList
+              citations={citations}
+              loading={citationsLoading}
+              error={citationsError}
+            />
+            <Muted className="mt-1">
+              {t('data.analysisPage.embeddedFiguresUpdateWhen')}
+            </Muted>
+          </InspectorSection>
+        </>
+      }
+    />
   )
 }
 
@@ -634,6 +689,7 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
   const { analysisId } = Route.useParams()
   const { context } = Route.useRouteContext()
   const [duplicating, setDuplicating] = useState(false)
+  const [tab, setTab] = useState<AnalysisViewTab>('chart')
   const page = useAnalysisView(analysisId)
 
   const {
@@ -669,96 +725,123 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
   const datasetId = specSourceDatasetId(view.charts[0])
 
   return (
-    <>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={analysisTrail({
-            place,
-            label: view.display_id ?? `v${view.version}`,
-          })}
-          title={view.name}
-          meta={
-            <AnalysisMeta
-              statusQuery={statusQuery}
-              status={status}
-              version={view.version}
-              updatedAt={view.updated_at}
-            />
-          }
-          actions={
-            <AnalysisActions
-              analysisId={analysisId}
-              view={view}
-              datasetId={datasetId ?? null}
-              dirty={dirty}
-              savePending={save.isPending}
-              onSave={() => save.mutate()}
-              onDuplicate={() => setDuplicating(true)}
-            />
-          }
+    <RecordPage
+      recordId={null}
+      trail={analysisTrail({
+        place,
+        label: view.display_id ?? `v${view.version}`,
+      })}
+      title={view.name}
+      identifier={view.display_id ?? `v${view.version}`}
+      statusSlot={
+        <AnalysisSourceStatus statusQuery={statusQuery} status={status} />
+      }
+      facts={analysisFacts(view.version, view.updated_at)}
+      actions={
+        <AnalysisActions
+          analysisId={analysisId}
+          view={view}
+          datasetId={datasetId ?? null}
+          dirty={dirty}
+          savePending={save.isPending}
+          onSave={() => save.mutate()}
         />
-        <AnalysisDocument
-          charts={charts}
-          selected={selected}
-          onSelect={setSelected}
-          dataset={datasetQuery.data ?? null}
-          datasetLoading={datasetQuery.isLoading}
-          title={view.name}
-          version={view.version}
-          updatedAt={view.updated_at}
-          earlier={versionsQuery.data ?? []}
-          savedCharts={base}
+      }
+      moreLabel={t('data.analysisPage.ariaAnalysisDetails')}
+      more={
+        <AnalysisMore
+          datasetId={datasetId ?? null}
+          onDuplicate={() => setDuplicating(true)}
+        />
+      }
+      stateLine={
+        <SourceStateLines
           movedSources={movedSources}
           status={status}
           checkError={statusQuery.error ?? null}
-          specOk={specCheck?.ok === true}
-          specCheck={specCheck ?? null}
-          materialised={materialised}
-          onAddChart={addChart}
-          onRestore={(restored) => {
-            setEdited(restored)
-            setSelected(0)
-            toast.message(t('data.analysisPage.loadedEarlierChartsSave'))
+        />
+      }
+      tabs={{
+        mode: 'state',
+        label: t('data.analysisDocument.analysisDetail'),
+        value: tab,
+        onValueChange: (next) => {
+          if (next === 'chart' || isAnalysisTab(next)) setTab(next)
+        },
+        items: [
+          { key: 'chart', label: t('data.analysisPage.chartTab') },
+          ...analysisTabItems(
+            datasetQuery.data?.rows.length ?? 0,
+            view.version,
+          ),
+        ],
+      }}
+      sideLabel={t('data.analysisPage.ariaAnalysisDetails')}
+      side={
+        <AnalysisSide
+          place={place}
+          charts={charts}
+          selected={selected}
+          columns={columns}
+          editable={specCheck?.ok === true}
+          flagged={flagged}
+          citations={citationsQuery.data ?? []}
+          citationsLoading={citationsQuery.isLoading}
+          citationsError={
+            citationsQuery.error ? String(citationsQuery.error) : null
+          }
+          onYChange={(column) => {
+            const at = Math.min(selected, charts.length - 1)
+            setEdited(
+              charts.map((c, i) => (i === at ? withYColumn(c, column) : c)),
+            )
           }}
+          onRemove={
+            selected > 0 && charts.length > 1
+              ? () => {
+                  setEdited(charts.filter((_, i) => i !== selected))
+                  setSelected(0)
+                }
+              : null
+          }
         />
-      </div>
-
-      {duplicating ? (
-        <DuplicateAnalysisDialog
-          view={view}
-          workspaceId={context.workspace?.id ?? ''}
-          userId={context.user.id}
-          open
-          onOpenChange={setDuplicating}
-        />
-      ) : null}
-
-      <AnalysisInspector
+      }
+      overlays={
+        duplicating ? (
+          <DuplicateAnalysisDialog
+            view={view}
+            workspaceId={context.workspace?.id ?? ''}
+            userId={context.user.id}
+            open
+            onOpenChange={setDuplicating}
+          />
+        ) : null
+      }
+      flush
+      fill
+    >
+      <AnalysisDocument
+        tab={tab}
         charts={charts}
         selected={selected}
-        columns={columns}
-        editable={specCheck?.ok === true}
-        flagged={flagged}
-        citations={citationsQuery.data ?? []}
-        citationsLoading={citationsQuery.isLoading}
-        citationsError={
-          citationsQuery.error ? String(citationsQuery.error) : null
-        }
-        onYChange={(column) => {
-          const at = Math.min(selected, charts.length - 1)
-          setEdited(
-            charts.map((c, i) => (i === at ? withYColumn(c, column) : c)),
-          )
+        onSelect={setSelected}
+        dataset={datasetQuery.data ?? null}
+        datasetLoading={datasetQuery.isLoading}
+        title={view.name}
+        version={view.version}
+        updatedAt={view.updated_at}
+        earlier={versionsQuery.data ?? []}
+        savedCharts={base}
+        specOk={specCheck?.ok === true}
+        specCheck={specCheck ?? null}
+        materialised={materialised}
+        onAddChart={addChart}
+        onRestore={(restored) => {
+          setEdited(restored)
+          setSelected(0)
+          toast.message(t('data.analysisPage.loadedEarlierChartsSave'))
         }}
-        onRemove={
-          selected > 0 && charts.length > 1
-            ? () => {
-                setEdited(charts.filter((_, i) => i !== selected))
-                setSelected(0)
-              }
-            : null
-        }
       />
-    </>
+    </RecordPage>
   )
 }

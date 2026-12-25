@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import {
+  EditPropertiesButton,
+  RecordProperties,
+} from '#/components/record-page/record-side-panel'
+import type { RecordProperty } from '#/components/record-page/record-side-panel'
 import { RecordDescription } from '#/components/record-description'
 import { useWritableProjects } from '#/components/projects/use-writable-projects'
 import { ExperimentPicker } from '#/components/record-picker/experiment-picker'
@@ -8,7 +13,16 @@ import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { DateField } from '#/components/ui/date-field'
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+} from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
+import { Section } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
 import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
@@ -29,7 +43,6 @@ import {
   useStudy,
 } from './study-data'
 import type { Study, StudyEdit } from './study-data'
-import { SectionHeading } from '#/components/ui/section-heading'
 
 function failure(error: Error, fallback: string): string {
   const message = error.message
@@ -43,9 +56,13 @@ function failure(error: Error, fallback: string): string {
 export function StudyPanel({
   recordId,
   canWrite,
+  properties,
 }: {
   recordId: string
   canWrite: boolean
+
+  /** The side panel's properties, on a screen with no room for the panel. */
+  properties?: React.ReactNode
 }) {
   const study = useStudy(recordId)
 
@@ -63,7 +80,13 @@ export function StudyPanel({
 
   return (
     <div className="flex flex-col gap-8 px-4 py-5 md:px-6">
-      <StudyBasics study={study.data} editable={editable} />
+      {properties}
+      <RecordDescription
+        value={study.data.description}
+        editable={editable}
+        save={(next) => editStudyDescription(study.data!, next)}
+        invalidates={[studyKeys.all, ['records']]}
+      />
       <StudyProjects studyId={recordId} editable={editable} />
       <StudyExperiments studyId={recordId} editable={editable} />
       <StudyPlan study={study.data} editable={editable} />
@@ -71,7 +94,57 @@ export function StudyPanel({
   )
 }
 
-function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
+/** A study's dates with the properties every record has, in the side panel. */
+export function StudyProperties({
+  recordId,
+  canWrite,
+  more,
+}: {
+  recordId: string
+  canWrite: boolean
+  more: readonly RecordProperty[]
+}) {
+  const study = useStudy(recordId)
+  const [editing, setEditing] = useState(false)
+  const editable = canWrite && Boolean(study.data) && !study.data?.archivedAt
+
+  const day = (value: string | null | undefined) =>
+    value ? formatDate(value) : null
+
+  return (
+    <>
+      <RecordProperties
+        items={[
+          {
+            label: t('studies.panel.starts'),
+            value: day(study.data?.startsOn),
+          },
+          { label: t('studies.panel.ends'), value: day(study.data?.endsOn) },
+          ...more,
+        ]}
+        action={
+          editable ? (
+            <EditPropertiesButton onClick={() => setEditing(true)} />
+          ) : null
+        }
+      />
+      {study.data && editing ? (
+        <StudyDatesDialog
+          study={study.data}
+          onClose={() => setEditing(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function StudyDatesDialog({
+  study,
+  onClose,
+}: {
+  study: Study
+  onClose: () => void
+}) {
   const queryClient = useQueryClient()
 
   // A date shows at once and saves behind; if the server refuses, the old
@@ -109,32 +182,36 @@ function StudyBasics({ study, editable }: { study: Study; editable: boolean }) {
   })
 
   return (
-    <section className="flex flex-col gap-3">
-      <RecordDescription
-        value={study.description}
-        editable={editable}
-        save={(next) => editStudyDescription(study, next)}
-        invalidates={[studyKeys.all, ['records']]}
-      />
-      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-        <Field label={t('studies.panel.starts')}>
-          <DateField
-            value={study.startsOn ?? undefined}
-            onChange={(day) => save.mutate({ startsOn: day ?? null })}
-            label={t('studies.panel.starts')}
-            max={study.endsOn ?? undefined}
-          />
-        </Field>
-        <Field label={t('studies.panel.ends')}>
-          <DateField
-            value={study.endsOn ?? undefined}
-            onChange={(day) => save.mutate({ endsOn: day ?? null })}
-            label={t('studies.panel.ends')}
-            min={study.startsOn ?? undefined}
-          />
-        </Field>
-      </div>
-    </section>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent className="w-[min(420px,calc(100vw-32px))]">
+        <DialogHeader title={t('studies.panel.datesTitle')} />
+        <DialogBody>
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <Field label={t('studies.panel.starts')}>
+              <DateField
+                value={study.startsOn ?? undefined}
+                onChange={(day) => save.mutate({ startsOn: day ?? null })}
+                label={t('studies.panel.starts')}
+                max={study.endsOn ?? undefined}
+              />
+            </Field>
+            <Field label={t('studies.panel.ends')}>
+              <DateField
+                value={study.endsOn ?? undefined}
+                onChange={(day) => save.mutate({ endsOn: day ?? null })}
+                label={t('studies.panel.ends')}
+                min={study.startsOn ?? undefined}
+              />
+            </Field>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="primary" />}>
+            {t('common.actions.done')}
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -168,8 +245,30 @@ function StudyProjects({
   const taken = new Set(rows.map((row) => row.projectId))
 
   return (
-    <section className="flex flex-col gap-2">
-      <SectionHeading>{t('studies.panel.projects')}</SectionHeading>
+    <Section
+      title={t('studies.panel.projects')}
+      count={rows.length || undefined}
+      action={
+        editable ? (
+          <SearchableSelect
+            noun="project"
+            value=""
+            onValueChange={(id) => id && add.mutate(id)}
+            disabled={add.isPending}
+            aria-label={t('studies.panel.addProject')}
+            placeholder={t('studies.panel.addProject')}
+          >
+            {choices.usable
+              .filter((project) => !taken.has(project.id))
+              .map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.title}
+                </option>
+              ))}
+          </SearchableSelect>
+        ) : null
+      }
+    >
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
           {t('studies.panel.noProjects')}
@@ -193,27 +292,7 @@ function StudyProjects({
           ))}
         </ul>
       )}
-      {editable ? (
-        <div className="w-64">
-          <SearchableSelect
-            noun="project"
-            value=""
-            onValueChange={(id) => id && add.mutate(id)}
-            disabled={add.isPending}
-            aria-label={t('studies.panel.addProject')}
-            placeholder={t('studies.panel.addProject')}
-          >
-            {choices.usable
-              .filter((project) => !taken.has(project.id))
-              .map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.title}
-                </option>
-              ))}
-          </SearchableSelect>
-        </div>
-      ) : null}
-    </section>
+    </Section>
   )
 }
 
@@ -245,8 +324,20 @@ function StudyExperiments({
   const rows = linked.data ?? []
 
   return (
-    <section className="flex flex-col gap-2">
-      <SectionHeading>{t('studies.panel.experiments')}</SectionHeading>
+    <Section
+      title={t('studies.panel.experiments')}
+      count={rows.length || undefined}
+      action={
+        editable ? (
+          <ExperimentPicker
+            value=""
+            onChange={(id) => id && add.mutate(id)}
+            placeholder={t('studies.panel.addExperiment')}
+            disabled={add.isPending}
+          />
+        ) : null
+      }
+    >
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
           {t('studies.panel.noExperiments')}
@@ -261,6 +352,7 @@ function StudyExperiments({
               <ObjectLink
                 kind="experiment"
                 id={row.experimentId}
+                className="shrink-0 whitespace-nowrap"
                 identifier={row.identifier}
               />
               <span className="truncate">{row.title}</span>
@@ -276,23 +368,14 @@ function StudyExperiments({
           ))}
         </ul>
       )}
-      {editable ? (
-        <div className="w-64">
-          <ExperimentPicker
-            value=""
-            onChange={(id) => id && add.mutate(id)}
-            placeholder={t('studies.panel.addExperiment')}
-            disabled={add.isPending}
-          />
-        </div>
-      ) : null}
-    </section>
+    </Section>
   )
 }
 
 function StudyPlan({ study, editable }: { study: Study; editable: boolean }) {
   const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
+  const [keeping, setKeeping] = useState(false)
 
   const snapshots = useQuery({
     queryKey: studyKeys.snapshots(study.id),
@@ -303,6 +386,7 @@ function StudyPlan({ study, editable }: { study: Study; editable: boolean }) {
     mutationFn: () => snapshotStudyPlan(study.id, reason),
     onSuccess: () => {
       setReason('')
+      setKeeping(false)
       void queryClient.invalidateQueries({ queryKey: studyKeys.all })
       toast.success(t('studies.panel.snapshotKept'))
     },
@@ -313,31 +397,17 @@ function StudyPlan({ study, editable }: { study: Study; editable: boolean }) {
   const rows = snapshots.data ?? []
 
   return (
-    <section className="flex flex-col gap-2">
-      <SectionHeading>{t('studies.panel.plan')}</SectionHeading>
-      <p className="text-body text-fg-muted">
-        {t('studies.panel.planVersion', { version: study.planVersion })}
-      </p>
-      {editable ? (
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            keep.mutate()
-          }}
-        >
-          <Field label={t('studies.panel.snapshotReason')} className="flex-1">
-            <Input
-              value={reason}
-              placeholder={t('studies.panel.snapshotReasonPlaceholder')}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Field>
-          <Button type="submit" disabled={keep.isPending}>
-            {t('studies.panel.snapshot')}
+    <Section
+      title={t('studies.panel.plan')}
+      count={t('studies.planVersion', { version: study.planVersion })}
+      action={
+        editable ? (
+          <Button size="sm" onClick={() => setKeeping(true)}>
+            {t('studies.panel.keepVersion')}
           </Button>
-        </form>
-      ) : null}
+        ) : null
+      }
+    >
       {rows.length === 0 ? (
         <p className="text-body text-fg-muted">
           {t('studies.panel.noSnapshots')}
@@ -359,6 +429,42 @@ function StudyPlan({ study, editable }: { study: Study; editable: boolean }) {
           ))}
         </ul>
       )}
-    </section>
+      <Dialog open={keeping} onOpenChange={setKeeping}>
+        <DialogContent className="w-[min(420px,calc(100vw-32px))]">
+          <DialogHeader title={t('studies.panel.snapshot')} />
+          <DialogBody>
+            <form
+              id="keep-plan-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                keep.mutate()
+              }}
+            >
+              <Field label={t('studies.panel.snapshotReason')}>
+                <Input
+                  autoFocus
+                  value={reason}
+                  placeholder={t('studies.panel.snapshotReasonPlaceholder')}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </Field>
+            </form>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose render={<Button />}>
+              {t('common.actions.cancel')}
+            </DialogClose>
+            <Button
+              type="submit"
+              form="keep-plan-form"
+              variant="primary"
+              disabled={keep.isPending}
+            >
+              {t('studies.panel.snapshot')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Section>
   )
 }

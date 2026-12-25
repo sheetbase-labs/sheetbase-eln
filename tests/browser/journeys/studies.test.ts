@@ -145,10 +145,14 @@ test('a study is created, edited, linked to a project and an experiment, and its
   expect((await study(studyId)).experiments).toBe(1)
 
   // Keep a snapshot of the plan.
-  await page.getByLabel('Why keep it?').fill('Before the first pull')
-  await page.getByRole('button', { name: 'Keep this version' }).click()
+  await page.getByRole('button', { name: 'Keep this version…' }).click()
+
+  const keep = page.getByRole('dialog', { name: 'Keep this version' })
+
+  await keep.getByLabel('Why keep it?').fill('Before the first pull')
+  await keep.getByRole('button', { name: 'Keep this version' }).click()
   await expect(page.getByText('Before the first pull')).toBeVisible()
-  await expect(page.getByText('Plan version 2')).toBeVisible()
+  await expect(page.getByText('v2', { exact: true })).toBeVisible()
   expect(await study(studyId)).toMatchObject({ snapshots: 1, plan_version: 2 })
 
   // It shows in the list and a reload keeps the edits.

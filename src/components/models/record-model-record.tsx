@@ -8,7 +8,13 @@ import {
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
+import { EmptyState } from '#/components/ui/empty-state'
 import { DescriptionList, Section } from '#/components/ui/layout'
+import {
+  EditPropertiesButton,
+  RecordProperties,
+} from '#/components/record-page/record-side-panel'
+import type { RecordProperty } from '#/components/record-page/record-side-panel'
 import { SpecVerdictBadge } from '#/components/results/spec-verdict'
 import { describeLimits, useRecordQuality } from '#/lib/result-quality'
 import { pickerStatus } from '#/components/record-picker/record-picker-data'
@@ -199,6 +205,9 @@ type RecordPage = ReturnType<typeof useRecordPage>
 export function RecordModelDetails({
   moreDetails,
   beside,
+  asideFields = false,
+  properties,
+  onOpenNotebook,
   ...props
 }: {
   modelKey: string
@@ -210,35 +219,44 @@ export function RecordModelDetails({
 
   /** A section next to Details, under it on a narrow page. */
   beside?: React.ReactNode
+
+  /** The fields are in the side panel: only what reads as prose stays here. */
+  asideFields?: boolean
+
+  /** The side panel's properties, on a screen with no room for the panel. */
+  properties?: React.ReactNode
+  onOpenNotebook?: () => void
 }) {
   const page = useRecordPage(props)
 
-  return <RecordBody page={page} moreDetails={moreDetails} beside={beside} />
+  return (
+    <RecordBody
+      page={page}
+      moreDetails={moreDetails}
+      beside={beside}
+      asideFields={asideFields}
+      properties={properties}
+      onOpenNotebook={onOpenNotebook}
+    />
+  )
 }
 
 function RecordBody({
   page,
   moreDetails,
   beside,
+  asideFields,
+  properties,
+  onOpenNotebook,
 }: {
   page: RecordPage
   moreDetails?: [React.ReactNode, React.ReactNode][]
   beside?: React.ReactNode
+  asideFields: boolean
+  properties?: React.ReactNode
+  onOpenNotebook?: () => void
 }) {
-  const {
-    modelKey,
-    record,
-    quality,
-    failing,
-    alerting,
-    labelOf,
-    laterFields,
-    editing,
-    setEditing,
-    typed,
-    setTyped,
-    fields,
-  } = page
+  const { quality, failing, alerting, labelOf, laterFields } = page
 
   return (
     <div className="flex min-w-0 flex-col gap-5 px-4 py-4 md:px-6">
@@ -269,7 +287,13 @@ function RecordBody({
         </Notice>
       ) : null}
 
-      {beside ? (
+      {asideFields ? (
+        <WrittenFields
+          page={page}
+          properties={properties}
+          onOpenNotebook={onOpenNotebook}
+        />
+      ) : beside ? (
         <div className="@container">
           <div className="grid items-start gap-x-10 gap-y-6 @2xl:grid-cols-2">
             <RecordDetails page={page} moreDetails={moreDetails} />
@@ -280,33 +304,230 @@ function RecordBody({
         <RecordDetails page={page} moreDetails={moreDetails} />
       )}
 
-      {record && (editing || typed) ? (
-        <RecordModelEditDialog
-          open
-          onOpenChange={(open) => {
-            setEditing(open)
-
-            if (!open) {
-              setTyped(null)
-              leftBehind.delete(record.id)
-            }
-          }}
-          recordId={record.id}
-          modelKey={modelKey}
-          fields={fields.filter((field) => field.lifecycle === 'active')}
-          stored={record.custom_fields}
-          typed={typed}
-          onSaved={() => void page.formulas.refresh()}
-          onFailed={(values) => {
-            leftBehind.set(record.id, values)
-            setTyped(values)
-          }}
-        />
-      ) : null}
+      {asideFields ? null : <EditFields page={page} />}
 
       <RecordPanels page={page} />
     </div>
   )
+}
+
+function EditFields({ page }: { page: RecordPage }) {
+  const { modelKey, record, editing, setEditing, typed, setTyped, fields } =
+    page
+
+  if (!record || !(editing || typed)) return null
+
+  return (
+    <RecordModelEditDialog
+      open
+      onOpenChange={(open) => {
+        setEditing(open)
+
+        if (!open) {
+          setTyped(null)
+          leftBehind.delete(record.id)
+        }
+      }}
+      recordId={record.id}
+      modelKey={modelKey}
+      fields={fields.filter((field) => field.lifecycle === 'active')}
+      stored={record.custom_fields}
+      typed={typed}
+      onSaved={() => void page.formulas.refresh()}
+      onFailed={(values) => {
+        leftBehind.set(record.id, values)
+        setTyped(values)
+      }}
+    />
+  )
+}
+
+/** Longer than this reads as a sentence, so it gets the page and not the panel. */
+const PROSE_LENGTH = 60
+
+function isProse(
+  field: ModelFieldDefinition,
+  record: NonNullable<RecordPage['record']>,
+): boolean {
+  if (field.logicalType !== 'text' || isRecordFormulaField(field)) return false
+  const raw = recordFieldValue(record, field.fieldName)
+  const text = raw == null ? '' : modelFieldValueText(raw)
+
+  return text.length > PROSE_LENGTH || text.includes('\n')
+}
+
+/** What was written about the record, each long answer under its own heading. */
+function WrittenFields({
+  page,
+  properties,
+  onOpenNotebook,
+}: {
+  page: RecordPage
+  properties?: React.ReactNode
+  onOpenNotebook?: () => void
+}) {
+  const { record, fields, fieldsQuery, shownByPanel, isRegistry, model } = page
+  const { modelKey, pluginPoints } = page
+
+  if (fieldsQuery.isError)
+    return (
+      <p role="alert">
+        {t('library.models.recordModelRecord.theRecordsModelVersionIs')}
+      </p>
+    )
+
+  const written = record
+    ? fields.filter(
+        (field) => !shownByPanel.has(field.fieldName) && isProse(field, record),
+      )
+    : []
+
+  const settled = record && !fieldsQuery.isLoading && !model.isLoading
+
+  const hasPanel = pluginPoints.panels.some(
+    (panel) =>
+      !panel.declaration.models || panel.declaration.models.includes(modelKey),
+  )
+
+  return (
+    <>
+      {properties}
+      {record
+        ? written.map((field) => (
+            <Section key={field.id} title={field.label}>
+              <p className="m-0 whitespace-pre-line text-body">
+                {linkifyIdentifiers(recordFieldText(field, record, undefined))}
+              </p>
+            </Section>
+          ))
+        : null}
+      {settled && !written.length && !isRegistry && !hasPanel ? (
+        <EmptyState
+          icon="edit"
+          title={t('library.models.recordModelRecord.nothingWritten')}
+          action={
+            onOpenNotebook ? (
+              <Button onClick={onOpenNotebook}>
+                {t('library.models.recordModelRecord.openNotebook')}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : null}
+    </>
+  )
+}
+
+/** A model's own fields in the side panel, a section of the model to a section. */
+export function RecordModelProperties({
+  more,
+  ...props
+}: {
+  modelKey: string
+  recordId: string
+  role?: string | null
+
+  /** What every record has, after the model's own fields. */
+  more: readonly RecordProperty[]
+}) {
+  const page = useRecordPage(props)
+  const { record, fields, fieldsQuery, canWrite, setEditing } = page
+
+  const people = usePersonNames(
+    fields.some((field) => field.logicalType === 'person'),
+  )
+
+  const canEdit =
+    canWrite &&
+    Boolean(record?.model_version_id) &&
+    !fieldsQuery.isError &&
+    !fieldsQuery.isLoading
+
+  const inHeader = new Set(
+    record
+      ? headerFieldsWithValues(fields, record).map((f) => f.fieldName)
+      : [],
+  )
+
+  const groups = record
+    ? fieldSections(
+        fields.filter(
+          (field) =>
+            !page.shownByPanel.has(field.fieldName) &&
+            !inHeader.has(field.fieldName) &&
+            !isProse(field, record),
+        ),
+      )
+    : []
+
+  const item = (field: ModelFieldDefinition): RecordProperty => ({
+    label: field.label,
+    value: record ? (
+      <FieldValue page={page} record={record} field={field} people={people} />
+    ) : null,
+    empty: record
+      ? !isRecordFormulaField(field) &&
+        isBlank(recordFieldValue(record, field.fieldName))
+      : true,
+    wrap: true,
+  })
+
+  const loose = groups.find((group) => group.name === '')?.fields ?? []
+
+  const subtype = page.subtype
+    ? [
+        {
+          label: t('library.models.recordModelRecord.type'),
+          value: page.subtype.name,
+        },
+      ]
+    : []
+
+  return (
+    <>
+      <RecordProperties
+        items={[
+          ...subtype,
+          ...loose.map(item),
+          ...(record && !record.model_version_id ? legacyItems(record) : []),
+          ...more,
+        ]}
+        action={
+          canEdit ? (
+            <EditPropertiesButton onClick={() => setEditing(true)} />
+          ) : null
+        }
+      >
+        {record && !record.model_version_id ? (
+          <p role="status" className="mt-2 text-label text-fg-muted">
+            {t('library.models.recordModelRecord.thisLegacyRecordHasNo')}
+          </p>
+        ) : null}
+      </RecordProperties>
+      {groups
+        .filter((group) => group.name !== '')
+        .map((group) => (
+          <RecordProperties
+            key={group.name}
+            title={group.name}
+            items={group.fields.map(item)}
+          />
+        ))}
+      <EditFields page={page} />
+    </>
+  )
+}
+
+function legacyItems(record: NonNullable<RecordPage['record']>) {
+  return Object.entries(record.custom_fields ?? {}).map(([label, value]) => ({
+    label,
+    value: value == null ? '' : modelFieldValueText(value),
+    wrap: true,
+  }))
+}
+
+function isBlank(raw: ReturnType<typeof recordFieldValue>): boolean {
+  return raw == null || raw === '' || (Array.isArray(raw) && !raw.length)
 }
 
 function RecordDetails({
@@ -368,14 +589,7 @@ function RecordDetailValues({
   record: NonNullable<RecordPage['record']>
   moreDetails?: [React.ReactNode, React.ReactNode][]
 }) {
-  const {
-    subtype,
-    fields,
-    shownByPanel,
-    resultByField,
-    limitsByField,
-    formulas,
-  } = page
+  const { subtype, fields, shownByPanel } = page
 
   const people = usePersonNames(
     fields.some((field) => field.logicalType === 'person'),
@@ -415,41 +629,16 @@ function RecordDetailValues({
 
   const fieldRow = (
     field: ModelFieldDefinition,
-  ): [React.ReactNode, React.ReactNode] => {
-    const shown = recordFieldText(field, record, people)
-    const result = resultByField.get(field.fieldName)
-    const limits = limitsByField.get(field.fieldName)
-
-    if (isRecordFormulaField(field))
-      return [
-        field.label,
-        <CalculatedValue
-          key={field.id}
-          shown={shown}
-          calculation={formulas.byField[field.fieldName]}
-        />,
-      ]
-
-    if (!result) return [field.label, linkifyIdentifiers(shown)]
-
-    return [
-      field.label,
-      <span
-        key={field.id}
-        className="flex flex-wrap items-center gap-x-3 gap-y-1"
-      >
-        <span>{shown}</span>
-        <SpecVerdictBadge
-          verdict={result.verdict}
-          title={
-            limits
-              ? t('quality.limits.limitsTip', { range: describeLimits(limits) })
-              : undefined
-          }
-        />
-      </span>,
-    ]
-  }
+  ): [React.ReactNode, React.ReactNode] => [
+    field.label,
+    <FieldValue
+      key={field.id}
+      page={page}
+      record={record}
+      field={field}
+      people={people}
+    />,
+  ]
 
   return (
     <div className="@container">
@@ -475,6 +664,47 @@ function RecordDetailValues({
         ) : null}
       </div>
     </div>
+  )
+}
+
+/** One field's value: a link, a calculation or a result with its verdict. */
+function FieldValue({
+  page,
+  record,
+  field,
+  people,
+}: {
+  page: RecordPage
+  record: NonNullable<RecordPage['record']>
+  field: ModelFieldDefinition
+  people: ReadonlyMap<string, string> | undefined
+}) {
+  const shown = recordFieldText(field, record, people)
+  const result = page.resultByField.get(field.fieldName)
+  const limits = page.limitsByField.get(field.fieldName)
+
+  if (isRecordFormulaField(field))
+    return (
+      <CalculatedValue
+        shown={shown}
+        calculation={page.formulas.byField[field.fieldName]}
+      />
+    )
+
+  if (!result) return <>{linkifyIdentifiers(shown)}</>
+
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span>{shown}</span>
+      <SpecVerdictBadge
+        verdict={result.verdict}
+        title={
+          limits
+            ? t('quality.limits.limitsTip', { range: describeLimits(limits) })
+            : undefined
+        }
+      />
+    </span>
   )
 }
 
@@ -527,7 +757,7 @@ function headerFieldsWithValues(
   return headerFieldsOf(fields).filter((field) => {
     const raw = recordFieldValue(record, field.fieldName)
 
-    return raw != null && raw !== '' && !(Array.isArray(raw) && !raw.length)
+    return !isBlank(raw)
   })
 }
 

@@ -85,7 +85,15 @@ export function PluginFrame(props: PluginFrameProps) {
         className,
       )}
     >
-      <div className={cn('relative', fill && !table && 'h-full')}>
+      <div
+        className={cn(
+          'relative',
+          fill && !table && 'h-full',
+          // A screen's own edge is 12 px in: this brings its controls in line
+          // with the page's title and the table under them.
+          fill && table && 'px-1 md:px-3',
+        )}
+      >
         {!ready ? (
           <div className="absolute inset-0 flex items-center justify-center">
             <Spinner />

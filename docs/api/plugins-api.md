@@ -97,7 +97,7 @@ built-in operations use):
 | MCP           | The same tool in `tools/list` for personal tokens. A `write` goes through `request_agent_action` and the agent action policy (Auto, Ask, Never). |
 | API           | `POST /api/plugins/<key>/<id>` (below).                                                                                                          |
 | Pipelines     | An action `plugin.<key>.<id>` in the pipeline editor and runner, with the declared inputs as arguments. Not in propose mode.                     |
-| Webhooks, SSE | `extension.invoked` for every call, `extension.enabled` and `extension.disabled` when the plugin is switched on or off.                          |
+| Webhooks, SSE | `extension.invoked` for every call except a search, `extension.enabled` and `extension.disabled` when the plugin is switched on or off.          |
 | Python SDK    | `client.plugins.call(key, operation, input)`.                                                                                                    |
 
 `<key>` is the plugin's name in the workspace: the last part of its id
@@ -548,7 +548,8 @@ See the [event catalogue](./event-catalogue.md): `extension.enabled`,
 `packages`) and `extension.invoked` (`ok`, `runner`,
 `durationMs`, never the inputs or answers). Every call is also audited with the
 plugin's identity and the SHA-256 of the code that ran, so it shows in the audit
-trail.
+trail. A plugin run by a search is the exception: it changes nothing, so only the
+plugin's log (Settings → Plugins → Logs) keeps it.
 
 ### Storage rules and labels
 

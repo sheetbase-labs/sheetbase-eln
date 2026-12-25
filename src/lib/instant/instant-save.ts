@@ -251,7 +251,19 @@ export function useInstantRows<T extends object>(
     if (!rows) return undefined
 
     const { getKey } = entity.config
-    const out = rows.map((row) => shown?.get(getKey(row)) ?? row)
+    // A fetched row that is ahead of the stored one shows at once, not a
+    // render later when it has been copied in (the card would flash back).
+    const out = rows.map((row) => {
+      const held = shown?.get(getKey(row))
+
+      if (!held) return row
+      if (store.busy(getKey(row))) return held
+
+      return entity.config.version(row) > entity.config.version(held)
+        ? row
+        : held
+    })
+
     const present = new Set(rows.map(getKey))
 
     for (const [key, at] of placed.at) {

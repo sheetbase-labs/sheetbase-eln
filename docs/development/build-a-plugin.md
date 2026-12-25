@@ -285,7 +285,8 @@ from sheetbase import SheetbaseClient
 SheetbaseClient(...).plugins.call("cell-count", "viability", {"live": 92, "dead": 8})
 ```
 
-Every call is audited with the plugin and the SHA-256 of the code that ran.
+Every call is audited with the plugin and the SHA-256 of the code that ran,
+except a search, which only the plugin's log keeps.
 
 ## Screens
 

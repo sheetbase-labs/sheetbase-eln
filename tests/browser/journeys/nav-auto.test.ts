@@ -280,3 +280,37 @@ test('search results use the height the sections below them leave', async ({
     await setMeaning(false)
   }
 })
+
+test('a search leaves nothing in the audit log', async ({ page }) => {
+  const word = uniqueName('lvv')
+  const ran = () =>
+    withAdminDb(
+      async (db) =>
+        (
+          await db.query<{ count: string }>(
+            `select count(*) from api.change_events
+              where payload->>'change' = 'invoked'
+                and payload->>'point' = 'search-providers'`,
+          )
+        ).rows[0].count,
+    )
+
+  const before = await ran()
+
+  // The page asks the plugins in a call of its own, which carries the words.
+  const plugins = page.waitForResponse((response) => {
+    const request = response.request()
+
+    return (
+      request.url().includes('/_serverFn/') &&
+      `${decodeURIComponent(request.url())}${request.postData() ?? ''}`.includes(
+        word,
+      )
+    )
+  })
+
+  await open(page, `/search?q=${word}`)
+  expect((await plugins).ok()).toBe(true)
+
+  expect(await ran()).toBe(before)
+})

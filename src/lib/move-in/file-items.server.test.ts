@@ -195,7 +195,7 @@ describe('a moved-in data file', () => {
     })
 
     expect(result).toEqual({
-      error: expect.stringMatching(/3,001 rows; a data file brings in 3,000/),
+      error: expect.stringMatching(/exceeds 3,000 rows/),
     })
     expect(calls.some((c) => c.path === '/datasets')).toBe(false)
   })

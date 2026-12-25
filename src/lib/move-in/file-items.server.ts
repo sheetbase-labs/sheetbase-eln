@@ -8,6 +8,7 @@ import { importElnPlan, realElnRoutesIo, storedArchive } from '#/lib/eln/routes'
 import type { ElnRoutesIo } from '#/lib/eln/routes'
 import type { ObjectStorage } from '#/lib/file-storage'
 import { inferImportColumns } from '#/lib/import-infer'
+import { ImportParseError } from '#/lib/import-parse'
 import {
   commitFileImport,
   loadStoredFile,
@@ -122,7 +123,16 @@ async function importDataFile(
   if (!file || file.workspace_id !== context.workspaceId)
     return { error: 'The data file is missing.' }
 
-  const { sheet } = await readAndParse(deps.storage, file)
+  let sheet: Awaited<ReturnType<typeof readAndParse>>['sheet']
+
+  try {
+    ;({ sheet } = await readAndParse(deps.storage, file))
+  } catch (failure) {
+    // The reader refuses a file past the import row limit; say so, don't crash the move.
+    if (failure instanceof ImportParseError) return { error: failure.message }
+
+    throw failure
+  }
 
   if (sheet.rows.length > MOVE_DATA_FILE_ROWS)
     return {

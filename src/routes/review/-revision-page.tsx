@@ -2589,7 +2589,10 @@ function DecisionDialog({
           aria-label={t('projects.revisionPage.actions.noteLabel', { label })}
         />
         {error ? (
-          <p role="alert" className="m-0 text-label text-danger-text">
+          <p
+            role="alert"
+            className="mx-5 mt-0 mb-3 text-label text-danger-text"
+          >
             {error}
           </p>
         ) : null}

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -169,6 +169,11 @@ describe('ModelCreateDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
     expect(screen.getByText('Key is required.')).toBeTruthy()
     expect(screen.getByText('Name is required.')).toBeTruthy()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByPlaceholderText('e.g. Cell bank reading'),
+      ),
+    )
     expect(onCreate).not.toHaveBeenCalled()
   })
 
@@ -186,11 +191,7 @@ describe('ModelCreateDialog', () => {
       screen.getByRole('textbox', { name: /Description/ }),
       'Viability at thaw. ',
     )
-    const form = document.getElementById('new-model-form')
-
-    if (!form) throw new Error('New model form was not rendered')
-
-    fireEvent.submit(form)
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
     expect(onCreate).toHaveBeenCalledWith({
       kind: 'dataset',
       key: 'cell_bank_reading',

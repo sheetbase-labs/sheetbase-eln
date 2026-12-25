@@ -1,14 +1,6 @@
 import { useState } from 'react'
 
-import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
+import { CreateDialog } from '#/components/ui/create-dialog'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Textarea } from '#/components/ui/textarea'
@@ -124,142 +116,103 @@ export function ModelCreateDialog({
   } = useModelCreateDraft(onCreate)
 
   return (
-    <Dialog
+    <CreateDialog
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next)
 
         if (!next) reset()
       }}
+      title={t('library.models.modelCreateDialog.newModel')}
+      submitLabel={t('library.models.modelCreateDialog.createDraft')}
+      pendingLabel={t('library.models.modelCreateDialog.creating')}
+      pending={creating}
+      error={error}
+      onSubmit={submit}
     >
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-        <DialogHeader title={t('library.models.modelCreateDialog.newModel')} />
-        <DialogBody>
-          <form
-            id="new-model-form"
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault()
-              submit()
-            }}
-          >
-            <Field
-              label={t('library.models.modelCreateDialog.captureStructure')}
-              hint={
-                kind === 'record'
-                  ? t(
-                      'library.models.modelCreateDialog.identifiableEntitiesSuchAsCell',
-                    )
-                  : t(
-                      'library.models.modelCreateDialog.rowsOfObservationsSuchAs',
-                    )
-              }
-            >
-              <Select
-                value={kind}
-                onChange={(event) =>
-                  setKind(
-                    event.target.value === 'record' ? 'record' : 'dataset',
-                  )
-                }
-              >
-                <option value="dataset">
-                  {t(
-                    'library.models.modelCreateDialog.measurementTableDatasetSchema',
-                  )}
-                </option>
-                <option value="record">
-                  {t('library.models.modelCreateDialog.recordTypeRecordModel')}
-                </option>
-              </Select>
-            </Field>
-            <Field
-              label={t('library.models.modelCreateDialog.name')}
-              required
-              error={showName ? errors.name : undefined}
-            >
-              <Input
-                autoFocus
-                value={name}
-                placeholder={t(
-                  'library.models.modelCreateDialog.eGCellBankReading',
-                )}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
-            <Field
-              label={t('library.models.modelCreateDialog.key')}
-              required
-              hint={t(
-                'library.models.modelCreateDialog.lowerCaseLettersDigitsAnd',
-              )}
-              error={showKey ? errors.key : undefined}
-            >
-              <Input
-                className="mono"
-                value={key}
-                aria-invalid={showKey && errors.key ? true : undefined}
-                placeholder="cell_bank_reading"
-                onChange={(e) => setKey(e.target.value)}
-              />
-            </Field>
-            {kind === 'record' ? (
-              <Field
-                label={t('library.models.modelCreateDialog.recordIdPrefix')}
-                required
-                error={
-                  submitted || identifierPrefix
-                    ? (prefixError ?? undefined)
-                    : undefined
-                }
-                hint={t(
-                  'library.models.modelCreateDialog.uniqueInThisWorkspaceE',
-                )}
-              >
-                <Input
-                  value={identifierPrefix}
-                  maxLength={8}
-                  placeholder={t('library.models.modelCreateDialog.cb')}
-                  onChange={(event) =>
-                    setIdentifierPrefix(event.target.value.toUpperCase())
-                  }
-                />
-              </Field>
-            ) : null}
-            <Field
-              label={t('library.models.modelCreateDialog.description')}
-              hint={t('common.states.optional')}
-              error={showDescription ? errors.description : undefined}
-            >
-              <Textarea
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </Field>
-            {error ? (
-              <p role="alert" className="m-0 text-label text-danger-text">
-                {error}
-              </p>
-            ) : null}
-          </form>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            type="submit"
-            form="new-model-form"
-            disabled={creating}
-          >
-            {creating
-              ? t('library.models.modelCreateDialog.creating')
-              : t('library.models.modelCreateDialog.createDraft')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <Field
+        label={t('library.models.modelCreateDialog.name')}
+        required
+        error={showName ? errors.name : undefined}
+      >
+        <Input
+          autoFocus
+          value={name}
+          placeholder={t('library.models.modelCreateDialog.eGCellBankReading')}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </Field>
+      <Field
+        label={t('library.models.modelCreateDialog.key')}
+        required
+        hint={t('library.models.modelCreateDialog.lowerCaseLettersDigitsAnd')}
+        error={showKey ? errors.key : undefined}
+      >
+        <Input
+          className="mono"
+          value={key}
+          aria-invalid={showKey && errors.key ? true : undefined}
+          placeholder="cell_bank_reading"
+          onChange={(e) => setKey(e.target.value)}
+        />
+      </Field>
+      <Field
+        label={t('library.models.modelCreateDialog.captureStructure')}
+        hint={
+          kind === 'record'
+            ? t(
+                'library.models.modelCreateDialog.identifiableEntitiesSuchAsCell',
+              )
+            : t('library.models.modelCreateDialog.rowsOfObservationsSuchAs')
+        }
+      >
+        <Select
+          value={kind}
+          onChange={(event) =>
+            setKind(event.target.value === 'record' ? 'record' : 'dataset')
+          }
+        >
+          <option value="dataset">
+            {t(
+              'library.models.modelCreateDialog.measurementTableDatasetSchema',
+            )}
+          </option>
+          <option value="record">
+            {t('library.models.modelCreateDialog.recordTypeRecordModel')}
+          </option>
+        </Select>
+      </Field>
+      {kind === 'record' ? (
+        <Field
+          label={t('library.models.modelCreateDialog.recordIdPrefix')}
+          required
+          error={
+            submitted || identifierPrefix
+              ? (prefixError ?? undefined)
+              : undefined
+          }
+          hint={t('library.models.modelCreateDialog.uniqueInThisWorkspaceE')}
+        >
+          <Input
+            value={identifierPrefix}
+            maxLength={8}
+            placeholder={t('library.models.modelCreateDialog.cb')}
+            onChange={(event) =>
+              setIdentifierPrefix(event.target.value.toUpperCase())
+            }
+          />
+        </Field>
+      ) : null}
+      <Field
+        label={t('library.models.modelCreateDialog.description')}
+        error={showDescription ? errors.description : undefined}
+      >
+        <Textarea
+          rows={3}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </Field>
+    </CreateDialog>
   )
 }

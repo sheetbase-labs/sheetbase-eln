@@ -134,7 +134,7 @@ Then set, in the environment:
 
 A person whose address is in `SAML_EMAIL_DOMAINS` counts as having a verified
 email on first sign-in, so they join the workspace that lets that domain join
-(Settings > Members and roles > Let colleagues join) with the role their groups
+(Settings > Members and roles > Ways to join > Let colleagues join) with the role their groups
 give, just as OIDC sign-ins do.
 
 Sheetbase does not sign its sign-in requests. If the provider's metadata says
@@ -161,7 +161,7 @@ role is left alone.
 ### Roles from groups
 
 An administrator can list identity-provider groups under Settings > Members and
-roles > Sign-in groups, each giving a role. At every OIDC or SAML sign-in the
+roles > Ways to join > Sign-in groups, each giving a role. At every OIDC or SAML sign-in the
 person's groups are read (from the `groups` claim for OIDC, named with
 `OIDC_GROUPS_CLAIM`; from `SAML_GROUPS_ATTRIBUTE` for SAML). The highest mapped
 role wins, and someone in no listed group becomes a viewer. Owners and client
@@ -177,7 +177,7 @@ With sign-in alone, a person appears the first time they sign in and a leaver
 keeps their access until someone suspends them. Directory sync lets the
 identity provider do both by itself.
 
-1. Under Settings > Members and roles > Directory sync, make a token (up to
+1. Under Settings > Members and roles > Ways to join > Directory sync, make a token (up to
    five at a time). The secret is shown once; only a hash is kept.
 2. In the provider's provisioning settings, set the SCIM base URL to
    `<BETTER_AUTH_URL>/api/scim/v2` and give it the token as a bearer token.

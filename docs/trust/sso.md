@@ -14,17 +14,17 @@ security reviewer reads first.
 
 ## What works
 
-| Need                         | Answer                                                                                                                                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OIDC                         | Any provider (Entra ID, Okta, Google Workspace, Keycloak). Authorisation-code flow with PKCE; issuer checked on the response; a verified email is required.                                                            |
-| SAML 2.0                     | Entra ID, Okta, ADFS, Shibboleth, Google Workspace and others. SP-initiated, HTTP-Redirect binding. Sheetbase publishes service-provider metadata.                                                                     |
-| What a SAML response must be | Signed against the configured certificate, for our audience, inside its validity window (two minutes of skew), in answer to a request we made, and never seen before. Unsolicited responses and single logout are off. |
-| Domain control               | `SAML_EMAIL_DOMAINS` is required. An address outside the listed domains is refused, so a provider cannot sign in as someone from a domain it does not own.                                                             |
-| Roles from groups            | Identity-provider groups map to Sheetbase roles (Settings > Members and roles > Sign-in groups). Highest mapped role wins; no groups at all leaves the role alone, so a misconfigured provider cannot demote anyone.   |
-| SCIM 2.0                     | Users and groups, `PATCH` (Okta and Entra dialects), `userName`/`displayName` filters, paging. Bulk, sort and ETags are not supported. Tokens are hashed, shown once, revocable, rate-limited to 600 calls a minute.   |
-| Leavers                      | `active: false` or delete suspends the person at once. Their work stays and the change records how much was open so it can be handed over.                                                                             |
-| MFA                          | For OIDC and SAML it is the identity provider's policy. Sheetbase adds TOTP and passkeys for its own email-link sign-in. Signing a record always asks for a separate signing credential, even after SSO.               |
-| Sessions                     | Database-backed, revocable, signed HTTP-only cookies. Idle timeout 30 minutes in a regulated lab, 12 hours otherwise.                                                                                                  |
+| Need                         | Answer                                                                                                                                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OIDC                         | Any provider (Entra ID, Okta, Google Workspace, Keycloak). Authorisation-code flow with PKCE; issuer checked on the response; a verified email is required.                                                                         |
+| SAML 2.0                     | Entra ID, Okta, ADFS, Shibboleth, Google Workspace and others. SP-initiated, HTTP-Redirect binding. Sheetbase publishes service-provider metadata.                                                                                  |
+| What a SAML response must be | Signed against the configured certificate, for our audience, inside its validity window (two minutes of skew), in answer to a request we made, and never seen before. Unsolicited responses and single logout are off.              |
+| Domain control               | `SAML_EMAIL_DOMAINS` is required. An address outside the listed domains is refused, so a provider cannot sign in as someone from a domain it does not own.                                                                          |
+| Roles from groups            | Identity-provider groups map to Sheetbase roles (Settings > Members and roles > Ways to join > Sign-in groups). Highest mapped role wins; no groups at all leaves the role alone, so a misconfigured provider cannot demote anyone. |
+| SCIM 2.0                     | Users and groups, `PATCH` (Okta and Entra dialects), `userName`/`displayName` filters, paging. Bulk, sort and ETags are not supported. Tokens are hashed, shown once, revocable, rate-limited to 600 calls a minute.                |
+| Leavers                      | `active: false` or delete suspends the person at once. Their work stays and the change records how much was open so it can be handed over.                                                                                          |
+| MFA                          | For OIDC and SAML it is the identity provider's policy. Sheetbase adds TOTP and passkeys for its own email-link sign-in. Signing a record always asks for a separate signing credential, even after SSO.                            |
+| Sessions                     | Database-backed, revocable, signed HTTP-only cookies. Idle timeout 30 minutes in a regulated lab, 12 hours otherwise.                                                                                                               |
 
 ## Limits to know about
 

@@ -50,6 +50,7 @@ const STATIC_ROUTES = [
   '/settings/workspace/open-data',
   '/settings/workspace/plugins',
   '/settings/workspace/roles',
+  '/settings/workspace/joining',
   '/settings/workspace/signatures',
   '/settings/workspace/usage',
   '/settings/workspace/validation',

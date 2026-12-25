@@ -26,6 +26,9 @@ export const Route = createFileRoute('/models/$modelId/usage')({
   component: ModelUsage,
 })
 
+/** How many values a field holds is what this table is for. */
+const KEEP_VALUES = ['values']
+
 function ModelUsage() {
   const { modelId } = Route.useParams()
 
@@ -104,6 +107,7 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
               columns={columns}
               getRowId={(field) => field.id}
               selectable={false}
+              keepColumns={KEEP_VALUES}
             />
           </TableBox>
         ) : (

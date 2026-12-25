@@ -186,6 +186,7 @@ function useBuiltInFieldColumns(model: BuiltInModel) {
     {
       id: 'field',
       header: t('library.models.builtInModelFields.field'),
+      meta: { grow: true },
       cell: ({ row }) =>
         row.original.standard ? (
           <span className="text-fg-muted">{row.original.label}</span>
@@ -198,6 +199,8 @@ function useBuiltInFieldColumns(model: BuiltInModel) {
           {
             id: 'key',
             header: t('library.models.builtInModelFields.key'),
+            accessorFn: (row) => row.field?.fieldName,
+            enableSorting: false,
             cell: ({ row }) => {
               if (!row.original.field)
                 return <span className="text-fg-muted">—</span>
@@ -223,6 +226,11 @@ function useBuiltInFieldColumns(model: BuiltInModel) {
     {
       id: 'type',
       header: t('library.models.builtInModelFields.type'),
+      accessorFn: (row) =>
+        row.field
+          ? fieldTypeName(row.field)
+          : t('library.models.builtInModelFields.builtIn'),
+      enableSorting: false,
       cell: ({ row }) =>
         row.original.field ? (
           fieldTypeName(row.original.field)

@@ -544,7 +544,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
             </Select>
           </Field>
           <Field label={t('library.models.rules.condition')}>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <Select
                 className="h-8 text-caption"
                 disabled={conditionLocked}

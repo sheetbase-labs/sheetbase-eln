@@ -44,6 +44,13 @@ import { useScrollLoad } from '#/lib/use-scroll-load'
 import { useSettledValue } from '#/lib/settled-value'
 import { t } from '#/copy'
 import { Toolbar } from '#/components/ui/toolbar'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#/components/ui/popover'
+import { usePhone } from '#/lib/use-phone'
+import { cn } from '#/lib/utils'
 
 export const Route = createFileRoute('/settings/workspace/audit')({
   validateSearch: (search): AuditSearch => ({
@@ -141,11 +148,7 @@ function AuditActions({
       </Button>
       <Button onClick={onTimestamps}>{t('settings.timestamps.button')}</Button>
       {canManage ? <CheckNowButton workspaceId={workspaceId} /> : null}
-      <Button
-        variant="primary"
-        disabled={exporting || !canExport}
-        onClick={onExport}
-      >
+      <Button disabled={exporting || !canExport} onClick={onExport}>
         {exporting
           ? t('settings.audit.exporting')
           : t('settings.audit.exportCsvMatches')}
@@ -187,6 +190,7 @@ function AuditLogPane({
             getRowId={(event) => event.id}
             selectable={false}
             isLoading={activity.isLoading}
+            phoneRows
           />
         </div>
       )}
@@ -296,8 +300,9 @@ function Audit() {
   return (
     <>
       <SettingsHeader
-        title={t('settings.audit.auditLog')}
+        title={t('settings.audit.title')}
         border={false}
+        phoneActions="fold"
         actions={
           <AuditActions
             workspaceId={workspaceId}
@@ -379,6 +384,7 @@ function AuditFilters({
   const urlSearch = Route.useSearch()
   const navigate = Route.useNavigate()
   const workspaceId = context.workspace?.id ?? ''
+  const phone = usePhone()
 
   const setUrl = (patch: Partial<AuditSearch>) =>
     void navigate({
@@ -411,87 +417,120 @@ function AuditFilters({
     staleTime: 60_000,
   })
 
+  const controls = (
+    <>
+      <SearchableSelect
+        noun="operation"
+        aria-label={t('settings.audit.operationAria')}
+        size="sm"
+        value={filters.operation}
+        onValueChange={(value) => onChange({ ...filters, operation: value })}
+      >
+        <option value="">{t('settings.audit.operations')}</option>
+        {operations.map((o) => (
+          <option key={o} value={o}>
+            {operationLabel(o)}
+          </option>
+        ))}
+      </SearchableSelect>
+      <SearchableSelect
+        noun="member"
+        aria-label={t('settings.audit.actor')}
+        size="sm"
+        value={filters.actorUserId}
+        onValueChange={(value) => onChange({ ...filters, actorUserId: value })}
+      >
+        <option value="">{t('settings.audit.anyone')}</option>
+        {(members.data ?? []).map((m) => (
+          <option key={m.userId} value={m.userId}>
+            {memberNames.userLabel(m.userId)}
+          </option>
+        ))}
+      </SearchableSelect>
+      <SearchableSelect
+        noun="project"
+        aria-label={t('settings.audit.project')}
+        size="sm"
+        value={filters.projectId}
+        onValueChange={(value) => onChange({ ...filters, projectId: value })}
+      >
+        <option value="">{t('settings.audit.projects3')}</option>
+        {(projectList.data ?? []).map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.title}
+          </option>
+        ))}
+      </SearchableSelect>
+      <span className="flex items-center gap-1.5 text-label text-fg-muted">
+        {t('settings.audit.from')}
+        <DateField
+          label={t('settings.audit.from')}
+          value={urlSearch.from}
+          max={urlSearch.to}
+          onChange={(day) => setUrl({ from: parseSearchDay(day) })}
+        />
+      </span>
+      <span className="flex items-center gap-1.5 text-label text-fg-muted">
+        {t('settings.audit.to')}
+        <DateField
+          label={t('settings.audit.to')}
+          value={urlSearch.to}
+          min={urlSearch.from}
+          onChange={(day) => setUrl({ to: parseSearchDay(day) })}
+        />
+      </span>
+    </>
+  )
+
+  const set = [
+    filters.operation,
+    filters.actorUserId,
+    filters.projectId,
+    urlSearch.from ?? urlSearch.to,
+  ].filter(Boolean).length
+
   return (
     <div role="toolbar">
       <Toolbar className="gap-2 border-border max-md:flex-wrap">
-        <SearchableSelect
-          noun="operation"
-          aria-label={t('settings.audit.operationAria')}
-          size="sm"
-          value={filters.operation}
-          onValueChange={(value) => onChange({ ...filters, operation: value })}
-        >
-          <option value="">{t('settings.audit.operations')}</option>
-          {operations.map((o) => (
-            <option key={o} value={o}>
-              {operationLabel(o)}
-            </option>
-          ))}
-        </SearchableSelect>
-        <SearchableSelect
-          noun="member"
-          aria-label={t('settings.audit.actor')}
-          size="sm"
-          value={filters.actorUserId}
-          onValueChange={(value) =>
-            onChange({ ...filters, actorUserId: value })
-          }
-        >
-          <option value="">{t('settings.audit.anyone')}</option>
-          {(members.data ?? []).map((m) => (
-            <option key={m.userId} value={m.userId}>
-              {memberNames.userLabel(m.userId)}
-            </option>
-          ))}
-        </SearchableSelect>
-        <SearchableSelect
-          noun="project"
-          aria-label={t('settings.audit.project')}
-          size="sm"
-          value={filters.projectId}
-          onValueChange={(value) => onChange({ ...filters, projectId: value })}
-        >
-          <option value="">{t('settings.audit.projects3')}</option>
-          {(projectList.data ?? []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
-            </option>
-          ))}
-        </SearchableSelect>
         <Field
           label={
             <span className="sr-only">
               {t('settings.audit.searchAuditLog')}
             </span>
           }
-          className="w-[240px]"
+          className="w-[200px] max-md:w-auto max-md:min-w-0 max-md:flex-1"
         >
           <Input
             type="search"
             value={term}
             onChange={(e) => onTermChange(e.target.value)}
             placeholder={t('settings.audit.searchOperationEntityPlaceholder')}
-            className="h-[26px] text-label"
+            className="h-[26px] text-label max-md:h-10 max-md:text-body"
           />
         </Field>
-        <span className="flex items-center gap-1.5 text-label text-fg-muted">
-          {t('settings.audit.from')}
-          <DateField
-            label={t('settings.audit.from')}
-            value={urlSearch.from}
-            max={urlSearch.to}
-            onChange={(day) => setUrl({ from: parseSearchDay(day) })}
-          />
-        </span>
-        <span className="flex items-center gap-1.5 text-label text-fg-muted">
-          {t('settings.audit.to')}
-          <DateField
-            label={t('settings.audit.to')}
-            value={urlSearch.to}
-            min={urlSearch.from}
-            onChange={(day) => setUrl({ to: parseSearchDay(day) })}
-          />
-        </span>
+        {phone ? null : controls}
+        {phone ? (
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  icon="filter"
+                  className={cn(set > 0 && 'bg-selection hover:bg-selection')}
+                />
+              }
+            >
+              {set > 0
+                ? t('settings.audit.filterCount', { count: set })
+                : t('settings.audit.filter')}
+            </PopoverTrigger>
+            <PopoverContent
+              aria-label={t('settings.audit.filter')}
+              className="flex w-[280px] flex-col items-start gap-3 p-3"
+            >
+              {controls}
+            </PopoverContent>
+          </Popover>
+        ) : null}
         {urlSearch.record ? (
           <span className="flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2 py-0.5 text-label">
             {t('settings.audit.record')}
@@ -506,8 +545,8 @@ function AuditFilters({
             </Button>
           </span>
         ) : null}
-        <span className="flex-1" />
-        <span className="num whitespace-nowrap text-label text-fg-muted">
+        <span className="flex-1 max-md:hidden" />
+        <span className="num whitespace-nowrap text-label text-fg-muted max-md:hidden">
           {countLabel}
         </span>
       </Toolbar>
@@ -607,6 +646,26 @@ function auditColumns({
       ),
     },
     {
+      id: 'what',
+      header: t('settings.audit.what'),
+      accessorFn: (r) => actionText(r),
+      meta: { grow: true },
+      cell: ({ row }) => {
+        const name = subjectName(row.original)
+
+        return (
+          <span className="flex max-w-[32rem] min-w-0 items-baseline gap-1.5">
+            <span className="shrink-0">{actionText(row.original)}</span>
+            {name ? (
+              <span className="truncate text-fg-muted" title={name}>
+                {name}
+              </span>
+            ) : null}
+          </span>
+        )
+      },
+    },
+    {
       id: 'actor',
       header: t('settings.audit.actor'),
       accessorFn: (r) => actorLabel(r),
@@ -621,19 +680,10 @@ function auditColumns({
       },
     },
     {
-      id: 'operation',
-      header: t('settings.audit.operationAria'),
-      accessorFn: (r) => operationLabel(r.operation),
-    },
-    {
-      id: 'entity',
-      header: t('settings.audit.entity'),
-      accessorFn: (r) => entityLabel(r.entityType),
-    },
-    {
       id: 'change',
       header: t('settings.audit.change'),
       enableSorting: false,
+      accessorFn: (r) => describeChange(r.payload),
       cell: ({ row }) => {
         const text = describeChange(row.original.payload)
 
@@ -642,7 +692,7 @@ function auditColumns({
             className="block max-w-[24rem] truncate text-fg-muted"
             title={text}
           >
-            {text}
+            {text ?? '—'}
           </span>
         )
       },
@@ -651,6 +701,7 @@ function auditColumns({
       id: 'reason',
       header: t('settings.audit.reason'),
       enableSorting: false,
+      accessorFn: (r) => reasonOf(r.payload),
       cell: ({ row }) => {
         const text = reasonOf(row.original.payload)
 
@@ -659,7 +710,7 @@ function auditColumns({
             className="block max-w-[16rem] truncate text-fg-muted"
             title={text}
           >
-            {text}
+            {text ?? '—'}
           </span>
         )
       },
@@ -708,6 +759,34 @@ function auditColumns({
   ]
 }
 
+/** What happened, action first: "Created signature", "Enabled plugin". */
+function actionText(event: AuditEventWire): string {
+  // A plugin's entry says whether it was installed, enabled or removed.
+  const said =
+    event.entityType === 'extension'
+      ? pluginChange.safeParse(event.payload).data?.change
+      : undefined
+
+  return `${operationLabel(said ?? event.operation)} ${entityLabel(event.entityType).toLowerCase()}`
+}
+
+const pluginChange = z.object({ change: z.string().regex(/^[a-z_]+$/) })
+
+const NAME_KEYS = ['name', 'title', 'label', 'fieldName'] as const
+
+/** The name of what changed, when the entry carries one. */
+function subjectName(event: AuditEventWire): string | undefined {
+  for (const key of NAME_KEYS) {
+    const name = z.string().trim().min(1).safeParse(event.payload[key]).data
+
+    if (name) return name
+  }
+
+  const plugin = z.string().safeParse(event.payload.extensionKey).data
+
+  return plugin ? entityLabel(plugin) : undefined
+}
+
 function actorLabel(event: AuditEventWire): string {
   if (event.actorCredentialId) return t('settings.audit.apiCredential')
 
@@ -746,17 +825,19 @@ function buildAuditCsv(events: AuditEventWire[]): string {
   return [header.join(','), ...lines].join('\n')
 }
 
-function describeChange(payload: AuditEventWire['payload']): string {
+function describeChange(
+  payload: AuditEventWire['payload'],
+): string | undefined {
   const parsed = z
     .object({ changes: z.record(z.string(), z.unknown()) })
     .safeParse(payload)
 
-  if (!parsed.success) return '—'
+  if (!parsed.success) return undefined
 
   const changes = parsed.data.changes
   const entries = Object.entries(changes)
 
-  if (entries.length === 0) return '—'
+  if (entries.length === 0) return undefined
   const [field, raw] = entries[0]
 
   const pair = z
@@ -776,10 +857,10 @@ function describeChange(payload: AuditEventWire['payload']): string {
   return `${field}: ${from} → ${to}${extra}`
 }
 
-function reasonOf(payload: AuditEventWire['payload']): string {
+function reasonOf(payload: AuditEventWire['payload']): string | undefined {
   const parsed = z.object({ reason: z.string() }).safeParse(payload)
 
   if (parsed.success && parsed.data.reason.trim()) return parsed.data.reason
 
-  return '—'
+  return undefined
 }

@@ -285,7 +285,7 @@ export const ENTITY_LABELS: AuditEntityLabels = {
   api_credential: 'API credential',
   connector: 'Connector',
   connector_run: 'Connector run',
-  extension: 'Extension',
+  extension: 'Plugin',
   comment: 'Comment',
   sample_event: 'Sample event',
   scientific_table: 'Table',
@@ -342,6 +342,7 @@ const OPERATION_LABELS = {
   quarantine: 'Quarantined',
   resolve: 'Resolved',
   reopen: 'Reopened',
+  invoked: 'Ran',
 }
 
 export function entityLabel(entityType: string): string {

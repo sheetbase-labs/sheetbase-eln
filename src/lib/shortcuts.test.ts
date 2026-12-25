@@ -6,6 +6,7 @@ import {
   formatShortcut,
   isEditableTarget,
   parseBinding,
+  pressesFocusedControl,
   sequenceSteps,
 } from './shortcuts'
 import type { ShortcutDefinition } from './shortcuts'
@@ -98,6 +99,42 @@ describe('isEditableTarget', () => {
     checkbox.type = 'checkbox'
     expect(isEditableTarget(checkbox)).toBe(false)
     expect(isEditableTarget(document.createElement('button'))).toBe(false)
+  })
+})
+
+describe('pressesFocusedControl', () => {
+  function pressOn(tag: string, init: KeyboardEventInit) {
+    const el = document.createElement(tag)
+
+    if (el instanceof HTMLAnchorElement) el.href = '/samples'
+    el.tabIndex = 0
+    document.body.append(el)
+    el.focus()
+    const event = key(init)
+    let answer = false
+    el.addEventListener('keydown', () => {
+      answer = pressesFocusedControl(event)
+    })
+    el.dispatchEvent(event)
+    el.remove()
+
+    return answer
+  }
+
+  it('leaves Enter and Space to a focused button', () => {
+    expect(pressOn('button', { key: 'Enter' })).toBe(true)
+    expect(pressOn('button', { key: ' ' })).toBe(true)
+  })
+
+  it('leaves Enter to a link, but Space still peeks at it', () => {
+    expect(pressOn('a', { key: 'Enter' })).toBe(true)
+    expect(pressOn('a', { key: ' ' })).toBe(false)
+  })
+
+  it('lets page shortcuts have every other key', () => {
+    expect(pressOn('button', { key: 'j' })).toBe(false)
+    expect(pressOn('button', { key: 'Enter', altKey: true })).toBe(false)
+    expect(pressOn('div', { key: 'Enter' })).toBe(false)
   })
 })
 

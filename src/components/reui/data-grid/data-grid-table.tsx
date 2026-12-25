@@ -34,6 +34,7 @@ import type {
 import { flexRender, Subscribe } from '@tanstack/react-table'
 import type { Cell, Column, Header, Row, RowData } from '@tanstack/react-table'
 import { GROW_MIN_PX, fixedWidths } from '#/lib/data-grid'
+import { enterStaysInside } from '#/lib/row-control'
 import { cn } from '#/lib/utils'
 
 import {
@@ -1897,7 +1898,11 @@ function renderDataGridBodyRow<TData extends object>({
         props.onRowClick?.(row.original)
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'Enter') return
+        if (
+          event.key !== 'Enter' ||
+          enterStaysInside(event.target, event.currentTarget)
+        )
+          return
 
         event.preventDefault()
         props.onRowClick?.(row.original)

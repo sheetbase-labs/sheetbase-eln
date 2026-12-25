@@ -3,6 +3,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  screen,
   renderHook,
   waitFor,
 } from '@testing-library/react'
@@ -93,6 +94,40 @@ describe('RegistryGrid in linked panes', () => {
     const report = vi.fn()
     renderGrid({ selection: { a: true }, report })
     await waitFor(() => expect(report).toHaveBeenCalledWith('a'))
+  })
+})
+
+describe('RegistryGrid row keys', () => {
+  it('opens the row on Enter, unless a button inside it has the keyboard', () => {
+    const onRowClick = vi.fn()
+    const onMenu = vi.fn()
+
+    render(
+      <RegistryGrid
+        label="Rows"
+        rows={rows}
+        columns={[
+          ...columns,
+          {
+            id: 'actions',
+            header: '',
+            cell: () => <button onClick={onMenu}>Menu</button>,
+          },
+        ]}
+        getRowId={(row) => row.id}
+        rowSelection={{}}
+        onRowSelectionChange={onRowClick}
+      />,
+    )
+
+    const button = screen.getAllByRole('button', { name: 'Menu' })[0]
+    const kept = fireEvent.keyDown(button, { key: 'Enter' })
+
+    expect(kept, 'the button keeps its own Enter').toBe(true)
+    expect(onRowClick).not.toHaveBeenCalled()
+
+    const row = button.closest('tr')!
+    expect(fireEvent.keyDown(row, { key: 'Enter' })).toBe(false)
   })
 })
 

@@ -146,6 +146,32 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   return false
 }
 
+/**
+ * Whether this key press belongs to the control the keyboard is on: Enter and
+ * Space press a button, and Enter follows a link. A page shortcut on the same
+ * key steps aside. A control that was only clicked does not count, so after a
+ * click on a tab, Enter still opens the row that is picked.
+ */
+export function pressesFocusedControl(event: KeyboardEvent): boolean {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+    return false
+
+  if (!(event.target instanceof HTMLElement)) return false
+
+  const controls =
+    event.key === 'Enter'
+      ? 'button, summary, a[href], [role="button"], [role="tab"]'
+      : event.key === ' '
+        ? 'button, summary, [role="button"], [role="tab"]'
+        : null
+
+  return (
+    controls !== null &&
+    event.target.matches(controls) &&
+    event.target.matches(':focus-visible')
+  )
+}
+
 export function formatShortcut(binding: string, platform: Platform): string {
   const steps = sequenceSteps(binding)
 

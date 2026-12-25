@@ -5,6 +5,7 @@ import {
   appliesIn,
   currentPlatform,
   isEditableTarget,
+  pressesFocusedControl,
   sequenceSteps,
   stepMatches,
 } from '#/lib/shortcuts'
@@ -142,6 +143,12 @@ export function ShortcutProvider({
           '[role="dialog"][aria-modal="true"], [role="alertdialog"], [role="menu"]',
         )
       ) {
+        clearPending()
+
+        return
+      }
+
+      if (pressesFocusedControl(event)) {
         clearPending()
 
         return

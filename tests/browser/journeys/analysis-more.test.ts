@@ -172,7 +172,7 @@ test('ANA-08 an analysis is rerun on a snapshot, or on other data', async ({
     .getByRole('link')
     .first()
     .click()
-  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Run on other data' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()

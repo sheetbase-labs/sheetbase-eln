@@ -43,7 +43,7 @@ test('BG-01 archiving 60 samples runs in the background, shows in the bell, and 
   await open(page, '/samples')
   await waitForHydration(page)
 
-  await page.getByPlaceholder(/Search by ID/).fill(prefix)
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill(prefix)
   const rows = page.getByRole('row', { name: new RegExp(prefix) })
 
   await expect(rows.first()).toBeVisible()

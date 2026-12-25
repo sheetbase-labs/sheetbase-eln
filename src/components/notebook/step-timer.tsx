@@ -6,6 +6,7 @@ import { t } from '#/copy'
 import { Button } from '#/components/ui/button'
 import { Icon } from '#/components/icons'
 import { toast } from '#/components/ui/sonner'
+import { refusalReason } from '#/lib/refusal-reason'
 import { cn } from '#/lib/utils'
 import { recordPath } from '#/lib/navigation'
 import {
@@ -90,13 +91,15 @@ function useTimerActions() {
       return startStepTimer(blockId, undefined, undefined, itemId)
     },
     onSuccess: refresh,
-    onError: () => toast.error(t('notebook.stepTimers.couldNotStart')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.stepTimers.couldNotStart'))),
   })
 
   const end = useMutation({
     mutationFn: (timerId: string) => endStepTimer(timerId),
     onSuccess: refresh,
-    onError: () => toast.error(t('notebook.stepTimers.couldNotStop')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.stepTimers.couldNotStop'))),
   })
 
   return { start, end }

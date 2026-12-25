@@ -202,7 +202,9 @@ test('INSTANT-EXP04 marking a step done moves on at once, and a refusal puts it 
     await expect
       .poll(async () => (await card.textContent()) ?? '', { timeout: 1000 })
       .not.toBe(position)
-    await expect(page.getByText('Could not mark the step done')).toBeVisible()
+    await expect(
+      page.getByText('You can’t change this notebook.'),
+    ).toBeVisible()
     await expect
       .poll(async () => (await card.textContent()) ?? '')
       .toBe(position)
@@ -318,4 +320,36 @@ test('INSTANT-EXP08 an experiment in an archived project offers no changes', asy
   await expect(
     page.getByRole('button', { name: 'Start experiment' }),
   ).toHaveCount(0)
+})
+
+test('INSTANT-EXP09 a step the server refuses says why, in plain words', async ({
+  page,
+}) => {
+  const id = await withAdminDb(async (db) => {
+    const found = await db.query<{ id: string }>(
+      `select id from api.records where identifier = 'EXP-0142' and kind = 'experiment'`,
+    )
+
+    return found.rows[0]?.id ?? ''
+  })
+
+  await open(page, `/experiments/${id}/notebook`)
+  const card = page.getByTestId('current-step-card')
+  await expect(card).toBeVisible()
+
+  // The words the server really sends when the project was archived after the
+  // page loaded (checked against the database: "project is archived").
+  await page.route(/\/rpc\/set_step_done/, async (route) => {
+    await route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        error: { category: 'validation_error', message: 'project is archived' },
+      }),
+    })
+  })
+  await card.getByRole('button', { name: 'Mark done' }).click()
+  await expect(page.locator('[data-sonner-toast]').first()).toContainText(
+    'This project is archived, so nothing in it can be changed.',
+  )
 })

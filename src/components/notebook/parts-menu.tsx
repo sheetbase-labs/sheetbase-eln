@@ -34,6 +34,7 @@ import {
   splitRecordIntoParts,
   updateExperimentPart,
 } from '#/lib/experiment-parts'
+import { refusalReason } from '#/lib/refusal-reason'
 import type { PartProgress, SplitPoint } from '#/lib/experiment-parts'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { notebookDataClient, notebookQueryKeys } from '#/lib/notebook-data'
@@ -99,7 +100,8 @@ export function PartsMenu({
       })
       await refresh()
     },
-    onError: () => toast.error(t('notebook.parts.couldNotChange')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.parts.couldNotChange'))),
   })
 
   const done = useMutation({
@@ -116,7 +118,8 @@ export function PartsMenu({
         }),
       )
     },
-    onError: () => toast.error(t('notebook.parts.couldNotChange')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.parts.couldNotChange'))),
   })
 
   const requiresSignOff = parts.some((part) => part.requiresSignOff)
@@ -137,7 +140,8 @@ export function PartsMenu({
         ),
       )
     },
-    onError: () => toast.error(t('notebook.parts.couldNotChange')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.parts.couldNotChange'))),
   })
 
   const index = parts.findIndex((part) => part.id === shown.id)
@@ -402,7 +406,8 @@ export function PartFormDialog({
       toast.success(t(adding ? 'notebook.parts.added' : 'notebook.parts.saved'))
       onClose()
     },
-    onError: () => toast.error(t('notebook.parts.couldNotSave')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.parts.couldNotSave'))),
   })
 
   return (
@@ -518,7 +523,8 @@ function DeletePartDialog({
       toast.success(t('notebook.parts.deleted'))
       onClose()
     },
-    onError: () => toast.error(t('notebook.parts.couldNotChange')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.parts.couldNotChange'))),
   })
 
   void recordId
@@ -592,7 +598,8 @@ export function SplitIntoPartsDialog({
       toast.success(t('notebook.parts.splitDone'))
       onClose()
     },
-    onError: () => toast.error(t('notebook.parts.couldNotChange')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.parts.couldNotChange'))),
   })
 
   return (
@@ -671,7 +678,8 @@ export function SplitIntoPartsAction({
         params: { expId, part: '1' },
       })
     },
-    onError: () => toast.error(t('notebook.parts.couldNotChange')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.parts.couldNotChange'))),
   })
 
   return (

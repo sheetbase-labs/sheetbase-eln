@@ -35,6 +35,7 @@ import type {
   GateMode,
   RecordGate,
 } from '#/lib/experiment-gates'
+import { refusalReason } from '#/lib/refusal-reason'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { runPluginGateCheck } from '#/lib/extensions/plugin-files'
@@ -580,7 +581,8 @@ export function GoOnDialog({
       toast.success(t('notebook.gates.wentOnDone'))
       onClose()
     },
-    onError: () => toast.error(t('notebook.gates.couldNotGoOn')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.gates.couldNotGoOn'))),
   })
 
   void recordId

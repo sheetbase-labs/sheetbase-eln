@@ -55,6 +55,7 @@ import { useModelApprovalIndex } from './model-approval-data'
 import { ModelApprovalPanel } from './model-approval-panel'
 import { pendingRequest } from './model-approval'
 import {
+  startedDraftReason,
   diffModelVersions,
   fieldRequiredFor,
   fieldRequiredLabel,
@@ -311,7 +312,7 @@ export function RecordModelEdit({
   const draft = versions.data?.find((v) => v.lifecycle === 'draft') ?? null
   const published = versions.data?.find((v) => v.lifecycle === 'published')
   const queryClient = useQueryClient()
-  const [reason, setReason] = useState('')
+  const nextVersion = (versions.data?.[0]?.version ?? 0) + 1
 
   const startDraft = useMutation({
     mutationFn: () => {
@@ -320,7 +321,7 @@ export function RecordModelEdit({
 
       return createRecordModelVersion(notebookDataClient, {
         modelId: model.data.id,
-        reason: reason.trim(),
+        reason: startedDraftReason(nextVersion),
       })
     },
     onSuccess: () =>
@@ -404,34 +405,15 @@ export function RecordModelEdit({
             }
             action={
               canEdit ? (
-                <form
-                  className="flex items-end gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    startDraft.mutate()
-                  }}
+                <Button
+                  variant="primary"
+                  disabled={startDraft.isPending}
+                  onClick={() => startDraft.mutate()}
                 >
-                  <Field
-                    label={t('library.models.recordModelEdit.reasonForDraft')}
-                    required
-                  >
-                    <Input
-                      required
-                      maxLength={500}
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                    />
-                  </Field>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={!reason.trim() || startDraft.isPending}
-                  >
-                    {t('library.models.recordModelEdit.startDraftV', {
-                      version: (versions.data?.[0]?.version ?? 0) + 1,
-                    })}
-                  </Button>
-                </form>
+                  {t('library.models.recordModelEdit.startDraftV', {
+                    version: nextVersion,
+                  })}
+                </Button>
               ) : (
                 <Muted>
                   {t('library.models.recordModelEdit.onlyModelOwnersAndAdmins')}

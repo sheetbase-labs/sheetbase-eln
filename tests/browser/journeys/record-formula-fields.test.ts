@@ -252,7 +252,6 @@ test('FORM-02 a field is made calculated on the Edit fields screen', async ({
   await signInAs(page, user)
   await page.goto('/models/culture/edit')
   await waitForHydration(page)
-  await page.getByLabel('Reason for draft').fill('Add cells per well')
   await page.getByRole('button', { name: 'Start draft v2' }).click()
 
   await page.getByRole('row', { name: /per_well/ }).click()
@@ -350,7 +349,6 @@ test('FORM-02 b keys follow names until published, formulas follow keys, calcula
   await signInAs(page, user)
   await page.goto('/models/culture/edit')
   await waitForHydration(page)
-  await page.getByLabel('Reason for draft').fill('Add cell density')
   await page.getByRole('button', { name: 'Start draft v2' }).click()
 
   // A new field's key follows its name.

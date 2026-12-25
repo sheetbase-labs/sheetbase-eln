@@ -393,7 +393,7 @@ function WorkspaceRecordModelLayout({
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <PageHeader
-        trail={[...trail, { label: `${m.identifier_prefix}-####`, mono: true }]}
+        trail={trail}
         title={m.name}
         meta={
           <>
@@ -435,43 +435,6 @@ function WorkspaceRecordModelLayout({
         }
         actions={
           <>
-            {canEdit ? (
-              <>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <IconButton
-                        variant="secondary"
-                        icon="more"
-                        label={t('common.actions.more')}
-                      />
-                    }
-                  />
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setBasedOnOpen(true)}>
-                      {t('library.models.overview.basedOn')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setSubtypeOpen(true)}>
-                      {t('library.models.overview.newSubtype')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setRegistryOpen(true)}>
-                      {m.is_registry
-                        ? t('registry.settings.buttonOn')
-                        : t('registry.settings.button')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setSuppliersOpen(true)}>
-                      {t('spend.suppliers.listDialog.button')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setQualityOpen(true)}>
-                      {t('quality.limits.button')}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setRequestsOpen(true)}>
-                      {t('requests.settings.button')}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            ) : null}
             <Button
               nativeButton={false}
               render={<Link to="/models/$modelId/edit" params={params} />}
@@ -482,6 +445,41 @@ function WorkspaceRecordModelLayout({
                   })
                 : t('library.models.overview.editFields')}
             </Button>
+            {canEdit ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <IconButton
+                      variant="secondary"
+                      icon="more"
+                      label={t('common.actions.more')}
+                    />
+                  }
+                />
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setBasedOnOpen(true)}>
+                    {t('library.models.overview.basedOn')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSubtypeOpen(true)}>
+                    {t('library.models.overview.newSubtype')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setRegistryOpen(true)}>
+                    {m.is_registry
+                      ? t('registry.settings.buttonOn')
+                      : t('registry.settings.button')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSuppliersOpen(true)}>
+                    {t('spend.suppliers.listDialog.button')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setQualityOpen(true)}>
+                    {t('quality.limits.button')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setRequestsOpen(true)}>
+                    {t('requests.settings.button')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
           </>
         }
         tabs={

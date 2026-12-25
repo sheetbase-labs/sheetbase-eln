@@ -12,7 +12,22 @@ import {
   ConfirmDialogHeader,
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+} from '#/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { EmptyState } from '#/components/ui/empty-state'
+import { Icon } from '#/components/icons'
 import { Input, Field } from '#/components/ui/input'
 import { Muted, Section } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
@@ -165,6 +180,7 @@ function useRuleAuthoring({
   const [removeError, setRemoveError] = useState<string | null>(null)
 
   const [editing, setEditing] = useState<ModelRule | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
 
   const [pendingRemove, setPendingRemove] = useState<{
     id: string
@@ -191,6 +207,7 @@ function useRuleAuthoring({
     setEffect(rule.effect)
     setMessage(rule.message)
     setError(null)
+    setFormOpen(true)
 
     if (leaf) {
       setConditionField(leaf.field)
@@ -199,8 +216,14 @@ function useRuleAuthoring({
     }
   }
 
+  function startAdd() {
+    resetForm()
+    setFormOpen(true)
+  }
+
   function resetForm() {
     setEditing(null)
+    setError(null)
     setName('')
     setFieldKeys([])
     setValue('')
@@ -250,9 +273,8 @@ function useRuleAuthoring({
         })
       }
 
-      resetForm()
-
       await rules.refetch()
+      setFormOpen(false)
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -285,6 +307,10 @@ function useRuleAuthoring({
   return {
     fieldOptions,
     rows,
+    loaded: rules.isSuccess,
+    formOpen,
+    setFormOpen,
+    startAdd,
     name,
     setName,
     fieldKeys,
@@ -309,7 +335,6 @@ function useRuleAuthoring({
     remove,
     editing,
     startEdit,
-    resetForm,
     conditionLocked,
   }
 }
@@ -327,6 +352,8 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
     pendingRemove,
     setPendingRemove,
     remove,
+    loaded,
+    startAdd,
     startEdit,
   } = authoring
 
@@ -373,29 +400,37 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
         <span className="sr-only">{t('library.models.rules.actions')}</span>
       ),
       cell: ({ row }) => (
-        <span className="inline-flex gap-1">
-          <Button
-            variant="quiet"
-            size="sm"
-            disabled={busy}
-            onClick={() => startEdit(row.original)}
-          >
-            {t('common.actions.edit')}
-          </Button>
-          <Button
-            variant="quiet"
-            size="sm"
-            disabled={busy}
-            onClick={() =>
-              setPendingRemove({
-                id: row.original.id,
-                name: row.original.name,
-              })
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                size="sm"
+                variant="quiet"
+                disabled={busy}
+                aria-label={t('library.models.rules.actionsFor', {
+                  name: row.original.name,
+                })}
+              />
             }
           >
-            {t('common.actions.remove')}
-          </Button>
-        </span>
+            <Icon name="more" size={14} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => startEdit(row.original)}>
+              {t('common.actions.edit')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() =>
+                setPendingRemove({
+                  id: row.original.id,
+                  name: row.original.name,
+                })
+              }
+            >
+              {t('common.actions.remove')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ),
     },
   ]
@@ -408,7 +443,15 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
         </p>
       ) : null}
       {rows.length ? (
-        <Section title={t('library.models.rules.rules')} count={rows.length}>
+        <Section
+          title={t('library.models.rules.rules')}
+          count={rows.length}
+          action={
+            <Button icon="plus" onClick={startAdd}>
+              {t('library.models.rules.addRule')}
+            </Button>
+          }
+        >
           <TableBox>
             <RegistryGrid
               label={t('library.models.rules.modelRules')}
@@ -416,12 +459,24 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
               columns={columns}
               getRowId={(rule) => rule.id}
               selectable={false}
+              fit={false}
             />
           </TableBox>
         </Section>
+      ) : loaded ? (
+        <EmptyState
+          icon="schema"
+          title={t('library.models.rules.noRulesYet')}
+          description={t('library.models.rules.whatRulesDo')}
+          action={
+            <Button variant="primary" icon="plus" onClick={startAdd}>
+              {t('library.models.rules.addRule')}
+            </Button>
+          }
+        />
       ) : null}
 
-      <RuleForm authoring={authoring} />
+      <RuleDialog authoring={authoring} />
 
       <ConfirmDialog
         open={Boolean(pendingRemove)}
@@ -462,9 +517,11 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
   )
 }
 
-function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
+function RuleDialog({ authoring }: { authoring: RuleAuthoring }) {
   const {
     fieldOptions,
+    formOpen,
+    setFormOpen,
     name,
     setName,
     fieldKeys,
@@ -484,153 +541,153 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
     canSubmit,
     submit,
     editing,
-    resetForm,
     conditionLocked,
   } = authoring
 
   const selectedFields = new Set(fieldKeys)
 
   return (
-    <Section
-      title={
-        editing
-          ? t('library.models.rules.editRule', { name: editing.name })
-          : t('library.models.rules.addARule')
-      }
-    >
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Field label={t('library.models.rules.name2')}>
-            <Input
-              className="h-8 text-caption"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              aria-label={t('library.models.rules.ruleName')}
-            />
-          </Field>
-          <Field label={t('library.models.rules.effect')}>
-            <Select
-              className="h-8 text-caption"
-              value={effect}
-              onChange={(event) => {
-                const next = EFFECTS.find(
-                  (entry) => entry.value === event.target.value,
-                )
+    <Dialog open={formOpen} onOpenChange={setFormOpen}>
+      <DialogContent className="w-[min(560px,calc(100vw-32px))]">
+        <DialogHeader
+          title={
+            editing
+              ? t('library.models.rules.editRule', { name: editing.name })
+              : t('library.models.rules.addARule')
+          }
+        />
+        <DialogBody>
+          <form
+            id="model-rule-form"
+            onSubmit={submit}
+            className="flex flex-col gap-3"
+          >
+            <Field label={t('library.models.rules.name')} required>
+              <Input
+                autoFocus
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                aria-label={t('library.models.rules.ruleName')}
+              />
+            </Field>
+            <Field label={t('library.models.rules.when')}>
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                <Select
+                  className="max-md:col-span-2"
+                  disabled={conditionLocked}
+                  value={conditionFieldName}
+                  onChange={(event) => setConditionField(event.target.value)}
+                  aria-label={t('library.models.rules.ruleField')}
+                >
+                  {fieldOptions.map((field) => (
+                    <option key={field.fieldName} value={field.fieldName}>
+                      {field.label}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  disabled={conditionLocked}
+                  value={op}
+                  onChange={(event) => {
+                    const next = OPS.find(
+                      (entry) => entry === event.target.value,
+                    )
 
-                if (next) setEffect(next.value)
-              }}
-              aria-label={t('library.models.rules.ruleEffect')}
-            >
-              {EFFECTS.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={t('library.models.rules.field')}>
-            <Select
-              className="h-8 text-caption"
-              disabled={conditionLocked}
-              value={conditionFieldName}
-              onChange={(event) => setConditionField(event.target.value)}
-              aria-label={t('library.models.rules.ruleField')}
-            >
-              {fieldOptions.map((field) => (
-                <option key={field.fieldName} value={field.fieldName}>
-                  {field.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={t('library.models.rules.condition')}>
-            <div className="grid grid-cols-2 gap-2">
+                    if (next) setOp(next)
+                  }}
+                  aria-label={t('library.models.rules.ruleOperator')}
+                >
+                  {OPS.map((entry) => (
+                    <option key={entry} value={entry}>
+                      {OP_LABELS[entry]}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  disabled={conditionLocked}
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                  aria-label={t('library.models.rules.ruleValue')}
+                  placeholder={t('library.models.rules.valuePlaceholder')}
+                />
+              </div>
+            </Field>
+            {conditionLocked ? (
+              <Muted>{t('library.models.rules.conditionKept')}</Muted>
+            ) : null}
+            <Field label={t('library.models.rules.effect')}>
               <Select
-                className="h-8 text-caption"
-                disabled={conditionLocked}
-                value={op}
+                value={effect}
                 onChange={(event) => {
-                  const next = OPS.find((entry) => entry === event.target.value)
+                  const next = EFFECTS.find(
+                    (entry) => entry.value === event.target.value,
+                  )
 
-                  if (next) setOp(next)
+                  if (next) setEffect(next.value)
                 }}
-                aria-label={t('library.models.rules.ruleOperator')}
+                aria-label={t('library.models.rules.ruleEffect')}
               >
-                {OPS.map((entry) => (
-                  <option key={entry} value={entry}>
-                    {OP_LABELS[entry]}
+                {EFFECTS.map((entry) => (
+                  <option key={entry.value} value={entry.value}>
+                    {entry.label}
                   </option>
                 ))}
               </Select>
+            </Field>
+            <Field label={t('library.models.rules.message')} required>
               <Input
-                className="h-8 text-caption"
-                disabled={conditionLocked}
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-                aria-label={t('library.models.rules.ruleValue')}
-                placeholder={t('library.models.rules.valuePlaceholder')}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                aria-label={t('library.models.rules.ruleMessage')}
               />
-            </div>
-          </Field>
-        </div>
-
-        <fieldset className="m-0 border-0 p-0">
-          <legend className="mb-1 text-caption text-fg-muted">
-            {t('library.models.rules.appliesTo2')}
-          </legend>
-          <div className="flex flex-wrap gap-3">
-            {fieldOptions.map((field) => (
-              <ChoiceCheckbox
-                variant="plain"
-                key={field.fieldName}
-                checked={selectedFields.has(field.fieldName)}
-                onCheckedChange={(checked) =>
-                  setFieldKeys((current) =>
-                    checked === true
-                      ? [...current, field.fieldName]
-                      : current.filter((key) => key !== field.fieldName),
-                  )
-                }
-                title={field.label}
-              />
-            ))}
-          </div>
-        </fieldset>
-
-        <Field label={t('library.models.rules.message2')}>
-          <Input
-            className="h-8 text-caption"
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            aria-label={t('library.models.rules.ruleMessage')}
-          />
-        </Field>
-
-        {error ? (
-          <p role="alert" className="m-0 text-label text-danger-text">
-            {error}
-          </p>
-        ) : null}
-
-        {conditionLocked ? (
-          <Muted>{t('library.models.rules.conditionKept')}</Muted>
-        ) : null}
-
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" disabled={!canSubmit}>
+            </Field>
+            <fieldset className="m-0 border-0 p-0">
+              <legend className="mb-1.5 text-label font-medium text-fg">
+                {t('library.models.rules.appliesTo2')}
+              </legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                {fieldOptions.map((field) => (
+                  <ChoiceCheckbox
+                    variant="plain"
+                    key={field.fieldName}
+                    checked={selectedFields.has(field.fieldName)}
+                    onCheckedChange={(checked) =>
+                      setFieldKeys((current) =>
+                        checked === true
+                          ? [...current, field.fieldName]
+                          : current.filter((key) => key !== field.fieldName),
+                      )
+                    }
+                    title={field.label}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            {error ? (
+              <p role="alert" className="m-0 text-label text-danger-text">
+                {error}
+              </p>
+            ) : null}
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button type="button" />}>
+            {t('common.actions.cancel')}
+          </DialogClose>
+          <Button
+            type="submit"
+            form="model-rule-form"
+            variant="primary"
+            disabled={!canSubmit}
+          >
             {busy
               ? t('common.states.saving')
               : editing
                 ? t('library.models.rules.saveRule')
                 : t('library.models.rules.addRule')}
           </Button>
-          {editing ? (
-            <Button type="button" onClick={resetForm}>
-              {t('common.actions.cancel')}
-            </Button>
-          ) : null}
-        </div>
-      </form>
-    </Section>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

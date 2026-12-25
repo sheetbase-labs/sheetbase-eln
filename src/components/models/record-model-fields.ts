@@ -1,3 +1,4 @@
+import { t } from '#/copy'
 import { z } from 'zod'
 
 import type { RecordFormulaField } from '#/lib/record-formula'
@@ -272,4 +273,12 @@ export function summariseChanges(
         : `${c.kind} ${c.subject}`,
     )
     .join('; ')
+}
+
+/**
+ * The reason stored on a draft that nobody has explained yet. People say what
+ * changed when they submit the draft for approval, not before they start it.
+ */
+export function startedDraftReason(version: number): string {
+  return t('library.models.recordModelVersions.draftV', { version })
 }

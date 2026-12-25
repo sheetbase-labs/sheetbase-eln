@@ -2154,6 +2154,7 @@ export const settings = {
       howRecordsWork: 'How records work',
       readGuide: 'Read the guide',
       recordStatesAria: 'Record states',
+      statusDotsAria: 'What each status dot means',
       everyExperimentDataset:
         'These are the states your lab set up for experiments. What you can change depends on the state, and every change is kept with who, when, the old value and the reason.',
       keyboardShortcuts: 'Keyboard shortcuts',

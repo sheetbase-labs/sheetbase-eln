@@ -224,7 +224,7 @@ function HelpCentre() {
                 ))}
               </ol>
               <ul
-                aria-label="What each status dot means"
+                aria-label={t('settings.help.index.statusDotsAria')}
                 className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-1 p-0 text-label sm:grid-cols-2"
               >
                 {STATUS_LADDER.map((l) => (

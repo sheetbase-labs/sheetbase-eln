@@ -139,15 +139,8 @@ export function FilesStep({
 
   return (
     <div className="flex flex-col gap-6 px-4 py-6 md:px-6">
-      <Notice tone="info" title={t('moveIn.files.noticeTitle')}>
-        {t('moveIn.files.noticeBody')}
-      </Notice>
-
       <div className="grid max-w-xl gap-3">
-        <Field
-          label={t('moveIn.files.source')}
-          hint={t('moveIn.files.sourceHint')}
-        >
+        <Field label={t('moveIn.files.source')}>
           <Input
             value={draft.source}
             placeholder={t('moveIn.files.sourcePlaceholder')}

@@ -73,11 +73,11 @@ describe('connector credentials card', () => {
     expect(screen.queryByText(/hunter2-secret/)).toBeNull()
   })
 
-  it('says the list could not be loaded instead of claiming nothing is stored', async () => {
+  it('says the list couldn’t be loaded instead of claiming nothing is stored', async () => {
     server.listFails = true
     renderCard()
 
-    await screen.findByText(/could not be loaded/)
+    await screen.findByText(/couldn’t be loaded/)
     expect(screen.queryByText('No credentials stored yet')).toBeNull()
 
     server.listFails = false
@@ -85,7 +85,7 @@ describe('connector credentials card', () => {
       .setup()
       .click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() =>
-      expect(screen.queryByText(/could not be loaded/)).toBeNull(),
+      expect(screen.queryByText(/couldn’t be loaded/)).toBeNull(),
     )
     expect(screen.getByText('No credentials stored yet')).toBeTruthy()
   })

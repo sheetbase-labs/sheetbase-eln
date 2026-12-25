@@ -36,7 +36,7 @@ async function sheetFromPaste(
   const project = await createProject(page, uniqueName('Scratch'))
   const projectId = project.split('/').pop() ?? ''
   await open(page, `/sheets/new?project=${projectId}`)
-  await page.getByLabel('Paste a table into it').click()
+  await page.getByRole('radio', { name: /Paste a table/ }).click()
   await page.getByRole('button', { name: 'Create sheet and paste' }).click()
   await expect(page).toHaveURL(/\/sheets\/[0-9a-f-]{36}/)
   const dialog = page.getByRole('dialog')

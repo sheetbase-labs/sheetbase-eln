@@ -599,6 +599,25 @@ test.describe('phone sweep', () => {
     })
   }
 
+  test("a dataset's rows toolbar is a search box and one menu", async ({
+    page,
+  }) => {
+    await open(page, '/datasets/DS-0311/rows')
+    const search = page.getByRole('searchbox', { name: 'Search rows' })
+    const more = page.getByRole('button', { name: 'More row options' })
+    await expect(search).toBeVisible()
+    const [a, b] = [await search.boundingBox(), await more.boundingBox()]
+    expect(b!.x + b!.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    expect(Math.abs(a!.y + a!.height / 2 - b!.y - b!.height / 2)).toBeLessThan(
+      2,
+    )
+    await more.click()
+    await page
+      .getByRole('menuitemcheckbox', { name: /Only flagged rows/ })
+      .click()
+    await expect(page).toHaveURL(/flagged/)
+  })
+
   // One sheet for both widths: two tests making a project in the same moment
   // would give it the same key.
   test("a sheet's toolbar stays on one row and its buttons line up", async ({

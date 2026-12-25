@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -63,6 +64,7 @@ export {
   compareCells,
   gridHeight,
 } from './registry-grid-data'
+import type { BandRow } from './registry-grid-data'
 
 export type { BandRow, RegistryColumn, RegistryRow } from './registry-grid-data'
 
@@ -71,7 +73,14 @@ const RegistryRenderContext = createContext<{
   view?: ListView
   fitDropped?: ReadonlySet<string>
   labelForId: (id: string) => string
-}>({ name: '', labelForId: (id) => id })
+  collapsed: ReadonlySet<string>
+  toggleBand: (id: string) => void
+}>({
+  name: '',
+  labelForId: (id) => id,
+  collapsed: new Set(),
+  toggleBand: () => {},
+})
 
 function RegistryMenu<T extends RowData>({
   table,
@@ -178,6 +187,9 @@ export interface RegistryGridProps<T extends RowData> {
 
   /** On a phone, show two-line rows built from the columns, not the table. */
   phoneRows?: boolean
+
+  /** The column the rows are grouped by: the group header says it already. */
+  groupedBy?: string
 
   rowHeight?: number
 
@@ -350,6 +362,59 @@ function columnLabel<T extends RowData>(
   return column?.meta?.headerTitle ?? (isFunction(header) ? id : (header ?? id))
 }
 
+/** A group's name and count; a counted group folds away when it is pressed. */
+function BandLabel({ band, className }: { band: BandRow; className: string }) {
+  const { collapsed, toggleBand } = useContext(RegistryRenderContext)
+  const foldable = band.__count !== undefined
+  const folded = collapsed.has(band.id)
+
+  const body = (
+    <>
+      {foldable ? (
+        <Icon
+          name="chevronRight"
+          size={12}
+          className={cn('transition-transform', !folded && 'rotate-90')}
+        />
+      ) : null}
+      {band.__lead}
+      {band.__band}
+      {band.__count !== undefined ? (
+        <span className="num -ml-0.5 font-normal">{band.__count}</span>
+      ) : null}
+    </>
+  )
+
+  const look =
+    'relative flex w-max items-center gap-1.5 whitespace-nowrap font-sans text-label font-medium text-fg-muted'
+
+  if (!foldable)
+    return (
+      <span data-band="" className={cn(className, look)}>
+        {body}
+      </span>
+    )
+
+  return (
+    <button
+      type="button"
+      data-band=""
+      aria-expanded={!folded}
+      className={cn(
+        className,
+        look,
+        'cursor-pointer border-0 text-left hover:text-fg',
+      )}
+      onClick={(event) => {
+        event.stopPropagation()
+        toggleBand(band.id)
+      }}
+    >
+      {body}
+    </button>
+  )
+}
+
 /**
  * A column's cell, except on a band row, where the first column paints the
  * band's label and the last its action, and the rest only the band's colour.
@@ -381,19 +446,7 @@ function bandAwareCell<T extends RowData>(
       index === 0 ? 'min-w-[calc(100%+2.125rem)]' : 'min-w-[calc(100%+1.25rem)]'
 
     if (index === labelIndex) {
-      return (
-        <span
-          data-band=""
-
-          className={`${paint} ${reach} relative flex w-max items-center gap-1.5 whitespace-nowrap font-sans text-label font-medium text-fg-muted`}
-        >
-          {original.__lead}
-          {original.__band}
-          {original.__count !== undefined ? (
-            <span className="num -ml-0.5 font-normal">{original.__count}</span>
-          ) : null}
-        </span>
-      )
+      return <BandLabel band={original} className={`${paint} ${reach}`} />
     }
 
     if (index === count - 1 && original.__action) {
@@ -515,6 +568,41 @@ function decorateColumns<T extends RowData>(
   })
 }
 
+/** Groups the person has folded away: their rows leave the table. */
+function useFoldedGroups<T extends RowData>(rows: readonly RegistryRow<T>[]) {
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+
+  const toggleBand = useCallback(
+    (id: string) =>
+      setCollapsed((now) => {
+        const next = new Set(now)
+
+        if (!next.delete(id)) next.add(id)
+
+        return next
+      }),
+    [],
+  )
+
+  const shownRows = useMemo(() => {
+    if (collapsed.size === 0) return rows
+
+    let folded = false
+
+    return rows.filter((row) => {
+      if (isBand(row)) {
+        folded = collapsed.has(row.id)
+
+        return true
+      }
+
+      return !folded
+    })
+  }, [rows, collapsed])
+
+  return { collapsed, toggleBand, shownRows }
+}
+
 /** Where sorting and hidden columns come from: the page, or the saved view. */
 function useGridSort<T extends RowData>(
   rows: readonly RegistryRow<T>[],
@@ -565,6 +653,7 @@ export function RegistryGrid<T extends RowData>({
   keepColumns,
   empty,
   phoneRows = false,
+  groupedBy,
 }: RegistryGridProps<T>) {
   const phone = usePhone()
 
@@ -579,7 +668,11 @@ export function RegistryGrid<T extends RowData>({
   )
 
   const { autoHidden, columnVisibility, forced, showEmpty, showFit } =
-    useHiddenColumns(columns, rows, hidden)
+    useHiddenColumns(
+      columns,
+      rows,
+      groupedBy ? [...(hidden ?? []), groupedBy] : hidden,
+    )
 
   const events = useRegistryEvents({
     getRowId,
@@ -630,7 +723,14 @@ export function RegistryGrid<T extends RowData>({
 
     const tick = tickColumn<T>(bulk, allTicked, ticked.length, recordIdsRef)
 
-    return [tick, ...body, ...tools]
+    // The ID column keeps its own room beside the tick box.
+    const [first, ...rest] = body
+
+    const widened = first
+      ? [{ ...first, size: (first.size ?? 110) + 24 }, ...rest]
+      : body
+
+    return [tick, ...widened, ...tools]
   }, [columns, rows, bulk, showTicks, allTicked, ticked.length, recordIdsRef])
 
   const labelIndex = showTicks ? 1 : 0
@@ -673,10 +773,12 @@ export function RegistryGrid<T extends RowData>({
 
   if (visibility) state.columnVisibility = visibility
 
+  const { collapsed, toggleBand, shownRows } = useFoldedGroups(rows)
+
   const table = useTable({
     features: dataGridFeatures,
     columns: decorated,
-    data: rows,
+    data: shownRows,
     state,
     onRowSelectionChange: onRowSelectionChange
       ? events.onRowSelectionChange
@@ -699,13 +801,24 @@ export function RegistryGrid<T extends RowData>({
       name: exportName ?? label,
       view,
       fitDropped: dropped,
+      collapsed,
+      toggleBand,
       labelForId: (id: string) => {
         const row = rowById.get(id)
 
         return rowLabel && row ? rowLabel(row) : id
       },
     }),
-    [exportName, label, view, dropped, rowById, rowLabel],
+    [
+      exportName,
+      label,
+      view,
+      dropped,
+      rowById,
+      rowLabel,
+      collapsed,
+      toggleBand,
+    ],
   )
 
   const labelOf = (id: string) => columnLabel(columns, id)

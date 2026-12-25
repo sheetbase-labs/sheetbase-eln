@@ -235,6 +235,7 @@ export interface ListArrange<T extends RowData> {
     view: ListView
     stableWidths: true
     keepColumns: readonly string[]
+    groupedBy?: string
   }
 }
 
@@ -323,7 +324,13 @@ export function useListArrange<T extends RowData>({
     },
     rows: arranged,
     view,
-    grid: { rows: arranged, view, stableWidths: true, keepColumns: KEEP },
+    grid: {
+      rows: arranged,
+      view,
+      stableWidths: true,
+      keepColumns: KEEP,
+      groupedBy: groupBy?.id,
+    },
   }
 }
 

@@ -1,9 +1,13 @@
 import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { homePace } from '../../src/lib/home-quiet'
-import type { HomeWaitingCounts } from '../../src/lib/home-quiet'
 import { prepareTestDatabase } from './helpers'
+
+interface HomeWaitingCounts {
+  inbox: number
+  datasetsWithErrors: number
+  unreadNotifications: number
+}
 
 const WS = '00000000-0000-4000-8000-00000000250a'
 const USER = 'r5-home-01-user'
@@ -81,8 +85,8 @@ async function notify(): Promise<void> {
   )
 }
 
-describe('quiet Home reachability', () => {
-  it('is quiet for a real workspace that has work of its own and nothing waiting', async () => {
+describe('what Home counts as waiting', () => {
+  it('is nothing for a real workspace that has work of its own and nothing waiting', async () => {
     const client = await actor()
 
     await client.query('select api.record_recent_view($1,$2)', [
@@ -94,21 +98,19 @@ describe('quiet Home reachability', () => {
     )
     expect(Number(recents.rows[0].n)).toBe(1)
 
-    const counts = await waitingCounts(client)
-    expect(counts).toEqual({
+    expect(await waitingCounts(client)).toEqual({
       inbox: 0,
       datasetsWithErrors: 0,
       unreadNotifications: 0,
     })
-    expect(homePace(counts)).toBe('quiet')
   })
 
-  it('is near-quiet with one thing waiting and busy with two, from real rows', async () => {
+  it('counts each unread notification, from real rows', async () => {
     const client = await actor()
     await notify()
-    expect(homePace(await waitingCounts(client))).toBe('near-quiet')
+    expect((await waitingCounts(client)).unreadNotifications).toBe(1)
     await notify()
-    expect(homePace(await waitingCounts(client))).toBe('busy')
+    expect((await waitingCounts(client)).unreadNotifications).toBe(2)
   })
 
   it('reads only the caller’s own waiting rows', async () => {
@@ -135,6 +137,5 @@ describe('quiet Home reachability', () => {
       datasetsWithErrors: 0,
       unreadNotifications: 0,
     })
-    expect(homePace(await waitingCounts(other))).toBe('quiet')
   })
 })

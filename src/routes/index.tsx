@@ -1,28 +1,35 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { PluginWidgets } from '#/components/extensions/plugin-widgets'
+import { HomeDay } from '#/components/home/home-day'
+import { HomeProjects } from '#/components/home/home-projects'
+import { HomeQueue } from '#/components/home/home-queue'
 import { LabSetupDialog } from '#/components/setup/lab-setup-dialog'
-import { HomeQuiet } from '#/components/home/home-quiet'
+import { Tabs } from '#/components/ui/tabs'
+import { t } from '#/copy'
+import { HOME_VIEWS, homeViewSchema, useHomeView } from '#/lib/home-view'
+import type { HomeView } from '#/lib/home-view'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 
 import { homeGreeting, useHomeModel, useLabSetupPrompt } from './-home-model'
 import {
-  HomeBusySections,
+  HomeActivity,
   HomeFirstRunSections,
   HomeHeader,
   HomeInspectorFirstRun,
-  HomeInspectorToday,
   HomeLoading,
   HomeUnavailable,
 } from './-home-parts'
 
 interface HomeSearch {
   setup?: true
+  view?: HomeView
 }
 
 export const Route = createFileRoute('/')({
   validateSearch: (search): HomeSearch => ({
     setup: search.setup === true || search.setup === '1' ? true : undefined,
+    view: homeViewSchema.parse(search.view),
   }),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
@@ -42,13 +49,14 @@ export const Route = createFileRoute('/')({
 
 export function Home() {
   const { context } = Route.useRouteContext()
-  const { setup: forceSetup } = Route.useSearch()
-  const model = useHomeModel({ context })
+  const search = Route.useSearch()
+  const view = useHomeView(search.view)
+  const model = useHomeModel({ context, view })
 
   const setup = useLabSetupPrompt({
     workspaceId: model.workspaceId,
     role: context.workspace?.role,
-    forceSetup,
+    forceSetup: search.setup,
     workspaceQuery: model.workspaceQuery,
     skippedQuery: model.skippedQuery,
   })
@@ -57,34 +65,9 @@ export function Home() {
 
   if (model.homeQueries.some((query) => query.isPending)) return <HomeLoading />
 
-  const header = (
-    <HomeHeader
-      greeting={homeGreeting(context.user.name, model.timeZone)}
-      today={model.today}
-      joinedToday={model.joinedToday}
-      unavailable={model.unavailable}
-      onRetryUnavailable={model.retryUnavailable}
-    />
-  )
-
-  if (model.calm) {
-    return (
-      <HomeQuiet
-        header={header}
-        pace={model.pace === 'quiet' ? 'quiet' : 'near-quiet'}
-        waiting={model.readWork.waiting}
-        comingUp={model.comingUp}
-        pickUp={model.readWork.pickUp}
-        continueWorking={model.readWork.continueWorking}
-        projects={model.approvals}
-        todayBookings={model.readWork.todayBookings}
-        freeInstruments={model.instrumentsFree}
-        activity={model.readWork.activity}
-        userId={model.userId}
-        timeZone={model.timeZone}
-      />
-    )
-  }
+  const waiting = model.plan.tasks.filter(
+    (task) => task.kind !== 'milestone',
+  ).length
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1">
@@ -97,40 +80,75 @@ export function Home() {
           onClose={setup.close}
         />
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col overflow-auto max-md:pb-20">
-        {header}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <HomeHeader
+          greeting={homeGreeting(context.user.name, model.timeZone)}
+          today={model.today}
+          joinedToday={model.joinedToday}
+          unavailable={model.unavailable}
+          onRetryUnavailable={model.retryUnavailable}
+          tabs={
+            model.showFirstRun ? undefined : (
+              <Tabs
+                mode="url"
+                label={t('projects.home.views.label')}
+                value={view}
+                phoneKeep={HOME_VIEWS.length}
+                items={HOME_VIEWS.map((key) => ({
+                  key,
+                  label: t(`projects.home.views.${key}`),
+                  count: key === 'queue' && waiting > 0 ? waiting : undefined,
+                  link: { to: '/', search: { view: key } },
+                }))}
+              />
+            )
+          }
+        />
         {model.showFirstRun ? (
-          <HomeFirstRunSections
-            workspaceId={model.workspaceId}
-            workspaceName={model.headerWorkspaceName}
-            userId={model.userId}
-            email={context.user.email}
-            role={model.onboarding?.workspace_role}
-            setupSteps={model.setupSteps}
-            progress={model.progress}
-          />
-        ) : (
-          <HomeBusySections
-            todayBookings={model.readWork.todayBookings}
-            timeZone={model.timeZone}
-            bookingsLoading={model.sectionLoading(model.bookingsQuery)}
-            bookingsFailed={model.sectionFailed(model.bookingsQuery)}
-            onRetryBookings={model.retrySection(model.bookingsQuery)}
-            reviewCount={model.counts?.reviews}
-            reviewsSettledEmpty={model.readWork.reviewsSettledEmpty}
-            reviews={model.readWork.reviews}
-            reviewsFailed={model.sectionFailed(
-              model.reviewsQuery,
-              model.seenQuery,
-            )}
-            onRetryReviews={model.retrySection(
-              model.reviewsQuery,
-              model.seenQuery,
-            )}
+          <div className="flex min-h-0 flex-1 flex-col overflow-auto max-md:pb-20">
+            <HomeFirstRunSections
+              workspaceId={model.workspaceId}
+              workspaceName={model.headerWorkspaceName}
+              userId={model.userId}
+              email={context.user.email}
+              role={model.onboarding?.workspace_role}
+              setupSteps={model.setupSteps}
+              progress={model.progress}
+            />
+            <PluginWidgets />
+          </div>
+        ) : view === 'queue' ? (
+          <HomeQueue
+            tasks={model.plan.tasks}
             recents={model.recents}
+            reviewCount={model.counts?.reviews}
           />
+        ) : view === 'day' ? (
+          <HomeDay
+            tasks={model.plan.tasks}
+            bookings={model.readWork.calendarBookings}
+            describe={model.plan.describeBooking}
+            freeNow={model.plan.freeNow}
+            now={model.now}
+            timeZone={model.timeZone}
+          >
+            <PluginWidgets />
+          </HomeDay>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col overflow-auto max-md:pb-20">
+            <HomeProjects
+              lanes={model.plan.lanes}
+              now={model.now}
+              timeZone={model.timeZone}
+              userId={model.userId}
+            />
+            <HomeActivity
+              activity={model.readWork.activity}
+              userId={model.userId}
+              timeZone={model.timeZone}
+            />
+          </div>
         )}
-        <PluginWidgets />
       </div>
 
       {model.showFirstRun ? (
@@ -139,37 +157,7 @@ export function Home() {
           role={model.onboarding?.workspace_role}
           people={model.peopleQuery.data ?? []}
         />
-      ) : (
-        <HomeInspectorToday
-          todayBookings={model.readWork.todayBookings}
-          timeZone={model.timeZone}
-          bookingsLoading={model.sectionLoading(model.bookingsQuery)}
-          bookingsFailed={model.sectionFailed(model.bookingsQuery)}
-          onRetryBookings={model.retrySection(model.bookingsQuery)}
-          datasetIssues={model.readWork.datasetIssues}
-          materials={model.readWork.materials}
-          attentionLoading={model.sectionLoading(
-            model.datasetIssuesQuery,
-            model.materialsQuery,
-            model.seenQuery,
-          )}
-          attentionFailed={model.sectionFailed(
-            model.datasetIssuesQuery,
-            model.materialsQuery,
-            model.seenQuery,
-          )}
-          onRetryAttention={model.retrySection(
-            model.datasetIssuesQuery,
-            model.materialsQuery,
-            model.seenQuery,
-          )}
-          activity={model.readWork.activity}
-          activityLoading={model.sectionLoading(model.activityQuery)}
-          activityFailed={model.sectionFailed(model.activityQuery)}
-          onRetryActivity={model.retrySection(model.activityQuery)}
-          userId={model.userId}
-        />
-      )}
+      ) : null}
     </div>
   )
 }

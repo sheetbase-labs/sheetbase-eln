@@ -18,7 +18,7 @@ const HOME_PREFIXES = [
   'home-activity',
   'home-reviews',
   'home-materials',
-  'home-upcoming',
+  'home-experiments',
 ] as const
 
 const WORKSPACE_COLLECTION_PREFIXES = [

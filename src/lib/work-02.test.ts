@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { recentTone } from '#/components/home/home-quiet'
+import { recentTone } from '#/components/home/home-recent-tone'
 import { firstRunProgress, firstRunSteps } from '#/routes/-home-first-run'
 import { moveListSelection, rowKey } from '#/lib/work-items/inbox-rows'
 import type { RecentItem } from '#/lib/recents'

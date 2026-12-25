@@ -3,7 +3,6 @@ import { z } from 'zod'
 
 import {
   buildRecentItems,
-  describeRecentChange,
   fetchMyRecentSignals,
   fetchRecentItems,
   recentStatusLabel,
@@ -15,7 +14,6 @@ import { createDataClient } from './data-client'
 import type { ChangeEventRecordWire } from './notebook-data'
 import type {
   DerivedRecentItem,
-  RecentItem,
   RecentObjectKind,
   RecentSignalEvent,
   RecentView,
@@ -437,30 +435,6 @@ describe('resolveRecentItems', () => {
     ])
 
     expect(items).toEqual([])
-  })
-})
-
-describe('describeRecentChange', () => {
-  const item = (kind: RecentObjectKind, signal: RecentItem['signal']) => ({
-    kind,
-    signal,
-  })
-
-  it('describes the newest action in the user’s words', () => {
-    expect(describeRecentChange(item('record', 'edited'))).toBe('Edited record')
-    expect(describeRecentChange(item('dataset', 'viewed'))).toBe(
-      'Viewed dataset',
-    )
-    expect(describeRecentChange(item('sheet', 'edited'))).toBe('Edited sheet')
-    expect(describeRecentChange(item('project', 'viewed'))).toBe(
-      'Viewed project',
-    )
-    expect(describeRecentChange(item('notebook_template', 'viewed'))).toBe(
-      'Viewed template',
-    )
-    expect(describeRecentChange(item('record', 'reviewed'))).toBe(
-      'Submitted for review',
-    )
   })
 })
 

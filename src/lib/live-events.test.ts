@@ -234,7 +234,7 @@ describe('createLiveEventCoordinator', () => {
         'home-reviews',
         'home-recents',
         'home-activity',
-        'home-project-approvals',
+        'home-experiments',
       ],
     ],
     [

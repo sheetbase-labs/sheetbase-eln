@@ -580,26 +580,6 @@ export async function resolveRecentItems(
   return resolved
 }
 
-const OBJECT_NOUNS: Record<RecentObjectKind, string> = {
-  record: 'record',
-  dataset: 'dataset',
-  sheet: 'sheet',
-  project: 'project',
-  notebook_template: 'template',
-}
-
-export function describeRecentChange(
-  item: Pick<RecentItem, 'kind' | 'signal'>,
-): string {
-  const noun = OBJECT_NOUNS[item.kind]
-
-  if (item.signal === 'reviewed') return 'Submitted for review'
-
-  if (item.signal === 'edited') return `Edited ${noun}`
-
-  return `Viewed ${noun}`
-}
-
 export function recentStatusLabel(
   item: Pick<RecentItem, 'status'> & { destination?: string },
 ): string | null {

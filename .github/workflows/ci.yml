@@ -543,7 +543,6 @@ jobs:
         tests/browser/data-007-dataset-explorer.test.ts
         tests/browser/exp-06-history.test.ts
         tests/browser/history-timeline.test.ts
-        tests/browser/home-quiet-ui.test.ts
         tests/browser/home-ui.test.ts
         tests/browser/list-keeps-place.test.ts
         tests/browser/member-role-visibility.test.ts

@@ -6,7 +6,13 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -18,6 +24,7 @@ interface HomeFixture {
   datasetsWithErrors: number
   unread: number
   hasRecents: boolean
+  dated: boolean
   failing: string[]
 }
 
@@ -27,6 +34,7 @@ const fixture = vi.hoisted<HomeFixture>(() => ({
   datasetsWithErrors: 0,
   unread: 0,
   hasRecents: true,
+  dated: true,
   failing: [],
 }))
 
@@ -72,12 +80,17 @@ vi.hoisted(() => {
             ]
           : []
       case 'records':
-        if (query.includes('planned_end=gte')) {
+        if (query.includes('planned_end.asc')) {
+          if (!fixture.dated) return []
+
           return [
             {
               id: 'rec-3',
               identifier: 'EXP-0149',
               title: 'Clarification confirmation run',
+              status: 'in_progress',
+              created_at: at(-48),
+              created_by_user_id: 'user-1',
               project_id: '00000000-0000-4000-8000-000000000320',
               planned_end: on(5),
             },
@@ -201,6 +214,13 @@ vi.hoisted(() => {
               },
             ]
           : []
+      case 'projects':
+        return [
+          {
+            id: '00000000-0000-4000-8000-000000000320',
+            title: 'AAV9 process transfer',
+          },
+        ]
       case 'study_tasks':
         return [
           {
@@ -337,7 +357,6 @@ vi.hoisted(() => {
 
     const url = new URL(requestUrl, 'http://localhost')
     const path = url.pathname.replace(/^\/api\/db\//, '')
-    console.error('FETCH', init?.method, url.pathname)
     const headers = new Headers(init?.headers)
 
     if (headers.get('prefer')?.includes('count=exact')) {
@@ -365,10 +384,12 @@ beforeEach(() => {
   fixture.datasetsWithErrors = 0
   fixture.unread = 0
   fixture.hasRecents = true
+  fixture.dated = true
+  globalThis.localStorage.clear()
   fixture.failing = []
 })
 
-function renderHome() {
+function renderHome(address = '/') {
   const root = createRootRoute()
 
   const route = createRoute({
@@ -380,7 +401,7 @@ function renderHome() {
 
   const router = createRouter({
     routeTree: root.addChildren([route]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
+    history: createMemoryHistory({ initialEntries: [address] }),
     context: {
       context: {
         user: { id: 'user-1' },
@@ -431,18 +452,14 @@ describe('Home degrades one section at a time', () => {
   it('keeps the page and names the section whose read failed', async () => {
     fixture.inbox = 3
     fixture.reviews = 2
-    fixture.failing = ['calendar_bookings']
+    fixture.failing = ['calendar_bookings', 'study_tasks']
     renderHome()
 
     expect(
       await screen.findByText('Part of Home couldn’t be loaded.'),
     ).toBeTruthy()
-    expect(
-      screen.getByRole('heading', { name: 'Awaiting your review' }),
-    ).toBeTruthy()
-    expect(
-      screen.getAllByText(/bookings couldn’t be loaded/i).length,
-    ).toBeGreaterThan(0)
+    expect(screen.getByText(/Not available right now: .*Projects/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Stability hold/ })).toBeTruthy()
     expect(screen.queryByText('Home couldn’t be loaded')).toBeNull()
   })
 
@@ -453,160 +470,119 @@ describe('Home degrades one section at a time', () => {
   })
 })
 
-describe('Home pace', () => {
-  it('renders the all-clear, what is coming, what could be picked up and a useful inspector when nothing is waiting', async () => {
-    renderHome()
+const tab = (name: RegExp) =>
+  within(screen.getByRole('navigation', { name: 'Home views' })).getByRole(
+    'link',
+    { name },
+  )
 
-    expect(await screen.findByText('Nothing is waiting on you')).toBeTruthy()
-    expect(screen.queryByText('One thing is waiting on you')).toBeNull()
-
-    const comingUp = screen
-      .getByRole('heading', { name: 'Coming up' })
-      .closest('section')!
-
-    expect(within(comingUp).getByText('next 2 weeks')).toBeTruthy()
-    expect(
-      within(comingUp).getByRole('link', { name: /Ambr 250 bay 2/ }),
-    ).toBeTruthy()
-    expect(within(comingUp).getByText('You are booked')).toBeTruthy()
-    expect(
-      within(comingUp).getByRole('link', {
-        name: 'Clarification train selected',
-      }),
-    ).toBeTruthy()
-    expect(
-      within(comingUp).getByText('AAV9 process transfer milestone'),
-    ).toBeTruthy()
-    expect(
-      within(comingUp).getByRole('link', {
-        name: 'Planned end of EXP-0149',
-      }),
-    ).toBeTruthy()
-
-    const pickUp = screen
-      .getByRole('heading', { name: 'Pick something up' })
-      .closest('section')!
-
-    expect(
-      within(pickUp).getByRole('link', {
-        name: 'Harvest clarification: 50 L confirmation run',
-      }),
-    ).toBeTruthy()
-    expect(within(pickUp).getByText(/Draft/)).toBeTruthy()
-    expect(within(pickUp).queryByText('VCD readings, day 6')).toBeNull()
-
-    const projects = screen
-      .getByRole('heading', { name: 'Your projects' })
-      .closest('section')!
-
-    expect(within(projects).getByText('9')).toBeTruthy()
-    expect(within(projects).getByText(/of 14 approved/)).toBeTruthy()
-    expect(within(projects).getByText('2 in review')).toBeTruthy()
-
-    const approval = within(projects).getByRole('progressbar', {
-      name: /^Approval for /,
-    })
-
-    expect(approval.getAttribute('aria-valuenow')).toBe('9')
-    expect(approval.getAttribute('aria-valuemax')).toBe('14')
-    expect(approval.getAttribute('aria-valuetext')).toBe(
-      '9 of 14 experiments approved',
-    )
-
-    const continueWorking = screen
-      .getByRole('heading', { name: 'Continue working' })
-      .closest('section')!
-
-    expect(
-      within(continueWorking).getByRole('link', {
-        name: 'VCD readings, day 6',
-      }),
-    ).toBeTruthy()
-
-    expect(screen.getByText('Nothing booked for you today')).toBeTruthy()
-
-    expect(screen.getByText('Ambr 250 bay 2')).toBeTruthy()
-    expect(screen.getByText('INS-0008')).toBeTruthy()
-    expect(screen.queryByText('Retired reader')).toBeNull()
-    expect(screen.getByText('Free all day')).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: 'Book an instrument' }),
-    ).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: 'New experiment from a protocol' }),
-    ).toBeTruthy()
-    expect(
-      screen.getByRole('button', { name: 'Import instrument data' }),
-    ).toBeTruthy()
-    expect(screen.getByText(/Mei L\./)).toBeTruthy()
-  })
-
-  it('stays calm and names the one thing that is waiting (near-quiet)', async () => {
-    fixture.inbox = 1
-    fixture.reviews = 1
-    renderHome()
-
-    expect(await screen.findByText('One thing is waiting on you')).toBeTruthy()
-    expect(screen.queryByText('Nothing is waiting on you')).toBeNull()
-    expect(screen.getByText(/Review EXP-0131 is due/)).toBeTruthy()
-    expect(
-      screen.getByRole('link', { name: 'Open review' }).getAttribute('href'),
-    ).toBe('/review/revision-1')
-
-    expect(screen.getByRole('heading', { name: 'Coming up' })).toBeTruthy()
-    expect(screen.queryByRole('navigation', { name: 'Summary' })).toBeNull()
-  })
-
-  it('renders the busy Home with one way into each job when several things are waiting', async () => {
+describe('Home views', () => {
+  it('opens on the work queue: what to review, what to finish, then what to pick up', async () => {
     fixture.inbox = 3
     fixture.reviews = 2
     renderHome()
 
     expect(
-      (await screen.findAllByText(/Stability hold/)).length,
-    ).toBeGreaterThan(0)
-    expect(screen.queryByText('Nothing is waiting on you')).toBeNull()
-    expect(screen.queryByText('One thing is waiting on you')).toBeNull()
+      (
+        await screen.findByRole('link', { name: /Stability hold/ })
+      ).getAttribute('href'),
+    ).toBe('/review/revision-1')
+    expect(tab(/Work queue 2/).getAttribute('aria-current')).toBe('page')
 
-    expect(screen.queryByRole('navigation', { name: 'Summary' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Open notebook' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'New experiment' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Brief me' })).toBeNull()
-    expect(screen.queryByText(/Open inbox/)).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Inbox' })).toBeNull()
+    const headings = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent)
 
-    expect(screen.queryAllByRole('button', { name: 'Review' })).toHaveLength(0)
-    expect(screen.getAllByText(/Stability hold/)[0].closest('a')).not.toBeNull()
+    expect(headings).toEqual(['Review2', 'Finish1', 'Continue working'])
+    expect(
+      screen.getByRole('link', { name: /EXP-0149/ }).getAttribute('href'),
+    ).toBe('/records/rec-3')
+    expect(screen.getByRole('link', { name: /VCD readings/ })).toBeTruthy()
   })
 
-  it('offers a way to open each recent-activity entry (QA2-Home-2)', async () => {
-    fixture.inbox = 2
+  it('says nothing is waiting and still offers recent work', async () => {
+    fixture.dated = false
     renderHome()
 
-    await screen.findByRole('heading', { name: 'Recent activity' })
-
-    expect(screen.getByRole('button', { name: /History/ })).toBeTruthy()
+    expect(await screen.findByText('Nothing is waiting on you')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /VCD readings/ })).toBeTruthy()
   })
 
-  it('keeps the calm page keyboard reachable, with no negative tabindex', async () => {
+  it('plans a day: bookings, what is due and what is free', async () => {
+    renderHome('/?view=day')
+
+    const days = await screen.findByRole('group', { name: 'Pick a day' })
+
+    expect(within(days).getAllByRole('button')).toHaveLength(14)
+    expect(screen.getByText('Nothing due')).toBeTruthy()
+
+    const week = screen.getByRole('region', { name: 'Next 7 days' })
+
+    expect(
+      within(week).getByRole('link', { name: /Clarification train selected/ }),
+    ).toBeTruthy()
+    expect(
+      within(week).getByRole('link', { name: /Finish EXP-0149/ }),
+    ).toBeTruthy()
+
+    const free = await screen.findByRole('region', { name: 'Free now' })
+
+    expect(within(free).getByText('INS-0008 Ambr 250 bay 2')).toBeTruthy()
+    expect(within(free).queryByText(/Retired reader/)).toBeNull()
+
+    const booked = within(days)
+      .getAllByRole('button')
+      .find((button) =>
+        / 1 booked/.test(button.getAttribute('aria-label') ?? ''),
+      )
+
+    fireEvent.click(booked!)
+
+    const block = within(
+      screen.getByRole('region', { name: 'Booked' }),
+    ).getByRole('link', { name: /inoculation, AMB-25-121/ })
+
+    expect(block.textContent).toContain('You · Ambr 250 bay 2')
+  })
+
+  it('shows each project’s dated work on the timeline, with recent activity', async () => {
+    renderHome('/?view=projects')
+
+    const lane = (
+      await screen.findAllByRole('region', { name: 'AAV9 process transfer' })
+    )[0]
+
+    expect(within(lane).getByText('1 open')).toBeTruthy()
+    expect(
+      within(lane)
+        .getByRole('link', { name: /Clarification train selected/ })
+        .getAttribute('href'),
+    ).toBe('/projects/00000000-0000-4000-8000-000000000320/milestones')
+    expect(within(lane).getByRole('link', { name: /EXP-0149/ })).toBeTruthy()
+
+    const activity = screen.getByRole('region', { name: 'Recent activity' })
+
+    expect(
+      within(activity).getByRole('button', { name: /History/ }),
+    ).toBeTruthy()
+  })
+
+  it('comes back to the tab that was open last', async () => {
+    renderHome('/?view=projects')
+    await screen.findAllByRole('region', { name: 'AAV9 process transfer' })
+    cleanup()
     renderHome()
-    await screen.findByText('Nothing is waiting on you')
+    await screen.findAllByRole('region', { name: 'AAV9 process transfer' })
+    expect(tab(/Project timeline/).getAttribute('aria-current')).toBe('page')
+  })
 
-    const interactive = [
-      ...screen.getAllByRole('link'),
-      ...screen.getAllByRole('button'),
-    ]
+  it('shows someone new the setup steps instead of three empty tabs', async () => {
+    fixture.hasRecents = false
+    renderHome()
 
-    expect(interactive.length).toBeGreaterThan(10)
-
-    for (const element of interactive) {
-      const tabindex = element.getAttribute('tabindex')
-      expect(tabindex === null || Number(tabindex) >= 0).toBe(true)
-      expect(element.getAttribute('aria-hidden')).toBeNull()
-    }
-
-    for (const link of screen.getAllByRole('link')) {
-      expect(link.textContent.trim().length > 0).toBe(true)
-    }
+    expect(
+      await screen.findByRole('heading', { name: /Get set up/ }),
+    ).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Home views' })).toBeNull()
   })
 })

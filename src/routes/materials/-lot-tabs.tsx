@@ -245,6 +245,7 @@ export function LotDetailsTab({
 const OVERVIEW_ROWS = 5
 
 /** The lot's movements, one row each; the overview shows a few, the Ledger tab all of them. */
+/** `compact` is the short list on Details: no reason, and no name on a phone. */
 function LedgerTable({
   movements,
   userLabel,
@@ -266,7 +267,9 @@ function LedgerTable({
           <TableHead align="right">
             {t('library.materials.lot.balance')}
           </TableHead>
-          <TableHead>{t('library.materials.lot.by')}</TableHead>
+          <TableHead className={compact ? 'max-md:hidden' : undefined}>
+            {t('library.materials.lot.by')}
+          </TableHead>
           {compact ? null : (
             <TableHead>{t('library.materials.lot.reason')}</TableHead>
           )}
@@ -285,7 +288,7 @@ function LedgerTable({
             <TableCell align="right" className="mono">
               {amount(m.resultingQuantity, m.unit)}
             </TableCell>
-            <TableCell>
+            <TableCell className={compact ? 'max-md:hidden' : undefined}>
               {m.actorUserId ? userLabel(m.actorUserId) : '—'}
             </TableCell>
             {compact ? null : <TableCell>{m.reason ?? '—'}</TableCell>}

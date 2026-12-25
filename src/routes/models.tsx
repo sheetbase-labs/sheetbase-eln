@@ -142,7 +142,10 @@ function modelVersionLabel(model: ModelRow): string {
   if (model.kind === 'builtin') return '—'
   const version = model.publishedVersion ?? model.latestVersion
 
-  if (!version) return '—'
+  // Status is hidden until someone asks for it, so the version says so when a
+  // model isn't in use.
+  if (!version)
+    return model.lifecycle === 'draft' ? t('library.models.list.draft') : '—'
 
   return version.lifecycle === 'published' || version.lifecycle === 'active'
     ? `v${version.version}`
@@ -412,7 +415,7 @@ function ModelsList() {
 
   const tab: ModelTab = search.tab ?? 'all'
   const [selected, setSelected] = useState<string | null>(null)
-  const view = useListView('models', notebookDataClient, ['owner'])
+  const view = useListView('models', notebookDataClient, ['status', 'owner'])
   const { context } = Route.useRouteContext()
   const queryClient = useQueryClient()
   const workspaceId = context.workspace?.id ?? null
@@ -535,18 +538,9 @@ function ModelsList() {
 
   const sel = visible.find((m) => m.id === (selected ?? search.selected))
 
-  // Every row saying Published tells nobody anything, so the column appears
-  // once a draft or a retired model is in the list.
-  const showStatus = visible.some((m) => !inTab(m, 'published'))
-
-  const listColumns = useMemo(
-    () => (showStatus ? columns : columns.filter((c) => c.id !== 'status')),
-    [columns, showStatus],
-  )
-
   const arrange = useListArrange({
     rows: visible,
-    columns: listColumns,
+    columns,
     view,
     defaultGroup: 'kind',
   })
@@ -608,7 +602,7 @@ function ModelsList() {
         <ModelsListBody
           isPending={query.isPending}
           visible={visible}
-          columns={listColumns}
+          columns={columns}
           grid={arrange.grid}
           rowSelection={rowSelection}
           onRowSelectionChange={onRowSelectionChange}

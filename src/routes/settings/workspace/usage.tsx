@@ -10,10 +10,14 @@ import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Status } from '#/components/ui/status'
 import {
-  RegistryGrid,
-  rightAligned,
-} from '#/components/inventory/registry-grid'
-import type { RegistryColumn } from '#/components/inventory/registry-grid'
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 import { toast } from '#/components/ui/sonner'
 import {
   SettingsBody,
@@ -182,7 +186,7 @@ function Usage() {
   const d = usage.data
   const s = storage.data
 
-  const storageRows = s
+  const storageRows: [string, string][] = s
     ? [
         ['Files and instrument exports', formatFileSize(s.fileBytes)],
         [
@@ -255,10 +259,7 @@ function Usage() {
                * keeps the honest kinds and does not invent evidence-package
                * bytes.
                */}
-              <BreakdownTable
-                head={['Kind', 'Size']}
-                rows={storageRows.map(([kind, size]) => [kind, size])}
-              />
+              <BreakdownTable head={['Kind', 'Size']} rows={storageRows} />
             </>
           ) : (
             <Muted>{t('settings.usage.nothingStoredYet')}</Muted>
@@ -512,49 +513,30 @@ function BreakdownTable({
   head,
   rows,
 }: {
-  head: string[]
-  rows: React.ReactNode[][]
+  head: [string, string]
+  rows: [string, string][]
 }) {
-  const gridRows = rows.map((cells, index) => ({ id: String(index), cells }))
-
-  const columns: RegistryColumn<(typeof gridRows)[number]>[] = head.map(
-    (heading, index) => {
-      const meta =
-        index > 0
-          ? { ...rightAligned<(typeof gridRows)[number]>().meta }
-          : { headerClassName: '', cellClassName: '' }
-
-      if (index === 0) {
-        meta.headerClassName = `pl-3!${index === head.length - 1 ? ' pr-3!' : ''}`
-        meta.cellClassName =
-          'pl-3! min-w-[150px] whitespace-normal py-1.5! leading-[17px]'
-      }
-
-      if (index === head.length - 1 && index > 0) {
-        meta.headerClassName = 'pr-3! text-right'
-        meta.cellClassName = 'pr-3!'
-      }
-
-      return {
-        id: `column-${index}`,
-        header: heading,
-        meta,
-        cell: ({ row }) => row.original.cells[index] ?? null,
-      }
-    },
-  )
-
   return (
-    <div className="max-w-[32rem] overflow-hidden rounded-md border border-border">
-      <RegistryGrid
-        label={head.join(' · ')}
-        rows={gridRows}
-        columns={columns}
-        getRowId={(row) => row.id}
-        selectable={false}
-        sortable={false}
-      />
-    </div>
+    <TableBox className="max-w-[32rem]">
+      <Table aria-label={head.join(' · ')}>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="first:pl-3">{head[0]}</TableHead>
+            <TableHead align="right">{head[1]}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map(([name, value]) => (
+            <TableRow key={name}>
+              <TableCell className="whitespace-normal first:pl-3">
+                {name}
+              </TableCell>
+              <TableCell align="right">{value}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableBox>
   )
 }
 

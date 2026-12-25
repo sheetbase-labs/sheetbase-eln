@@ -101,7 +101,7 @@ export function ListHeader({
           <div
             data-list-actions
             className={cn(
-              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap md:order-2 md:ml-auto md:pb-1',
+              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap md:order-3 md:ml-auto md:pb-1',
 
               'max-md:has-[>p]:basis-full max-md:has-[>p]:shrink',
               'max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden',
@@ -124,7 +124,7 @@ export function ListHeader({
       {tabs || actions ? (
         <div
           data-list-toolbar-slot
-          className="flex items-center gap-1 empty:hidden max-md:hidden md:order-3 md:pb-1"
+          className="flex items-center gap-1 empty:hidden max-md:hidden md:order-2 md:pb-1 has-[[data-own-line]]:order-4 has-[[data-own-line]]:basis-full"
         />
       ) : null}
     </header>
@@ -453,6 +453,29 @@ function ToolbarTail({
   )
 }
 
+/** Where the quick filters sit, and what tells the header about the line. */
+function QuickFilterSlot({
+  ref,
+  own,
+  pills,
+  filter,
+  popover,
+}: {
+  ref: React.Ref<HTMLDivElement>
+  own: boolean
+  pills: readonly QuickPill[]
+  filter?: ListFilter
+  popover: ReturnType<typeof useFilterPopover>
+}) {
+  return (
+    <div ref={ref} data-own-line={own || undefined} className="contents">
+      {filter ? (
+        <ListQuickFilters pills={pills} filter={filter} popover={popover} />
+      ) : null}
+    </div>
+  )
+}
+
 export function ListToolbar<T extends RowData>({
   q,
   onSearch,
@@ -499,7 +522,7 @@ export function ListToolbar<T extends RowData>({
   const phone = usePhone()
   const pills = useQuickPills(filter)
 
-  const { setPills, count, tight } = useQuickFilterRoom(
+  const { setPills, count, tight, own } = useQuickFilterRoom(
     pills.map(({ field, chosen }) => `${field.label} ${chosen ?? ''}`),
     !phone,
   )
@@ -520,14 +543,13 @@ export function ListToolbar<T extends RowData>({
       {slot ? null : <ToolbarSpacer />}
       {lead ? <PhoneToolbarRow>{lead}</PhoneToolbarRow> : null}
       {lead && trailing ? <ToolbarDivider /> : null}
-      {filter && !phone ? (
-        <ListQuickFilters
-          ref={setPills}
-          pills={shown}
-          filter={filter}
-          popover={popover}
-        />
-      ) : null}
+      <QuickFilterSlot
+        ref={setPills}
+        own={own}
+        pills={shown}
+        filter={phone ? undefined : filter}
+        popover={popover}
+      />
       <ToolbarTail
         views={views}
         filter={filter}

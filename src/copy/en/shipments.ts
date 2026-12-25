@@ -86,12 +86,15 @@ export const shipments = {
     notFound: 'Shipment not found',
     what: 'shipment',
     back: 'Back to shipments',
-    sections: 'Shipment sections',
-    details: 'Details',
+    details: 'Shipment details',
     moreActions: 'More shipment actions',
     cancelled: 'This shipment was cancelled.',
     cancelledBecause: 'This shipment was cancelled: {reason}',
-    late: 'Expected {date} and not here yet.',
+    late: {
+      inbound: 'Expected {date} and not here yet.',
+      outbound: 'Due there {date} and not marked delivered yet.',
+      notSent: 'Due there {date} and not sent yet.',
+    },
   },
   detail: {
     editTitle: 'Edit {reference}',

@@ -499,6 +499,9 @@ export const settings = {
       missingRequired: 'Missing required: {missing}.',
       deleteAria: 'Delete {secretName}',
       credentialsStoredYet: 'No credentials stored yet',
+      listFailed:
+        'The stored names could not be loaded, so the list may be incomplete.',
+      tryAgain: 'Try again',
       secretName: 'Secret name',
       value: 'Value',
       rotateAction: 'Rotate',

@@ -143,7 +143,8 @@ test('a developer goes live on a real sign-in install: switched on by an admin, 
 
   await test.step('the admin switches it on in Settings', async () => {
     await open(page, '/settings/workspace/plugins')
-    await page.getByRole('button', { name: 'Live link', exact: true }).click()
+    await page.getByRole('button', { name: 'More plugin options' }).click()
+    await page.getByRole('menuitem', { name: 'Live link' }).click()
     await page.getByRole('button', { name: 'Switch on' }).click()
     await expect(page.getByText(/^On until/)).toBeVisible()
   })

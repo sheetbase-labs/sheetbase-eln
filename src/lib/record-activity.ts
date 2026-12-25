@@ -1,4 +1,5 @@
 import { mapTimelineEvents } from '#/components/audit/record-history-events'
+import { withoutTwins } from '#/components/audit/history-phrases'
 import type { TimelineEventWire } from '#/lib/sign-002'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
@@ -73,7 +74,7 @@ export function recentActivityGroups(
   nameOf: (userId: string) => string | undefined,
   limit = RECENT_ACTIVITY_LIMIT,
 ): RecentActivity {
-  const newest = [...events].sort((a, b) => b.ts.localeCompare(a.ts))
+  const newest = withoutTwins(events).sort((a, b) => b.ts.localeCompare(a.ts))
   const mapped = mapTimelineEvents(newest, undefined, undefined, nameOf)
 
   const ts = new Map(

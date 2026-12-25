@@ -169,8 +169,8 @@ describe('RecordHistoryTimeline', () => {
     expect(
       screen.getByRole('heading', { name: 'Complete history' }),
     ).toBeTruthy()
-    expect(screen.getByText('Created a record')).toBeTruthy()
-    expect(screen.getByText('Review approve')).toBeTruthy()
+    expect(screen.getByText('Created')).toBeTruthy()
+    expect(screen.getByText('Approved')).toBeTruthy()
     expect(screen.getByText('Signature approve for record')).toBeTruthy()
   })
 
@@ -250,7 +250,7 @@ describe('captured change facts', () => {
     expect(mapped[0].target).toBe('Protocol step text')
 
     expect(mapped[1].target).toBeUndefined()
-    expect(mapped[1].title).toBe('Updated a record')
+    expect(mapped[1].title).toBe('Updated')
   })
 })
 

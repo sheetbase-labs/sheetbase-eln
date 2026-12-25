@@ -11,7 +11,7 @@ import {
 } from '#/lib/samples'
 import type { SampleRecord } from '#/lib/samples'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { Muted, Section } from '#/components/ui/layout'
+import { Muted } from '#/components/ui/layout'
 import { useUserNames } from '#/lib/user-names'
 import { t } from '#/copy'
 
@@ -20,8 +20,11 @@ import { useSampleRecord } from '../-sample-record'
 
 import { usePurposeRecords } from './-sample-details-data'
 import { DerivedSamplesSection } from './-sample-derived'
-import { SampleOriginSection, SampleResultsSection } from './-sample-overview'
+import { SampleResultsSection } from './-sample-overview'
+import { SampleSummary } from './-sample-summary'
 import { WithdrawalsSection } from './-sample-withdrawals'
+
+const orList = new Intl.ListFormat('en-GB', { type: 'disjunction' })
 
 export const Route = createFileRoute('/samples/$sampleId/')({
   component: SampleDetails,
@@ -69,13 +72,22 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
 
   const volume = deriveSampleVolumeSummary(sample, eventsList)
 
+  // Sections with nothing in them share one line instead of a heading each.
+  const empty = [
+    events.isSuccess && withdrawals.length === 0
+      ? t('library.samples.summary.withdrawalsPart')
+      : null,
+    measurements.isSuccess && measurements.data.length === 0
+      ? t('library.samples.summary.resultsPart')
+      : null,
+    derived.isSuccess && derived.data.length === 0
+      ? t('library.samples.summary.derivedSamplesPart')
+      : null,
+  ].filter((part) => part !== null)
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[26px] px-4 py-[22px] md:px-8">
-      <SampleOriginSection
-        created={created}
-        purposes={purposes.data}
-        sample={sample}
-      />
+      <SampleSummary sample={sample} created={created} />
 
       <SampleResultsSection
         measurements={measurements.data}
@@ -92,26 +104,13 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
 
       <DerivedSamplesSection derived={derived.data} sampleId={sample.id} />
 
-      {events.isSuccess && withdrawals.length === 0 ? (
-        <NoneYet title={t('library.samples.summary.withdrawals')} />
-      ) : null}
-
-      {measurements.isSuccess && measurements.data.length === 0 ? (
-        <NoneYet title={t('library.samples.summary.results')} />
-      ) : null}
-
-      {derived.isSuccess && derived.data.length === 0 ? (
-        <NoneYet title={t('library.samples.summary.derivedSamples')} />
+      {empty.length > 0 ? (
+        <Muted>
+          {t('library.samples.summary.noneYet', {
+            sections: orList.format(empty),
+          })}
+        </Muted>
       ) : null}
     </div>
-  )
-}
-
-/** A section with nothing in it yet still says so, so the tab is never blank. */
-function NoneYet({ title }: { title: string }) {
-  return (
-    <Section title={title}>
-      <Muted>{t('library.samples.summary.noneYet')}</Muted>
-    </Section>
   )
 }

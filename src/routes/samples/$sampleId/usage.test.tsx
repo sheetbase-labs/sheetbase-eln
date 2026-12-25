@@ -181,6 +181,9 @@ describe('QA3 — the Usage tab offers only the actions the sample state allows'
         actions={{
           openWithdraw: vi.fn(),
           openReserve: vi.fn(),
+          openAliquot: vi.fn(),
+          openMove: vi.fn(),
+          live: true,
           canWithdraw,
         }}
       >

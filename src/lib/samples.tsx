@@ -811,16 +811,17 @@ export const sampleMeasurementsQueryKey = (recordId: string) =>
 export const sampleParentsQueryKey = (recordId: string) =>
   ['ui-port', 'sample-parents', recordId] as const
 
-export async function fetchSampleParentCount(
+/** The samples and experiments that link to this sample. */
+export async function fetchSampleParentIds(
   client: DataClient,
   sampleRecordId: string,
-): Promise<number> {
-  const links = await client.list<{ id: string }>(
+): Promise<string[]> {
+  const links = await client.list<{ source_record_id: string }>(
     'record_links',
-    `?target_record_id=eq.${sampleRecordId}&link_type=eq.sample&target_kind=eq.sample&select=id`,
+    `?target_record_id=eq.${sampleRecordId}&link_type=eq.sample&target_kind=eq.sample&select=source_record_id`,
   )
 
-  return links.length
+  return links.map((link) => link.source_record_id)
 }
 
 export const sampleDerivedQueryKey = (recordId: string) =>

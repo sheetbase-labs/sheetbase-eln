@@ -49,18 +49,57 @@ test('ends the tabs on History and keeps the label beside them', async ({
   await expect(side.getByRole('heading', { name: 'Activity' })).toBeVisible()
 })
 
-test('a sample with no activity still fills Details with its own empty sections', async ({
+test('a new sample opens on how much, where, from what and what to do next', async ({
   page,
 }) => {
   await page.goto('/samples/SMP-2253')
 
   const body = page.locator('[data-record-page-body]')
+  const fact = (label: string) =>
+    body
+      .locator('dl > div')
+      .filter({ has: page.getByText(label, { exact: true }) })
 
-  for (const name of ['Withdrawals', 'Results', 'Derived samples'])
-    await expect(body.getByRole('heading', { name })).toBeVisible({
-      timeout: 20_000,
-    })
+  await expect(fact('Amount left')).toContainText('15 mL', { timeout: 20_000 })
+  await expect(fact('Amount left')).toContainText('None used or reserved')
+  await expect(fact('Stored in')).toContainText('Box 14, B3')
+  await expect(fact('Came from')).toContainText('Batch C-150')
+  await expect(fact('For')).toContainText('AAV9 process transfer')
 
-  await expect(body.getByText('None yet.')).toHaveCount(3)
-  await expect(body).not.toContainText('No withdrawals, results or derived')
+  // Nothing has happened to it: one line says so, not three empty headings.
+  await expect(
+    body.getByText('No withdrawals, results or derived samples yet.'),
+  ).toBeVisible()
+  await expect(body.getByRole('heading', { name: 'Withdrawals' })).toHaveCount(
+    0,
+  )
+
+  for (const [button, dialog] of [
+    ['Make aliquots', /Aliquot SMP-2253/],
+    ['Reserve', /Reserve/],
+    ['Move', /Move SMP-2253/],
+  ] as const) {
+    await body.getByRole('button', { name: button, exact: true }).click()
+    await expect(page.getByRole('dialog', { name: dialog })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
+  await body.getByRole('button', { name: 'New experiment' }).click()
+  await expect(page).toHaveURL(/\/experiments\/new\?.*sample=/)
+})
+
+test('a used sample shows what is left, reserved and where it came from', async ({
+  page,
+}) => {
+  await page.goto('/samples/SMP-2231')
+
+  const body = page.locator('[data-record-page-body]')
+
+  await expect(
+    body.getByText('1,600 mL free · 3,000 mL reserved · 10,400 mL used'),
+  ).toBeVisible({ timeout: 20_000 })
+  await expect(body.getByRole('link', { name: 'SMP-2226' })).toBeVisible()
+  await expect(body.getByRole('link', { name: 'EXP-0145' })).toBeVisible()
+  await expect(body.getByRole('heading', { name: 'Withdrawals' })).toBeVisible()
 })

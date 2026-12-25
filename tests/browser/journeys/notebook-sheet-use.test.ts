@@ -184,10 +184,19 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
   ).toBeVisible()
   await expect(aside).toContainText('The sheet’s own rows')
 
-  // 3. The side panel holds the names section in Properties and never scrolls
-  // sideways.
+  // 3. The first other name is added from the experiment's menu; the side panel
+  // then lists it and never scrolls sideways.
   const aliases = page.locator('[data-record-aliases]')
-  await expect(aliases).toBeVisible()
+  await expect(aliases).toHaveCount(0)
+
+  const otherName = uniqueName('Supplier code, first delivery of the season')
+
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Add another name' }).click()
+  await page.getByPlaceholder('Supplier code, old ID…').fill(otherName)
+  await page.keyboard.press('Enter')
+  await expect(aliases).toContainText(otherName)
+
   const overflow = await aliases.evaluate((el) => {
     let node: HTMLElement | null = el.parentElement
     const found: number[] = []

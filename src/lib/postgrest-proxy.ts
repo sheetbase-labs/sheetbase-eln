@@ -564,6 +564,14 @@ export { PLUGIN_WARNINGS_HEADER }
 
 const SLOW_REQUEST_MS = 1000
 
+/**
+ * Node cancels the body of a fetched response once that response is garbage
+ * collected, even when a new Response has taken the body over. Until the body
+ * is read, its upstream response is kept alive with it; otherwise the reader
+ * now and then finds it "already been read".
+ */
+const upstreamOfBody = new WeakMap<ReadableStream, Response>()
+
 async function normaliseUpstreamResponse(
   response: Response,
   path: ProxyPath,
@@ -576,6 +584,8 @@ async function normaliseUpstreamResponse(
 
   if (response.status < 400) {
     let successfulBody: BodyInit | null = response.body
+
+    if (response.body) upstreamOfBody.set(response.body, response)
 
     if (generatedMutation) {
       const text = await response.text()

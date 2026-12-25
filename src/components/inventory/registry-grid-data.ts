@@ -252,7 +252,7 @@ export function sizedFromContent<T extends RowData>(
   return columns.map((column) => {
     const hasValue = 'accessorFn' in column || 'accessorKey' in column
 
-    if (!hasValue || column.meta?.grow) return column
+    if (!hasValue || column.meta?.grow || column.meta?.keepSize) return column
 
     const head = z.string().safeParse(column.header).data?.length ?? 0
 

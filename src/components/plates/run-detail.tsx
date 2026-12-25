@@ -258,7 +258,6 @@ export function RunDetail({
           </DropdownMenuItem>
         ) : null
       }
-      moreLabel={t('plates.run.settings')}
       tabs={{
         mode: 'state',
         label: t('plates.title'),

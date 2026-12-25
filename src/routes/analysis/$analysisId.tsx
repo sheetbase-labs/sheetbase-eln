@@ -32,12 +32,8 @@ import { PageHeader, InspectorSection, Muted } from '#/components/ui/layout'
 import { RecordPage } from '#/components/record-page/record-page'
 import type { RecordFact } from '#/components/record-page/record-page'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
-import {
-  RecordProperties,
-  RecordSide,
-} from '#/components/record-page/record-side-panel'
+import { RecordSide } from '#/components/record-page/record-side-panel'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
-import { ObjectLink } from '#/components/ui/object-link'
 import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
 import { Button, buttonVariants } from '#/components/ui/button'
@@ -62,7 +58,6 @@ import { CitationList } from '#/components/viz/citation-list'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { analysisTrail, useAnalysisPlace } from './-analysis-trail'
-import type { AnalysisPlace } from './-analysis-trail'
 import { SavedStatisticPage } from './-saved-statistic-page'
 import {
   analysisDefinitionQueryKeys,
@@ -401,7 +396,6 @@ function AnalysisDocument({
 type AnalysisViewTab = 'chart' | AnalysisTab
 
 function AnalysisSide({
-  place,
   charts,
   selected,
   columns,
@@ -413,7 +407,6 @@ function AnalysisSide({
   onYChange,
   onRemove,
 }: {
-  place: AnalysisPlace
   charts: ChartSpec[]
   selected: number
   columns: ChartColumn[]
@@ -427,29 +420,6 @@ function AnalysisSide({
 }) {
   return (
     <RecordSide
-      properties={
-        <RecordProperties
-          items={[
-            {
-              label: t('data.analysisDocument.source'),
-              value: place.source ? (
-                <ObjectLink kind="dataset" id={place.source.uuid}>
-                  {place.source.id}
-                </ObjectLink>
-              ) : null,
-            },
-            {
-              label: t('data.analysisPage.project'),
-              value:
-                place.projectId && place.projectTitle ? (
-                  <ObjectLink kind="project" id={place.projectId} mono={false}>
-                    {place.projectTitle}
-                  </ObjectLink>
-                ) : null,
-            },
-          ]}
-        />
-      }
       extra={
         <>
           <ChartSettings
@@ -747,7 +717,6 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
           onSave={() => save.mutate()}
         />
       }
-      moreLabel={t('data.analysisPage.ariaAnalysisDetails')}
       more={
         <AnalysisMore
           datasetId={datasetId ?? null}
@@ -779,7 +748,6 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
       sideLabel={t('data.analysisPage.ariaAnalysisDetails')}
       side={
         <AnalysisSide
-          place={place}
           charts={charts}
           selected={selected}
           columns={columns}

@@ -52,17 +52,27 @@ interface TableCellSpec {
 
 /** The dots the app draws for a status. */
 type StatusTone =
-  | 'progress'
-  | 'review'
-  | 'ok'
-  | 'warn'
-  | 'bad'
+  /** Not started: draft, planned, queued. */
   | 'draft'
+  /** Active: being worked on or running. */
+  | 'progress'
+  /** Waiting on someone else. */
+  | 'review'
+  /** Needs attention: on hold, returned, due. */
+  | 'warn'
+  /** Done: approved, complete, healthy. */
+  | 'ok'
+  /** Problem: failed, rejected, overdue. */
+  | 'bad'
+  /** Ended: closed, archived, at rest. */
   | 'stored'
+  /** No state. */
   | 'none'
-  | 'unplaced'
+  /** Kind markers, not states. */
   | 'analysis'
   | 'lab'
+  /** Old name, drawn as `warn`. */
+  | 'unplaced'
 
 interface SelectOption {
   value: string

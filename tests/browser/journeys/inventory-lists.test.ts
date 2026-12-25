@@ -117,10 +117,14 @@ test('INV-02 Samples: one Import door with two ways in, labels print from the se
 
   // Name the row by its id, so a list that re-orders (a saved sort arriving,
   // another journey adding a sample) can't move the click or the check to
-  // another row.
+  // another row. Pick a seeded sample by searching for it: the newest rows
+  // belong to other journeys, and background-bulk archives them while this
+  // one has one ticked, which clears the tick.
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill('A-100')
   const first = page
     .getByRole('row')
     .filter({ hasText: /SMP-\d+/ })
+    .filter({ hasText: 'A-100 filtrate' })
     .first()
 
   await expect(first).toBeVisible()

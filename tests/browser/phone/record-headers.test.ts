@@ -1,6 +1,8 @@
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
+import { DESIGN_USER_IDS } from '../../visual/design-states'
+import { signInAsDesignUser } from '../../visual/sign-in'
 import {
   signIn,
   waitForHydration,
@@ -137,15 +139,17 @@ async function orderProblems(page: Page): Promise<string[]> {
     })
 }
 
-test('a study keeps Submit in its header on a phone', async ({ page }) => {
-  await signIn(page)
-  await page.goto('/records/STD-0001/notebook')
+test('a registry entry keeps Submit in its header on a phone', async ({
+  page,
+}) => {
+  await signInAsDesignUser(page, DESIGN_USER_IDS.mei!)
+  await page.goto('/records/CL-0001/notebook')
   await waitForHydration(page)
 
   await expect(
     page
       .locator('[data-page-actions]')
-      .getByRole('button', { name: 'Submit for review' }),
+      .getByRole('button', { name: /^Submit/ }),
   ).toBeVisible({ timeout: 60_000 })
 })
 

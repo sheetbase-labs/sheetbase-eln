@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { SettingsDetail } from '#/components/settings/settings-detail'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
@@ -146,9 +147,9 @@ export function UnitsPanel({
           </TableBox>
         )}
       </SettingsBody>
-      <aside
-        aria-label={t('settings.unitsPanel.detailsAria')}
-        className="shrink-0 border-t border-border bg-surface p-4 lg:w-[340px] lg:border-l lg:border-t-0"
+      <SettingsDetail
+        label={t('settings.unitsPanel.detailsAria')}
+        onClose={() => setEditing(null)}
       >
         {editing === 'new' || current ? (
           <UnitForm
@@ -175,10 +176,8 @@ export function UnitsPanel({
             }}
             onCancel={() => setEditing(null)}
           />
-        ) : (
-          <Muted>{t('settings.unitsPanel.pick')}</Muted>
-        )}
-      </aside>
+        ) : null}
+      </SettingsDetail>
     </div>
   )
 }

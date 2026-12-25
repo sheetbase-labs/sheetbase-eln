@@ -157,9 +157,11 @@ test('a client is renamed, archived and brought back', async ({ page }) => {
   await page.getByPlaceholder('e.g. Acme Biologics').fill(original)
   await page.getByRole('button', { name: 'Add client' }).click()
 
-  const picker = page.getByRole('combobox', { name: 'Client' })
+  const panel = (name: string) => page.getByRole('complementary', { name })
+  const listed = (name: string) =>
+    page.getByRole('row').filter({ hasText: name })
 
-  await expect(picker.locator('option:checked')).toContainText(original)
+  await expect(panel(original)).toBeVisible()
 
   const row = () =>
     withAdminDb(
@@ -178,35 +180,21 @@ test('a client is renamed, archived and brought back', async ({ page }) => {
     .getByRole('dialog')
     .getByRole('button', { name: 'Rename', exact: true })
     .click()
-  await expect(picker.locator('option:checked')).toContainText(renamed)
+  await expect(panel(renamed)).toBeVisible()
   expect((await row()).name).toBe(renamed)
 
   await page.getByRole('button', { name: 'Archive', exact: true }).click()
   await expect(page.getByText('Client archived')).toBeVisible()
-  await expect(picker.locator('option', { hasText: renamed })).toHaveCount(0)
+  await expect(listed(renamed)).toHaveCount(0)
   expect((await row()).archived_at).not.toBeNull()
 
   await page.getByLabel('Show archived').click()
-  await expect(
-    picker.locator('option', { hasText: `${renamed} (archived)` }),
-  ).toHaveCount(1)
+  await expect(listed(renamed)).toContainText('Archived')
 
-  const clientId = await withAdminDb(
-    async (db) =>
-      (
-        await db.query<{ id: string }>(
-          `select id from api.clients where name = $1`,
-          [renamed],
-        )
-      ).rows[0].id,
-  )
-
-  await picker.selectOption(clientId)
+  await listed(renamed).click()
   await page.getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(page.getByText('Client restored')).toBeVisible()
-  await expect(
-    picker.locator('option', { hasText: `${renamed} (archived)` }),
-  ).toHaveCount(0)
+  await expect(listed(renamed)).toContainText('Active')
   expect((await row()).archived_at).toBeNull()
 })
 

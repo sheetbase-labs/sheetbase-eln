@@ -58,9 +58,7 @@ test('ADMIN-22 a record is shared with a client and previewed as that client', a
   await page.getByRole('button', { name: 'New client' }).click()
   await page.getByPlaceholder('e.g. Acme Biologics').fill(client)
   await page.getByRole('button', { name: 'Add client' }).click()
-  await expect(
-    page.getByRole('combobox', { name: 'Client' }).locator('option:checked'),
-  ).toContainText(client)
+  await expect(page.getByRole('complementary', { name: client })).toBeVisible()
 
   const lent = await withAdminDb(async (db) => {
     const project = (
@@ -89,6 +87,7 @@ test('ADMIN-22 a record is shared with a client and previewed as that client', a
 
   try {
     await page.reload()
+    await page.getByRole('row').filter({ hasText: client }).click()
     await pickRecord(
       page,
       page.getByRole('button', { name: 'Share an approved record' }),

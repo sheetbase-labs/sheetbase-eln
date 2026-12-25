@@ -1,17 +1,22 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { t } from '#/copy'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { recordOption } from '#/components/record-picker/entity-options'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Field, FieldRow, Input } from '#/components/ui/input'
+import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
-import { Muted, Section } from '#/components/ui/layout'
+import { Muted, Section, SectionLayout } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
-import { Select } from '#/components/ui/select'
+import { TableBox } from '#/components/ui/table'
+import { RegistryGrid } from '#/components/inventory/registry-grid'
+import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { SettingsDetail } from '#/components/settings/settings-detail'
 import { Status } from '#/components/ui/status'
 import {
   Dialog,
@@ -20,7 +25,6 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
-  DialogTrigger,
 } from '#/components/ui/dialog'
 import { toast } from '#/components/ui/sonner'
 import { WorkspaceAdminRefusal } from './-admin-refusal'
@@ -67,7 +71,6 @@ function ClientsSettings() {
   const workspaceId = context.workspace?.id ?? ''
   const canManage = canManageSettings(context.workspace, 'clients')
   const [picked, setPicked] = useState<string | null>(null)
-  const [previewing, setPreviewing] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
 
   const clients = useQuery({
@@ -79,7 +82,7 @@ function ClientsSettings() {
   })
 
   const list = clients.data ?? []
-  const selected = list.find((c) => c.id === picked) ?? list.at(0) ?? null
+  const selected = list.find((c) => c.id === picked) ?? null
 
   if (!canManage) {
     return (
@@ -97,74 +100,151 @@ function ClientsSettings() {
       <SettingsHeader
         title={t('settings.clients.clients')}
         count={clients.isSuccess ? list.length : undefined}
-        actions={
-          <NewClient
-            workspaceId={workspaceId}
-            onCreated={(id) => {
-              setPicked(id)
-              setPreviewing(false)
-            }}
-          />
-        }
       >
         {t('settings.clients.clientSeesOnly')}
       </SettingsHeader>
-      <SettingsBody>
-        {clients.isError ? (
-          <Notice tone="bad">
-            {t('settings.clients.clientsCouldLoaded')}
-            {errorMessage(clients.error)}
-          </Notice>
-        ) : clients.isLoading ? (
-          <Muted>{t('settings.clients.loadingClients')}</Muted>
-        ) : list.length === 0 ? (
-          <EmptyState
-            icon="user"
-            title={t('settings.clients.clientsYet')}
-            description={t('settings.clients.addClientOrganisationDescription')}
+      <NewClient workspaceId={workspaceId} onCreated={setPicked} />
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <SettingsBody className="min-w-0 flex-1">
+          <ClientList
+            clients={clients}
+            showArchived={showArchived}
+            selectedId={selected?.id}
+            onPick={setPicked}
           />
-        ) : (
-          <>
-            <FieldRow>
-              <Field
-                label={t('settings.clients.client')}
-                className="w-80 max-w-full"
-              >
-                <Select
-                  value={selected?.id ?? ''}
-                  onChange={(e) => {
-                    setPicked(e.target.value)
-                    setPreviewing(false)
-                  }}
-                >
-                  {list.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} · {c.name}
-                      {c.archivedAt ? t('settings.clients.archivedSuffix') : ''}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <ClientActions workspaceId={workspaceId} client={selected} />
-              <CheckRow
-                checked={showArchived}
-                onCheckedChange={(checked) => setShowArchived(checked)}
-                className="pb-2 text-label"
-                title={t('settings.clients.showArchived')}
-              />
-            </FieldRow>
-            <ClientSharingPanel
+          <CheckRow
+            checked={showArchived}
+            onCheckedChange={(checked) => setShowArchived(checked)}
+            className="text-label"
+            title={t('settings.clients.showArchived')}
+          />
+        </SettingsBody>
+        <SettingsDetail
+          label={selected?.name ?? t('settings.clients.client')}
+          onClose={() => setPicked(null)}
+        >
+          {selected ? (
+            <ClientDetail
+              key={selected.id}
               workspaceId={workspaceId}
               client={selected}
-              previewing={previewing}
-              onTogglePreview={() => setPreviewing((v) => !v)}
             />
-          </>
-        )}
-      </SettingsBody>
+          ) : null}
+        </SettingsDetail>
+      </div>
     </>
   )
 }
+
+type Client = Awaited<ReturnType<typeof fetchClientList>>[number]
+
+function ClientList({
+  clients,
+  showArchived,
+  selectedId,
+  onPick,
+}: {
+  clients: UseQueryResult<Client[]>
+  showArchived: boolean
+  selectedId: string | undefined
+  onPick: (id: string) => void
+}) {
+  if (clients.isError)
+    return (
+      <Notice tone="bad">
+        {t('settings.clients.clientsCouldLoaded')}
+        {errorMessage(clients.error)}
+      </Notice>
+    )
+
+  if (!clients.data)
+    return <Muted>{t('settings.clients.loadingClients')}</Muted>
+
+  if (clients.data.length === 0 && !showArchived)
+    return (
+      <EmptyState
+        icon="user"
+        title={t('settings.clients.clientsYet')}
+        description={t('settings.clients.addClientOrganisationDescription')}
+      />
+    )
+
+  return (
+    <TableBox>
+      <RegistryGrid
+        phoneRows
+        label={t('settings.clients.clients')}
+        rows={clients.data}
+        columns={CLIENT_COLUMNS}
+        getRowId={(client) => client.id}
+        rowSelection={selectedId ? { [selectedId]: true } : {}}
+        selectable={false}
+        onRowClick={(client) => onPick(client.id)}
+      />
+    </TableBox>
+  )
+}
+
+function ClientDetail({
+  workspaceId,
+  client,
+}: {
+  workspaceId: string
+  client: Client
+}) {
+  const [previewing, setPreviewing] = useState(false)
+
+  return (
+    <SectionLayout mode="nested">
+      <div className="flex flex-col gap-5">
+        <SectionHeading className="pr-8 max-md:hidden">
+          {client.name}
+        </SectionHeading>
+        <div className="flex flex-wrap items-center gap-2">
+          <ClientActions workspaceId={workspaceId} client={client} />
+        </div>
+        <ClientSharingPanel
+          workspaceId={workspaceId}
+          client={client}
+          previewing={previewing}
+          onTogglePreview={() => setPreviewing((v) => !v)}
+        />
+      </div>
+    </SectionLayout>
+  )
+}
+
+const CLIENT_COLUMNS: RegistryColumn<Client>[] = [
+  {
+    id: 'code',
+    header: t('settings.clients.code'),
+    accessorFn: (client) => client.code,
+    cell: ({ row }) => <span className="mono">{row.original.code}</span>,
+  },
+  {
+    id: 'name',
+    header: t('settings.clients.name'),
+    accessorFn: (client) => client.name,
+    cell: ({ row }) => (
+      <span className="font-medium text-fg">{row.original.name}</span>
+    ),
+    meta: { grow: true },
+  },
+  {
+    id: 'status',
+    header: t('settings.clients.status'),
+    accessorFn: (client) =>
+      client.archivedAt
+        ? t('settings.clients.archivedStatus')
+        : t('settings.clients.activeStatus'),
+    cell: ({ row }) =>
+      row.original.archivedAt ? (
+        <Status tone="draft">{t('settings.clients.archivedStatus')}</Status>
+      ) : (
+        <Status tone="ok">{t('settings.clients.activeStatus')}</Status>
+      ),
+  },
+]
 
 function ClientActions({
   workspaceId,
@@ -334,62 +414,67 @@ function NewClient({
   })
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
+    <>
+      <SettingsAdd
+        label={t('settings.clients.newClient')}
+        onAdd={() => setOpen(true)}
+      />
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
 
-        if (!next) {
-          setName('')
-          setTried(false)
-          setServerError(null)
-        }
-      }}
-    >
-      <DialogTrigger render={<Button variant="primary" icon="plus" />}>
-        {t('settings.clients.newClient')}
-      </DialogTrigger>
-      <DialogContent className="w-[min(480px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('settings.clients.newClient')}
-          description={t('settings.clients.clientOrganisationGetsDescription')}
-        />
-        <DialogBody>
-          <Field
-            label={t('settings.clients.name')}
-            required
-            error={tried && !valid ? t('settings.clients.enterNameUp') : null}
-          >
-            <Input
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('settings.clients.eGAcmePlaceholder')}
-            />
-          </Field>
-          {serverError ? <Notice tone="bad">{serverError}</Notice> : null}
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={create.isPending}
-            onClick={() => {
-              setTried(true)
+          if (!next) {
+            setName('')
+            setTried(false)
+            setServerError(null)
+          }
+        }}
+      >
+        <DialogContent className="w-[min(480px,calc(100vw-32px))]">
+          <DialogHeader
+            title={t('settings.clients.newClient')}
+            description={t(
+              'settings.clients.clientOrganisationGetsDescription',
+            )}
+          />
+          <DialogBody>
+            <Field
+              label={t('settings.clients.name')}
+              required
+              error={tried && !valid ? t('settings.clients.enterNameUp') : null}
+            >
+              <Input
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('settings.clients.eGAcmePlaceholder')}
+              />
+            </Field>
+            {serverError ? <Notice tone="bad">{serverError}</Notice> : null}
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" />}>
+              {t('common.actions.cancel')}
+            </DialogClose>
+            <Button
+              variant="primary"
+              disabled={create.isPending}
+              onClick={() => {
+                setTried(true)
 
-              if (!valid) return
-              create.mutate()
-            }}
-          >
-            {create.isPending
-              ? t('settings.clients.adding')
-              : t('settings.clients.addClient')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+                if (!valid) return
+                create.mutate()
+              }}
+            >
+              {create.isPending
+                ? t('settings.clients.adding')
+                : t('settings.clients.addClient')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

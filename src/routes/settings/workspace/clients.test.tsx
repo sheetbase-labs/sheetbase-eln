@@ -145,6 +145,10 @@ afterEach(() => {
   dropSharedReads()
 })
 
+async function openClient() {
+  await userEvent.click(await screen.findByText('Acme Biologics'))
+}
+
 describe('settings clients', () => {
   it('keeps the page to workspace admins', async () => {
     renderPage('member')
@@ -154,6 +158,7 @@ describe('settings clients', () => {
 
   it('lists what is shared and offers only records not yet shared', async () => {
     renderPage()
+    await openClient()
     expect(await screen.findByText('Shared run')).toBeTruthy()
     await userEvent.click(
       screen.getByRole('button', { name: 'Share an approved record' }),
@@ -167,6 +172,7 @@ describe('settings clients', () => {
 
   it('shares the chosen record', async () => {
     renderPage()
+    await openClient()
     await screen.findByText('Shared run')
     await choose(userEvent.setup(), 'Share an approved record', /Offered run/)
     fireEvent.click(screen.getByRole('button', { name: 'Share' }))
@@ -180,6 +186,7 @@ describe('settings clients', () => {
 
   it('previews the client portal', async () => {
     renderPage()
+    await openClient()
     await screen.findByText('Shared run')
     fireEvent.click(screen.getByRole('button', { name: 'Preview as client' }))
     expect(await screen.findByText(/Approved .* by Ada Admin/)).toBeTruthy()

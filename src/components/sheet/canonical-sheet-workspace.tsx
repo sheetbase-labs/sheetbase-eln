@@ -2736,7 +2736,7 @@ function useChartThisSheet() {
   return { available, run, pending: save.isPending }
 }
 
-function SheetChartButton() {
+function SheetChartButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const chart = useChartThisSheet()
 
   if (!chart.available) return null
@@ -2749,8 +2749,14 @@ function SheetChartButton() {
       icon="chart"
       disabled={chart.pending}
       onClick={chart.run}
+      aria-label={
+        iconOnly ? t('notebook.canonicalSheetWorkspace.chartThis') : undefined
+      }
+      title={
+        iconOnly ? t('notebook.canonicalSheetWorkspace.chartThis') : undefined
+      }
     >
-      {t('notebook.canonicalSheetWorkspace.chartThis')}
+      {iconOnly ? null : t('notebook.canonicalSheetWorkspace.chartThis')}
     </Button>
   )
 }
@@ -2810,8 +2816,10 @@ function CanonicalWorkspaceToolbar() {
       ) : null}
       <span className="flex-1" />
       <SheetSaveStatus state={saveState} detail={failure} />
-      {canWrite && matrix.columns.length > 0 ? <SheetToolbarRule /> : null}
-      <SheetChartButton />
+      {canWrite && matrix.columns.length > 0 && !phone ? (
+        <SheetToolbarRule />
+      ) : null}
+      <SheetChartButton iconOnly={phone} />
       <SheetEntryModeSwitch />
       <SheetToolbarChips />
       {phone ? <SheetFilters compact /> : <SheetViewSwitches />}

@@ -31,6 +31,7 @@ export function SheetPageHeader({
   return (
     <>
       <PageHeader
+        compact
         trail={trail}
         title={instance?.name ?? t('notebook.sheetPage.sheetLabel')}
         meta={
@@ -62,15 +63,20 @@ export function SheetPageHeader({
               value={() => window.location.href}
               copiedMessage={t('notebook.sheetPage.linkCopied')}
               failedMessage={t('notebook.sheetPage.couldNotCopyTheLink')}
+              size="md"
+              className="max-md:w-10 max-md:px-0"
             >
-              {t('common.actions.share')}
+              <span className="max-md:sr-only">
+                {t('common.actions.share')}
+              </span>
             </CopyButton>
             {canFile && instance && instance.lifecycle === 'active' ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
                     <Button
-                      variant="secondary"
+                      variant="quiet"
+                      size="icon"
                       icon="more"
                       aria-label={t('notebook.sheetPage.moreActions')}
                       title={t('notebook.sheetPage.moreActions')}

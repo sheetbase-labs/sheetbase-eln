@@ -253,3 +253,30 @@ test('NAV-20 Help speaks plainly, with no deploy names or build ids', async ({
   await expect(body).not.toContainText('railway-preview')
   await expect(body.getByText('Ask a workspace owner or admin')).toHaveCount(1)
 })
+
+test('search results use the height the sections below them leave', async ({
+  page,
+}) => {
+  const setMeaning = (enabled: boolean) =>
+    withAdminDb((db) =>
+      db.query(
+        `UPDATE api.workspace_settings
+            SET semantic_search_enabled = $1, embeddings_profile = $2`,
+        [enabled, enabled ? 'test' : null],
+      ),
+    )
+
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await setMeaning(true)
+
+  try {
+    await open(page, '/search?q=LVV')
+    await expect(page.getByTestId('search-by-meaning')).toBeVisible()
+
+    // Twelve rows, and empty space under them, was the old fixed height.
+    const rows = page.getByRole('row')
+    await expect(rows.nth(20)).toBeInViewport()
+  } finally {
+    await setMeaning(false)
+  }
+})

@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
 import { Section } from '#/components/ui/layout'
@@ -190,12 +189,8 @@ function ExperimentLabel({
   if (!experiment) return <span className="text-fg-muted">—</span>
 
   return (
-    <Link
-      to="/experiments/$expId"
-      params={{ expId: experiment.id }}
-      className="mono text-link"
-    >
+    <ObjectLink kind="experiment" id={experiment.id} mono={true}>
       {experiment.identifier}
-    </Link>
+    </ObjectLink>
   )
 }

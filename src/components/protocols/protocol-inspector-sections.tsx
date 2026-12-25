@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
-
 import { InspectorSection, Muted } from '#/components/ui/layout'
+import { ObjectLink } from '#/components/ui/object-link'
 import { Status } from '#/components/ui/status'
 import type { ApprovalTrailEntry } from '#/components/models/model-approval'
 import type { ProtocolVersion } from '#/lib/controlled-protocols'
@@ -120,13 +119,9 @@ export function ProtocolUsedBy({
         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
           {onVersion.map((r) => (
             <li key={r.id}>
-              <Link
-                to="/experiments/$expId"
-                params={{ expId: r.id }}
-                className="mono"
-              >
+              <ObjectLink kind="experiment" id={r.id} mono={true}>
                 {r.identifier}
-              </Link>{' '}
+              </ObjectLink>{' '}
               <Status tone={statusTone(r.status)}>
                 {statusWord(r.status)}
               </Status>

@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -115,7 +117,10 @@ function stocktakeColumns(
                 <Link
                   to="/samples/$sampleId"
                   params={{ sampleId: item.recordId }}
-                  className="block max-w-[130px] truncate font-medium text-link"
+                  className={cn(
+                    'block max-w-[130px] truncate font-medium',
+                    objectLinkClass,
+                  )}
                 >
                   {item.title ?? item.identifier}
                 </Link>

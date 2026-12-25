@@ -231,13 +231,9 @@ function MeasurementSource({
 
   if (provenance.kind === 'integration' && provenance.instrumentId) {
     return (
-      <Link
-        to="/instruments/$instrumentId"
-        params={{ instrumentId: provenance.instrumentId }}
-        className="text-link"
-      >
+      <ObjectLink kind="instrument" id={provenance.instrumentId}>
         {label}
-      </Link>
+      </ObjectLink>
     )
   }
 

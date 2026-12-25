@@ -1,7 +1,7 @@
 import { Stat, StatList } from '#/components/ui/stat-list'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
+import { ObjectLink } from '#/components/ui/object-link'
 import { useMemo, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
@@ -451,13 +451,9 @@ function ContractHistorySection({
         const run = row.original
 
         return run.datasetId ? (
-          <Link
-            to="/datasets/$datasetId"
-            params={{ datasetId: run.datasetId }}
-            className="text-link"
-          >
+          <ObjectLink kind="dataset" id={run.datasetId}>
             {datasetNames[run.datasetId] ?? run.datasetId}
-          </Link>
+          </ObjectLink>
         ) : run.scope === 'batch' ? (
           t('contracts.history.batch')
         ) : (

@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
@@ -10,7 +12,7 @@ export function DatasetLandingLink({ datasetId }: { datasetId: string }) {
       to="/datasets/$datasetId"
       params={{ datasetId }}
       search={{ view: 'imports' }}
-      className="text-link underline"
+      className={cn(objectLinkClass)}
     >
       {t('settings.integrations.datasetLanding.openDatasetImport')}
     </Link>

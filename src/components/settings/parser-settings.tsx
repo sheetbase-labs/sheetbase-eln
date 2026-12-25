@@ -1,5 +1,6 @@
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { instrumentOption } from '#/components/record-picker/entity-options'
+import { ObjectLink } from '#/components/ui/object-link'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -724,13 +725,9 @@ function ParserGuidance({
       {instrument ? (
         <Notice tone="info">
           {t('settings.parserSettings.settingUpParser')}
-          <Link
-            to="/instruments/$instrumentId"
-            params={{ instrumentId: instrument.id }}
-            className="font-semibold"
-          >
+          <ObjectLink kind="instrument" id={instrument.id}>
             {instrument.name}
-          </Link>
+          </ObjectLink>
           . {instrumentGuidance(status, canEdit)}
         </Notice>
       ) : null}

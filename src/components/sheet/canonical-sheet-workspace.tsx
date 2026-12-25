@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { toJson } from '#/lib/json'
+import { ObjectLink } from '#/components/ui/object-link'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { t } from '#/copy'
 import { looksLikeHeaderRow } from '#/lib/sheet-paste-header'
@@ -4701,13 +4702,9 @@ export function SheetProvenanceLine({
         })}
       </span>
       {source?.sourceKind === 'dataset' ? (
-        <Link
-          className="underline underline-offset-2 hover:text-fg"
-          to="/datasets/$datasetId"
-          params={{ datasetId: source.sourceDatasetId }}
-        >
+        <ObjectLink kind="dataset" id={source.sourceDatasetId}>
           {t('notebook.sheetEditLine.openDataset')}
-        </Link>
+        </ObjectLink>
       ) : null}
       {source?.sourceKind === 'record' ? (
         <Link

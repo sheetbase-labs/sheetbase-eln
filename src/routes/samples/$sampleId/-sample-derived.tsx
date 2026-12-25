@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { Section } from '#/components/ui/layout'
+import { ObjectLink } from '#/components/ui/object-link'
 import { Status } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -28,13 +29,9 @@ export function DerivedSamplesSection({
         >
           {row.original.depth > 0 ? '↳ ' : ''}
           {row.original.recordId ? (
-            <Link
-              to="/samples/$sampleId"
-              params={{ sampleId: row.original.recordId }}
-              className="text-link"
-            >
+            <ObjectLink kind="sample" id={row.original.recordId}>
               {row.original.identifier}
-            </Link>
+            </ObjectLink>
           ) : (
             row.original.identifier
           )}

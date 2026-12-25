@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { ObjectLink } from '#/components/ui/object-link'
 
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
@@ -277,13 +277,9 @@ function SavedDefinitionsList({
           key={saved.id}
           className="flex items-center justify-between gap-2 text-caption"
         >
-          <Link
-            to="/analysis/$analysisId"
-            params={{ analysisId: saved.id }}
-            className="truncate font-medium text-fg hover:underline"
-          >
+          <ObjectLink kind="analysis" id={saved.id}>
             {saved.name}
-          </Link>
+          </ObjectLink>
           <span className="flex items-center gap-2">
             <Badge variant="kind">v{saved.version}</Badge>
             {activeId === saved.id ? (

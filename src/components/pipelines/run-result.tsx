@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { z } from 'zod'
+import { ObjectLink } from '#/components/ui/object-link'
 
 import { rich, t } from '#/copy'
 import { Button } from '#/components/ui/button'
@@ -73,13 +74,9 @@ export function RunResult({
                       t('data.runResult.theDataset'),
                     label: output.label,
                     dataset: (text) => (
-                      <Link
-                        to="/datasets/$datasetId"
-                        params={{ datasetId: output.dataset_id }}
-                        className="font-semibold underline"
-                      >
+                      <ObjectLink kind="dataset" id={output.dataset_id}>
                         {text}
-                      </Link>
+                      </ObjectLink>
                     ),
                   },
                 )}

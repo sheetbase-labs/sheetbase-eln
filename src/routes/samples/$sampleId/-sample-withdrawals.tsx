@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router'
 
 import { Section } from '#/components/ui/layout'
+import { ObjectLink } from '#/components/ui/object-link'
 import { TableBox } from '#/components/ui/table'
 import {
   RegistryGrid,
@@ -114,21 +114,13 @@ function WithdrawalPurpose({
       {notes && record ? ', ' : null}
       {record ? (
         record.kind === 'sample' ? (
-          <Link
-            to="/samples/$sampleId"
-            params={{ sampleId: record.id }}
-            className="mono text-link"
-          >
+          <ObjectLink kind="sample" id={record.id} mono={true}>
             {record.identifier}
-          </Link>
+          </ObjectLink>
         ) : (
-          <Link
-            to="/experiments/$expId"
-            params={{ expId: record.id }}
-            className="mono text-link"
-          >
+          <ObjectLink kind="experiment" id={record.id} mono={true}>
             {record.identifier}
-          </Link>
+          </ObjectLink>
         )
       ) : null}
     </>

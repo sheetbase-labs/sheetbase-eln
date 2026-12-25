@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { useState } from 'react'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -188,7 +190,7 @@ function ProtocolStateLine({
       to="/protocols/$protocolId"
       params={{ protocolId }}
       search={{ section: 'versions' }}
-      className="text-link"
+      className={cn(objectLinkClass)}
     >
       {t('library.protocols.detail.openVersions')}
     </Link>

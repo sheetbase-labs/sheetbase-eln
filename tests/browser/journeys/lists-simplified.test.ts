@@ -219,11 +219,19 @@ test('Models: one ID column, plain type names, and no Published tab', async ({
   await open(page, '/models')
   await expect(headers(page).first()).toBeVisible()
   await expect(headers(page).filter({ hasText: 'Record IDs' })).toHaveCount(0)
-  await expect(headers(page).filter({ hasText: /^Type$/ })).toHaveCount(1)
+  // The list opens grouped by type, so the type names head the groups.
+  await expect(page.getByRole('button', { name: 'Group: Type' })).toBeVisible()
+  await expect(
+    page.getByRole('row', { name: /^Record type \d+$/ }),
+  ).toBeVisible()
   await expect(page.getByText('Kind of thing')).toHaveCount(0)
   await expect(page.getByText('Kind of result')).toHaveCount(0)
-  await expect(page.getByText('Built in').first()).toBeVisible()
 
   const nav = page.getByRole('navigation', { name: 'Model lists' })
   expect(await viewNames(nav)).toEqual(['All', 'Drafts', 'Retired'])
+
+  // Built-in types are the last group, and a long list draws only the rows near
+  // the screen, so look one up instead of counting on a short list.
+  await page.getByRole('searchbox', { name: 'Search models' }).fill('sample')
+  await expect(page.getByRole('row', { name: /^Built in \d+$/ })).toBeVisible()
 })

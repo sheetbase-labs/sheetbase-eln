@@ -2,11 +2,11 @@ import * as React from 'react'
 import {
   FigureSvg,
   serializeChartSvg,
-  seriesStyle,
 } from '@sheetbase-labs/sheetbase-explorer'
 import type { FigureModel } from '@sheetbase-labs/sheetbase-explorer'
 
 import { t } from '#/copy'
+import { chartSeriesStyle } from '#/lib/chart-series-style'
 import { cn } from '#/lib/utils'
 import { registerChartSvgSerializer } from '#/lib/chart-svg-serializer'
 import { legendShown } from '#/lib/figure-display'
@@ -887,7 +887,7 @@ function ChartLegend({ series }: { series: MaterialisedSeries[] }) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
       {series.map((s, i) => {
-        const { marker, colour } = seriesStyle(i)
+        const { marker, colour } = chartSeriesStyle(i)
 
         return (
           <li key={s.identifier} className="flex items-center gap-1.5">

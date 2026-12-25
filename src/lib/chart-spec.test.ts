@@ -477,6 +477,31 @@ describe('materialiseChart', () => {
     expect(chart.series[0]?.points.map((p) => p.y)).toEqual([1, 2, 3])
   })
 
+  it('lists numbered series in number order and leaves other names in row order', () => {
+    const order = (names: string[]) => {
+      const spec = baseSpec({
+        fields: { ...baseSpec().fields, series: { fieldId: COL_REP } },
+        display: {
+          ...baseSpec().display,
+          axes: {
+            ...baseSpec().display.axes,
+            y: { label: 'GCN per mL', scale: 'linear', unit: 'copies/mL' },
+          },
+        },
+      })
+
+      return materialiseChart(
+        spec,
+        COLUMNS,
+        names.map((name) => ({ [COL_DAYS]: 1, [COL_GCN]: 1, [COL_REP]: name })),
+      ).series.map((s) => s.identifier)
+    }
+
+    expect(order(['V10', 'V02', 'V01'])).toEqual(['V01', 'V02', 'V10'])
+    expect(order(['Low', 'Medium', 'High'])).toEqual(['Low', 'Medium', 'High'])
+    expect(order(['V02', 'Control', 'V01'])).toEqual(['V02', 'Control', 'V01'])
+  })
+
   it('keeps row order on a connected scatter, which is a path on purpose', () => {
     const rows = [
       { [COL_DAYS]: 7, [COL_GCN]: 3 },

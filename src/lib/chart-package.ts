@@ -9,6 +9,7 @@ import type {
 
 import { z } from 'zod'
 
+import { withDistinctSeries } from './chart-series-style'
 import { CHART_TYPES, CHART_TYPE_LABELS } from './chart-spec'
 import type {
   AxisScale,
@@ -522,7 +523,7 @@ export function buildPackageFigure(
 
   if (pointLine) packageSpec.kind = 'line'
 
-  const figure = buildFigure(dataset, packageSpec, {
+  const built = buildFigure(dataset, packageSpec, {
     width: options.width ?? FIGURE_LAYOUT.width,
     height: options.height ?? FIGURE_LAYOUT.height,
 
@@ -531,7 +532,8 @@ export function buildPackageFigure(
     showYAxisTitle: options.showYAxisTitle ?? true,
   })
 
-  if (!figure) return null
+  if (!built) return null
+  const figure = withDistinctSeries(built)
 
   if (!pointLine)
     return relabelAxes(applyDisplayOptions(figure, spec), spec, materialised)

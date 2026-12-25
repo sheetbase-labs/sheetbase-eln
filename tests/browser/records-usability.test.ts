@@ -120,6 +120,7 @@ test('a registry entry opens on the shared record page, registers another from t
   await page.getByRole('button', { name: 'More record actions' }).click()
   await expect(page.getByRole('menuitem', { name: 'Retire' })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Restore' }).click()
   await expect(page.getByText('This entry is retired.')).toHaveCount(0)

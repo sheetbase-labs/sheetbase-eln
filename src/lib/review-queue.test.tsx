@@ -217,6 +217,7 @@ async function renderOpenNext() {
   await waitFor(() => expect(openNext).toBeDefined())
 
   return {
+    client,
     router,
     open: async (...args: Parameters<OpenNext>) => {
       await act(async () => {
@@ -242,6 +243,18 @@ describe('useOpenNextReview', () => {
       expect(router.state.location.pathname).toBe('/review/rev-next'),
     )
     expect(await screen.findByText('Approved EXP-1. Next: EXP-2')).toBeTruthy()
+  })
+
+  it('refreshes the reviews on Home, which may be where it was decided', async () => {
+    inbox = [waiting('rev-now', 'EXP-1'), waiting('rev-next', 'EXP-2')]
+
+    const { client, open } = await renderOpenNext()
+    const home = ['home-reviews', 'ws-1', 'me']
+    client.setQueryData(home, [{ id: 's1' }])
+
+    await open({ revisionId: 'rev-now', decision: 'returned' })
+
+    expect(client.getQueryState(home)?.isInvalidated).toBe(true)
   })
 
   it('stays on the decided review when nothing else is to decide', async () => {

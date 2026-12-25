@@ -193,7 +193,10 @@ export function useOpenNextReview() {
         toast(t('projects.reviewQueue.none', { said }))
       }
 
-      void queryClient.invalidateQueries({ queryKey: ['work-items'] })
+      // Home lists the same reviews, and may be the page this was decided on.
+      for (const key of ['work-items', 'home-reviews', 'home-counts']) {
+        void queryClient.invalidateQueries({ queryKey: [key] })
+      }
 
       return next
     },

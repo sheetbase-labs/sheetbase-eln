@@ -6,6 +6,7 @@ import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
 import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
+import { usePhone } from '#/lib/use-phone'
 import { useWakeLock } from '#/lib/pwa/wake-lock'
 
 import { SCAN_FORMATS, loadCodeDecoder } from './code-decoder'
@@ -40,6 +41,38 @@ export interface CameraScannerProps {
   className?: string
 }
 
+const FAILED: readonly CameraScannerState[] = [
+  'denied',
+  'unavailable',
+  'error',
+  'unsupported',
+  'no-camera-api',
+]
+
+function CameraFailure({
+  state,
+  onStart,
+}: {
+  state: CameraScannerState
+  onStart: () => void
+}) {
+  const retryable =
+    state === 'denied' || state === 'unavailable' || state === 'error'
+
+  return (
+    <Notice
+      tone="warn"
+      action={
+        retryable ? (
+          <Button onClick={onStart}>{t('common.actions.tryAgain')}</Button>
+        ) : undefined
+      }
+    >
+      {STATE_MESSAGE[state]}
+    </Notice>
+  )
+}
+
 function CameraViewfinder({
   state,
   video,
@@ -58,7 +91,7 @@ function CameraViewfinder({
   const showStart = state === 'idle' || state === 'starting' || retryable
 
   return (
-    <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-inverse-bg text-inverse-text">
+    <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-lg bg-inverse-bg text-inverse-text dark:border dark:border-border dark:bg-surface-muted dark:text-fg">
       <video
         ref={video}
         muted
@@ -118,12 +151,18 @@ function TypedCodeForm({
   onValueChange,
   busy,
   onScan,
+  leads,
+  camera,
 }: {
   value: string
   onValueChange: (value: string) => void
   busy: boolean
   onScan: (code: string, source: ScanSource) => void
+  leads: boolean
+  camera?: ReactNode
 }) {
+  const input = useRef<HTMLInputElement>(null)
+
   return (
     <form
       className="flex flex-col gap-1"
@@ -131,35 +170,50 @@ function TypedCodeForm({
         event.preventDefault()
         const trimmed = value.trim()
 
-        if (trimmed) onScan(trimmed, 'typed')
+        if (!trimmed) return
+        onScan(trimmed, 'typed')
+
+        // A handheld reader types the next code straight over this one.
+        if (leads) {
+          input.current?.focus()
+          input.current?.select()
+        }
       }}
     >
       {/* The hint sits under the row, not inside the field: inside it, the
           button lined up with the hint's bottom edge instead of the input. */}
       <div className="flex items-end gap-2">
         <Field
-          label={t('library.scan.cameraScanner.cantScanTypeTheId')}
+          label={
+            leads
+              ? t('library.scan.cameraScanner.scanOrTypeAnId')
+              : t('library.scan.cameraScanner.cantScanTypeTheId')
+          }
           className="min-w-0 flex-1"
         >
           <Input
+            ref={input}
+            autoFocus={leads}
             value={value}
             onChange={(event) => onValueChange(event.target.value)}
             placeholder={t('library.scan.cameraScanner.smp0001Exp0001Ins')}
             autoCapitalize="characters"
             autoComplete="off"
-            className="h-11"
+            className={leads ? undefined : 'h-11'}
           />
         </Field>
         <Button
           type="submit"
-          size="lg"
-          className="h-11"
+          variant={leads ? 'primary' : 'secondary'}
+          size={leads ? 'md' : 'lg'}
+          className={leads ? undefined : 'h-11'}
           disabled={!value.trim() || busy}
         >
           {busy
             ? t('library.scan.cameraScanner.finding')
             : t('library.scan.cameraScanner.find')}
         </Button>
+        {camera}
       </div>
       <p className="m-0 text-label text-fg-muted">
         {t('library.scan.cameraScanner.identifiersSmpExpInsOr')}
@@ -315,6 +369,51 @@ function CameraSession({ video, live }: CameraSessionProps) {
   return null
 }
 
+function CameraToggle({
+  on,
+  onStart,
+  onStop,
+}: {
+  on: boolean
+  onStart: () => void
+  onStop: () => void
+}) {
+  return (
+    <Button onClick={on ? onStop : onStart}>
+      <Icon name="scan" size={14} />
+      {on
+        ? t('library.scan.cameraScanner.stopCamera')
+        : t('library.scan.cameraScanner.startCamera')}
+    </Button>
+  )
+}
+
+function LimitedFormats({
+  formats,
+  readable,
+}: {
+  formats: readonly string[]
+  readable: readonly string[]
+}) {
+  const read = new Set(readable)
+  const limited = formats.filter((format) => !read.has(format))
+
+  if (limited.length === 0) return null
+
+  return (
+    <p
+      role="status"
+      data-scan-coverage="limited"
+      className="m-0 text-label text-fg-muted"
+    >
+      {t('library.scan.cameraScanner.fromTheCameraThisBrowser', {
+        readable: formatList(formats.filter((format) => read.has(format))),
+        limited: formatList(limited),
+      })}
+    </p>
+  )
+}
+
 export function CameraScanner({
   onScan,
   value,
@@ -369,11 +468,41 @@ export function CameraScanner({
 
   useWakeLock(scanning)
 
-  const readableFormats = new Set(decoderFormats ?? [])
+  // At a desk the code comes from a keyboard or a handheld reader, which types
+  // it, so the box to type in leads and the camera waits to be asked for.
+  const leads = !usePhone()
+  const failed = FAILED.includes(state)
+  const cameraOpen = state !== 'idle'
 
-  const limitedFormats = decoderFormats
-    ? formats.filter((format) => !readableFormats.has(format))
-    : []
+  const start = () => {
+    setState('starting')
+    setSession((n) => n + 1)
+  }
+
+  const stop = () => {
+    setSession(0)
+    setState('idle')
+    setDecoderFormats(null)
+  }
+
+  const typed = (
+    <TypedCodeForm
+      value={value}
+      onValueChange={onValueChange}
+      busy={busy}
+      onScan={onScan}
+      leads={leads}
+      camera={
+        leads ? (
+          <CameraToggle
+            on={cameraOpen && !failed}
+            onStart={start}
+            onStop={stop}
+          />
+        ) : null
+      }
+    />
+  )
 
   return (
     <div
@@ -383,38 +512,19 @@ export function CameraScanner({
       {session > 0 ? (
         <CameraSession key={session} video={video} live={latest} />
       ) : null}
-      <CameraViewfinder
-        state={state}
-        video={video}
-        onStart={() => {
-          setState('starting')
-          setSession((n) => n + 1)
-        }}
-      />
+      {leads ? typed : null}
+      {leads && failed ? <CameraFailure state={state} onStart={start} /> : null}
+      {!leads || (cameraOpen && !failed) ? (
+        <CameraViewfinder state={state} video={video} onStart={start} />
+      ) : null}
 
-      {scanning && limitedFormats.length > 0 ? (
-        <p
-          role="status"
-          data-scan-coverage="limited"
-          className="m-0 text-label text-fg-muted"
-        >
-          {t('library.scan.cameraScanner.fromTheCameraThisBrowser', {
-            readable: formatList(
-              formats.filter((format) => readableFormats.has(format)),
-            ),
-            limited: formatList(limitedFormats),
-          })}
-        </p>
+      {scanning && decoderFormats ? (
+        <LimitedFormats formats={formats} readable={decoderFormats} />
       ) : null}
 
       {children}
 
-      <TypedCodeForm
-        value={value}
-        onValueChange={onValueChange}
-        busy={busy}
-        onScan={onScan}
-      />
+      {leads ? null : typed}
 
       {lastScan ? (
         <p className="m-0 text-label text-fg-muted">

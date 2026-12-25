@@ -24,6 +24,9 @@ export interface HomeReviewRow {
   dueAt: string | null
 }
 
+/** One width for the ID column so the tables on Home line up. */
+const ID_SIZE = 110
+
 const PHONE_HIDDEN = {
   headerClassName: 'max-md:hidden',
   cellClassName: 'max-md:hidden',
@@ -50,6 +53,8 @@ export function homeReviewColumns(
   return [
     {
       id: 'identifier',
+      accessorFn: (r) => r.identifier,
+      size: ID_SIZE,
       header: t('projects.home.columns.id'),
       cell: ({ row }) => (
         <Link
@@ -64,6 +69,8 @@ export function homeReviewColumns(
     },
     {
       id: 'record',
+      accessorFn: (r) => r.title,
+      meta: { grow: true },
       header: t('projects.home.columns.record'),
       cell: ({ row }) => (
         <Link
@@ -78,12 +85,16 @@ export function homeReviewColumns(
     },
     {
       id: 'project',
+      accessorFn: (r) => r.projectTitle ?? '',
+      size: 240,
       header: t('projects.home.columns.project'),
       meta: PHONE_HIDDEN,
       cell: ({ row }) => row.original.projectTitle ?? '—',
     },
     {
       id: 'submittedBy',
+      accessorFn: (r) => r.submittedByName ?? '',
+      size: 150,
       header: t('projects.home.columns.submittedBy'),
       meta: PHONE_HIDDEN,
       cell: ({ row }) =>
@@ -98,6 +109,8 @@ export function homeReviewColumns(
     },
     {
       id: 'due',
+      accessorFn: (r) => homeDueLabel(r.dueAt, appNow(), timeZone),
+      size: 110,
       header: t('projects.home.columns.due'),
       meta: { ...PHONE_HIDDEN, cellClassName: 'num max-md:hidden' },
       cell: ({ row }) => homeDueLabel(row.original.dueAt, appNow(), timeZone),
@@ -110,6 +123,8 @@ export const homeRecentColumns = (
 ): RegistryColumn<RecentItem>[] => [
   {
     id: 'identifier',
+    accessorFn: (r) => r.identifier ?? '',
+    size: ID_SIZE,
     header: t('projects.home.columns.id'),
     cell: ({ row }) =>
       row.original.identifier ? (
@@ -126,6 +141,8 @@ export const homeRecentColumns = (
   },
   {
     id: 'name',
+    accessorFn: (r) => r.label,
+    meta: { grow: true },
     header: t('projects.home.columns.name'),
     cell: ({ row }) => (
       <Link
@@ -139,6 +156,8 @@ export const homeRecentColumns = (
   },
   {
     id: 'status',
+    accessorFn: (r) => recentStatusLabel(r) ?? '',
+    size: 130,
     header: t('projects.home.columns.status'),
     meta: PHONE_HIDDEN,
     cell: ({ row }) => {
@@ -153,6 +172,8 @@ export const homeRecentColumns = (
   },
   {
     id: 'change',
+    accessorFn: (r) => homeRecentChange(r),
+    size: 160,
     header: t('projects.home.columns.lastActivity'),
     meta: {
       headerClassName: 'text-right max-md:hidden',

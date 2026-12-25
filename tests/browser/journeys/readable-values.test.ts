@@ -170,6 +170,8 @@ for (const scheme of ['light', 'dark'] as const) {
 test('an experiment’s Summary shows the values its analysis found and where each step stands', async ({
   page,
 }) => {
+  // A usual laptop width: every column of the steps still fits.
+  await page.setViewportSize({ width: 1440, height: 900 })
   await open(page, '/experiments/EXP-0142/summary')
   await waitForHydration(page)
 
@@ -184,6 +186,11 @@ test('an experiment’s Summary shows the values its analysis found and where ea
       .getByRole('table', { name: 'Protocol progress' })
       .getByRole('row', { name: /Decision and review/ }),
   ).toContainText('Not started')
+  await expect(
+    page
+      .getByRole('table', { name: 'Protocol progress' })
+      .getByRole('link', { name: 'DS-0310' }),
+  ).toBeVisible()
   await expect(
     page.getByRole('button', { name: /^Submit for review/ }),
   ).toHaveCount(1)

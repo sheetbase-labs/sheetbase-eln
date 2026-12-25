@@ -657,7 +657,7 @@ function renderProtocolSection({
       header: t('projects.overview.protocol.columns.step'),
       accessorFn: (step) => step.text,
       cell: ({ row }) => (
-        <span className="block max-w-[34ch] truncate" title={row.original.text}>
+        <span className="block max-w-[30ch] truncate" title={row.original.text}>
           {row.original.text}
         </span>
       ),
@@ -704,7 +704,7 @@ function renderProtocolSection({
       header: t('projects.overview.protocol.columns.evidence'),
       cell: ({ row }) => (
         <span
-          className="block max-w-[26ch] truncate text-fg-muted"
+          className="block max-w-[24ch] truncate text-fg-muted"
           title={row.original.note ?? undefined}
         >
           {row.original.note ? linkifyIdentifiers(row.original.note) : '—'}

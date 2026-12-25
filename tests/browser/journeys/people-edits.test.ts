@@ -31,7 +31,7 @@ test('a comment is written, edited and deleted by its author', async ({
   await page.locator('[contenteditable="true"]').first().click()
   await page.keyboard.type('Was the incubator at 37 °C?')
   await page
-    .getByRole('button', { name: /^Comments on block/ })
+    .getByRole('button', { name: /^Comments on this block/ })
     .first()
     .click()
 

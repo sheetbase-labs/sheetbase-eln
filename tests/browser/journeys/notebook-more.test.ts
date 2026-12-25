@@ -56,7 +56,7 @@ test('EXP-10 a block takes a comment from a colleague’s question', async ({
   await page.locator('[contenteditable="true"]').first().click()
   await page.keyboard.type('Was the incubator at 37 °C?')
   await page
-    .getByRole('button', { name: /^Comments on block/ })
+    .getByRole('button', { name: /^Comments on this block/ })
     .first()
     .click()
   const comments = page.getByRole('dialog').getByRole('region', {

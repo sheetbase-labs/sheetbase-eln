@@ -214,3 +214,21 @@ test('a record address is a page for a person and JSON-LD for a tool, with the s
     )
   })
 })
+
+test('the codes printed for plates, shipments, stocktakes, templates and statistics open their own page', async ({
+  page,
+}) => {
+  await signIn(page)
+
+  for (const [code, address, title] of [
+    ['PLR-0001', /\/plates\?.*run=/, 'Capsid ELISA plate 4, filtrate titre'],
+    ['SHP-0004', /\/shipments\/[0-9a-f-]{36}$/, 'SHP-0004'],
+    ['ST-0001', /\/stocktake\/[0-9a-f-]{36}$/, 'Cell bank box 1'],
+    ['TPL-0001', /\/templates\/[0-9a-f-]{36}/, 'TPL-0001'],
+    ['AN-0004', /\/analysis\/[0-9a-f-]{36}/, 'ELISA standard curve 4PL'],
+  ] as const) {
+    await page.goto(`/r/${code}`)
+    await expect(page, code).toHaveURL(address)
+    await expect(page.getByText(title).first(), code).toBeVisible()
+  }
+})

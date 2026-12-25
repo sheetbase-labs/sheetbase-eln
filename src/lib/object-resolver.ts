@@ -28,7 +28,81 @@ const REGISTRIES: readonly Registry[] = [
   { kind: 'sheet', table: 'sheet_instances', titleColumn: 'name' },
   { kind: 'pipeline', table: 'pipeline_definitions', titleColumn: 'name' },
   { kind: 'analysis', table: 'analysis_views', titleColumn: 'name' },
+  { kind: 'analysis', table: 'analysis_definitions', titleColumn: 'name' },
+  {
+    kind: 'notebook_template',
+    table: 'notebook_templates',
+    titleColumn: 'name',
+  },
 ]
+
+interface NumberedRegistry {
+  kind: string
+  prefix: string
+  table: string
+  titleColumn: 'name' | 'scope_name' | 'counterparty'
+}
+
+/** Tables that store a plain number and show it with a prefix, as PLR-0001. */
+const NUMBERED_REGISTRIES: readonly NumberedRegistry[] = [
+  {
+    kind: 'plate_run',
+    prefix: 'PLR',
+    table: 'plate_runs',
+    titleColumn: 'name',
+  },
+  {
+    kind: 'shipment',
+    prefix: 'SHP',
+    table: 'shipments',
+    titleColumn: 'counterparty',
+  },
+  {
+    kind: 'stocktake',
+    prefix: 'ST',
+    table: 'stocktakes',
+    titleColumn: 'scope_name',
+  },
+]
+
+interface NumberedRow {
+  id: string
+  name?: string | null
+  scope_name?: string | null
+  counterparty?: string | null
+}
+
+async function resolveNumbered(
+  client: DataClient,
+  identifier: string,
+): Promise<ResolvedObject | null> {
+  const code = /^([a-z]+)-?0*(\d{1,9})$/i.exec(identifier)
+
+  const registry = NUMBERED_REGISTRIES.find(
+    (known) => known.prefix === code?.[1]?.toUpperCase(),
+  )
+
+  if (!code || !registry) return null
+  const number = code[2]
+
+  const rows = await client.list<NumberedRow>(
+    registry.table,
+    `?number=eq.${number}&select=id,${registry.titleColumn}&limit=1`,
+  )
+
+  const row = rows.at(0)
+
+  if (!row) return null
+  const shown = `${registry.prefix}-${number.padStart(4, '0')}`
+
+  return {
+    source: 'registry',
+    id: row.id,
+    identifier: shown,
+    kind: registry.kind,
+    title: row[registry.titleColumn] ?? shown,
+  }
+}
 
 interface RegistryRow {
   id: string
@@ -41,6 +115,10 @@ export async function resolveRegistryObject(
   client: DataClient,
   identifier: string,
 ): Promise<ResolvedObject | null> {
+  const numbered = await resolveNumbered(client, identifier)
+
+  if (numbered) return numbered
+
   const exact = encodeURIComponent(identifier)
 
   const settled = await Promise.allSettled(

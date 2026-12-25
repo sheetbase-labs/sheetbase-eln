@@ -854,9 +854,12 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
             style={
               props.tableLayout?.columnsResizable
                 ? { width: `calc(var(--col-${column.id}-size) * 1px)` }
-                : props.tableLayout?.width === 'fixed' &&
-                    !column.columnDef.meta?.grow
-                  ? { width: column.getSize() }
+                : props.tableLayout?.width === 'fixed'
+                  ? column.columnDef.meta?.grow
+                    ? // The grow column takes everything the others leave, so
+                      // the table always reaches the edge of the pane.
+                      { width: '100%' }
+                    : { width: column.getSize() }
                   : undefined
             }
           />
@@ -869,9 +872,12 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
             style={
               props.tableLayout?.columnsResizable
                 ? { width: `calc(var(--col-${column.id}-size) * 1px)` }
-                : props.tableLayout?.width === 'fixed' &&
-                    !column.columnDef.meta?.grow
-                  ? { width: column.getSize() }
+                : props.tableLayout?.width === 'fixed'
+                  ? column.columnDef.meta?.grow
+                    ? // The grow column takes everything the others leave, so
+                      // the table always reaches the edge of the pane.
+                      { width: '100%' }
+                    : { width: column.getSize() }
                   : undefined
             }
           />

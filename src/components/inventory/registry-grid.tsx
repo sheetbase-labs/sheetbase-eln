@@ -327,6 +327,7 @@ export function RegistryGrid<T extends RowData>({
 }: RegistryGridProps<T>) {
   const phone = usePhone()
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set())
+  const [forced, setForced] = useState<readonly string[]>([])
   const view = useGridView(viewProp, sortingProp === undefined && sortableProp)
 
   const sorting = sortingProp ?? view?.sorting
@@ -451,6 +452,7 @@ export function RegistryGrid<T extends RowData>({
   const labelIndex = showTicks ? 1 : 0
 
   const growId = growColumnId(columns, stableWidths)
+  const shrinkId = growColumnId(columns, true)
 
   const fresh = useMemo<RegistryColumn<RegistryRow<T>>[]>(
     () =>
@@ -460,6 +462,22 @@ export function RegistryGrid<T extends RowData>({
 
         if (growId !== undefined && column.id === growId)
           result.meta = { ...result.meta, grow: true }
+
+        // In a table that sizes itself, the name column gives up spare width
+        // before anything is hidden: it takes what the others leave and cuts
+        // its text, instead of its longest title forcing columns out.
+        if (!stableWidths && column.id !== undefined && column.id === shrinkId)
+          result.meta = {
+            ...result.meta,
+            headerClassName: cn(
+              result.meta?.headerClassName,
+              'w-full min-w-56',
+            ),
+            cellClassName: cn(
+              result.meta?.cellClassName,
+              'w-full min-w-56 max-w-0 overflow-hidden text-ellipsis',
+            ),
+          }
         result.cell = (context) => {
           const original = context.row.original
 
@@ -515,7 +533,7 @@ export function RegistryGrid<T extends RowData>({
 
         return result
       }),
-    [allColumns, labelIndex, sortable, growId],
+    [allColumns, labelIndex, sortable, growId, shrinkId, stableWidths],
   )
 
   const decorated = useStableRenderers(fresh)
@@ -526,6 +544,7 @@ export function RegistryGrid<T extends RowData>({
     ticks: showTicks,
     hidden: columnVisibility,
     keep: keepColumns,
+    force: forced,
     fit,
     rowCount: rows.length,
     viewing: Boolean(view),
@@ -603,9 +622,12 @@ export function RegistryGrid<T extends RowData>({
         footer={
           (autoHidden.length > 0 || dropped.size > 0) && !phone ? (
             <HiddenColumns
-              empty={autoHidden.map(labelOf)}
-              fit={[...dropped].map(labelOf)}
-              onShow={() => setShown(new Set([...shown, ...autoHidden]))}
+              empty={autoHidden.map((id) => ({ id, label: labelOf(id) }))}
+              fit={[...dropped].map((id) => ({ id, label: labelOf(id) }))}
+              onShowEmpty={(id) =>
+                setShown(new Set([...shown, ...(id ? [id] : autoHidden)]))
+              }
+              onShowFit={(id) => setForced([...forced, id])}
             />
           ) : null
         }
@@ -726,36 +748,71 @@ function RegistryTable<T extends RowData>({
  * Columns a list left out because they say nothing in this view (empty, or
  * the same on every row). Said once, under the table, with a way back.
  */
+type HiddenColumn = { id: string; label: string }
+
 function HiddenColumns({
   empty,
   fit,
-  onShow,
+  onShowEmpty,
+  onShowFit,
 }: {
-  empty: string[]
-  fit: string[]
-  onShow: () => void
+  empty: HiddenColumn[]
+  fit: HiddenColumn[]
+  onShowEmpty: (id?: string) => void
+  onShowFit: (id: string) => void
 }) {
   return (
     <div
       data-hidden-columns
-      className="flex h-7 flex-none! shrink-0 items-center gap-3 border-t border-border-subtle px-6 text-label text-fg-muted"
+      className="flex h-7 flex-none! shrink-0 items-center gap-3 overflow-hidden border-t border-border-subtle px-6 text-label text-fg-muted"
     >
       {fit.length > 0 ? (
-        <span className="truncate">
-          {t('library.listView.hiddenToFit')}: {fit.join(', ')}
-        </span>
+        <HiddenGroup
+          lead={t('library.listView.hiddenToFit')}
+          columns={fit}
+          onShow={onShowFit}
+        />
       ) : null}
       {empty.length > 0 ? (
         <>
-          <span className="truncate">
-            {t('library.listView.hiddenEmpty', { names: empty.join(', ') })}
-          </span>
-          <Button size="sm" variant="quiet" onClick={onShow}>
+          <HiddenGroup
+            lead={t('library.listView.hiddenEmpty')}
+            columns={empty}
+            onShow={onShowEmpty}
+          />
+          <Button size="sm" variant="quiet" onClick={() => onShowEmpty()}>
             {t('library.listView.showHidden')}
           </Button>
         </>
       ) : null}
     </div>
+  )
+}
+
+/** The names are buttons: one click brings that column back. */
+function HiddenGroup({
+  lead,
+  columns,
+  onShow,
+}: {
+  lead: string
+  columns: HiddenColumn[]
+  onShow: (id: string) => void
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-1 whitespace-nowrap">
+      <span>{lead}:</span>
+      {columns.map((column) => (
+        <button
+          key={column.id}
+          type="button"
+          className="cursor-pointer rounded-sm border-0 bg-transparent px-1 text-label text-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+          onClick={() => onShow(column.id)}
+        >
+          {column.label}
+        </button>
+      ))}
+    </span>
   )
 }
 

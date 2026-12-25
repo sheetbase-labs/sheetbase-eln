@@ -216,10 +216,13 @@ export function uniformColumnIds<T extends RowData>(
 }
 
 /** Average width of one character in the list's text, in pixels. */
-const CHAR_PX = 7.2
+const CHAR_PX = 6.8
 
 /** Cell padding plus room for an icon or avatar beside the text. */
-const CELL_PAD_PX = 52
+const CELL_PAD_PX = 44
+
+/** A status column also carries its dot. */
+const ICON_PX = 20
 
 const MAX_FIT_PX = 360
 
@@ -257,7 +260,11 @@ export function sizedFromContent<T extends RowData>(
 
     const need = Math.min(
       MAX_FIT_PX,
-      Math.ceil(Math.max(longest, head) * CHAR_PX + CELL_PAD_PX),
+      Math.ceil(
+        Math.max(longest, head) * CHAR_PX +
+          CELL_PAD_PX +
+          (column.id === 'status' ? ICON_PX : 0),
+      ),
     )
 
     // A column that gave no width takes what its content needs (the grid's

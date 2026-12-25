@@ -125,6 +125,7 @@ export function dropOrder(
   pinned: readonly string[],
   hidden: ColumnVisibilityState,
   keep: readonly string[] = [],
+  force: readonly string[] = [],
 ): string {
   const data = ids.filter((id): id is string => Boolean(id) && id !== '__bulk')
 
@@ -132,6 +133,7 @@ export function dropOrder(
     ...pinned,
     ...data.slice(0, 2),
     ...data.filter((id) => id === 'status'),
+    ...force,
   ])
 
   return data
@@ -147,6 +149,7 @@ export function useFittedColumns({
   ticks,
   hidden,
   keep,
+  force,
   fit,
   rowCount,
   viewing,
@@ -157,6 +160,8 @@ export function useFittedColumns({
   ticks: boolean
   hidden: ColumnVisibilityState
   keep?: readonly string[]
+  /** Columns the person asked for: never dropped to fit. */
+  force?: readonly string[]
   fit?: boolean
   rowCount: number
 
@@ -186,6 +191,7 @@ export function useFittedColumns({
       [...columnPinning.start, ...columnPinning.end],
       hidden,
       keep,
+      force,
     ),
     fit !== false,
     rowCount,

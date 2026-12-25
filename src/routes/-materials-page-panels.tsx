@@ -140,6 +140,11 @@ export function MaterialsHeader({
                   }
                 />
                 <DropdownMenuContent align="end" className="w-56">
+                  {/* On a phone the labelled button is not shown, so its
+                      action is the first thing in this menu. */}
+                  <DropdownMenuItem className="md:hidden" onClick={onReceive}>
+                    {t('library.materials.page.receiveLotTitle')}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={onSolution}>
                     {t('library.materials.solution.action')}
                   </DropdownMenuItem>

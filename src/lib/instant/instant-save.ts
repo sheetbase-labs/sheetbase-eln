@@ -251,6 +251,7 @@ export function useInstantRows<T extends object>(
     if (!rows) return undefined
 
     const { getKey } = entity.config
+
     // A fetched row that is ahead of the stored one shows at once, not a
     // render later when it has been copied in (the card would flash back).
     const out = rows.map((row) => {

@@ -129,4 +129,42 @@ describe('QTY-01 a quantity cannot start below zero', () => {
       ),
     ).rejects.toThrow(/quantity must not be below zero/)
   })
+
+  it('leaves a sample that already holds a negative amount openable and correctable', async () => {
+    const owner = await asAuthenticated(OWNER_A, WS_A)
+    const sample = await createSample(owner, PROJ_A, 'Old negative', {
+      quantity: 1,
+    })
+
+    // A row saved before the rule existed.
+    await migrator.query(
+      'ALTER TABLE api.records DISABLE TRIGGER records_guard_quantities',
+    )
+    await migrator.query(
+      `UPDATE api.records SET properties = properties || '{"quantity": -5}'::jsonb WHERE id = $1`,
+      [sample.id],
+    )
+    await migrator.query(
+      'ALTER TABLE api.records ENABLE TRIGGER records_guard_quantities',
+    )
+
+    // Other edits to it still work while the amount is untouched.
+    await migrator.query(
+      `UPDATE api.records SET properties = properties || '{"barcode": "B-1"}'::jsonb WHERE id = $1`,
+      [sample.id],
+    )
+
+    // And it can be corrected to a real amount.
+    await migrator.query(
+      `UPDATE api.records SET properties = properties || '{"quantity": 5}'::jsonb WHERE id = $1`,
+      [sample.id],
+    )
+
+    const { rows } = await migrator.query(
+      `SELECT properties FROM api.records WHERE id = $1`,
+      [sample.id],
+    )
+
+    expect(Number(rows[0].properties.quantity)).toBe(5)
+  })
 })

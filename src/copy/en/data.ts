@@ -234,8 +234,6 @@ export const data = {
     controlImported: 'Control, not imported',
     fillsPlannedRow: 'Fills planned row',
     newRow: 'New row',
-    storeFileCheckColumns:
-      'Store the file, check its columns, then see every row before importing.',
     mappingCouldSavedParser:
       'The mapping couldn’t be saved as the parser’s default.',
     importRejected: 'The import was rejected',

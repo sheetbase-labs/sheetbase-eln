@@ -215,7 +215,6 @@ function ContractEmptyPanel({
 }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-auto px-4 py-5 md:px-6">
-      <p className="text-fg-muted">{t('contracts.panel.intro')}</p>
       {error ? (
         <Banner tone="bad" title={t('contracts.panel.couldNotLoad')}>
           {error}
@@ -654,7 +653,6 @@ export function ContractPanel({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-auto px-4 py-5 md:px-6">
-      <p className="text-fg-muted">{t('contracts.panel.intro')}</p>
       {error ? (
         <Banner tone="bad" title={t('contracts.panel.couldNotLoad')}>
           {error}

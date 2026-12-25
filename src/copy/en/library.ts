@@ -1200,7 +1200,6 @@ export const library = {
       independentApprover: ' · independent approver',
       submitterMayApprove: ' · submitter may approve',
       approvalTrail: 'Approval trail',
-      noApprovalActivityYet: 'No approval activity yet',
       vStopsAwaitingApprovalAnd:
         'v{version} stops awaiting approval and returns to draft.',
       reasonOptional: 'Reason (optional)',
@@ -1493,11 +1492,6 @@ export const library = {
       inRecords: 'In records',
       ofRecordsAreOnV:
         '{recordsOnVersion} of {recordsTotal} records are on v{version}. Records made before keep their own version until their owner updates them.',
-      changingAField: 'Changing a field',
-      editsGoIntoADraft:
-        'Edits go into a draft. Published v{version} stays in use until the draft is approved; values already recorded never change.',
-      editsGoIntoADraftV:
-        'Edits go into a draft (v{draftVersion}). Published v{version} stays in use until the draft is approved; values already recorded never change.',
     },
     recordModelNew: {
       nameIsRequired: 'Name is required',
@@ -1654,8 +1648,6 @@ export const library = {
       loadingRecordModelVersions: 'Loading record model versions…',
       recordModelNotFoundIn: 'Record model not found in this workspace.',
       someone: 'Someone',
-      publishedVStaysInUse:
-        'Published v{version} stays in use until an approved draft is published.',
       noVersionIsPublishedYet: 'No version is published yet',
       reasonForDraft: 'Reason for draft',
       startDraftV: 'Start draft v{version}',
@@ -1677,8 +1669,6 @@ export const library = {
       changesInV: 'Changes in v{version}',
       createdWithFields: 'Created with {fields} fields',
       unavailable: 'Unavailable',
-      publishingAVersionNeverChanges:
-        'Publishing a version never changes existing records: each stays on the version it was made from until its owner updates it. New versions add or change fields; recorded values are never rewritten.',
       approvalHistoryUnavailablePublicationIs:
         'Couldn’t load the approval history, so Publish is off.',
       versionVDetails: 'Version v{version} details',
@@ -1697,8 +1687,6 @@ export const library = {
       movedUpToV: '{upgradedRecordCount} moved up to v{version}',
       noRecordedValueChanged: 'No recorded value changed',
       recordUpgradeEvidence: 'Record upgrade evidence',
-      signedRecordsStayFrozenA:
-        'Signed records stay frozen: a record signed on an earlier version keeps it in its history and evidence.',
       recordsOnThisVersion: 'Records on this version',
       noneRecordsCanUseIt:
         'None. Records can use it once it’s approved and current.',
@@ -1708,6 +1696,7 @@ export const library = {
       all: 'All',
       published: 'Published',
       drafts: 'Drafts',
+      draft: 'Draft',
       retired: 'Retired',
       recordIds: 'Record IDs',
       yourWorkspaceRoleCannotCreate:
@@ -1998,19 +1987,17 @@ export const library = {
       label: 'Label',
       actions: 'Actions',
       relations: 'Relations',
-      relationsDeclareWhichTypedLinks:
-        'Relations set which links {name}’s records can have, and how many. Once you add a rule, only the links you’ve allowed can be made.',
       modelRelations: 'Model relations',
-      noRelationsYet: 'No relations yet',
-      addARelationInThe:
-        'Add a relation in the form below to constrain the typed links this model’s records accept.',
       addARelation: 'Add a relation',
       selectALinkType: 'Select a link type',
       selectATargetModel: 'Select a target model',
       minimumLinks: 'Minimum links',
       maximumLinks: 'Maximum links',
       relationLabel: 'Relation label',
-      optionalDisplayName: 'optional display name',
+      optionalDisplayName: 'Optional display name',
+      noLimit: 'No limit',
+      firstRelationLimitsLinks:
+        'Once you add one, only the links listed here can be made.',
       addRelation: 'Add relation',
       removeThisRelation: 'Delete this relation?',
       isDeletedFromThisModels:
@@ -2020,8 +2007,8 @@ export const library = {
     },
     rules: {
       warn: 'Warn',
-      block: 'Block',
-      flagAndBlockSubmission: 'Flag and block submission',
+      block: 'Block the save',
+      flagAndBlockSubmission: 'Flag, and block submission until cleared',
       rulesApplyToRecordModels: 'Rules apply to record models',
       thisIsADatasetSchema:
         'This is a measurement table. Rules belong to record types, so set them up on the record type that defines these records.',
@@ -2034,12 +2021,7 @@ export const library = {
       message: 'Message',
       actions: 'Actions',
       rules: 'Rules',
-      rulesApplyToSFields:
-        'Rules check {name}’s fields when a record is saved or submitted. A block stops the save; a flag stops submission until it’s cleared.',
       modelRules: 'Model rules',
-      noRulesYet: 'No rules yet',
-      addARuleBelowTo:
-        'Add a rule below to make the model enforce a condition whenever a record is saved or submitted.',
       addARule: 'Add a rule',
       editRule: 'Edit {name}',
       saveRule: 'Save rule',
@@ -2052,6 +2034,17 @@ export const library = {
       ruleField: 'Rule field',
       condition: 'Condition',
       ruleOperator: 'Rule operator',
+      valuePlaceholder: 'Value',
+      ops: {
+        gt: 'is more than',
+        gte: 'is at least',
+        lt: 'is less than',
+        lte: 'is at most',
+        eq: 'is',
+        neq: 'isn’t',
+        in: 'is one of',
+        not_in: 'is none of',
+      },
       ruleValue: 'Rule value',
       appliesTo2: 'Applies to *',
       message2: 'Message *',
@@ -2071,15 +2064,12 @@ export const library = {
       lifecycle: 'Lifecycle',
       values: 'Values',
       fields: 'Fields',
-      howManyRecordsCarryA:
-        'How many {name} records carry a value for each field. A field with no values can still be changed without rewriting records.',
       fieldUsage: 'Field usage',
       thisModelHasNoFields: 'This model has no fields.',
       usedBy: 'Used by',
       dependentsWouldNeedHandlingBefore: {
-        one: '{count} dependent would need handling before a breaking change.',
-        other:
-          '{count} dependents would need handling before a breaking change.',
+        one: '{count} would need updating before a breaking change.',
+        other: '{count} would need updating before a breaking change.',
       },
       noDependentNeedsHandlingBefore:
         'No dependent needs handling before a change',
@@ -3214,8 +3204,7 @@ export const library = {
         one: '{count} part, on day {last}.',
         other: '{count} parts, from day 0 to day {last}.',
       },
-      onePage:
-        'One page. Split it into parts when the work runs over several days.',
+      onePage: 'One page',
       editParts: 'Edit parts',
       editPartsHint:
         'Each part becomes its own page in the experiment, on a day counted from the start. Sections without a part go on the first one.',
@@ -3223,7 +3212,7 @@ export const library = {
       editAsked: 'Edit what’s asked when used',
       askedWhenUsedHint:
         'What a person fills in when they start an experiment from this template.',
-      nothingAsked: 'Nothing. The experiment starts as it is.',
+      nothingAsked: 'Nothing',
       done: 'Done',
       unsaved:
         'Unsaved changes. Saving makes draft v{version}; experiments already made keep their version.',
@@ -3268,9 +3257,7 @@ export const library = {
       editedBy: 'edited by {editedBy}',
       publishV: 'Publish v{version}…',
       changesSinceV: 'Changes since v{version}',
-      firstVersion: 'First version',
       nothingChanged: 'Nothing changed',
-      everySectionIsNew: 'Every section is new.',
       whenYouPublish: 'When you publish',
       nothingAlreadyMadeChanges: 'Nothing already made changes.',
       areToldVExistsEach:

@@ -675,7 +675,6 @@ function UploadFileStep({
         }
         title={t('data.importFlow.importData')}
         titleLevel={onUploaded ? 2 : 1}
-        meta={t('data.importFlow.storeFileCheckColumns')}
         actions={
           !onUploaded ? (
             <Button

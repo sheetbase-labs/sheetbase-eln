@@ -198,22 +198,25 @@ function useBuiltInFieldColumns(model: BuiltInModel) {
           {
             id: 'key',
             header: t('library.models.builtInModelFields.key'),
-            cell: ({ row }) =>
-              row.original.field ? (
+            cell: ({ row }) => {
+              if (!row.original.field)
+                return <span className="text-fg-muted">—</span>
+
+              const column = reportingColumnName(
+                model.key,
+                row.original.field.fieldName,
+                names,
+              )
+
+              return (
                 <span className="mono text-fg-muted">
                   {row.original.field.fieldName}
-                  <span className="text-fg-faint">
-                    {' · '}
-                    {reportingColumnName(
-                      model.key,
-                      row.original.field.fieldName,
-                      names,
-                    )}
-                  </span>
+                  {column === row.original.field.fieldName ? null : (
+                    <span className="text-fg-faint"> · {column}</span>
+                  )}
                 </span>
-              ) : (
-                <span className="text-fg-muted">—</span>
-              ),
+              )
+            },
           } satisfies RegistryColumn<FieldRow>,
         ]
       : []),
@@ -332,6 +335,7 @@ export function BuiltInModelFields({
               onRowSelectionChange(updater)
             }}
             isLoading={fields.isLoading}
+            phoneRows
           />
         </TableBox>
       </div>

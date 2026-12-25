@@ -252,30 +252,27 @@ function VersionInspector({
         editedAt={editedAt}
       />
       {children}
-      <InspectorSection
-        title={
-          previous
-            ? t('library.templates.templateSectionsBoard.changesSinceV', {
-                version: previous.version,
-              })
-            : t('library.templates.templateSectionsBoard.firstVersion')
-        }
-      >
-        {changes.length && previous ? (
-          <FieldChangeList
-            changes={changes}
-            label={t('library.templates.templateSectionsBoard.changesSinceV', {
-              version: previous.version,
-            })}
-          />
-        ) : (
-          <Muted>
-            {previous
-              ? t('library.templates.templateSectionsBoard.nothingChanged')
-              : t('library.templates.templateSectionsBoard.everySectionIsNew')}
-          </Muted>
-        )}
-      </InspectorSection>
+      {previous ? (
+        <InspectorSection
+          title={t('library.templates.templateSectionsBoard.changesSinceV', {
+            version: previous.version,
+          })}
+        >
+          {changes.length ? (
+            <FieldChangeList
+              changes={changes}
+              label={t(
+                'library.templates.templateSectionsBoard.changesSinceV',
+                { version: previous.version },
+              )}
+            />
+          ) : (
+            <Muted>
+              {t('library.templates.templateSectionsBoard.nothingChanged')}
+            </Muted>
+          )}
+        </InspectorSection>
+      ) : null}
 
       {isDraft ? (
         <InspectorSection

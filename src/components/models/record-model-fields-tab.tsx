@@ -104,12 +104,18 @@ function useRecordFieldColumns(
   modelKey: string,
   version: number | undefined,
   since: (field: ModelVersionField) => number | undefined,
+  fieldKeys: readonly string[],
 ) {
   const dataAccess = useDataAccess()
   const names = useReportingNames()
 
   const muted = (value: string | null) => (
     <span className="text-fg-muted">{value ?? '—'}</span>
+  )
+
+  // With no renames the reporting column repeats the key on every row.
+  const renamed = fieldKeys.some(
+    (key) => reportingColumnName(modelKey, key, names) !== key,
   )
 
   const columns: RegistryColumn<ModelVersionField | InheritedRow>[] = [
@@ -138,7 +144,7 @@ function useRecordFieldColumns(
         )
       },
     },
-    ...(dataAccess
+    ...(dataAccess && renamed
       ? [
           {
             id: 'column',
@@ -228,7 +234,17 @@ export function RecordModelFields({ modelKey }: { modelKey: string }) {
     since,
   } = useRecordFields(modelKey)
 
-  const columns = useRecordFieldColumns(modelKey, version?.version, since)
+  const columns = useRecordFieldColumns(
+    modelKey,
+    version?.version,
+    since,
+    rows.flatMap((row) => {
+      if ('__band' in row) return []
+      const key = isInherited(row) ? row.key : row.field_name
+
+      return key ? [key] : []
+    }),
+  )
 
   if (!version)
     return (
@@ -279,6 +295,7 @@ export function RecordModelFields({ modelKey }: { modelKey: string }) {
             rowSelection={rowSelection}
             onRowSelectionChange={onRowSelectionChange}
             selectable={false}
+            phoneRows
           />
         </TableBox>
         {draft ? (
@@ -329,20 +346,6 @@ export function RecordModelFields({ modelKey }: { modelKey: string }) {
                 recordsTotal,
                 version: version.version,
               })}
-            </Muted>
-          </InspectorSection>
-          <InspectorSection
-            title={t('library.models.recordModelFieldsTab.changingAField')}
-          >
-            <Muted>
-              {draft
-                ? t('library.models.recordModelFieldsTab.editsGoIntoADraftV', {
-                    draftVersion: draft.version,
-                    version: version.version,
-                  })
-                : t('library.models.recordModelFieldsTab.editsGoIntoADraft', {
-                    version: version.version,
-                  })}
             </Muted>
           </InspectorSection>
         </Inspector>

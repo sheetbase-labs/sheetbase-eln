@@ -568,60 +568,58 @@ export function ModelApprovalPanel(props: ModelApprovalPanelProps) {
         version={version}
         publishedVersion={publishedVersion}
       />
-      <div className="flex flex-col gap-3 px-4 pb-1 pt-3 md:px-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Status tone={status.tone}>{status.label}</Status>
-          <Muted>{status.detail}</Muted>
-          {latest ? (
-            <Muted>
-              {t('library.models.modelApprovalPanel.required', {
-                roles: approvers(latest.required_approver_roles),
-              })}
-              {latest.require_independence
-                ? t('library.models.modelApprovalPanel.independentApprover')
-                : t('library.models.modelApprovalPanel.submitterMayApprove')}
-            </Muted>
+      {latest || trail.length ? (
+        <div className="flex flex-col gap-3 px-4 pb-1 pt-3 md:px-6">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Status tone={status.tone}>{status.label}</Status>
+            <Muted>{status.detail}</Muted>
+            {latest ? (
+              <Muted>
+                {t('library.models.modelApprovalPanel.required', {
+                  roles: approvers(latest.required_approver_roles),
+                })}
+                {latest.require_independence
+                  ? t('library.models.modelApprovalPanel.independentApprover')
+                  : t('library.models.modelApprovalPanel.submitterMayApprove')}
+              </Muted>
+            ) : null}
+          </div>
+
+          {trail.length ? (
+            <div>
+              <SectionHeading className="mb-1">
+                {t('library.models.modelApprovalPanel.approvalTrail')}
+              </SectionHeading>
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {trail.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="flex flex-wrap items-baseline gap-x-2 text-label"
+                  >
+                    <Status tone={TRAIL_TONE[entry.kind]}>
+                      {TRAIL_LABEL[entry.kind]}
+                    </Status>
+                    <span className="text-fg">
+                      {actorLabel(entry.actorUserId)}
+                    </span>
+                    {entry.role ? (
+                      <span className="text-fg-muted">· {entry.role}</span>
+                    ) : null}
+                    <span className="text-fg-muted">
+                      {formatNotebookDateTime(entry.at)}
+                    </span>
+                    {entry.reason ? (
+                      <span className="max-w-full whitespace-normal text-fg-muted">
+                        “{entry.reason}”
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
         </div>
-
-        {trail.length ? (
-          <div>
-            <SectionHeading className="mb-1">
-              {t('library.models.modelApprovalPanel.approvalTrail')}
-            </SectionHeading>
-            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-              {trail.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="flex flex-wrap items-baseline gap-x-2 text-label"
-                >
-                  <Status tone={TRAIL_TONE[entry.kind]}>
-                    {TRAIL_LABEL[entry.kind]}
-                  </Status>
-                  <span className="text-fg">
-                    {actorLabel(entry.actorUserId)}
-                  </span>
-                  {entry.role ? (
-                    <span className="text-fg-muted">· {entry.role}</span>
-                  ) : null}
-                  <span className="text-fg-muted">
-                    {formatNotebookDateTime(entry.at)}
-                  </span>
-                  {entry.reason ? (
-                    <span className="max-w-full whitespace-normal text-fg-muted">
-                      “{entry.reason}”
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <Muted>
-            {t('library.models.modelApprovalPanel.noApprovalActivityYet')}
-          </Muted>
-        )}
-      </div>
+      ) : null}
 
       <SubmitDialog
         open={dialog === 'submit'}

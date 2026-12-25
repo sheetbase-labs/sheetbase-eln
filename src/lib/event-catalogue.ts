@@ -2503,7 +2503,7 @@ export const EVENT_CATALOGUE: readonly EventCatalogueEntry[] = Object.freeze([
     introducedIn: 'extensions-05',
     consumers: webhookSse,
     notes:
-      'Payload carries `extensionKey` (the plugin’s name in the workspace), `point`, `itemId`, `ok`, `runner`, `durationMs` and, on failure, a short `error`. Inputs and answers are never included.',
+      'Payload carries `extensionKey` (the plugin’s name in the workspace), `point`, `itemId`, `ok`, `runner`, `durationMs` and, on failure, a short `error`. Inputs and answers are never included. A plugin run by a search is not recorded.',
   },
   {
     name: 'ai.eval.completed',

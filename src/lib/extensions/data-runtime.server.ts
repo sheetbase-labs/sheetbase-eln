@@ -122,8 +122,12 @@ export async function withItem<
 
   const started = deps.now()
 
-  const record = (ok: boolean, error?: string) =>
-    audit(deps, {
+  const record = async (ok: boolean, error?: string): Promise<void> => {
+    // Every search runs the plugin and changes nothing, so it
+    // stays out of the audit trail. The plugin's own log still keeps the run.
+    if (point === 'search-providers') return
+
+    await audit(deps, {
       workspaceId: caller.workspaceId,
       actorUserId: caller.actorUserId,
       resolved,
@@ -134,6 +138,7 @@ export async function withItem<
       durationMs: deps.now() - started,
       error,
     })
+  }
 
   try {
     const value = await work(declaration, resolved)

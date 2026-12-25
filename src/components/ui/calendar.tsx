@@ -15,6 +15,7 @@ function Calendar({
     <DayPicker
       data-slot="calendar"
       showOutsideDays={showOutsideDays}
+      weekStartsOn={1}
       className={cn('p-3', className)}
       classNames={{
         months: 'relative flex flex-col gap-4 sm:flex-row',
@@ -24,11 +25,11 @@ function Calendar({
         nav: 'flex items-center gap-1',
         button_previous: cn(
           buttonVariants({ variant: 'secondary', size: 'icon' }),
-          'absolute left-1 top-0 size-7 bg-transparent p-0 opacity-70 hover:opacity-100',
+          'absolute left-1 top-0 z-10 size-7 bg-transparent p-0 opacity-70 hover:opacity-100',
         ),
         button_next: cn(
           buttonVariants({ variant: 'secondary', size: 'icon' }),
-          'absolute right-1 top-0 size-7 bg-transparent p-0 opacity-70 hover:opacity-100',
+          'absolute right-1 top-0 z-10 size-7 bg-transparent p-0 opacity-70 hover:opacity-100',
         ),
         month_grid: 'w-full border-collapse space-y-1',
         weekdays: 'flex',
@@ -42,10 +43,9 @@ function Calendar({
         ),
         range_end: 'day-range-end',
         selected:
-          'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground',
+          'rounded-md bg-primary text-primary-foreground [&>button]:text-primary-foreground [&>button]:hover:bg-transparent hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground',
         today: 'bg-accent text-accent-foreground',
-        outside:
-          'day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground aria-selected:opacity-30',
+        outside: 'day-outside text-muted-foreground opacity-50',
         disabled: 'text-muted-foreground opacity-50',
         range_middle:
           'aria-selected:bg-accent aria-selected:text-accent-foreground',

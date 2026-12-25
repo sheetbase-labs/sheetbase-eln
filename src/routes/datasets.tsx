@@ -267,7 +267,7 @@ function DatasetsList() {
       },
       {
         id: 'validation',
-        size: 200,
+        size: 150,
         header: t('data.datasetsList.validation'),
         accessorFn: (d) => datasetValidation(d).label,
         cell: ({ row }) => {

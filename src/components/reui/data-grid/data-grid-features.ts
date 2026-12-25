@@ -65,8 +65,12 @@ export interface DataGridColumnMeta<TData> {
    * so the name beside it gets the room. */
   keepSize?: boolean
 
+  /** The width that shows the longest value whole. Spare width goes to these
+   * columns before the name takes it. */
+  fullSize?: number
+
   /** The part this column plays on a phone row, when its id does not say. */
-  phone?: 'name' | 'status' | 'control' | 'skip'
+  phone?: 'name' | 'status' | 'fact' | 'control' | 'skip'
 
   /** Drop the column while every row shows the same value: it says nothing. */
   hideWhenUniform?:

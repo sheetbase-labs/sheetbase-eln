@@ -1,8 +1,6 @@
-import { useLayoutEffect, useMemo, useReducer } from 'react'
+import { useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { ColumnVisibilityState } from '@tanstack/react-table'
-
-const REGAIN = 24
 
 function scrollerOf(root: HTMLElement): HTMLElement | null {
   let el = root.querySelector('table')?.parentElement ?? null
@@ -24,10 +22,20 @@ interface FitState {
 }
 
 type FitAction =
-  | { kind: 'overflow'; width: number; candidates: readonly string[] }
+  | {
+      kind: 'overflow'
+      width: number
+      /** How wide the table needs to be with every column in. */
+      need: number
+      candidates: readonly string[]
+    }
+  | { kind: 'reset' }
   | { kind: 'room'; width: number; candidates: readonly string[] }
 
 function fitReducer(state: FitState, action: FitAction): FitState {
+  if (action.kind === 'reset')
+    return state.ids.length ? { ids: [], widths: {} } : state
+
   const open = new Set(action.candidates)
 
   const ids = state.ids.filter((id) => open.has(id))
@@ -41,13 +49,13 @@ function fitReducer(state: FitState, action: FitAction): FitState {
 
     return {
       ids: [...ids, next],
-      widths: { ...state.widths, [next]: action.width },
+      widths: { ...state.widths, [next]: action.need },
     }
   }
 
   const last = ids.at(-1)
 
-  if (last && action.width > (state.widths[last] ?? Infinity) + REGAIN) {
+  if (last && action.width >= (state.widths[last] ?? Infinity)) {
     return { ...state, ids: ids.slice(0, -1) }
   }
 
@@ -67,6 +75,16 @@ export function useFitColumns(
     [candidateKey],
   )
 
+  // A new set of rows (loading placeholders, then data) can need a different
+  // width, so what was dropped for the old rows is decided again.
+  const seen = useRef(remeasureKey)
+
+  useLayoutEffect(() => {
+    if (seen.current === remeasureKey) return
+    seen.current = remeasureKey
+    dispatch({ kind: 'reset' })
+  }, [remeasureKey])
+
   useLayoutEffect(() => {
     const root = gridRef.current
 
@@ -81,6 +99,7 @@ export function useFitColumns(
       dispatch({
         kind: overflow ? 'overflow' : 'room',
         width: scroller.clientWidth,
+        need: scroller.scrollWidth,
         candidates,
       })
     }
@@ -108,7 +127,12 @@ export function dropOrder(
   keep: readonly string[] = [],
 ): string {
   const data = ids.filter((id): id is string => Boolean(id) && id !== '__bulk')
-  const stay = new Set([...pinned, ...data.slice(0, 2)])
+
+  const stay = new Set([
+    ...pinned,
+    ...data.slice(0, 2),
+    ...data.filter((id) => id === 'status'),
+  ])
 
   return data
     .filter((id) => !stay.has(id) && hidden[id] !== false)

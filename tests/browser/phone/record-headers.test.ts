@@ -170,6 +170,30 @@ test('a registry entry keeps Submit in its header on a phone', async ({
   ).toBeVisible({ timeout: 60_000 })
 })
 
+test('a study has one Details button on a phone, on every tab', async ({
+  page,
+}) => {
+  await signIn(page)
+  await page.goto('/records/STD-0001/notebook')
+  await waitForHydration(page)
+
+  const actions = page.locator('[data-page-actions]')
+  const details = actions.getByRole('button', { name: 'Details' })
+
+  // Submit comes from the notebook, which loads behind the Details tab.
+  await expect(actions.getByRole('button', { name: /^Submit/ })).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(details).toHaveCount(1)
+
+  await page.getByRole('tab', { name: 'Notebook' }).click()
+  await expect(details).toHaveCount(1)
+  await details.click()
+  await expect(
+    page.getByRole('dialog').getByText('Notebook state'),
+  ).toBeVisible()
+})
+
 for (const record of KINDS) {
   test(`the ${record.kind} header keeps the shared order on a phone`, async ({
     page,

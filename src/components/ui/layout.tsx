@@ -6,6 +6,7 @@ import { Icon } from '#/components/icons'
 import { Breadcrumb } from './breadcrumb'
 import type { Crumb } from './breadcrumb'
 import { Button } from './button'
+import { InspectorButtonContext } from './inspector-button'
 import { SectionLayoutContext } from './section-layout'
 import type { SectionLayoutMode } from './section-layout'
 import { Sheet, SheetContent } from './sheet'
@@ -414,6 +415,8 @@ export function Inspector({
 }) {
   const [internalOpen, setInternalOpen] = useState(false)
   const open = controlledOpen ?? internalOpen
+  const pageShown = use(InspectorButtonContext)
+  const ownButton = controlledOpen === undefined && pageShown
 
   // The details button sits with the page's other actions, so it never floats
   // over the text. A page without an action row keeps the floating button.
@@ -456,7 +459,7 @@ export function Inspector({
         {children}
       </aside>
       <span ref={anchor} hidden data-inspector-anchor />
-      {controlledOpen === undefined && headerSlot
+      {ownButton && headerSlot
         ? createPortal(
             <Button
               data-local-inspector-trigger
@@ -472,7 +475,7 @@ export function Inspector({
             headerSlot,
           )
         : null}
-      {controlledOpen === undefined && !headerSlot ? (
+      {ownButton && !headerSlot ? (
         <Button
           data-local-inspector-trigger
           type="button"

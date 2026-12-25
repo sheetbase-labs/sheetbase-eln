@@ -51,6 +51,7 @@ import { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
+import { InspectorButtonContext } from '#/components/ui/inspector-button'
 import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
 
 import { useRecordPanelData } from './-record-panel-data'
@@ -152,7 +153,9 @@ function EmbeddedNotebook({
 
   return (
     <Suspense fallback={null}>
-      <RecordNotebookPage context={context} recordId={recordId} embedded />
+      <InspectorButtonContext value={show}>
+        <RecordNotebookPage context={context} recordId={recordId} embedded />
+      </InspectorButtonContext>
     </Suspense>
   )
 }

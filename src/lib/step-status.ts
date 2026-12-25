@@ -161,3 +161,8 @@ export function instrumentNamedBy<
 
   return hits.length === 1 ? hits[0] : null
 }
+
+/** The number a person reads beside the step. */
+export function stepNumberOf(step: StepProgress): string {
+  return String(step.partStepIndex ?? step.stepNumber ?? step.index)
+}

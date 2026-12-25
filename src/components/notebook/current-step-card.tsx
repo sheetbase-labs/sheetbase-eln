@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
@@ -12,17 +11,17 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
-import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
-import { useInstruments } from '#/components/instruments/instruments-data'
-import { useStepTimers } from '#/components/notebook/step-timer'
-import { guessPartDone, guessStepDone } from '#/components/notebook/step-guess'
+import { guessPartDone } from '#/components/notebook/step-guess'
 import {
-  notebookBlockPayloadSchema,
-  notebookDataClient,
-  notebookQueryKeys,
-} from '#/lib/notebook-data'
-import { useRecordPartsProgress } from '#/components/notebook/use-record-parts'
+  BookStepInstrument,
+  StepPlateDialog,
+  StepResultFields,
+  useSetStepDone,
+  useStepResultForm,
+} from '#/components/notebook/step-actions'
+import { useRecordSteps } from '#/components/notebook/use-record-steps'
+import { notebookDataClient, notebookQueryKeys } from '#/lib/notebook-data'
 import {
   SignOffPartCard,
   usePartSignoffs,
@@ -37,13 +36,9 @@ import {
 } from '#/lib/experiment-parts'
 import { refusalReason } from '#/lib/refusal-reason'
 import type { PartProgress } from '#/lib/experiment-parts'
-import { currentStep, instrumentNamedBy, stepProgress } from '#/lib/step-status'
+import { currentStep, stepNumberOf } from '#/lib/step-status'
 import type { StepBlockLike, StepProgress } from '#/lib/step-status'
-import { NewRunDialog } from '#/components/plates/new-run-dialog'
-import { addPlateRunToExperiment } from '#/lib/plate-experiment-run'
-import { plateRunReference } from '#/lib/plate-runs'
 import { platesLine } from '#/components/notebook/step-plates-line'
-import { stepTimerQueryKeys } from '#/lib/step-timers'
 import { ProgressRail } from '#/components/ui/progress-rail'
 import { useRecordSubmitVariant } from '#/components/notebook/record-actions'
 import { Card } from '#/components/ui/card'
@@ -76,40 +71,7 @@ export function CurrentStepCard({
   currentUserId?: string
   currentUserName?: string
 }) {
-  const timers = useStepTimers()
-
-  const timerBlockIds = React.useMemo(
-    () =>
-      new Set(
-        (timers.data ?? [])
-          .filter((timer) => timer.itemId === null)
-          .map((timer) => timer.blockId),
-      ),
-    [timers.data],
-  )
-
-  const partBlocks = React.useMemo(
-    () =>
-      blocks.map((block) => ({
-        id: block.id,
-        type: block.type,
-        partId: block.partId,
-        payload: notebookBlockPayloadSchema.safeParse(block.payload).data ?? {},
-      })),
-    [blocks],
-  )
-
-  const { parts } = useRecordPartsProgress(recordId, partBlocks)
-
-  const signoffs = usePartSignoffs(
-    recordId,
-    parts.some((p) => p.requiresSignOff),
-  )
-
-  const steps = React.useMemo(
-    () => stepProgress(blocks, timerBlockIds, parts),
-    [blocks, timerBlockIds, parts],
-  )
+  const { steps, parts, timerBlockIds } = useRecordSteps(recordId, blocks)
 
   if (steps.length === 0 && parts.length === 0) return null
   const current = currentStep(steps)
@@ -142,26 +104,16 @@ export function CurrentStepCard({
           part={nowPart}
           startedAt={startedAt}
         />
-      ) : nowPart?.awaitingSignOff ? (
-        <SignOffPartCard
-          recordId={recordId}
-          workspaceId={workspaceId}
-          part={nowPart}
-          next={
-            parts.find((part) => part.number === nowPart.number + 1) ?? null
-          }
-          status={signoffs.find((row) => row.partId === nowPart.id)}
-          canEdit={canEdit}
-          currentUserId={currentUserId}
-          currentUserName={currentUserName}
-          submit={renderSubmit?.('secondary')}
-        />
       ) : nowPart ? (
-        <RunningPart
+        <PartStep
           recordId={recordId}
           part={nowPart}
+          parts={parts}
           canEdit={canEdit}
           startedAt={startedAt}
+          workspaceId={workspaceId}
+          currentUserId={currentUserId}
+          currentUserName={currentUserName}
           submit={renderSubmit?.('secondary')}
         />
       ) : (
@@ -175,20 +127,54 @@ export function CurrentStepCard({
   )
 }
 
-function useRefreshSteps(recordId: string) {
-  const queryClient = useQueryClient()
+/** What finishes the part a person is on once its steps are done. */
+export function PartStep({
+  recordId,
+  part,
+  parts,
+  canEdit,
+  startedAt,
+  workspaceId,
+  currentUserId,
+  currentUserName,
+  submit,
+}: {
+  recordId: string
+  part: PartProgress
+  parts: readonly PartProgress[]
+  canEdit: boolean
+  startedAt?: string
+  workspaceId?: string
+  currentUserId?: string
+  currentUserName?: string
+  submit?: React.ReactNode
+}) {
+  const signoffs = usePartSignoffs(
+    recordId,
+    parts.some((p) => p.requiresSignOff),
+  )
 
-  return React.useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: notebookQueryKeys.blocks(recordId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: partQueryKeys.forRecord(recordId),
-      }),
-      queryClient.invalidateQueries({ queryKey: stepTimerQueryKeys.all }),
-    ])
-  }, [queryClient, recordId])
+  return part.awaitingSignOff ? (
+    <SignOffPartCard
+      recordId={recordId}
+      workspaceId={workspaceId}
+      part={part}
+      next={parts.find((p) => p.number === part.number + 1) ?? null}
+      status={signoffs.find((row) => row.partId === part.id)}
+      canEdit={canEdit}
+      currentUserId={currentUserId}
+      currentUserName={currentUserName}
+      submit={submit}
+    />
+  ) : (
+    <RunningPart
+      recordId={recordId}
+      part={part}
+      canEdit={canEdit}
+      startedAt={startedAt}
+      submit={submit}
+    />
+  )
 }
 
 function partLaterLine(
@@ -313,47 +299,11 @@ function RunningStep({
   part: PartProgress | null
   startedAt?: string
 }) {
-  const refresh = useRefreshSteps(recordId)
-  const queryClient = useQueryClient()
   const forwardVariant = useForwardVariant()
   const [adding, setAdding] = React.useState(false)
   const [addingPlate, setAddingPlate] = React.useState(false)
 
-  // The step shows done at once; if the server refuses, it goes back and the
-  // reason is shown.
-  // The number is read when the button is pressed: by the time the server
-  // answers, the card has moved on to the next step.
-  const markDone = useMutation({
-    mutationFn: (input: { blockId: string; number: string }) =>
-      notebookDataClient.rpc('set_step_done', {
-        p_block_id: input.blockId,
-        p_done: true,
-      }),
-    onMutate: async (input) => {
-      await queryClient.cancelQueries({
-        queryKey: notebookQueryKeys.blocks(recordId),
-      })
-
-      return guessStepDone(
-        queryClient,
-        notebookQueryKeys.blocks(recordId),
-        input.blockId,
-        true,
-      )
-    },
-    onSuccess: (_data, input) => {
-      void refresh()
-      toast.success(
-        t('notebook.currentStep.stepDone', { number: input.number }),
-      )
-    },
-    onError: (error, _input, guessed) => {
-      guessed?.undo()
-      toast.error(
-        refusalReason(error, t('notebook.currentStep.couldNotFinish')),
-      )
-    },
-  })
+  const markDone = useSetStepDone(recordId)
 
   const position =
     step.partNumber != null &&
@@ -398,9 +348,8 @@ function RunningStep({
               onClick={() =>
                 markDone.mutate({
                   blockId: step.blockId,
-                  number: String(
-                    step.partStepIndex ?? step.stepNumber ?? step.index,
-                  ),
+                  number: stepNumberOf(step),
+                  done: true,
                 })
               }
               icon="check"
@@ -415,56 +364,10 @@ function RunningStep({
         ) : null}
       </div>
       {addingPlate ? (
-        <NewRunDialog
-          open={addingPlate}
-          onOpenChange={setAddingPlate}
-          experimentId={recordId}
-          chooseStep
-          stepBlockId={step.blockId}
-          onCreated={(run, stepBlockId) => {
-            void addPlateRunToExperiment(notebookDataClient, {
-              runId: run.id,
-              recordId,
-              stepBlockId,
-            })
-              .then(async (placed) => {
-                await refresh()
-
-                if (!placed.step) return
-                const placedStep = placed.step
-                const number = String(placedStep.step_number ?? step.index)
-
-                toast(
-                  t('features.plateRuns.step.added', {
-                    reference: plateRunReference(run.number),
-                    number,
-                  }),
-                  {
-                    action: {
-                      label: t('features.plateRuns.step.markDone'),
-                      onClick: () =>
-                        void notebookDataClient
-                          .rpc('set_step_done', {
-                            p_block_id: placedStep.block_id,
-                            p_done: true,
-                          })
-                          .then(() => {
-                            void refresh()
-                            toast.success(
-                              t('notebook.currentStep.stepDone', { number }),
-                            )
-                          })
-                          .catch(() =>
-                            toast.error(
-                              t('features.plateRuns.step.couldNotFinish'),
-                            ),
-                          ),
-                    },
-                  },
-                )
-              })
-              .catch(() => toast.error(t('features.plateRuns.tab.couldNotAdd')))
-          }}
+        <StepPlateDialog
+          recordId={recordId}
+          step={step}
+          onClose={() => setAddingPlate(false)}
         />
       ) : null}
       {adding ? (
@@ -540,48 +443,6 @@ function AllDone({
   )
 }
 
-function BookStepInstrument({
-  recordId,
-  step,
-}: {
-  recordId: string
-  step: StepProgress
-}) {
-  const instruments = useInstruments()
-
-  const named = React.useMemo(() => {
-    const list = (instruments.data ?? []).filter(
-      (instrument) => !instrument.retiredAt && !instrument.outOfServiceAt,
-    )
-
-    return (
-      list.find((instrument) => instrument.id === step.instrumentId) ??
-      instrumentNamedBy(step.text, list)
-    )
-  }, [instruments.data, step.instrumentId, step.text])
-
-  return (
-    <Button
-      icon="calendar"
-      nativeButton={false}
-      render={
-        <Link
-          to="/schedule"
-          search={{
-            book: named?.id,
-            experiment: recordId,
-            returnTo: `/experiments/${encodeURIComponent(recordId)}`,
-          }}
-        />
-      }
-    >
-      {named
-        ? t('notebook.currentStep.bookNamed', { name: named.name })
-        : t('notebook.currentStep.bookInstrument')}
-    </Button>
-  )
-}
-
 function AddResultDialog({
   recordId,
   step,
@@ -591,33 +452,7 @@ function AddResultDialog({
   step: StepProgress
   onClose: () => void
 }) {
-  const refresh = useRefreshSteps(recordId)
-  const queryClient = useQueryClient()
-  const [label, setLabel] = React.useState('')
-  const [value, setValue] = React.useState('')
-  const [unit, setUnit] = React.useState('')
-
-  const add = useMutation({
-    mutationFn: () =>
-      notebookDataClient.rpc('add_step_result', {
-        p_block_id: step.blockId,
-        p_label: label.trim(),
-        p_value: value.trim(),
-        p_unit: unit.trim() || null,
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: notebookQueryKeys.blocks(recordId),
-      })
-      await refresh()
-      toast.success(t('notebook.currentStep.resultAdded'))
-      onClose()
-    },
-    onError: (error) =>
-      toast.error(refusalReason(error, t('notebook.currentStep.couldNotAdd'))),
-  })
-
-  const ready = label.trim() !== '' && value.trim() !== ''
+  const form = useStepResultForm(recordId, step, onClose)
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -629,39 +464,9 @@ function AddResultDialog({
             text: step.text.slice(0, 120),
           })}
         />
-        <form
-          className="flex min-h-0 flex-1 flex-col"
-          onSubmit={(event) => {
-            event.preventDefault()
-
-            if (ready && !add.isPending) add.mutate()
-          }}
-        >
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={form.onSubmit}>
           <DialogBody>
-            <Field label={t('notebook.currentStep.whatLabel')} required>
-              <Input
-                autoFocus
-                value={label}
-                maxLength={200}
-                onChange={(event) => setLabel(event.target.value)}
-              />
-            </Field>
-            <div className="grid grid-cols-[1fr_7rem] gap-3">
-              <Field label={t('notebook.currentStep.valueLabel')} required>
-                <Input
-                  value={value}
-                  maxLength={200}
-                  onChange={(event) => setValue(event.target.value)}
-                />
-              </Field>
-              <Field label={t('notebook.currentStep.unitLabel')}>
-                <Input
-                  value={unit}
-                  maxLength={40}
-                  onChange={(event) => setUnit(event.target.value)}
-                />
-              </Field>
-            </div>
+            <StepResultFields form={form} />
             <p className="m-0 text-label text-fg-muted">
               {t('notebook.currentStep.addResultHint')}
             </p>
@@ -670,12 +475,8 @@ function AddResultDialog({
             <Button type="button" onClick={onClose}>
               {t('common.actions.cancel')}
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!ready || add.isPending}
-            >
-              {add.isPending
+            <Button type="submit" variant="primary" disabled={!form.canSave}>
+              {form.saving
                 ? t('notebook.currentStep.adding')
                 : t('notebook.currentStep.add')}
             </Button>

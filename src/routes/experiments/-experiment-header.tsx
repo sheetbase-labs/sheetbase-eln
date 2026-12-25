@@ -110,9 +110,10 @@ export function ExperimentActions({
 export function ExperimentStateLine({
   reviewing,
   inReview,
-  ownerName,
   isAuthor,
-  submittedAt,
+  submission,
+  submitterName,
+  isSubmitter,
   revisionId,
   waitingNames,
   locked,
@@ -120,10 +121,12 @@ export function ExperimentStateLine({
 }: {
   reviewing: boolean
   inReview: boolean
-  ownerName: string
-
   isAuthor: boolean
-  submittedAt?: string
+
+  /** Who sent it in and when, which need not be the experiment's owner. */
+  submission?: Pick<ReviewSubmissionWire, 'submitted_at'> | null
+  submitterName: string
+  isSubmitter: boolean
   revisionId?: string
   waitingNames: readonly string[]
 
@@ -143,13 +146,14 @@ export function ExperimentStateLine({
   if (!reviewing && needsSomeoneElse && isAuthor)
     return <NeedsSomeoneElseLine submission={needsSomeoneElse} />
 
-  const date = submittedAt ? formatDate(submittedAt) : ''
+  const date = submission ? formatDate(submission.submitted_at) : ''
 
   return (
     <RecordStateLine
       tone="review"
       action={
-        revisionId ? (
+        // A reviewer's Approve and Request changes already open the review.
+        revisionId && !reviewing ? (
           <Link
             to="/review/$revisionId"
             params={{ revisionId }}
@@ -169,18 +173,22 @@ export function ExperimentStateLine({
               })
             : t('projects.experimentPage.reviewBand.waitingTitle')}
       </strong>{' '}
-      <span className="text-fg-muted max-md:hidden">
-        {reviewing
-          ? t('projects.experimentPage.reviewBand.body', {
-              name: ownerName,
-              date,
-            })
-          : isAuthor
-            ? t('projects.experimentPage.reviewBand.authorBody', { date })
-            : t('projects.experimentPage.reviewBand.othersBody', {
-                name: ownerName,
+      {submission ? (
+        <span className="text-fg-muted">
+          {isSubmitter
+            ? t('projects.experimentPage.reviewBand.youSubmitted', { date })
+            : t('projects.experimentPage.reviewBand.submitted', {
+                name: submitterName,
                 date,
               })}
+        </span>
+      ) : null}{' '}
+      <span className="text-fg-muted max-md:hidden">
+        {reviewing
+          ? t('projects.experimentPage.reviewBand.reviewerHint')
+          : isSubmitter
+            ? t('projects.experimentPage.reviewBand.submitterHint')
+            : t('projects.experimentPage.reviewBand.othersHint')}
       </span>
     </RecordStateLine>
   )

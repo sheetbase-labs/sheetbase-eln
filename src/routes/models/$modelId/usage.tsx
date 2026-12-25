@@ -26,9 +26,6 @@ export const Route = createFileRoute('/models/$modelId/usage')({
   component: ModelUsage,
 })
 
-/** How many values a field holds is what this table is for. */
-const KEEP_VALUES = ['values']
-
 function ModelUsage() {
   const { modelId } = Route.useParams()
 
@@ -64,6 +61,7 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
     {
       id: 'field',
       header: t('library.models.usage.field'),
+      meta: { grow: true },
       cell: ({ row }) => (
         <span className="font-medium">{row.original.label}</span>
       ),
@@ -71,13 +69,26 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
     {
       id: 'type',
       header: t('library.models.usage.type'),
+      accessorFn: (field) => fieldTypeName(field),
+      enableSorting: false,
       cell: ({ row }) => fieldTypeName(row.original),
       meta: { cellClassName: 'text-fg-muted' },
     },
     {
       id: 'values',
       header: t('library.models.usage.values'),
-      cell: ({ row }) => row.original.usageCount,
+      accessorFn: (field) => field.usageCount,
+      enableSorting: false,
+      cell: ({ row }) => (
+        <>
+          <span className="max-md:hidden">{row.original.usageCount}</span>
+          <span className="md:hidden">
+            {t('library.models.usage.valueCount', {
+              count: row.original.usageCount,
+            })}
+          </span>
+        </>
+      ),
       meta: {
         ...rightAligned<(typeof fieldRows)[number]>().meta,
         cellClassName: 'num text-right',
@@ -107,7 +118,7 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
               columns={columns}
               getRowId={(field) => field.id}
               selectable={false}
-              keepColumns={KEEP_VALUES}
+              phoneRows
             />
           </TableBox>
         ) : (

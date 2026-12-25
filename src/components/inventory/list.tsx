@@ -331,6 +331,9 @@ function useToolbarSlot() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
+  // Checked after every render: the header's tabs can arrive after the
+  // toolbar (they wait for the lists they filter), and its slot with them.
+  // Setting the same element again changes nothing, so this does not loop.
   useLayoutEffect(() => {
     setSlot(
       phone
@@ -339,7 +342,7 @@ function useToolbarSlot() {
             '[data-list-header] [data-list-toolbar-slot]',
           ) ?? null),
     )
-  }, [anchor, phone])
+  })
 
   return { setAnchor, slot }
 }
@@ -671,7 +674,7 @@ export type MobileItem = {
 
 /** The one phone row: every list on a phone looks like this. */
 export const PHONE_ROW_CLASS =
-  'flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-0.5 border-0 border-b border-border-subtle bg-transparent px-3 py-1.5 text-left text-body text-fg no-underline hover:bg-row-hover hover:text-fg hover:no-underline active:bg-nav-selected [&_a]:no-underline! [&_a]:decoration-transparent!'
+  'flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-0.5 border-0 border-b border-border-subtle bg-transparent px-4 py-1.5 text-left text-body text-fg no-underline hover:bg-row-hover hover:text-fg hover:no-underline active:bg-nav-selected [&_a]:no-underline! [&_a]:decoration-transparent!'
 
 export function MobileList({
   items,

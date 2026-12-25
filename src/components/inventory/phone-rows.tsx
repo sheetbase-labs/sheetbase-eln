@@ -7,6 +7,7 @@ import { cn } from '#/lib/utils'
 import { PHONE_ROW_CLASS } from './list'
 import { isBand } from './registry-grid-data'
 import { phoneSlots } from './phone-slots'
+import { factOf, isEmptyValue, isShort } from './phone-facts'
 import type { RegistryRow } from './registry-grid-data'
 
 /** The facts this row has a value for, so a gap leaves no stray dot. */
@@ -17,7 +18,7 @@ function rowFacts<T extends RowData>(
   return facts.filter((id) => {
     const value = row.getValue(id)
 
-    return value !== undefined && value !== null && value !== ''
+    return !isEmptyValue(factOf.parse(value))
   })
 }
 
@@ -115,12 +116,19 @@ export function PhoneRows<T extends RowData>({
                 {slots.id ? (
                   <span className="mono shrink-0">{cellOf(row, slots.id)}</span>
                 ) : null}
-                {rowFacts(row, slots.facts).map((fact, index) => (
+                {rowFacts(row, slots.facts).map((fact, index, shown) => (
                   <span
                     key={fact}
                     // The ID stays whole; the facts share what is left and each
                     // ends in an ellipsis when it is cut.
-                    className="flex min-w-0 items-center gap-1.5"
+                    className={cn(
+                      'flex items-center gap-1.5',
+                      index > 0 &&
+                        index === shown.length - 1 &&
+                        isShort(factOf.parse(row.getValue(fact)))
+                        ? 'shrink-0'
+                        : 'min-w-0',
+                    )}
                   >
                     {slots.id || index > 0 ? <span aria-hidden>·</span> : null}
                     <span className="min-w-0 truncate">

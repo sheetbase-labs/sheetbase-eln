@@ -1,9 +1,7 @@
-import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
-import { Icon } from '#/components/icons'
-import { cn } from '#/lib/utils'
+import { MobileList as SharedMobileList } from '#/components/inventory/list'
 
 export type MobileRow = {
   key: string
@@ -15,70 +13,33 @@ export type MobileRow = {
   selected?: boolean
 }
 
+/**
+ * The phone rows of the project, experiment and search lists. They are the
+ * shared phone row, so these lists read the same as every other.
+ */
 export function MobileList({
   rows,
   label,
-  className,
 }: {
   rows: MobileRow[]
   label: string
   className?: string
 }) {
   return (
-    <ul aria-label={label} className={cn('m-0 list-none p-0', className)}>
-      {rows.map((r) => {
-        const inner = (
-          <>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="line-clamp-2 break-words text-body font-medium text-fg">
-                {r.title}
-              </span>
-              {r.meta ? (
-                <span className="truncate text-label text-fg-muted">
-                  {r.meta}
-                </span>
-              ) : null}
-            </span>
-            {r.status ? (
-              <span className="shrink-0 text-label">
-                <Status tone={r.status.tone}>{r.status.label}</Status>
-              </span>
-            ) : null}
-            {r.link ? (
-              <Icon
-                name="chevronRight"
-                size={14}
-                className="shrink-0 text-fg-muted"
-              />
-            ) : null}
-          </>
-        )
-
-        const cls = cn(
-          'flex min-h-14 w-full items-center gap-3 border-0 border-b border-border-subtle bg-transparent px-4 py-2 text-left text-fg no-underline hover:bg-surface-hover hover:text-fg hover:no-underline',
-          r.selected && 'bg-selection',
-        )
-
-        return (
-          <li key={r.key}>
-            {r.link ? (
-              <Link {...r.link} className={cls}>
-                {inner}
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className={cn(cls, 'cursor-pointer font-[inherit]')}
-                aria-pressed={r.selected}
-                onClick={r.onClick}
-              >
-                {inner}
-              </button>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+    <SharedMobileList
+      label={label}
+      items={rows.map((r) => ({
+        key: r.key,
+        title: r.title,
+        sub: r.meta,
+        status: r.status ? (
+          <Status tone={r.status.tone}>{r.status.label}</Status>
+        ) : undefined,
+        link: r.link,
+        onSelect: r.onClick,
+        selected: r.selected,
+      }))}
+    />
   )
 }
 

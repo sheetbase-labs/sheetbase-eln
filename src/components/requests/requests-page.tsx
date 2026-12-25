@@ -96,9 +96,7 @@ function requestColumns({
       size: 280,
       accessorFn: (r) => r.title,
       cell: ({ row }) => (
-        <span className="truncate font-medium text-fg">
-          {row.original.title}
-        </span>
+        <span className="truncate text-fg">{row.original.title}</span>
       ),
     },
     {

@@ -362,6 +362,25 @@ function columnLabel<T extends RowData>(
   return column?.meta?.headerTitle ?? (isFunction(header) ? id : (header ?? id))
 }
 
+/**
+ * What a phone row leaves out: the same as the table. That is the columns the
+ * person hid, the one the list is grouped by (its band names it) and the ones
+ * that say the same on every row.
+ */
+function phoneHiddenIds(
+  hidden: readonly string[] = [],
+  view: ListView | undefined,
+  groupedBy: string | undefined,
+  autoHidden: readonly string[],
+): ReadonlySet<string> {
+  return new Set([
+    ...hidden,
+    ...(view?.hidden ?? []),
+    ...(groupedBy ? [groupedBy] : []),
+    ...autoHidden,
+  ])
+}
+
 /** A group's name and count; a counted group folds away when it is pressed. */
 function BandLabel({ band, className }: { band: BandRow; className: string }) {
   const { collapsed, toggleBand } = useContext(RegistryRenderContext)
@@ -833,14 +852,7 @@ export function RegistryGrid<T extends RowData>({
 
   const showPhoneRows = phoneRows && phone && !isLoading
 
-  // A phone row leaves out what the table does: columns the person hid, and the
-  // one the list is grouped by, which its band already names.
-  const hiddenIds = new Set([
-    ...(hidden ?? []),
-    ...(viewProp?.hidden ?? []),
-    ...(groupedBy ? [groupedBy] : []),
-    ...autoHidden,
-  ])
+  const hiddenIds = phoneHiddenIds(hidden, viewProp, groupedBy, autoHidden)
 
   return (
     <RegistryRenderContext value={renderContext}>

@@ -129,7 +129,13 @@ function PluginsHeaderActions({
           </DropdownMenuItem>
           <DropdownMenuLinkItem
             icon="download"
-            render={<a href="/api/plugins/kit" download />}
+            render={
+              <a
+                href="/api/plugins/kit"
+                download
+                aria-label={t('plugins.admin.kit')}
+              />
+            }
           >
             {t('plugins.admin.kit')}
           </DropdownMenuLinkItem>

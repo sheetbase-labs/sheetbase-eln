@@ -4,6 +4,7 @@ import { createDataClient } from '#/lib/data-client'
 import { listWorkspaceMembers } from '#/lib/agent-registry'
 import { fetchTermLists } from '#/lib/term-lists'
 import { fetchStorageTree } from '#/lib/storage-locations'
+import { fetchMyProjectAssignments } from '#/lib/workspace-access'
 import { choiceKey } from '#/lib/move-in/check'
 import type { ValueChoice } from '#/lib/move-in/check'
 import type { ValueRow } from '#/lib/move-in/draft'
@@ -35,11 +36,22 @@ export function useMoveOptions(workspaceId: string): MoveOptions {
 
   const projects = useQuery({
     queryKey: ['move-in', 'projects'],
-    queryFn: () =>
-      client.list<{ id: string; title: string }>(
-        'projects',
-        '?select=id,title',
-      ),
+    // Only projects the person can add to: a move puts items there as them.
+    queryFn: async () => {
+      const [all, mine] = await Promise.all([
+        client.list<{ id: string; title: string }>(
+          'projects',
+          '?select=id,title&archived_at=is.null&order=title.asc',
+        ),
+        fetchMyProjectAssignments(client),
+      ])
+
+      const editable = new Set(
+        mine.filter((a) => a.can_edit).map((a) => a.project_id),
+      )
+
+      return all.filter((p) => editable.has(p.id))
+    },
     staleTime: 60_000,
   })
 

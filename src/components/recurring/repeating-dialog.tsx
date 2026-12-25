@@ -20,7 +20,6 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
@@ -39,12 +38,7 @@ import { t } from '#/copy'
 import { RepeatEditDialog } from './repeat-edit-dialog'
 import { recurringQueryKeys, useRepeatRows } from './recurring-data'
 import type { RepeatRow } from './recurring-data'
-
-const TONE: Record<RepeatRow['schedule']['status'], Tone> = {
-  active: 'ok',
-  paused: 'warn',
-  ended: 'draft',
-}
+import { toneOf } from '#/lib/status-tone'
 
 const SHOWN_NOT_MADE = 3
 
@@ -166,7 +160,7 @@ export function RepeatingDialog({
       header: t('projects.recurring.dialog.columns.status'),
       accessorFn: (row) => row.schedule.status,
       cell: ({ row }) => (
-        <Status tone={TONE[row.original.schedule.status]}>
+        <Status tone={toneOf(row.original.schedule.status)}>
           {t(
             `projects.recurring.dialog.status.${row.original.schedule.status}`,
           )}

@@ -5,8 +5,8 @@ import {
 } from '#/components/ui/layout'
 import { Person } from '#/components/ui/person'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { t } from '#/copy'
+import { toneOf } from '#/lib/status-tone'
 
 export type ReviewStepState =
   'pending' | 'active' | 'completed' | 'rejected' | 'returned' | 'unavailable'
@@ -21,15 +21,6 @@ export interface ReviewStep {
   at?: string
 }
 
-const TONE: Record<ReviewStepState, Tone> = {
-  completed: 'ok',
-  active: 'review',
-  rejected: 'bad',
-  returned: 'warn',
-  pending: 'none',
-  unavailable: 'none',
-}
-
 export function ReviewProgress({ steps }: { steps: readonly ReviewStep[] }) {
   return (
     <InspectorSection title={t('projects.revisionPage.inspector.workflow')}>
@@ -37,7 +28,10 @@ export function ReviewProgress({ steps }: { steps: readonly ReviewStep[] }) {
         labelWidth={112}
         items={steps.map((step) => [
           step.title,
-          <Status key={step.id} tone={TONE[step.state]}>
+          <Status
+            key={step.id}
+            tone={toneOf(step.state === 'active' ? 'in_review' : step.state)}
+          >
             <span className="min-w-0">
               {t(`projects.approvalStepper.states.${step.state}`)}
               {step.actor ? ` · ${step.actor}` : ''}

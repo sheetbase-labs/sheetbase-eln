@@ -12,6 +12,7 @@ import { containsPattern } from '#/lib/postgrest-contains'
 import type { PostgrestColumns } from '#/lib/list-filter'
 import { fetchMyProjectAssignments } from '#/lib/workspace-access'
 import { statusWord } from '#/lib/status-words'
+import { toneOf } from '#/lib/status-tone'
 
 export interface SampleListRow {
   uuid: string
@@ -29,14 +30,14 @@ export interface SampleListRow {
 
 const STATUS = Object.fromEntries<SampleListRow['status']>(
   Object.entries({
-    available: { tone: 'ok', label: 'Available' },
-    reserved: { tone: 'progress', label: 'Reserved' },
-    frozen: { tone: 'none', label: 'Frozen' },
-    quarantined: { tone: 'warn', label: 'Quarantine' },
-    expired: { tone: 'bad', label: 'Expired' },
-    hold_exceeded: { tone: 'bad', label: 'Hold exceeded' },
-    consumed: { tone: 'stored', label: 'Consumed' },
-    disposed: { tone: 'stored', label: 'Disposed' },
+    available: { tone: toneOf('available'), label: 'Available' },
+    reserved: { tone: toneOf('reserved'), label: 'Reserved' },
+    frozen: { tone: toneOf('frozen'), label: 'Frozen' },
+    quarantined: { tone: toneOf('quarantined'), label: 'Quarantine' },
+    expired: { tone: toneOf('expired'), label: 'Expired' },
+    hold_exceeded: { tone: toneOf('hold_exceeded'), label: 'Hold exceeded' },
+    consumed: { tone: toneOf('consumed'), label: 'Consumed' },
+    disposed: { tone: toneOf('disposed'), label: 'Disposed' },
   }),
 )
 

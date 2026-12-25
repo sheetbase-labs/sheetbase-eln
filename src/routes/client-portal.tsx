@@ -56,6 +56,7 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { authClient } from '#/lib/auth-client'
 import { t } from '#/copy'
 import { statusWord } from '#/lib/status-words'
+import { toneOf } from '#/lib/status-tone'
 
 const tabs = ['projects', 'reports', 'messages'] as const
 
@@ -105,27 +106,45 @@ interface PortalStatus {
 const PROJECT_STATUS = new Map<string, PortalStatus>([
   [
     'active',
-    { tone: 'progress', label: t('projects.clientPortal.status.active') },
+    {
+      tone: toneOf('active'),
+      label: t('projects.clientPortal.status.inProgress'),
+    },
   ],
   [
     'in_progress',
-    { tone: 'progress', label: t('projects.clientPortal.status.inProgress') },
+    {
+      tone: toneOf('in_progress'),
+      label: t('projects.clientPortal.status.inProgress'),
+    },
   ],
   [
     'in_review',
-    { tone: 'review', label: t('projects.clientPortal.status.inReview') },
+    {
+      tone: toneOf('in_review'),
+      label: t('projects.clientPortal.status.inReview'),
+    },
   ],
   [
     'complete',
-    { tone: 'ok', label: t('projects.clientPortal.status.complete') },
+    {
+      tone: toneOf('complete'),
+      label: t('projects.clientPortal.status.complete'),
+    },
   ],
   [
     'on_hold',
-    { tone: 'warn', label: t('projects.clientPortal.status.onHold') },
+    {
+      tone: toneOf('on_hold'),
+      label: t('projects.clientPortal.status.onHold'),
+    },
   ],
   [
     'archived',
-    { tone: 'none', label: t('projects.clientPortal.status.archived') },
+    {
+      tone: toneOf('archived'),
+      label: t('projects.clientPortal.status.archived'),
+    },
   ],
 ])
 
@@ -133,26 +152,35 @@ const MILESTONE_STATUS = new Map<string, PortalStatus>([
   [
     'not_started',
     {
-      tone: 'draft',
+      tone: toneOf('not_started'),
       label: t('projects.clientPortal.milestoneStatus.planned'),
     },
   ],
   [
     'in_progress',
-    { tone: 'progress', label: t('projects.clientPortal.status.inProgress') },
+    {
+      tone: toneOf('in_progress'),
+      label: t('projects.clientPortal.status.inProgress'),
+    },
   ],
   [
     'completed',
-    { tone: 'ok', label: t('projects.clientPortal.milestoneStatus.delivered') },
+    {
+      tone: toneOf('completed'),
+      label: t('projects.clientPortal.milestoneStatus.delivered'),
+    },
   ],
   [
     'blocked',
-    { tone: 'bad', label: t('projects.clientPortal.milestoneStatus.blocked') },
+    {
+      tone: toneOf('blocked'),
+      label: t('projects.clientPortal.milestoneStatus.blocked'),
+    },
   ],
   [
     'cancelled',
     {
-      tone: 'none',
+      tone: toneOf('cancelled'),
       label: t('projects.clientPortal.milestoneStatus.cancelled'),
     },
   ],

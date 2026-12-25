@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { statusLadder } from '#/components/ui/status-ladder'
-import { ladderTone, statusTone, statusWord } from './status-words'
+import { statusTone, statusWord } from './status-words'
 
 describe('statusWord', () => {
   it('never shows a stored key', () => {
@@ -29,16 +29,5 @@ describe('statusWord', () => {
     const tones = statusLadder.map((step) => step.tone)
 
     expect(new Set(tones).size).toBe(tones.length)
-  })
-})
-
-describe('ladderTone', () => {
-  it('puts held and returned words on the needs-attention step', () => {
-    expect(ladderTone('on_hold')).toBe('warn')
-    expect(ladderTone('Returned')).toBe('warn')
-  })
-
-  it('knows nothing of a word that is not on the ladder', () => {
-    expect(ladderTone('mystery')).toBeNull()
   })
 })

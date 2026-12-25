@@ -11,6 +11,7 @@ import { formatNotebookDateTime } from '#/lib/notebook-data'
 import type { ProtocolVersion } from '#/lib/controlled-protocols'
 import { t } from '#/copy'
 import type { ApprovalFor, RowDialog } from './protocol-versions'
+import { toneOf } from '#/lib/status-tone'
 
 export interface VersionsColumnContext {
   approvalFor: (version: ProtocolVersion) => ApprovalFor
@@ -33,27 +34,27 @@ function versionStatus(status: ProtocolVersion['status']): VersionStatus {
   switch (status) {
     case 'draft':
       return {
-        tone: 'draft',
+        tone: toneOf('draft'),
         label: t('library.protocols.protocolVersionsPanel.draft'),
       }
     case 'in_review':
       return {
-        tone: 'review',
+        tone: toneOf('in_review'),
         label: t('library.protocols.protocolVersionsPanel.inReview'),
       }
     case 'effective':
       return {
-        tone: 'ok',
+        tone: toneOf('effective'),
         label: t('library.protocols.protocolVersionsPanel.effective'),
       }
     case 'superseded':
       return {
-        tone: 'stored',
+        tone: toneOf('superseded'),
         label: t('library.protocols.protocolVersionsPanel.superseded'),
       }
     case 'retired':
       return {
-        tone: 'stored',
+        tone: toneOf('retired'),
         label: t('library.protocols.protocolVersionsPanel.retired'),
       }
   }

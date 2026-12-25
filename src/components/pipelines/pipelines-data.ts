@@ -38,6 +38,7 @@ import type {
 } from '#/lib/pipelines/types'
 import { listByIds } from '#/lib/chunk-ids'
 import { runNumbers } from '#/lib/pipelines/run-steps'
+import { toneOf } from '#/lib/status-tone'
 
 interface PipelineStatus {
   tone: Tone
@@ -47,15 +48,15 @@ interface PipelineStatus {
 export function runStatus(status: PipelineRunStatus): PipelineStatus {
   switch (status) {
     case 'running':
-      return { tone: 'progress', label: 'Running' }
+      return { tone: toneOf('running'), label: 'Running' }
     case 'waiting':
-      return { tone: 'warn', label: 'Waiting for a person' }
+      return { tone: toneOf('waiting'), label: 'Waiting for a person' }
     case 'succeeded':
-      return { tone: 'ok', label: 'Succeeded' }
+      return { tone: toneOf('succeeded'), label: 'Succeeded' }
     case 'failed':
-      return { tone: 'bad', label: 'Failed' }
+      return { tone: toneOf('failed'), label: 'Failed' }
     case 'cancelled':
-      return { tone: 'stored', label: 'Cancelled' }
+      return { tone: toneOf('cancelled'), label: 'Cancelled' }
     default:
       return { tone: 'none', label: status }
   }
@@ -66,11 +67,11 @@ export function versionStatus(
 ): PipelineStatus {
   switch (lifecycle) {
     case 'published':
-      return { tone: 'ok', label: 'Published' }
+      return { tone: toneOf('published'), label: 'Published' }
     case 'draft':
-      return { tone: 'draft', label: 'Draft' }
+      return { tone: toneOf('draft'), label: 'Draft' }
     case 'retired':
-      return { tone: 'stored', label: 'Retired' }
+      return { tone: toneOf('retired'), label: 'Retired' }
     default:
       return { tone: 'none', label: lifecycle }
   }

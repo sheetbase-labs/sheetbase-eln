@@ -119,7 +119,6 @@ import {
   deriveSignatureApplicability,
 } from '#/lib/review-lifecycle'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import {
   DescriptionList,
   PageHeader,
@@ -156,6 +155,7 @@ import type { WorkspaceSearch } from './-workspace-search'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { Field } from '#/components/ui/input'
+import { toneOf } from '#/lib/status-tone'
 
 function revisionReasonLabel(reason: string): string {
   switch (reason) {
@@ -182,18 +182,7 @@ function RouteShell({ children }: { children: ReactNode }) {
   )
 }
 
-const toneByLifecycle = {
-  draft: 'draft',
-  'under-review': 'review',
-  'changes-requested': 'warn',
-  approved: 'ok',
-  'signed-locked': 'ok',
-  superseded: 'draft',
-  withdrawn: 'draft',
-  rejected: 'bad',
-} as const satisfies Record<string, Tone>
-
-const lifecycleVocabulary: StatusVocabulary = {
+const lifecycleVocabulary = {
   draft: {
     label: t('projects.revisionPage.status.draft'),
     tone: 'neutral',
@@ -234,7 +223,7 @@ const lifecycleVocabulary: StatusVocabulary = {
     tone: 'danger',
     icon: 'x',
   },
-}
+} satisfies StatusVocabulary
 
 export function ReviewWorkspaceRoute({
   room,
@@ -1115,7 +1104,7 @@ function HeaderMeta({
   return (
     <>
       <span className="text-fg">
-        <Status tone={toneByLifecycle[lifecycle.status]}>
+        <Status tone={toneOf(lifecycle.status)}>
           {lifecycleVocabulary[lifecycle.status].label}
         </Status>
       </span>
@@ -1847,7 +1836,7 @@ function ReviewInspector({
   revisionOptions,
   lifecycleStatus,
 }: {
-  lifecycleStatus: keyof typeof toneByLifecycle
+  lifecycleStatus: keyof typeof lifecycleVocabulary
   revision: RevisionWire | null
   submission: ReviewSubmissionWire | null
   record: {
@@ -1907,7 +1896,7 @@ function ReviewInspector({
   }
 
   const statusNode = (
-    <Status tone={toneByLifecycle[lifecycleStatus]}>
+    <Status tone={toneOf(lifecycleStatus)}>
       {lifecycleVocabulary[lifecycleStatus].label}
     </Status>
   )

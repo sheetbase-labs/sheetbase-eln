@@ -60,6 +60,7 @@ import { SectionHeading } from '#/components/ui/section-heading'
 import { Link } from '@tanstack/react-router'
 import { objectPath } from '#/lib/navigation'
 import { buttonVariants } from '#/components/ui/button-variants'
+import { toneOf } from '#/lib/status-tone'
 
 export { proposalBoardGroups } from './board-data'
 
@@ -67,19 +68,9 @@ function statusTone(
   proposal: AgentOperationProposal,
   stage: ProposalStage,
 ): Tone {
-  switch (proposal.status) {
-    case 'pending':
-      return stage === 'decided' ? 'draft' : 'review'
-    case 'approved':
-    case 'executing':
-      return 'progress'
-    case 'succeeded':
-      return 'ok'
-    case 'failed':
-      return 'bad'
-    default:
-      return 'stored'
-  }
+  if (proposal.status !== 'pending') return toneOf(proposal.status)
+
+  return toneOf(stage === 'decided' ? 'queued' : 'awaiting_approval')
 }
 
 function RenderedBlock({ rendered }: { rendered: RenderedChange }) {

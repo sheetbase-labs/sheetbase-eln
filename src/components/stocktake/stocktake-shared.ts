@@ -14,12 +14,6 @@ export function itemStateLabel(state: StocktakeItemState): string {
   return t(`library.stocktake.state.${state}`)
 }
 
-export const STATUS_TONE: Record<StocktakeStatus, Tone> = {
-  open: 'progress',
-  completed: 'ok',
-  cancelled: 'none',
-}
-
 export function statusLabel(status: StocktakeStatus): string {
   return t(`library.stocktake.status.${status}`)
 }

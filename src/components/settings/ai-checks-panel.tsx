@@ -11,7 +11,6 @@ import { Muted, Section } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
 import { toast } from '#/components/ui/sonner'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import { t } from '#/copy'
 import { aiEvalKeys, EVAL_AREA_LABEL } from '#/lib/ai-eval-tasks'
@@ -22,14 +21,9 @@ import type {
 } from '#/lib/ai-eval-tasks'
 import { formatDate } from '#/lib/format-date'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { toneOf } from '#/lib/status-tone'
 
 const client = notebookDataClient
-
-const TONE: Record<EvalStatus, Tone> = {
-  passed: 'ok',
-  failed: 'bad',
-  skipped: 'draft',
-}
 
 const STATUS_LABEL: Record<EvalStatus, string> = {
   passed: t('agents.checks.statusPassed'),
@@ -113,7 +107,7 @@ function runColumnsFor(
       header: t('agents.checks.result'),
       accessorFn: (row) => row.passed,
       cell: ({ row }) => (
-        <Status tone={TONE[row.original.status]}>
+        <Status tone={toneOf(row.original.status)}>
           {t('agents.checks.passedCount', {
             passed: row.original.passed,
             total: row.original.total,
@@ -298,7 +292,7 @@ function RunResults({
       header: t('agents.checks.result'),
       accessorFn: (row) => STATUS_LABEL[row.status],
       cell: ({ row }) => (
-        <Status tone={TONE[row.original.status]}>
+        <Status tone={toneOf(row.original.status)}>
           {STATUS_LABEL[row.original.status]}
         </Status>
       ),

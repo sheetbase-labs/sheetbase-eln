@@ -8,35 +8,36 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
 import type { ActivityEvent, ActivityKind } from './activity-events'
+import { toneOf } from '#/lib/status-tone'
 
 const WHAT: Record<ActivityKind, { label: () => string; tone: Tone }> = {
   created: {
     label: () => t('features.pipelineApprovals.activity.createdDraft'),
-    tone: 'draft',
+    tone: toneOf('created'),
   },
   requested: {
     label: () => t('features.pipelineApprovals.activity.requested'),
-    tone: 'review',
+    tone: toneOf('requested'),
   },
   approved: {
     label: () => t('features.pipelineApprovals.activity.approvedEvent'),
-    tone: 'ok',
+    tone: toneOf('approved'),
   },
   returned: {
     label: () => t('features.pipelineApprovals.activity.returnedEvent'),
-    tone: 'bad',
+    tone: toneOf('returned'),
   },
   withdrawn: {
     label: () => t('features.pipelineApprovals.activity.withdrawnEvent'),
-    tone: 'stored',
+    tone: toneOf('withdrawn'),
   },
   published: {
     label: () => t('features.pipelineApprovals.activity.publishedEvent'),
-    tone: 'ok',
+    tone: toneOf('published'),
   },
   retired: {
     label: () => t('features.pipelineApprovals.activity.retiredEvent'),
-    tone: 'none',
+    tone: toneOf('retired'),
   },
 }
 

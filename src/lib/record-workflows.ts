@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { toJson } from '#/lib/json'
 
-import type { Tone } from '#/components/ui/status'
 import type { DataClient } from '#/lib/data-client'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 
@@ -14,14 +13,6 @@ export const STATUS_CATEGORIES = [
 ] as const
 
 export type StatusCategory = (typeof STATUS_CATEGORIES)[number]
-
-export const CATEGORY_TONES: Record<StatusCategory, Tone> = {
-  not_started: 'draft',
-  active: 'progress',
-  in_review: 'review',
-  done: 'ok',
-  cancelled: 'stored',
-}
 
 const KINDS_WITHOUT_WORKFLOW: ReadonlySet<string> = new Set([
   'sample',

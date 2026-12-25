@@ -6,7 +6,6 @@ import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Muted, PageHeader, Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import {
@@ -31,6 +30,7 @@ import type {
   WebhookEndpointHealthWire,
 } from '#/lib/webhook-admin'
 import { t } from '#/copy'
+import { toneOf } from '#/lib/status-tone'
 
 export const Route = createFileRoute(
   '/settings/workspace/integrations/webhooks/$subscriptionId',
@@ -118,20 +118,6 @@ function whatToCheck(
   return t(
     'settings.integrationsWebhooks.Subscriptionid.nothingCheckDeliveries',
   )
-}
-
-function deliveryTone(status: WebhookDeliveryWire['status']): Tone {
-  switch (status) {
-    case 'delivered':
-      return 'ok'
-    case 'failed':
-    case 'dead_letter':
-      return 'bad'
-    case 'retrying':
-      return 'warn'
-    default:
-      return 'stored'
-  }
 }
 
 function useWebhookDeliveries() {
@@ -250,7 +236,7 @@ function useWebhookDeliveries() {
         id: 'response',
         header: 'Response',
         cell: ({ row }) => (
-          <Status tone={deliveryTone(row.original.status)}>
+          <Status tone={toneOf(row.original.status)}>
             {responseText(row.original)}
           </Status>
         ),

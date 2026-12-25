@@ -12,29 +12,31 @@ import { formatLimit } from '#/lib/pipelines/remote/settings'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { DescriptionList } from '#/components/ui/layout'
+import type { Tone } from '#/components/ui/status'
+import { toneOf } from '#/lib/status-tone'
 
 const STATE_WORDS: Record<
   RunRemoteJob['state'],
-  { tone: 'ok' | 'warn' | 'bad' | 'draft'; label: string }
+  { tone: Tone; label: string }
 > = {
   submitted: {
-    tone: 'warn',
+    tone: toneOf('submitted'),
     label: t('features.pipelineRemote.runPanel.submittedState'),
   },
   running: {
-    tone: 'warn',
+    tone: toneOf('running'),
     label: t('features.pipelineRemote.runPanel.runningState'),
   },
   succeeded: {
-    tone: 'ok',
+    tone: toneOf('succeeded'),
     label: t('features.pipelineRemote.runPanel.succeededState'),
   },
   failed: {
-    tone: 'bad',
+    tone: toneOf('failed'),
     label: t('features.pipelineRemote.runPanel.failedState'),
   },
   cancelled: {
-    tone: 'draft',
+    tone: toneOf('cancelled'),
     label: t('features.pipelineRemote.runPanel.cancelledState'),
   },
 }

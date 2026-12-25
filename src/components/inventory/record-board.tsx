@@ -53,7 +53,6 @@ import {
 import type { BoardColumn, BoardGroup, MoveBlock } from '#/lib/record-board'
 import type { RecordWorkflow } from '#/lib/record-workflows'
 import {
-  CATEGORY_TONES,
   fetchRecordWorkflow,
   kindHasWorkflow,
   recordWorkflowKeys,
@@ -65,6 +64,7 @@ import { invalidateRecordChange } from '#/lib/query-invalidation'
 import { requestKeys } from '#/lib/requests'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
+import { CATEGORY_TONES, workflowStatusTone } from '#/lib/status-tone'
 
 export interface BoardCard {
   id: string
@@ -527,7 +527,7 @@ function BoardColumnView({
       )}
     >
       <div className="flex h-[26px] items-center gap-1.5 px-1 text-label">
-        <Dot tone={CATEGORY_TONES[status.category]} />
+        <Dot tone={workflowStatusTone(status)} />
         <SectionHeading as="h3" level="small" className="truncate font-medium">
           {status.label}
         </SectionHeading>
@@ -815,7 +815,7 @@ function MoveMenu({
                     : undefined
                 }
               >
-                <Dot tone={CATEGORY_TONES[column.status.category]} />
+                <Dot tone={workflowStatusTone(column.status)} />
                 {column.status.label}
               </DropdownMenuItem>
             ))}

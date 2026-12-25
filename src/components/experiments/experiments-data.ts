@@ -16,6 +16,7 @@ import {
   fetchWorkspaceMemberIdentities,
   workspaceMemberQueryKeys,
 } from '#/components/projects/project-data'
+import { toneOf } from '#/lib/status-tone'
 
 export interface ExperimentListRow {
   uuid: string
@@ -127,57 +128,57 @@ function effectiveStatuses(): ReadonlyMap<string, ExperimentStatusMeta> {
 const STATUS = new Map<string, ExperimentStatusMeta>(
   Object.entries({
     draft: {
-      tone: 'draft',
+      tone: toneOf('draft'),
       label: t('projects.experimentsData.draft'),
       tab: 'drafts',
     },
     planned: {
-      tone: 'draft',
+      tone: toneOf('planned'),
       label: t('projects.experimentsData.planned'),
       tab: 'planned',
     },
     in_progress: {
-      tone: 'progress',
+      tone: toneOf('in_progress'),
       label: t('projects.experimentsData.inProgress'),
       tab: 'inprogress',
     },
     in_review: {
-      tone: 'review',
+      tone: toneOf('in_review'),
       label: t('projects.experimentsData.inReview'),
       tab: 'inreview',
     },
     returned: {
-      tone: 'warn',
+      tone: toneOf('returned'),
       label: t('projects.experimentsData.returned'),
       tab: 'inreview',
     },
     approved: {
-      tone: 'ok',
+      tone: toneOf('approved'),
       label: t('projects.experimentsData.approved'),
       tab: 'approved',
     },
     completed: {
-      tone: 'ok',
+      tone: toneOf('completed'),
       label: t('projects.experimentsData.completed'),
       tab: 'approved',
     },
     locked: {
-      tone: 'stored',
+      tone: toneOf('locked'),
       label: t('projects.experimentsData.locked'),
       tab: 'approved',
     },
     failed: {
-      tone: 'bad',
+      tone: toneOf('failed'),
       label: t('projects.experimentsData.failed'),
       tab: 'approved',
     },
     paused: {
-      tone: 'warn',
+      tone: toneOf('paused'),
       label: t('projects.experimentsData.onHold'),
       tab: 'onhold',
     },
     on_hold: {
-      tone: 'warn',
+      tone: toneOf('on_hold'),
       label: t('projects.experimentsData.onHold'),
       tab: 'onhold',
     },

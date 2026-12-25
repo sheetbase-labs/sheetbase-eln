@@ -5,6 +5,7 @@ import type {
   WebhookSubscriptionWire,
 } from '#/lib/webhook-admin'
 import { t } from '#/copy'
+import { toneOf } from '#/lib/status-tone'
 
 export function endpointHost(url: string): string {
   try {
@@ -54,7 +55,7 @@ export function lastDeliverySummary(
   sub: WebhookSubscriptionWire,
   health: WebhookEndpointHealthWire | undefined,
 ): DeliverySummary {
-  if (sub.status === 'paused') return { tone: 'stored', text: 'Paused' }
+  if (sub.status === 'paused') return { tone: toneOf('paused'), text: 'Paused' }
 
   if (sub.status === 'disabled')
     return {
@@ -62,7 +63,8 @@ export function lastDeliverySummary(
       text: t('settings.webhookSections.stoppedAfterRepeated'),
     }
 
-  if (sub.status === 'archived') return { tone: 'stored', text: 'Archived' }
+  if (sub.status === 'archived')
+    return { tone: toneOf('archived'), text: 'Archived' }
 
   if (health && health.consecutiveFailures > 0) {
     const tries = health.consecutiveFailures

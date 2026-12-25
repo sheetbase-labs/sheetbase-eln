@@ -47,21 +47,9 @@ import type {
 import { PUBLICATION_LICENSES, licenseById } from '#/lib/publishing/licenses'
 import { t } from '#/copy'
 import { SectionHeading } from '#/components/ui/section-heading'
+import { toneOf } from '#/lib/status-tone'
 
 const dataClient = createDataClient()
-
-const TONE: Record<
-  PublicationStatus,
-  'ok' | 'warn' | 'bad' | 'progress' | 'draft'
-> = {
-  queued: 'progress',
-  sending: 'progress',
-  draft: 'warn',
-  publishing: 'progress',
-  published: 'ok',
-  failed: 'bad',
-  discarded: 'draft',
-}
 
 const LABEL: Record<PublicationStatus, string> = {
   queued: t('openData.publish.statusQueued'),
@@ -391,7 +379,7 @@ function PublicationRow({
   return (
     <li className="flex flex-col gap-1 py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Status tone={TONE[p.status]}>{LABEL[p.status]}</Status>
+        <Status tone={toneOf(p.status)}>{LABEL[p.status]}</Status>
         <span className="font-medium">{p.title}</span>
         <span className="text-label text-fg-muted">
           {formatDate(p.created_at)} · {licenseById(p.license).name}

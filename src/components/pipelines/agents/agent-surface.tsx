@@ -19,7 +19,6 @@ import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import {
   DescriptionList,
   Inspector,
@@ -43,41 +42,7 @@ import type {
   AgentWorkflowStep,
 } from '#/lib/agent-workflows'
 import type { AgentPolicyCredentialOption } from './agents-data'
-import { statusWord } from '#/lib/status-words'
-
-function workflowTone(status: string): Tone {
-  switch (status) {
-    case 'waiting_approval':
-      return 'review'
-    case 'paused':
-      return 'warn'
-    case 'succeeded':
-      return 'ok'
-    case 'cancelled':
-      return 'stored'
-    case 'budget_exhausted':
-      return 'bad'
-    default:
-      return 'draft'
-  }
-}
-
-function stepTone(status: string): Tone {
-  switch (status) {
-    case 'succeeded':
-      return 'ok'
-    case 'waiting_approval':
-      return 'review'
-    case 'rejected':
-      return 'bad'
-    case 'failed':
-      return 'bad'
-    case 'cancelled':
-      return 'stored'
-    default:
-      return 'draft'
-  }
-}
+import { statusTone, statusWord } from '#/lib/status-words'
 
 function statusLabel(status: string): string {
   return statusWord(status)
@@ -146,7 +111,7 @@ export function AgentWorkflowsPanel({
 
       <Inspector label={t('data.agentSurface.workflow')} size="wide">
         <InspectorSection>
-          <Status tone={workflowTone(selected.status)}>
+          <Status tone={statusTone(selected.status)}>
             {statusLabel(selected.status)}
           </Status>
           <div className="mt-1 font-heading text-doc font-semibold">
@@ -198,7 +163,7 @@ export function AgentWorkflowsPanel({
                       {s.position + 1}.
                     </span>
                     <span className="text-body font-medium">{s.title}</span>
-                    <Status tone={stepTone(s.status)}>
+                    <Status tone={statusTone(s.status)}>
                       {statusLabel(s.status)}
                     </Status>
                   </div>
@@ -669,7 +634,7 @@ function WorkflowsGrid({
         header: t('data.agentSurface.status'),
         accessorFn: (w) => statusLabel(w.status),
         cell: ({ row }) => (
-          <Status tone={workflowTone(row.original.status)}>
+          <Status tone={statusTone(row.original.status)}>
             {statusLabel(row.original.status)}
           </Status>
         ),

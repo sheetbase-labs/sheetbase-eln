@@ -32,6 +32,7 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { requireBuiltInModel } from '#/lib/built-in-models'
 import { saveNewObjectFields } from '#/lib/model-subtypes'
 import { t } from '#/copy'
+import { statusLabel, statusTone } from './projects/-project-status'
 
 interface ProjectSummaryWire {
   id: string
@@ -62,32 +63,7 @@ const dataClient = createDataClient()
 const PROJECTS_KEY = ['projects'] as const
 
 function statusOf(status: string): ProjectRow['status'] {
-  switch (status) {
-    case 'in_progress':
-      return {
-        tone: 'progress',
-        label: t('projects.projectsRoute.status.inProgress'),
-      }
-    case 'in_review':
-      return {
-        tone: 'review',
-        label: t('projects.projectsRoute.status.inReview'),
-      }
-    case 'complete':
-      return { tone: 'ok', label: t('projects.projectsRoute.status.complete') }
-    case 'on_hold':
-      return { tone: 'warn', label: t('projects.projectsRoute.status.onHold') }
-    case 'archived':
-      return {
-        tone: 'draft',
-        label: t('projects.projectsRoute.status.archived'),
-      }
-    default:
-      return {
-        tone: 'progress',
-        label: t('projects.projectsRoute.status.active'),
-      }
-  }
+  return { tone: statusTone(status), label: statusLabel(status) }
 }
 
 function toProjectRow(row: ProjectSummaryWire): ProjectRow {

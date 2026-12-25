@@ -4,6 +4,7 @@ import type {
 } from '#/lib/approval-requests'
 import { hasCapability } from '#/lib/capability'
 import type { Tone } from '#/components/ui/status'
+import { toneOf } from '#/lib/status-tone'
 
 export const APPROVER_ROLE_OPTIONS = [
   'owner',
@@ -104,17 +105,17 @@ const STATE_STATUS: Record<
     detail: 'Locked while an approver reviews it',
   },
   approved: {
-    tone: 'ok',
+    tone: toneOf('approved'),
     label: 'Approved',
     detail: 'Cleared to publish',
   },
   returned: {
-    tone: 'bad',
+    tone: toneOf('returned'),
     label: 'Returned',
     detail: 'Changes were requested',
   },
   withdrawn: {
-    tone: 'stored',
+    tone: toneOf('withdrawn'),
     label: 'Withdrawn',
     detail: 'The submitter withdrew it',
   },

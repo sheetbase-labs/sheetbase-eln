@@ -1,5 +1,6 @@
 import { t } from '#/copy'
 import type { Tone } from '#/components/ui/status'
+import { toneOf } from '#/lib/status-tone'
 
 interface StateStatus {
   tone: Tone
@@ -23,7 +24,7 @@ export function runStateStatus(
     case 'failed':
       return { tone: 'bad', label: t('data.stepList.stateFailed') }
     case 'waiting':
-      return { tone: 'warn', label: t('data.stepList.stateWaiting') }
+      return { tone: toneOf('waiting'), label: t('data.stepList.stateWaiting') }
     case 'running':
       return { tone: 'progress', label: t('data.stepList.stateRunning') }
     case 'new':

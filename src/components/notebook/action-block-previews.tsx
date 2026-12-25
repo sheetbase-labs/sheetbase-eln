@@ -1,7 +1,6 @@
 import { t } from '#/copy'
 import { Icon } from '#/components/icons'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
@@ -16,29 +15,10 @@ import {
   signatureRequestExplanation,
   signatureRequestState,
 } from '#/lib/notebook-action-blocks'
-import type {
-  ActionBlockContext,
-  CorrectiveActionStatus,
-  SignatureRequestState,
-} from '#/lib/notebook-action-blocks'
+import type { ActionBlockContext } from '#/lib/notebook-action-blocks'
 import { SIGNATURE_MEANING_LABEL } from '#/lib/signatures'
 import { Card } from '#/components/ui/card'
-
-const SIGNATURE_REQUEST_TONE: Record<SignatureRequestState, Tone> = {
-  unassigned: 'warn',
-  awaiting: 'none',
-  requested: 'none',
-  signed: 'ok',
-  changed: 'warn',
-  superseded: 'warn',
-}
-
-const CORRECTIVE_STATUS_TONE: Record<CorrectiveActionStatus, Tone> = {
-  open: 'none',
-  'in-progress': 'progress',
-  done: 'ok',
-  void: 'stored',
-}
+import { signatureRequestTone, toneOf } from '#/lib/status-tone'
 
 function InvalidPayload({ type }: { type: string }) {
   return (
@@ -95,7 +75,7 @@ export function SignatureRequestPreview({
         ) : null}
       </span>
       <Status
-        tone={SIGNATURE_REQUEST_TONE[state]}
+        tone={signatureRequestTone(state)}
         className="text-label max-md:ml-[26px]"
       >
         {SIGNATURE_REQUEST_STATE_LABEL[state]}
@@ -174,7 +154,13 @@ export function CorrectiveActionsPreview({
       header: t('notebook.actionBlockPreviews.status'),
       accessorFn: (item) => CORRECTIVE_ACTION_STATUS_LABEL[item.status],
       cell: ({ row }) => (
-        <Status tone={CORRECTIVE_STATUS_TONE[row.original.status]}>
+        <Status
+          tone={toneOf(
+            row.original.status === 'open'
+              ? 'not_started'
+              : row.original.status,
+          )}
+        >
           {CORRECTIVE_ACTION_STATUS_LABEL[row.original.status]}
         </Status>
       ),
@@ -211,7 +197,9 @@ export function CorrectiveActionsPreview({
               </span>
               <span className="flex flex-wrap gap-x-2.5 text-label text-fg-muted">
                 <Status
-                  tone={CORRECTIVE_STATUS_TONE[item.status]}
+                  tone={toneOf(
+                    item.status === 'open' ? 'not_started' : item.status,
+                  )}
                   className="text-fg"
                 >
                   {CORRECTIVE_ACTION_STATUS_LABEL[item.status]}

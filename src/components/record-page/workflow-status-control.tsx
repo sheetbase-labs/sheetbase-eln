@@ -19,7 +19,6 @@ import { notebookDataClient, recordKindLabel } from '#/lib/notebook-data'
 import { moveNeedsReason, moveRecordNow } from '#/lib/record-board'
 import {
   builtInMoveAllowed,
-  CATEGORY_TONES,
   fetchRecordWorkflow,
   groupStatuses,
   kindHasWorkflow,
@@ -30,6 +29,7 @@ import { statusTone, statusWord } from '#/lib/status-words'
 import { useWorkflowWordsVersion } from '#/lib/use-workflow-words'
 import { t } from '#/copy'
 import { invalidateRecordChange } from '#/lib/query-invalidation'
+import { workflowStatusTone } from '#/lib/status-tone'
 
 const SET_BY_HINT = {
   review: 'features.recordWorkflows.menu.setByReview',
@@ -206,7 +206,7 @@ function WorkflowMenuBody({
                         : undefined
                 }
               >
-                <Dot tone={CATEGORY_TONES[status.category]} />
+                <Dot tone={workflowStatusTone(status)} />
                 {status.label}
               </DropdownMenuItem>
             ))}

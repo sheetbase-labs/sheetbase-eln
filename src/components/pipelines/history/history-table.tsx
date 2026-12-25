@@ -15,13 +15,14 @@ import { versionMode } from '#/lib/pipelines/version-mode'
 import { words } from '#/lib/pipelines/simple/words'
 import { formatDate } from '#/lib/format-date'
 import type { PipelineDefinitionVersionWire } from '#/lib/pipelines/types'
+import { toneOf } from '#/lib/status-tone'
 
 const hs = words('history')
 
 const LIFECYCLE = {
-  draft: { tone: 'draft', label: 'draft' },
-  published: { tone: 'ok', label: 'published' },
-  retired: { tone: 'stored', label: 'retired' },
+  draft: { tone: toneOf('draft'), label: 'draft' },
+  published: { tone: toneOf('published'), label: 'published' },
+  retired: { tone: toneOf('retired'), label: 'retired' },
 } as const
 
 export function HistoryTable({

@@ -16,17 +16,24 @@ import type {
   PipelineRunDeliveryWire,
 } from './pipelines-data'
 import { SectionHeading } from '#/components/ui/section-heading'
+import { toneOf } from '#/lib/status-tone'
 
 const DELIVERY_STATUS: Record<
   PipelineRunDeliveryStatus,
   { tone: Tone; label: string }
 > = {
-  pending: { tone: 'draft', label: t('data.runDeliveries.queued') },
-  retrying: { tone: 'warn', label: t('data.runDeliveries.retrying') },
-  delivered: { tone: 'ok', label: t('data.runDeliveries.delivered') },
-  failed: { tone: 'bad', label: t('common.states.failed') },
+  pending: { tone: toneOf('pending'), label: t('data.runDeliveries.queued') },
+  retrying: {
+    tone: toneOf('retrying'),
+    label: t('data.runDeliveries.retrying'),
+  },
+  delivered: {
+    tone: toneOf('delivered'),
+    label: t('data.runDeliveries.delivered'),
+  },
+  failed: { tone: toneOf('failed'), label: t('common.states.failed') },
   dead_letter: {
-    tone: 'bad',
+    tone: toneOf('dead_letter'),
     label: t('data.runDeliveries.failedAfterRetries'),
   },
 }

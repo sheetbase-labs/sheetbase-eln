@@ -57,14 +57,14 @@ import type {
 } from '#/lib/robots'
 import type { WorklistFormat } from '#/lib/plate-worklist'
 import type { InstrumentRow } from './instruments-data'
-import { JOB_TONES } from './instruments-data'
 import { SectionHeading } from '#/components/ui/section-heading'
+import { toneOf } from '#/lib/status-tone'
 
 const client = notebookDataClient
 
 export function JobStatus({ status }: { status: RobotJobStatus }) {
   return (
-    <Status tone={JOB_TONES[status]}>
+    <Status tone={toneOf(status)}>
       {t(`automation.robot.jobs.statuses.${status}`)}
     </Status>
   )

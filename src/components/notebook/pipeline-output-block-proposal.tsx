@@ -7,7 +7,6 @@ import { z } from 'zod'
 import { Button } from '#/components/ui/button'
 import { Field } from '#/components/ui/input'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { Textarea } from '#/components/ui/textarea'
 import { Icon } from '#/components/icons'
 import { Notice } from '#/components/ui/alert'
@@ -24,6 +23,7 @@ import type {
 } from '#/lib/agent-operations'
 import { Card } from '#/components/ui/card'
 import { DescriptionList } from '#/components/ui/layout'
+import { toneOf } from '#/lib/status-tone'
 
 const dataClient = createDataClient()
 
@@ -34,16 +34,6 @@ const PROPOSAL_ABSENT_MESSAGE = t(
 const PROPOSAL_UNREADABLE_MESSAGE = t(
   'notebook.pipelineOutputBlockProposal.theLinkedPipelineProposal',
 )
-
-const STATUS_TONE: Record<AgentProposalStatus, Tone> = {
-  pending: 'review',
-  approved: 'progress',
-  executing: 'progress',
-  succeeded: 'ok',
-  failed: 'bad',
-  rejected: 'bad',
-  cancelled: 'draft',
-}
 
 const STATUS_LABEL: Record<AgentProposalStatus, string> = {
   pending: t('notebook.pipelineOutputBlockProposal.awaitingADecision'),
@@ -307,7 +297,7 @@ export function PipelineProposalBlock({
 function ProposalStatus({ proposal }: { proposal: AgentOperationProposal }) {
   return (
     <div className="flex flex-wrap items-center gap-3 text-caption">
-      <Status tone={STATUS_TONE[proposal.status]}>
+      <Status tone={toneOf(proposal.status)}>
         {STATUS_LABEL[proposal.status]}
       </Status>
       <span className="text-fg-muted">

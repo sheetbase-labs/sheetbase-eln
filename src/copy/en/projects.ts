@@ -232,7 +232,6 @@ export const projects = {
       complete: 'Complete',
       onHold: 'On hold',
       archived: 'Archived',
-      active: 'Active',
     },
     internal: 'Internal',
     projectList: 'The project list',
@@ -2993,7 +2992,6 @@ export const projects = {
   clientPortal: {
     tabs: { projects: 'Projects', reports: 'Reports', messages: 'Messages' },
     status: {
-      active: 'Active',
       inProgress: 'In progress',
       inReview: 'In review',
       complete: 'Complete',

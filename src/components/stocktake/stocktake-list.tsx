@@ -48,7 +48,8 @@ import type {
   StocktakeSummary,
 } from '#/lib/stocktake'
 
-import { STATUS_TONE, messageOf, statusLabel } from './stocktake-shared'
+import { messageOf, statusLabel } from './stocktake-shared'
+import { toneOf } from '#/lib/status-tone'
 
 const client: DataClient = notebookDataClient
 
@@ -369,7 +370,7 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
         size: 130,
         accessorFn: (c) => statusLabel(c.status),
         cell: ({ row }) => (
-          <Status tone={STATUS_TONE[row.original.status]}>
+          <Status tone={toneOf(row.original.status)}>
             {statusLabel(row.original.status)}
           </Status>
         ),

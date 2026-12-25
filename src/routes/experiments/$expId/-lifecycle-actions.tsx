@@ -34,6 +34,11 @@ import {
   useRecordMainActionsHosted,
 } from '#/components/notebook/record-actions'
 import type { RecordAction } from '#/components/notebook/record-actions'
+import {
+  MainActionsPlace,
+  usePhoneChecklist,
+  useStepsLeft,
+} from '#/components/notebook/phone-checklist-place'
 import type { NextStep } from '#/components/experiments/next-step'
 import { useFavouriteState } from '#/lib/favourites'
 import { bookInstrumentLink } from '#/components/experiments/book-instrument'
@@ -215,7 +220,9 @@ export function ExperimentLifecycleActions({
   if (archived || !canWrite) {
     return (
       <>
-        <RecordMainActionsSlot />
+        <MainActionsPlace>
+          <RecordMainActionsSlot />
+        </MainActionsPlace>
         <RecordActionsMenu actions={offered} />
       </>
     )
@@ -229,19 +236,21 @@ export function ExperimentLifecycleActions({
 
   return (
     <>
-      <LifecycleHeaderButtons
-        experiment={e}
-        nextStep={nextStep}
-        reviewRevisionId={reviewRevisionId}
-        submitFromHere={submitFromHere}
-        holdPending={hold.isPending}
-        startPending={start.isPending || startAndSubmit.isPending}
-        onStart={() => start.mutate()}
-        onStartAndSubmit={submitAfterStart}
-        onHold={hold.mutate}
-      />
-      {/* Submit and Sign, handed up by the notebook while it is open. */}
-      <RecordMainActionsSlot />
+      <MainActionsPlace>
+        <LifecycleHeaderButtons
+          experiment={e}
+          nextStep={nextStep}
+          reviewRevisionId={reviewRevisionId}
+          submitFromHere={submitFromHere}
+          holdPending={hold.isPending}
+          startPending={start.isPending || startAndSubmit.isPending}
+          onStart={() => start.mutate()}
+          onStartAndSubmit={submitAfterStart}
+          onHold={hold.mutate}
+        />
+        {/* Submit and Sign, handed up by the notebook while it is open. */}
+        <RecordMainActionsSlot />
+      </MainActionsPlace>
       <LifecycleMenu
         experiment={e}
         nextStep={nextStep}
@@ -762,18 +771,7 @@ function LifecycleHeaderButtons({
         </Button>
       ) : null}
       {primary === 'finish' ? (
-        <Button
-          variant="primary"
-          icon="check"
-          disabled={holdPending}
-          onClick={() => onHold('completed')}
-          aria-label={t('projects.lifecycle.finish')}
-        >
-          <ShortOnPhone
-            short={t('projects.lifecycle.finishShort')}
-            full={t('projects.lifecycle.finish')}
-          />
-        </Button>
+        <FinishButton disabled={holdPending} onFinish={onHold} />
       ) : null}
       {primary === 'resume' ? (
         <Button
@@ -790,8 +788,34 @@ function LifecycleHeaderButtons({
   )
 }
 
+function FinishButton({
+  disabled,
+  onFinish,
+}: {
+  disabled: boolean
+  onFinish: (status: 'completed') => void
+}) {
+  return (
+    <Button
+      variant={useStepsLeft() ? 'secondary' : 'primary'}
+      icon="check"
+      disabled={disabled}
+      onClick={() => onFinish('completed')}
+      aria-label={t('projects.lifecycle.finish')}
+    >
+      <ShortOnPhone
+        short={t('projects.lifecycle.finishShort')}
+        full={t('projects.lifecycle.finish')}
+      />
+    </Button>
+  )
+}
+
 /** The page already says which experiment it is, so a phone needs the verb only. */
 function ShortOnPhone({ short, full }: { short: string; full: string }) {
+  // Under the steps the button has the whole row.
+  if (usePhoneChecklist()?.open) return <>{full}</>
+
   return (
     <>
       <span className="max-md:hidden">{full}</span>

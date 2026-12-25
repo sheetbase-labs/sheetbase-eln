@@ -15,6 +15,8 @@ import { RecordTitleInput } from '../records/$recordId/-notebook-page'
 import { ExperimentLifecycleActions } from './$expId/-lifecycle-actions'
 import type { ExperimentRecordRow } from './-experiment-data'
 import { t } from '#/copy'
+import { usePhoneChecklist } from '#/components/notebook/phone-checklist-place'
+import { cn } from '#/lib/utils'
 import { useProjectEditable } from '#/lib/use-project-editable'
 
 export function ExperimentTitle({
@@ -25,6 +27,7 @@ export function ExperimentTitle({
   // The server refuses a rename in a project the person can only view, or
   // one that is archived, so the name is plain text there.
   const editable = useProjectEditable(e.project_id)
+  const checklist = usePhoneChecklist()
 
   if (e.locked_at || e.archived_at || !editable) return e.title
 
@@ -34,7 +37,13 @@ export function ExperimentTitle({
       title={e.title}
       tags={e.tags ?? []}
       updatedAt={e.updated_at}
-      className="h-auto w-full min-w-0 border-transparent bg-transparent px-0 text-title shadow-none max-md:!h-6 max-md:overflow-hidden max-md:whitespace-nowrap max-md:text-[length:inherit] max-md:leading-6 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]"
+      className={cn(
+        'h-auto w-full min-w-0 border-transparent bg-transparent px-0 text-title shadow-none max-md:text-[length:inherit] max-md:leading-6',
+        // Above the steps the whole title shows until the page is scrolled.
+        checklist?.open
+          ? 'max-md:group-data-[collapsed]/header:!h-6 max-md:group-data-[collapsed]/header:whitespace-nowrap max-md:group-data-[collapsed]/header:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]'
+          : 'max-md:!h-6 max-md:overflow-hidden max-md:whitespace-nowrap max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]',
+      )}
     />
   )
 }

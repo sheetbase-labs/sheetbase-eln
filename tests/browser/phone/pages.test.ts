@@ -686,7 +686,7 @@ test.describe('phone sweep', () => {
         ).rows[0]?.id,
     )
 
-    await openPage(page, `/experiments/${experiment}/notebook`)
+    await openPage(page, `/experiments/${experiment}/summary`)
     await page.locator('[data-page-meta]').waitFor()
     const rows = await page.evaluate(() => {
       const actions = document.querySelector('[data-page-actions]')
@@ -720,7 +720,7 @@ test.describe('phone sweep', () => {
         ).rows[0]?.id,
     )
 
-    for (const tab of ['notebook', 'summary']) {
+    for (const tab of ['summary', 'history']) {
       await openPage(page, `/experiments/${draft}/${tab}`)
       const start = page.getByRole('button', { name: 'Start experiment' })
       const status = page.locator('[data-page-meta]')

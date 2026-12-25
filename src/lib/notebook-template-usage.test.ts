@@ -7,7 +7,6 @@ import {
   templateUseStatus,
 } from './notebook-template-usage'
 import type { TemplateUsageRecord } from './notebook-template-usage'
-import type { NotebookTemplateVersion } from './notebook-template-data'
 
 function record(
   overrides: Partial<TemplateUsageRecord> = {},
@@ -23,27 +22,6 @@ function record(
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     source_notebook_template_version_id: 'v-1',
-    ...overrides,
-  }
-}
-
-function version(
-  overrides: Partial<NotebookTemplateVersion> = {},
-): NotebookTemplateVersion {
-  return {
-    id: 'v-1',
-    templateId: 'tpl-1',
-    version: 1,
-    lifecycle: 'published',
-    configuration: { formatVersion: 1, parameters: [], placements: [] },
-    revision: 1,
-    publishedAt: '2026-01-02T00:00:00Z',
-    publishedByUserId: null,
-    reason: null,
-    signedByUserId: null,
-    signedMeaning: null,
-    signedAt: null,
-    retiredAt: null,
     ...overrides,
   }
 }

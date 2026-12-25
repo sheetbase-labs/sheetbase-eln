@@ -595,6 +595,70 @@ test.describe('phone sweep', () => {
     })
   }
 
+  test('a long message wraps inside the screen and shows one marker', async ({
+    page,
+  }) => {
+    const sample = await withAdminDb(
+      async (db) =>
+        (
+          await db.query<{ id: string }>(
+            `SELECT id FROM api.records WHERE kind = 'sample'
+              AND deleted_at IS NULL AND archived_at IS NULL
+              ORDER BY identifier LIMIT 1`,
+          )
+        ).rows[0]?.id,
+    )
+    const long =
+      'This project is archived, so nothing in it can be changed until someone restores it from the project settings.'
+
+    await page.route(/\/rpc\/edit_sample/, (route) =>
+      route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: { category: 'permission_denied', message: long },
+        }),
+      }),
+    )
+    await openPage(page, `/samples/${sample}`)
+    await page.getByRole('button', { name: 'More sample actions' }).click()
+    await page.getByRole('menuitem', { name: /^Edit details/ }).click()
+    const dialog = page.getByRole('dialog')
+
+    await dialog.getByLabel(/^Reason for the change/).fill('Phone check')
+    await dialog.getByRole('button', { name: /^Save/ }).click()
+
+    const message = page.locator('[data-sonner-toast]').first()
+
+    await expect(message).toBeVisible()
+    await page.waitForTimeout(700)
+    const fit = await message.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const icon = el.querySelector<HTMLElement>('[data-icon]')
+
+      return {
+        left: box.left,
+        right: box.right,
+        width: window.innerWidth,
+        overflowing: el.scrollWidth > el.clientWidth,
+        iconShown: icon ? getComputedStyle(icon).display !== 'none' : false,
+        textRight: Math.max(
+          ...[...el.querySelectorAll('[data-title], [data-content]')].map(
+            (node) => node.getBoundingClientRect().right,
+          ),
+        ),
+      }
+    })
+
+    expect(fit.left, 'left edge').toBeGreaterThanOrEqual(0)
+    expect(fit.right, 'right edge').toBeLessThanOrEqual(fit.width)
+    expect(fit.overflowing, 'text runs past the message').toBe(false)
+    expect(fit.textRight, 'text inside the message').toBeLessThanOrEqual(
+      fit.right,
+    )
+    expect(fit.iconShown, 'a second marker beside the dot').toBe(false)
+  })
+
   test('a message during a dialog leaves its buttons free', async ({
     page,
   }) => {

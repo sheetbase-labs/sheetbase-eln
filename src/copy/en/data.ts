@@ -2943,6 +2943,7 @@ export const data = {
     upDate: 'Up to date',
     savedVersion: 'Saved version',
     chartTab: 'Chart',
+    resultTab: 'Result',
     updated: 'Updated {slice}',
     reRun: 'Re-run',
     reRunningCurrentData: 'Re-running on the current data',

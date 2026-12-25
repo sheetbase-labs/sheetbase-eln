@@ -19,7 +19,6 @@ import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import { toast } from '#/components/ui/sonner'
-import { Tabs } from '#/components/ui/tabs'
 import { PlateMap } from '#/components/viz/plate-map'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
@@ -67,14 +66,19 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
-import { PageHeader } from '#/components/ui/layout'
+import { RecordPage } from '#/components/record-page/record-page'
+import {
+  RecordProperties,
+  RecordSide,
+} from '#/components/record-page/record-side-panel'
+import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { ChoiceCheckbox } from '#/components/ui/choice'
 
 const client = notebookDataClient
 
-type DetailTab = 'hits' | 'curves' | 'qc' | 'results' | 'standards'
+type DetailTab = 'plate' | 'hits' | 'curves' | 'qc' | 'results' | 'standards'
 
 function optionOf<Option extends string>(
   options: readonly Option[],
@@ -86,6 +90,7 @@ function optionOf<Option extends string>(
 const MAP_VIEWS: readonly MapView[] = ['normalised', 'raw', 'hits', 'roles']
 
 const DETAIL_TABS: readonly DetailTab[] = [
+  'plate',
   'hits',
   'curves',
   'qc',
@@ -115,7 +120,7 @@ export function RunDetail({
   })
 
   const [pickedView, setView] = useState<MapView | null>(null)
-  const [tab, setTab] = useState<DetailTab>('hits')
+  const [tab, setTab] = useState<DetailTab>('plate')
   const [settings, setSettings] = useState(false)
   const [worklist, setWorklist] = useState(false)
   const [archiving, setArchiving] = useState(false)
@@ -203,34 +208,119 @@ export function RunDetail({
 
   const reference = plateRunReference(data.number)
 
+  const analysed = Boolean(analysis)
+  const quantify = analysis?.quantify ?? null
+
+  // The plate map is always there; the analysis tabs follow once it has run.
+  const shown: DetailTab = !analysis
+    ? 'plate'
+    : quantify && tab !== 'plate' && tab !== 'standards' && tab !== 'qc'
+      ? 'results'
+      : tab
+
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-auto max-md:pb-20">
-      <RunHeader
-        run={data}
-        reference={reference}
-        canWrite={canWrite}
-        analysed={Boolean(analysis)}
-        analysing={analyse.isPending}
-        onBack={onBack}
-        onSettings={() => setSettings(true)}
-        onWorklist={() => setWorklist(true)}
-        onAnalyse={() => analyse.mutate()}
-        onArchive={() => setArchiving(true)}
-      />
-      <RunExperimentLink run={data} canWrite={canWrite} />
-      <PlatePanel
-        run={data}
-        map={map}
-        analysed={Boolean(analysis)}
-        view={view}
-        onChangeView={setView}
-      />
-      {analysis ? (
+    <RecordPage
+      recordId={null}
+      trail={[
+        { label: t('plates.title'), link: { to: '/plates' } },
+        { label: reference, mono: true },
+      ]}
+      title={data.name}
+      identifier={reference}
+      status={{
+        tone: qcTone(data.status === 'draft' ? null : data.qc_status),
+        label: qualityLabel(data),
+      }}
+      facts={[{ label: '', value: t(`plates.formats.${data.format}`) }]}
+      actions={
+        canWrite ? (
+          <>
+            <Button onClick={() => setSettings(true)}>
+              {t('plates.run.settings')}
+            </Button>
+            <Button onClick={() => setWorklist(true)}>
+              {t('plates.run.worklist')}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={analyse.isPending}
+              onClick={() => analyse.mutate()}
+            >
+              {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
+            </Button>
+          </>
+        ) : null
+      }
+      more={
+        canWrite ? (
+          <DropdownMenuItem icon="archive" onClick={() => setArchiving(true)}>
+            {t('plates.run.archive')}
+          </DropdownMenuItem>
+        ) : null
+      }
+      moreLabel={t('plates.run.settings')}
+      tabs={{
+        mode: 'state',
+        label: t('plates.title'),
+        value: shown,
+        onValueChange: (value) => {
+          const next = optionOf(DETAIL_TABS, value)
+
+          if (next) setTab(next)
+        },
+        items: [
+          { key: 'plate', label: t('plates.run.tabs.plate') },
+          ...(analysis ? runTabItems(analysis, curves.length) : []),
+        ],
+      }}
+      sideLabel={t('plates.run.details')}
+      side={
+        <RecordSide
+          properties={
+            <RecordProperties
+              items={[
+                {
+                  label: t('plates.run.createdLabel'),
+                  value: formatDate(data.created_at),
+                },
+                {
+                  label: t('plates.run.analysedLabel'),
+                  value: data.analysed_at ? formatDate(data.analysed_at) : null,
+                },
+              ]}
+            />
+          }
+          extra={<RunExperimentLink run={data} canWrite={canWrite} />}
+        />
+      }
+      overlays={
+        <>
+          <SettingsDialog
+            run={data}
+            open={settings}
+            onOpenChange={setSettings}
+          />
+          <WorklistBuilderDialog
+            run={data}
+            open={worklist}
+            onOpenChange={setWorklist}
+          />
+          <ArchiveDialog
+            reference={reference}
+            open={archiving}
+            pending={archive.isPending}
+            onOpenChange={setArchiving}
+            onArchive={() => archive.mutate()}
+          />
+        </>
+      }
+      flush
+    >
+      {analysis && shown !== 'plate' ? (
         <RunTabs
           run={data}
           analysis={analysis}
-          tab={tab}
-          onChangeTab={setTab}
+          tab={shown}
           samples={samples}
           curves={curves}
           curve={curve}
@@ -242,22 +332,16 @@ export function RunDetail({
           canWrite={canWrite}
           onPickHits={() => setWorklist(true)}
         />
-      ) : null}
-
-      <SettingsDialog run={data} open={settings} onOpenChange={setSettings} />
-      <WorklistBuilderDialog
-        run={data}
-        open={worklist}
-        onOpenChange={setWorklist}
-      />
-      <ArchiveDialog
-        reference={reference}
-        open={archiving}
-        pending={archive.isPending}
-        onOpenChange={setArchiving}
-        onArchive={() => archive.mutate()}
-      />
-    </div>
+      ) : (
+        <PlatePanel
+          run={data}
+          map={map}
+          analysed={analysed}
+          view={view}
+          onChangeView={setView}
+        />
+      )}
+    </RecordPage>
   )
 }
 
@@ -410,83 +494,6 @@ function emptySampleColumn(id: string, samples: SampleGroupResult[]): boolean {
   }
 }
 
-function RunHeader({
-  run,
-  reference,
-  canWrite,
-  analysed,
-  analysing,
-  onBack,
-  onSettings,
-  onWorklist,
-  onAnalyse,
-  onArchive,
-}: {
-  run: PlateRunRow
-  reference: string
-  canWrite: boolean
-  analysed: boolean
-  analysing: boolean
-  onBack: () => void
-  onSettings: () => void
-  onWorklist: () => void
-  onAnalyse: () => void
-  onArchive: () => void
-}) {
-  return (
-    <PageHeader
-      title={
-        <>
-          <span className="mono mr-2 text-fg-muted">{reference}</span>{' '}
-          {run.name}
-        </>
-      }
-      meta={
-        <>
-          <Status tone={qcTone(run.status === 'draft' ? null : run.qc_status)}>
-            {qualityLabel(run)}
-          </Status>
-          <span>
-            {t(`plates.formats.${run.format}`)} ·{' '}
-            {t('plates.run.created', { date: formatDate(run.created_at) })}
-            {run.analysed_at
-              ? ` · ${t('plates.run.analysedOn', { date: formatDate(run.analysed_at) })}`
-              : ''}
-          </span>
-        </>
-      }
-      actions={
-        <>
-          <Button size="sm" variant="quiet" onClick={onBack}>
-            {t('plates.back')}
-          </Button>
-          {canWrite ? (
-            <>
-              <Button size="sm" onClick={onSettings}>
-                {t('plates.run.settings')}
-              </Button>
-              <Button size="sm" onClick={onWorklist}>
-                {t('plates.run.worklist')}
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={analysing}
-                onClick={onAnalyse}
-              >
-                {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
-              </Button>
-              <Button size="sm" variant="quiet" onClick={onArchive}>
-                {t('plates.run.archive')}
-              </Button>
-            </>
-          ) : null}
-        </>
-      }
-    />
-  )
-}
-
 function PlatePanel({
   run,
   map,
@@ -608,7 +615,6 @@ function RunTabs({
   run,
   analysis,
   tab,
-  onChangeTab,
   samples,
   curves,
   curve,
@@ -623,7 +629,6 @@ function RunTabs({
   run: PlateRunRow
   analysis: PlateAnalysis
   tab: DetailTab
-  onChangeTab: (tab: DetailTab) => void
   samples: SampleGroupResult[]
   curves: SampleCurve[]
   curve: SampleCurve | undefined
@@ -639,22 +644,6 @@ function RunTabs({
 
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="border-y border-border-subtle px-6 max-md:px-4">
-        <Tabs
-          mode="state"
-          variant="strip"
-          label={t('plates.title')}
-          value={
-            quantify && tab !== 'standards' && tab !== 'qc' ? 'results' : tab
-          }
-          onValueChange={(value) => {
-            const next = optionOf(DETAIL_TABS, value)
-
-            if (next) onChangeTab(next)
-          }}
-          items={runTabItems(analysis, curves.length)}
-        />
-      </div>
       {quantify && tab !== 'standards' && tab !== 'qc' ? (
         <QuantifyResultsTab
           result={quantify}

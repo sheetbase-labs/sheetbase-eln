@@ -388,7 +388,7 @@ function ToolbarSearch({
       ref={form}
       role="search"
       className={cn(
-        'relative min-w-0 flex-1 max-md:min-w-[7rem]',
+        'relative min-w-0 flex-1 max-md:min-w-[5.5rem]',
         slot
           ? 'md:w-[200px] md:min-w-[8rem] md:flex-[0_1_auto]'
           : 'md:w-[280px] md:flex-none',
@@ -406,7 +406,7 @@ function ToolbarSearch({
           type="search"
           placeholder={short ? t('common.actions.search') : placeholder}
           value={query}
-          className="h-7 pl-7 max-md:h-9 max-md:text-body"
+          className="h-7 pl-7 max-md:h-9 max-md:text-body [&:placeholder-shown::-webkit-search-cancel-button]:hidden"
           onChange={(e) => onChange(e.target.value)}
         />
       </label>

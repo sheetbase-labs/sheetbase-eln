@@ -115,9 +115,9 @@ export async function fetchHomeReviews(client: DataClient, userId: string) {
 
   const [projects, members] = await Promise.all([
     projectIds.length
-      ? client.list<Pick<ProjectWire, 'id' | 'title'>>(
+      ? client.list<Pick<ProjectWire, 'id' | 'title' | 'archived_at'>>(
           'projects',
-          `?id=in.(${projectIds.join(',')})&select=id,title`,
+          `?id=in.(${projectIds.join(',')})&select=id,title,archived_at`,
         )
       : [],
     client.rpc<WorkspaceMemberIdentity[]>('workspace_members_list', {}),
@@ -128,6 +128,11 @@ export async function fetchHomeReviews(client: DataClient, userId: string) {
 
     if (!record) return []
 
+    const project = projects.find((row) => row.id === record.project_id)
+
+    // Nothing in an archived project can be decided until it is restored.
+    if (project?.archived_at) return []
+
     return [
       {
         id: submission.id,
@@ -135,8 +140,7 @@ export async function fetchHomeReviews(client: DataClient, userId: string) {
         revisionId: submission.revision_id,
         identifier: record.identifier,
         title: record.title,
-        projectTitle:
-          projects.find((row) => row.id === record.project_id)?.title ?? null,
+        projectTitle: project?.title ?? null,
         submittedByName:
           members.find((row) => row.user_id === submission.submitted_by_user_id)
             ?.name ?? null,

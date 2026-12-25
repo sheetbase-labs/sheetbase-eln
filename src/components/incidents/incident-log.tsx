@@ -376,6 +376,7 @@ function IncidentLogBody({
       <RegistryGrid
         label={t('quality.incidents.tableLabel')}
         {...grid}
+        phoneRows
         columns={columns}
         getRowId={(entry) => entry.id}
         onRowClick={onOpen}

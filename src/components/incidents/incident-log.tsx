@@ -171,7 +171,7 @@ export function IncidentLog({
           <Link
             to="/records/$recordId"
             params={{ recordId: row.original.id }}
-            className="truncate font-medium text-fg hover:underline"
+            className="truncate text-fg hover:underline"
             onClick={(event) => event.stopPropagation()}
           >
             {row.original.title}

@@ -508,6 +508,9 @@ function SheetColumnsTable({
           columns={columns}
           getRowId={(row) => row.id}
           selectable={false}
+          // The Choices button is the only way to edit a column's choices, so
+          // no column here may be hidden to fit.
+          fit={false}
         />
       </TableBox>
     </ChangeChoicesContext>

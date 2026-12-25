@@ -108,9 +108,7 @@ function shipmentColumns(
       accessorFn: (s) => s.counterparty,
       meta: { grow: true },
       cell: ({ row }) => (
-        <span className="truncate font-medium text-fg">
-          {row.original.counterparty}
-        </span>
+        <span className="truncate text-fg">{row.original.counterparty}</span>
       ),
     },
     {

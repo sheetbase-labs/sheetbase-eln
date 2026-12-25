@@ -1,3 +1,4 @@
+import { factsLine } from '#/components/inventory/phone-facts'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { ListLoadError } from '#/components/ui/list-load-error'
 import {
@@ -361,7 +362,7 @@ export function MaterialsBody({
             key: m.uuid,
             id: m.id,
             title: m.name,
-            sub: `${m.stock} · ${m.location}`,
+            sub: factsLine([m.stock, m.location]),
             status: <Status tone={m.status.tone}>{m.status.label}</Status>,
             link: {
               to: '/materials/$lotId',

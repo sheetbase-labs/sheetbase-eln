@@ -613,7 +613,6 @@ export const plugins = {
   search: {
     heading: 'Found by plugins',
     headingNote: 'Extra results from search tools your lab has added.',
-    nothing: 'The search plugins found nothing for these words.',
     columns: {
       name: 'Name',
       type: 'Type',

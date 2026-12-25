@@ -244,6 +244,94 @@ export function LotDetailsTab({
 
 const OVERVIEW_ROWS = 5
 
+/** The lot's movements, one row each; the overview shows a few, the Ledger tab all of them. */
+function LedgerTable({
+  movements,
+  userLabel,
+  compact = false,
+}: {
+  movements: readonly ReagentMovement[]
+  userLabel: (userId: string) => string
+  compact?: boolean
+}) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('library.materials.lot.when')}</TableHead>
+          <TableHead>{t('library.materials.lot.movement')}</TableHead>
+          <TableHead align="right">
+            {t('library.materials.lot.change')}
+          </TableHead>
+          <TableHead align="right">
+            {t('library.materials.lot.balance')}
+          </TableHead>
+          <TableHead>{t('library.materials.lot.by')}</TableHead>
+          {compact ? null : (
+            <TableHead>{t('library.materials.lot.reason')}</TableHead>
+          )}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {movements.map((m) => (
+          <TableRow key={m.id}>
+            <TableCell>
+              {compact ? dayLabel(m.createdAt) : dateTimeLabel(m.createdAt)}
+            </TableCell>
+            <TableCell>{MOVEMENT_LABELS[m.operation]}</TableCell>
+            <TableCell align="right" className="mono">
+              {movementChange(m)}
+            </TableCell>
+            <TableCell align="right" className="mono">
+              {amount(m.resultingQuantity, m.unit)}
+            </TableCell>
+            <TableCell>
+              {m.actorUserId ? userLabel(m.actorUserId) : '—'}
+            </TableCell>
+            {compact ? null : <TableCell>{m.reason ?? '—'}</TableCell>}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+/** Where the lot was used: the record, when, and how much. */
+function UsageTable({ links }: { links: readonly ReagentUsageLink[] }) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('library.materials.lot.usedInRecord')}</TableHead>
+          <TableHead>{t('library.materials.lot.when')}</TableHead>
+          <TableHead align="right">
+            {t('library.materials.lot.quantity')}
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {links.map((link) => (
+          <TableRow key={link.id}>
+            <TableCell>
+              <ObjectLink
+                kind="experiment"
+                id={link.sourceRecordId ?? undefined}
+                identifier={link.sourceIdentifier}
+              />
+            </TableCell>
+            <TableCell>
+              {link.createdAt ? dayLabel(link.createdAt) : '—'}
+            </TableCell>
+            <TableCell align="right" className="mono">
+              {link.quantity != null ? amount(link.quantity, link.unit) : '—'}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
 /** A few rows of what happened to the lot and where it went; the tabs have all of it. */
 function LotRecentSections({
   ledger,
@@ -268,20 +356,13 @@ function LotRecentSections({
             </Button>
           }
         >
-          <DescriptionList
-            labelWidth={140}
-            items={ledger
-              .slice(0, OVERVIEW_ROWS)
-              .map((m): [string, React.ReactNode] => [
-                `${dayLabel(m.createdAt)} · ${MOVEMENT_LABELS[m.operation]}`,
-                <span key={m.id}>
-                  <span className="mono">{movementChange(m)}</span>
-                  <span className="text-fg-muted">
-                    {m.actorUserId ? ` · ${userLabel(m.actorUserId)}` : ''}
-                  </span>
-                </span>,
-              ])}
-          />
+          <TableBox>
+            <LedgerTable
+              movements={ledger.slice(0, OVERVIEW_ROWS)}
+              userLabel={userLabel}
+              compact
+            />
+          </TableBox>
         </Section>
       ) : null}
       {usage?.length ? (
@@ -294,20 +375,9 @@ function LotRecentSections({
             </Button>
           }
         >
-          <ul className="flex flex-col gap-1">
-            {usage.slice(0, OVERVIEW_ROWS).map((link) => (
-              <li key={link.id} className="text-label">
-                <ObjectLink
-                  kind="experiment"
-                  id={link.sourceRecordId ?? undefined}
-                  identifier={link.sourceIdentifier}
-                />
-                {link.quantity != null
-                  ? ` · ${amount(link.quantity, link.unit)}`
-                  : ''}
-              </li>
-            ))}
-          </ul>
+          <TableBox>
+            <UsageTable links={usage.slice(0, OVERVIEW_ROWS)} />
+          </TableBox>
         </Section>
       ) : null}
     </>
@@ -327,40 +397,7 @@ export function LotLedgerTab({
     <section aria-label={t('library.materials.lot.ledger')}>
       {ledger && ledger.length > 0 ? (
         <TableBox>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('library.materials.lot.when')}</TableHead>
-                <TableHead>{t('library.materials.lot.movement')}</TableHead>
-                <TableHead align="right">
-                  {t('library.materials.lot.change')}
-                </TableHead>
-                <TableHead align="right">
-                  {t('library.materials.lot.balance')}
-                </TableHead>
-                <TableHead>{t('library.materials.lot.by')}</TableHead>
-                <TableHead>{t('library.materials.lot.reason')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {ledger.map((m) => (
-                <TableRow key={m.id}>
-                  <TableCell>{dateTimeLabel(m.createdAt)}</TableCell>
-                  <TableCell>{MOVEMENT_LABELS[m.operation]}</TableCell>
-                  <TableCell align="right" className="mono">
-                    {movementChange(m)}
-                  </TableCell>
-                  <TableCell align="right" className="mono">
-                    {amount(m.resultingQuantity, m.unit)}
-                  </TableCell>
-                  <TableCell>
-                    {m.actorUserId ? userLabel(m.actorUserId) : '—'}
-                  </TableCell>
-                  <TableCell>{m.reason ?? '—'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <LedgerTable movements={ledger} userLabel={userLabel} />
         </TableBox>
       ) : (
         <p className="text-label text-fg-muted">
@@ -402,24 +439,9 @@ export function LotUsedTab({
       ) : null}
       <section aria-label={t('library.materials.lot.usedIn')}>
         {usage?.length ? (
-          <ul className="flex flex-col gap-1">
-            {usage.map((link) => (
-              <li key={link.id} className="text-label">
-                <Link
-                  to="/records/$recordId"
-                  params={{
-                    recordId: link.sourceRecordId ?? link.sourceIdentifier,
-                  }}
-                  className="mono hover:underline"
-                >
-                  {link.sourceIdentifier}
-                </Link>
-                {link.quantity != null
-                  ? ` · ${amount(link.quantity, link.unit)}`
-                  : ''}
-              </li>
-            ))}
-          </ul>
+          <TableBox>
+            <UsageTable links={usage} />
+          </TableBox>
         ) : (
           <p className="text-label text-fg-muted">
             {usageLoading

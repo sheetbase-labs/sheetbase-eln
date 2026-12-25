@@ -910,6 +910,8 @@ export const library = {
       certificateOfAnalysis: 'Certificate of analysis',
       noCertificateIsAttachedTo: 'No certificate is attached to this lot',
       when: 'When',
+      usedInRecord: 'Record',
+      quantity: 'Quantity',
       movement: 'Movement',
       change: 'Change',
       balance: 'Balance',

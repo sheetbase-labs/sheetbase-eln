@@ -11,7 +11,7 @@ import {
 } from '#/lib/samples'
 import type { SampleRecord } from '#/lib/samples'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { Muted } from '#/components/ui/layout'
+import { Muted, Section } from '#/components/ui/layout'
 import { useUserNames } from '#/lib/user-names'
 import { t } from '#/copy'
 
@@ -92,14 +92,26 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
 
       <DerivedSamplesSection derived={derived.data} sampleId={sample.id} />
 
-      {events.isSuccess &&
-      derived.isSuccess &&
-      withdrawals.length === 0 &&
-      !measurements.data?.length &&
-      !created &&
-      derived.data.length === 0 ? (
-        <Muted>{t('library.samples.summary.nothingYet')}</Muted>
+      {events.isSuccess && withdrawals.length === 0 ? (
+        <NoneYet title={t('library.samples.summary.withdrawals')} />
+      ) : null}
+
+      {measurements.isSuccess && measurements.data.length === 0 ? (
+        <NoneYet title={t('library.samples.summary.results')} />
+      ) : null}
+
+      {derived.isSuccess && derived.data.length === 0 ? (
+        <NoneYet title={t('library.samples.summary.derivedSamples')} />
       ) : null}
     </div>
+  )
+}
+
+/** A section with nothing in it yet still says so, so the tab is never blank. */
+function NoneYet({ title }: { title: string }) {
+  return (
+    <Section title={title}>
+      <Muted>{t('library.samples.summary.noneYet')}</Muted>
+    </Section>
   )
 }

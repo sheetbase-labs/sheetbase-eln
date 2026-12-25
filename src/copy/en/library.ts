@@ -3063,7 +3063,7 @@ export const library = {
       status: 'Status',
       properties: 'Properties',
       storageAndRelease: 'Storage and release',
-      nothingYet: 'No withdrawals, results or derived samples yet.',
+      noneYet: 'None yet.',
       origin: 'Origin',
       results: 'Results',
       allResults: 'All results',

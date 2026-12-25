@@ -651,6 +651,9 @@ export const data = {
     link: 'Link',
     firstRows: 'First rows',
     firstRowsCount: '{shown} of {total}',
+    firstRowsBlank: '{shown} of {total} · {columns} blank in these rows',
+    firstRowsBlankMany:
+      '{shown} of {total} · {count} columns blank in these rows',
     rowsNotFilledIn:
       '{count} rows, none filled in yet. Add readings on the Data tab.',
     noRowsYet: 'No rows yet. Import a file or add rows in a sheet.',

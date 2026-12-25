@@ -216,7 +216,7 @@ function StartWorkflow({
 }) {
   const [only] = options
 
-  if (options.length === 0 || !only) return null
+  if (options.length === 0) return null
 
   if (options.length === 1)
     return (

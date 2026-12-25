@@ -118,6 +118,43 @@ describe('Home authority enrichment', () => {
     ])
   })
 
+  it('leaves out a review whose project is archived, which nobody can decide', async () => {
+    const rows = new Map<string, object[]>(
+      Object.entries({
+        review_submissions: [
+          { id: 's1', record_id: 'r1', revision_id: 'rev-1' },
+          { id: 's2', record_id: 'r2', revision_id: 'rev-2' },
+        ],
+        records: [
+          { id: 'r1', identifier: 'EXP-1', title: 'Live', project_id: 'p1' },
+          { id: 'r2', identifier: 'EXP-2', title: 'Retired', project_id: 'p2' },
+        ],
+        projects: [
+          { id: 'p1', title: 'AAV9', archived_at: null },
+          { id: 'p2', title: 'Old panel', archived_at: '2026-09-01T00:00:00Z' },
+        ],
+        'rpc/workspace_members_list': [],
+      }),
+    )
+
+    const client = createDataClient(
+      vi.fn<typeof fetch>(async (input) => {
+        const url = new URL(
+          input instanceof Request ? input.url : input,
+          'http://sheetbase.test',
+        )
+
+        return new Response(
+          JSON.stringify(rows.get(url.pathname.replace('/api/db/', ''))),
+        )
+      }),
+    )
+
+    const reviews = await fetchHomeReviews(client, 'reviewer-a')
+
+    expect(reviews.map((review) => review.identifier)).toEqual(['EXP-1'])
+  })
+
   it('groups missing-unit columns under one real Dataset and retains actual flag reasons', async () => {
     const client = createDataClient(
       vi.fn<typeof fetch>(async (input) => {

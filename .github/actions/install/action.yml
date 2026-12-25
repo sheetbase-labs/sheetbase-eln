@@ -7,7 +7,7 @@ description: >-
 inputs:
   components-ref:
     description: Branch, tag or full commit of sheetbase-components to build
-    default: 2de39499c091953b8b2e26f1b029d0545708ceaf
+    default: 1f8bb00df86daf57817319677645390ce1015d05
 runs:
   using: composite
   steps:

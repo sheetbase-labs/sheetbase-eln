@@ -1,10 +1,10 @@
+import { Button } from '#/components/ui/button'
 import { FavouriteMenuItem } from '#/components/favourites/favourite-menu-item'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
 import { t } from '#/copy'
-import { Icon } from '#/components/icons'
 import {
   ConfirmDialog,
   ConfirmDialogAction,
@@ -88,13 +88,17 @@ export function PipelineMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={t('data.pipelineMenu.aria', {
-            id: editor.definition.data?.display_id ?? '',
-          })}
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-border bg-surface text-fg hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-focus aria-expanded:border-border-strong aria-expanded:bg-surface-hover max-md:size-10"
-        >
-          <Icon name="more" size={14} />
-        </DropdownMenuTrigger>
+          render={
+            <Button
+              variant="secondary"
+              icon="more"
+              data-page-menu
+              aria-label={t('data.pipelineMenu.aria', {
+                id: editor.definition.data?.display_id ?? '',
+              })}
+            />
+          }
+        />
         <DropdownMenuContent align="end" className="w-[240px]">
           <DropdownMenuItem icon="play" disabled={!canRun} onClick={onRun}>
             {t('data.pipelineMenu.runNow')}

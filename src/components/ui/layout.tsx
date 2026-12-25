@@ -183,6 +183,9 @@ function HeaderActions({
         'empty:hidden',
         'col-start-2 row-start-1 flex max-w-full flex-wrap justify-end gap-2',
         'max-md:items-center max-md:justify-start',
+        // The ⋯ menu ends every header, after the Details button that a side
+        // panel adds here.
+        '[&>[data-page-menu]]:order-last',
         hasMeta && 'max-md:order-2',
         !hasMeta &&
           !compact &&

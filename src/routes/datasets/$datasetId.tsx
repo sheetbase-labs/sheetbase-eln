@@ -450,7 +450,22 @@ function DatasetMoreItems({
     <>
       {exportable ? (
         <>
-          {/* On a phone the header has no room for a fourth button. */}
+          {/* On a phone the header has room for one button beside the ID. */}
+          <DropdownMenuLinkItem
+            icon="table"
+            className="md:hidden"
+            render={
+              <Link
+                to="/sheets/new"
+                search={{
+                  dataset: dataset.uuid,
+                  returnTo: `/datasets/${dataset.uuid}`,
+                }}
+              />
+            }
+          >
+            {t('data.datasetPage.openSheet')}
+          </DropdownMenuLinkItem>
           <DropdownMenuLinkItem
             icon="chart"
             className="md:hidden"
@@ -562,6 +577,7 @@ function DatasetActions({
             canEdit={hasCapability(role, 'schema.edit')}
           />
           <Button
+            className="max-md:hidden"
             nativeButton={false}
             render={
               <Link

@@ -383,6 +383,7 @@ function RecordActions({
               aria-label={moreLabel ?? t('notebook.recordPage.moreActions')}
               title={moreLabel ?? t('notebook.recordPage.moreActions')}
               icon="more"
+              data-page-menu
 
               className={
                 more || onDetails || fromPlugins ? undefined : 'md:hidden'

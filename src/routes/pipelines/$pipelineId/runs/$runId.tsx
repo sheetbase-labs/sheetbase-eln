@@ -774,88 +774,126 @@ function RunSide({
       }
       extra={
         <>
-          {prompt ? (
-            <InspectorSection title={t('data.pipelineRun.asked')}>
-              {prompt.asked_user_ids.length ? (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
-                  {prompt.asked_user_ids.map((id) => (
-                    <li key={id}>{nameOf(id)}</li>
-                  ))}
-                </ul>
-              ) : (
-                <Muted>{t('data.pipelineRun.oneNamed')}</Muted>
-              )}
-              <Muted className="mt-1.5">
-                {prompt.answered_at
-                  ? t('data.pipelineRun.answered', {
-                      value: formatNotebookDateTime(prompt.answered_at, {
-                        zone: true,
-                      }),
-                    })
-                  : prompt.expires_at
-                    ? t('data.pipelineRun.expires', {
-                        value: formatNotebookDateTime(prompt.expires_at, {
-                          zone: true,
-                        }),
-                      })
-                    : t('data.pipelineRun.expirySet')}
-              </Muted>
-            </InspectorSection>
-          ) : null}
-          <InspectorSection title={t('data.pipelineRun.inputsUsed')}>
-            {Object.keys(r.input_versions).length ? (
-              <DescriptionList
-                labelWidth={90}
-                items={Object.entries(r.input_versions).map(([k, v]) => {
-                  const info = runInputs.data?.[v]
-
-                  return [
-                    k,
-                    info ? (
-                      <Link
-                        key={k}
-                        to="/datasets/$datasetId/snapshots"
-                        params={{ datasetId: info.datasetId }}
-                        className="underline"
-                      >
-                        {info.datasetName} · {info.versionLabel}
-                      </Link>
-                    ) : (
-                      v.slice(0, 8)
-                    ),
-                  ]
-                })}
-              />
-            ) : (
-              <Muted>{t('data.pipelineRun.inputsPinned')}</Muted>
-            )}
-          </InspectorSection>
-          <InspectorSection title={t('data.pipelineRun.kept')}>
-            {(outputs.data ?? []).length ? (
-              <Muted>
-                {t('data.pipelineRun.datasetsSaved', {
-                  count: (outputs.data ?? []).length,
-                })}
-              </Muted>
-            ) : (
-              <Muted>{t('data.pipelineRun.nothing')}</Muted>
-            )}
-          </InspectorSection>
-          <InspectorSection title={t('data.pipelineRun.parameters')}>
-            {Object.keys(r.parameters).length ? (
-              <DescriptionList
-                labelWidth={90}
-                items={Object.entries(r.parameters).map(([k, v]) => [
-                  k,
-                  parameterLabel(v),
-                ])}
-              />
-            ) : (
-              <Muted>{t('data.pipelineRun.noParameters')}</Muted>
-            )}
-          </InspectorSection>
+          {prompt ? <RunAsked prompt={prompt} nameOf={nameOf} /> : null}
+          <RunInputsUsed r={r} runInputs={runInputs.data} />
+          <RunKept count={(outputs.data ?? []).length} />
+          <RunParameters parameters={r.parameters} />
         </>
       }
     />
+  )
+}
+
+function RunAsked({
+  prompt,
+  nameOf,
+}: {
+  prompt: NonNullable<LoadedRunRecord['prompt']>
+  nameOf: LoadedRunRecord['nameOf']
+}) {
+  return (
+    <InspectorSection title={t('data.pipelineRun.asked')}>
+      {prompt.asked_user_ids.length ? (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
+          {prompt.asked_user_ids.map((id) => (
+            <li key={id}>{nameOf(id)}</li>
+          ))}
+        </ul>
+      ) : (
+        <Muted>{t('data.pipelineRun.oneNamed')}</Muted>
+      )}
+      <Muted className="mt-1.5">
+        {prompt.answered_at
+          ? t('data.pipelineRun.answered', {
+              value: formatNotebookDateTime(prompt.answered_at, {
+                zone: true,
+              }),
+            })
+          : prompt.expires_at
+            ? t('data.pipelineRun.expires', {
+                value: formatNotebookDateTime(prompt.expires_at, {
+                  zone: true,
+                }),
+              })
+            : t('data.pipelineRun.expirySet')}
+      </Muted>
+    </InspectorSection>
+  )
+}
+
+function RunInputsUsed({
+  r,
+  runInputs,
+}: {
+  r: LoadedRunRecord['r']
+  runInputs: LoadedRunRecord['runInputs']['data']
+}) {
+  return (
+    <InspectorSection title={t('data.pipelineRun.inputsUsed')}>
+      {Object.keys(r.input_versions).length ? (
+        <DescriptionList
+          labelWidth={90}
+          items={Object.entries(r.input_versions).map(([k, v]) => {
+            const info = runInputs?.[v]
+
+            return [
+              k,
+              info ? (
+                <Link
+                  key={k}
+                  to="/datasets/$datasetId/snapshots"
+                  params={{ datasetId: info.datasetId }}
+                  className="underline"
+                >
+                  {info.datasetName} · {info.versionLabel}
+                </Link>
+              ) : (
+                v.slice(0, 8)
+              ),
+            ]
+          })}
+        />
+      ) : (
+        <Muted>{t('data.pipelineRun.inputsPinned')}</Muted>
+      )}
+    </InspectorSection>
+  )
+}
+
+function RunKept({ count }: { count: number }) {
+  return (
+    <InspectorSection title={t('data.pipelineRun.kept')}>
+      {count ? (
+        <Muted>
+          {t('data.pipelineRun.datasetsSaved', {
+            count,
+          })}
+        </Muted>
+      ) : (
+        <Muted>{t('data.pipelineRun.nothing')}</Muted>
+      )}
+    </InspectorSection>
+  )
+}
+
+function RunParameters({
+  parameters,
+}: {
+  parameters: LoadedRunRecord['r']['parameters']
+}) {
+  return (
+    <InspectorSection title={t('data.pipelineRun.parameters')}>
+      {Object.keys(parameters).length ? (
+        <DescriptionList
+          labelWidth={90}
+          items={Object.entries(parameters).map(([k, v]) => [
+            k,
+            parameterLabel(v),
+          ])}
+        />
+      ) : (
+        <Muted>{t('data.pipelineRun.noParameters')}</Muted>
+      )}
+    </InspectorSection>
   )
 }

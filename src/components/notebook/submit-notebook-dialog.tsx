@@ -12,6 +12,7 @@ import {
 import { statusIsIn } from '#/lib/workflow-words'
 import { formatDate } from '#/lib/format-date'
 import { rich, t } from '#/copy'
+import { toast } from '#/components/ui/sonner'
 import { returnToHere } from '#/lib/return-to'
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -368,6 +369,7 @@ function useNotebookSubmission({
     },
     onSuccess: async (result) => {
       onOpenChange(false)
+      toast.success(t('notebook.submitNotebookDialog.submitted'))
 
       try {
         await runDefaultRevisionChecks(notebookDataClient, result.revision.id)

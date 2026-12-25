@@ -1011,7 +1011,6 @@ export const projects = {
   experimentHistory: {
     apiCredential: 'API credential',
     system: 'System',
-    notCaptured: 'Not captured',
     anotherItem: 'another item',
     loading: 'Loading audit trail…',
     loadFailed: 'Couldn’t load the audit trail and workspace time zone',
@@ -1051,7 +1050,6 @@ export const projects = {
       when: 'When',
       oldValue: 'Old value',
       newValue: 'New value',
-      values: 'Values',
       session: 'Session',
       client: 'Client',
     },

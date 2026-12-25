@@ -460,12 +460,14 @@ export function isStructuredChangeValue(value: string | undefined): boolean {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+export function isItemId(value: string): boolean {
+  return UUID_PATTERN.test(value)
+}
+
 export function readableChangeValue(value: string | undefined): string {
   if (value === undefined) return '—'
 
-  return UUID_PATTERN.test(value)
-    ? t('projects.experimentHistory.anotherItem')
-    : value
+  return isItemId(value) ? t('projects.experimentHistory.anotherItem') : value
 }
 
 function lowerFirstWord(text: string): string {

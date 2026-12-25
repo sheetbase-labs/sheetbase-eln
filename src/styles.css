@@ -1381,7 +1381,7 @@
 :where(* + [data-settings-section]),
 :where(* + :not([data-settings-body])) > [data-settings-section]:first-child {
   border-top: 1px solid var(--border-subtle);
-  padding-top: 1.75rem;
+  padding-top: 1.25rem;
 }
 
 /* Forms in a section's control column keep a readable measure; a table there

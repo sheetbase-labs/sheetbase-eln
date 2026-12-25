@@ -1,4 +1,3 @@
-import type { Ref } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { z } from 'zod'
 import type { FieldOption } from '@sheetbase-labs/sheetbase-shared'
@@ -85,16 +84,13 @@ export function ListQuickFilters({
   pills,
   filter,
   popover,
-  ref,
 }: {
   pills: readonly QuickPill[]
   filter: ListFilter
   popover: FilterPopover
-  ref?: Ref<HTMLDivElement>
 }) {
   return (
     <div
-      ref={ref}
       role="group"
       aria-label={t('library.listFilter.quickLabel')}
       className="flex shrink-0 items-center gap-1 empty:hidden"

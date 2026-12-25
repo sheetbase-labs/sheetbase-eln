@@ -53,6 +53,8 @@ const TONES = {
   running: 'progress',
   active: 'progress',
   open: 'progress',
+  under_investigation: 'progress',
+  declined: 'stored',
   in_review: 'review',
   under_review: 'review',
   review: 'review',

@@ -16,7 +16,7 @@ import { Kbd } from '#/components/ui/kbd'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Section, PageHeader } from '#/components/ui/layout'
 import { Icon } from '#/components/icons'
-import { Dot } from '#/components/ui/status'
+import { Dot, STATUS_LADDER } from '#/components/ui/status'
 import { CATEGORY_TONES } from '#/lib/record-workflows'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
@@ -223,6 +223,18 @@ function HelpCentre() {
                   </li>
                 ))}
               </ol>
+              <ul
+                aria-label="What each status dot means"
+                className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-1 p-0 text-label sm:grid-cols-2"
+              >
+                {STATUS_LADDER.map((l) => (
+                  <li key={l.tone} className="flex items-center gap-1.5">
+                    <Dot tone={l.tone} />
+                    <span className="font-semibold">{l.name}</span>
+                    <span className="text-fg-muted">{l.meaning}</span>
+                  </li>
+                ))}
+              </ul>
               <p className="m-0 text-body leading-5 text-fg-muted">
                 {t('settings.help.index.everyExperimentDataset')}
               </p>

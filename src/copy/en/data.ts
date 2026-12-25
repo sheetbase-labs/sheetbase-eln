@@ -140,14 +140,8 @@ export const data = {
     noExperiment: 'No experiment',
     instrument: 'Instrument',
     noInstrument: 'No instrument',
-    whatHappensNext: 'What happens next',
-    fileKeptExactlyUploaded: 'The file is kept exactly as uploaded.',
-    checkHowFileColumns:
-      'Check how file columns map to dataset fields and units.',
-    seeEveryRowAdded:
-      'See every row that will be added, flagged or skipped, then import.',
-    eachStoredFileGets:
-      'Each stored file gets its own link, so a mapping or check step can be shared and picked up later. When you’re importing into a new dataset, storing the file creates that dataset straight away; no rows are written until you import.',
+    whatHappensNext:
+      'The file is kept as uploaded, then you check the column mapping and every row before anything is imported. Each stored file gets its own link, so a mapping or check step can be shared and picked up later. When you’re importing into a new dataset, storing the file creates that dataset straight away; no rows are written until you import.',
     importFound: 'Import not found',
     importDoesnTExist: 'This import doesn’t exist',
     mayHaveBeenCancelled:

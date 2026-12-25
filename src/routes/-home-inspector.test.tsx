@@ -40,7 +40,7 @@ async function show(props: Partial<typeof quiet>) {
   })
 
   render(<RouterProvider router={router} />)
-  await screen.findByText('Recent activity')
+  await screen.findAllByText('Today')
 }
 
 describe('Home inspector sections', () => {
@@ -59,7 +59,11 @@ describe('Home inspector sections', () => {
   it('names what an empty activity list means once loaded', async () => {
     await show({})
 
-    expect(screen.getByText('Nothing from your teammates lately.')).toBeTruthy()
+    expect(
+      screen.getByText(/Nothing from your teammates lately\./),
+    ).toBeTruthy()
+    expect(screen.getByText(/Nothing needs attention right now\./)).toBeTruthy()
+    expect(screen.queryByText('Recent activity')).toBeNull()
     expect(screen.queryByText('No activity recorded yet.')).toBeNull()
   })
 })

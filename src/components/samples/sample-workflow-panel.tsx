@@ -185,46 +185,69 @@ export function SampleWorkflowPanel({
           })}
         </Status>
       ))}
-      {canMove && options.length === 1 && options[0] ? (
-        <div>
-          <Button
-            size="sm"
-            disabled={start.isPending}
-            onClick={() => start.mutate(options[0]?.id ?? '')}
-          >
-            {t('settings.sampleWorkflows.onSample.startNamed', {
-              name: options[0].name,
-            })}
-          </Button>
-        </div>
-      ) : null}
-      {canMove && options.length > 1 ? (
-        <div className="flex gap-2">
-          <Select
-            aria-label={t('settings.sampleWorkflows.onSample.chooseWorkflow')}
-            value={choice}
-            onChange={(event) => setChoice(event.target.value)}
-          >
-            <option value="">
-              {t('settings.sampleWorkflows.onSample.chooseWorkflow')}
-            </option>
-            {options.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </Select>
-          <Button
-            disabled={!choice || start.isPending}
-            onClick={() => start.mutate(choice)}
-          >
-            {t('settings.sampleWorkflows.onSample.start')}
-          </Button>
-        </div>
+      {canMove ? (
+        <StartWorkflow
+          options={options}
+          choice={choice}
+          onChoice={setChoice}
+          busy={start.isPending}
+          onStart={(id) => start.mutate(id)}
+        />
       ) : null}
       {events.data && events.data.length > 0 ? (
         <WorkflowHistory events={events.data} />
       ) : null}
+    </div>
+  )
+}
+
+function StartWorkflow({
+  options,
+  choice,
+  onChoice,
+  busy,
+  onStart,
+}: {
+  options: readonly { id: string; name: string }[]
+  choice: string
+  onChoice: (id: string) => void
+  busy: boolean
+  onStart: (id: string) => void
+}) {
+  const [only] = options
+
+  if (options.length === 0 || !only) return null
+
+  if (options.length === 1)
+    return (
+      <div>
+        <Button size="sm" disabled={busy} onClick={() => onStart(only.id)}>
+          {t('settings.sampleWorkflows.onSample.startNamed', {
+            name: only.name,
+          })}
+        </Button>
+      </div>
+    )
+
+  return (
+    <div className="flex gap-2">
+      <Select
+        aria-label={t('settings.sampleWorkflows.onSample.chooseWorkflow')}
+        value={choice}
+        onChange={(event) => onChoice(event.target.value)}
+      >
+        <option value="">
+          {t('settings.sampleWorkflows.onSample.chooseWorkflow')}
+        </option>
+        {options.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.name}
+          </option>
+        ))}
+      </Select>
+      <Button disabled={!choice || busy} onClick={() => onStart(choice)}>
+        {t('settings.sampleWorkflows.onSample.start')}
+      </Button>
     </div>
   )
 }

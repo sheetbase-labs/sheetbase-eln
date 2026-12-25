@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AddedFieldValueCell } from './added-field-value-cell'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -83,6 +83,14 @@ function useAddedFieldsSource(modelKey: string, objectId: string) {
   return { model, values, family, pinned, builtInFields, typeFields }
 }
 
+function useEditingState(
+  control: { open: boolean; onOpenChange: (open: boolean) => void } | undefined,
+): [boolean, (open: boolean) => void] {
+  const [own, setOwn] = useState(false)
+
+  return control ? [control.open, control.onOpenChange] : [own, setOwn]
+}
+
 function useAddedFieldsRecord({
   modelKey,
   objectId,
@@ -99,29 +107,17 @@ function useAddedFieldsRecord({
 
   exclude?: readonly string[]
 
-  /** The page owns the Edit button: it opens the dialog and hears if there is one. */
+  /** The page owns the Edit button: it opens and closes the dialog. */
   control?: {
     open: boolean
     onOpenChange: (open: boolean) => void
-    onEditableChange: (editable: boolean) => void
   }
 }) {
   const { model, values, family, pinned, builtInFields, typeFields } =
     useAddedFieldsSource(modelKey, objectId)
 
-  const [ownEditing, setOwnEditing] = useState(false)
+  const [editing, setEditing] = useEditingState(control)
   const [changingType, setChangingType] = useState(false)
-  const editing = control ? control.open : ownEditing
-  const setEditing = control ? control.onOpenChange : setOwnEditing
-  const reportEditable = control?.onEditableChange
-
-  const editableNow = Boolean(
-    model && editable && !values.data?.locked && values.isSuccess,
-  )
-
-  useEffect(() => {
-    reportEditable?.(editableNow)
-  }, [reportEditable, editableNow])
 
   if (!model) return null
 
@@ -908,4 +904,14 @@ export function ObjectTypeName({
   const pinned = typeForVersion(types.data ?? [], values.data?.modelVersionId)
 
   return <>{pinned?.name ?? fallback}</>
+}
+
+/** Whether the lab's own fields can be edited here, for a page that owns the Edit button. */
+export function useAddedFieldsEditable(
+  modelKey: string,
+  objectId: string,
+): boolean {
+  const state = useAddedFieldsRecord({ modelKey, objectId })
+
+  return Boolean(state?.canEdit && state.allFields.length > 0)
 }

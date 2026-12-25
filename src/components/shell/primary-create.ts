@@ -151,7 +151,7 @@ function describe(
       return {
         kind,
         label: t('settings.shell.appShell.newHere.sample'),
-        icon: 'tube',
+        icon: 'beaker',
         to: '/samples',
         search: search.sample,
       }
@@ -260,7 +260,7 @@ function describe(
       return {
         kind,
         label: t('settings.shell.appShell.newHere.registry'),
-        icon: 'tube',
+        icon: 'beaker',
         to: '/registry',
       }
     case 'analysis':

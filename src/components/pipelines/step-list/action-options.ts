@@ -17,7 +17,7 @@ const AREA_ICONS = new Map<string, IconName>([
   [RECORDS, 'file'],
   [NOTEBOOK, 'fileText'],
   ['Orders and stock', 'box'],
-  ['Samples', 'tube'],
+  ['Samples', 'beaker'],
   ['Instruments', 'cpu'],
   ['Experiments', 'flask'],
   ['Plates', 'grid'],

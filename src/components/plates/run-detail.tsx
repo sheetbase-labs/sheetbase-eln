@@ -102,6 +102,136 @@ const EFFECT_DIRECTIONS = ['inhibition', 'activation'] as const
 
 const CURVE_MODELS = ['4pl', '5pl'] as const
 
+function RunActions({
+  analysed,
+  analysing,
+  onSettings,
+  onWorklist,
+  onAnalyse,
+}: {
+  analysed: boolean
+  analysing: boolean
+  onSettings: () => void
+  onWorklist: () => void
+  onAnalyse: () => void
+}) {
+  return (
+    <>
+      <Button onClick={onSettings}>{t('plates.run.settings')}</Button>
+      <Button onClick={onWorklist}>{t('plates.run.worklist')}</Button>
+      <Button variant="primary" disabled={analysing} onClick={onAnalyse}>
+        {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
+      </Button>
+    </>
+  )
+}
+
+function RunSide({ run, canWrite }: { run: PlateRunRow; canWrite: boolean }) {
+  return (
+    <RecordSide
+      properties={
+        <RecordProperties
+          items={[
+            {
+              label: t('plates.run.createdLabel'),
+              value: formatDate(run.created_at),
+            },
+            {
+              label: t('plates.run.analysedLabel'),
+              value: run.analysed_at ? formatDate(run.analysed_at) : null,
+            },
+          ]}
+        />
+      }
+      extra={<RunExperimentLink run={run} canWrite={canWrite} />}
+    />
+  )
+}
+
+function RunOverlays({
+  run,
+  reference,
+  settings,
+  onSettings,
+  worklist,
+  onWorklist,
+  archiving,
+  archivePending,
+  onArchiving,
+  onArchive,
+}: {
+  run: PlateRunRow
+  reference: string
+  settings: boolean
+  onSettings: (open: boolean) => void
+  worklist: boolean
+  onWorklist: (open: boolean) => void
+  archiving: boolean
+  archivePending: boolean
+  onArchiving: (open: boolean) => void
+  onArchive: () => void
+}) {
+  return (
+    <>
+      <SettingsDialog run={run} open={settings} onOpenChange={onSettings} />
+      <WorklistBuilderDialog
+        run={run}
+        open={worklist}
+        onOpenChange={onWorklist}
+      />
+      <ArchiveDialog
+        reference={reference}
+        open={archiving}
+        pending={archivePending}
+        onOpenChange={onArchiving}
+        onArchive={onArchive}
+      />
+    </>
+  )
+}
+
+function RunNotFound({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="p-6">
+      <Notice tone="bad" title={t('plates.run.notFound')}>
+        <Button variant="quiet" onClick={onBack}>
+          {t('plates.back')}
+        </Button>
+      </Notice>
+    </div>
+  )
+}
+
+function deriveRunView(
+  analysis: PlateAnalysis | null,
+  pick: { onlyHits: boolean; selectedCurve: string | null; tab: DetailTab },
+) {
+  const samples = (analysis?.samples ?? [])
+    .filter((s) => !pick.onlyHits || s.hit)
+    .sort((a, b) => Number(b.hit) - Number(a.hit))
+
+  const sampleColumns = SAMPLE_COLUMNS.filter(
+    (column) => !emptySampleColumn(column.id ?? '', samples),
+  )
+
+  const curves = analysis?.curves ?? []
+
+  const curve: SampleCurve | undefined =
+    curves.find((c) => c.key === pick.selectedCurve) ?? curves.at(0)
+
+  // The plate map is always there; the analysis tabs follow once it has run.
+  const shown: DetailTab = !analysis
+    ? 'plate'
+    : analysis.quantify &&
+        pick.tab !== 'plate' &&
+        pick.tab !== 'standards' &&
+        pick.tab !== 'qc'
+      ? 'results'
+      : pick.tab
+
+  return { samples, sampleColumns, curves, curve, shown }
+}
+
 export function RunDetail({
   runId,
   canWrite,
@@ -181,42 +311,15 @@ export function RunDetail({
     return <div className="p-6 text-fg-muted">…</div>
   }
 
-  if (!data || !map) {
-    return (
-      <div className="p-6">
-        <Notice tone="bad" title={t('plates.run.notFound')}>
-          <Button variant="quiet" onClick={onBack}>
-            {t('plates.back')}
-          </Button>
-        </Notice>
-      </div>
-    )
-  }
+  if (!data || !map) return <RunNotFound onBack={onBack} />
 
-  const samples = (analysis?.samples ?? [])
-    .filter((s) => !onlyHits || s.hit)
-    .sort((a, b) => Number(b.hit) - Number(a.hit))
-
-  const sampleColumns = SAMPLE_COLUMNS.filter(
-    (column) => !emptySampleColumn(column.id ?? '', samples),
+  const { samples, sampleColumns, curves, curve, shown } = deriveRunView(
+    analysis,
+    { onlyHits, selectedCurve, tab },
   )
 
-  const curves = analysis?.curves ?? []
-
-  const curve: SampleCurve | undefined =
-    curves.find((c) => c.key === selectedCurve) ?? curves.at(0)
-
   const reference = plateRunReference(data.number)
-
   const analysed = Boolean(analysis)
-  const quantify = analysis?.quantify ?? null
-
-  // The plate map is always there; the analysis tabs follow once it has run.
-  const shown: DetailTab = !analysis
-    ? 'plate'
-    : quantify && tab !== 'plate' && tab !== 'standards' && tab !== 'qc'
-      ? 'results'
-      : tab
 
   return (
     <RecordPage
@@ -234,21 +337,13 @@ export function RunDetail({
       facts={[{ label: '', value: t(`plates.formats.${data.format}`) }]}
       actions={
         canWrite ? (
-          <>
-            <Button onClick={() => setSettings(true)}>
-              {t('plates.run.settings')}
-            </Button>
-            <Button onClick={() => setWorklist(true)}>
-              {t('plates.run.worklist')}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={analyse.isPending}
-              onClick={() => analyse.mutate()}
-            >
-              {analysed ? t('plates.run.reanalyse') : t('plates.run.analyse')}
-            </Button>
-          </>
+          <RunActions
+            analysed={analysed}
+            analysing={analyse.isPending}
+            onSettings={() => setSettings(true)}
+            onWorklist={() => setWorklist(true)}
+            onAnalyse={() => analyse.mutate()}
+          />
         ) : null
       }
       more={
@@ -273,45 +368,20 @@ export function RunDetail({
         ],
       }}
       sideLabel={t('plates.run.details')}
-      side={
-        <RecordSide
-          properties={
-            <RecordProperties
-              items={[
-                {
-                  label: t('plates.run.createdLabel'),
-                  value: formatDate(data.created_at),
-                },
-                {
-                  label: t('plates.run.analysedLabel'),
-                  value: data.analysed_at ? formatDate(data.analysed_at) : null,
-                },
-              ]}
-            />
-          }
-          extra={<RunExperimentLink run={data} canWrite={canWrite} />}
-        />
-      }
+      side={<RunSide run={data} canWrite={canWrite} />}
       overlays={
-        <>
-          <SettingsDialog
-            run={data}
-            open={settings}
-            onOpenChange={setSettings}
-          />
-          <WorklistBuilderDialog
-            run={data}
-            open={worklist}
-            onOpenChange={setWorklist}
-          />
-          <ArchiveDialog
-            reference={reference}
-            open={archiving}
-            pending={archive.isPending}
-            onOpenChange={setArchiving}
-            onArchive={() => archive.mutate()}
-          />
-        </>
+        <RunOverlays
+          run={data}
+          reference={reference}
+          settings={settings}
+          onSettings={setSettings}
+          worklist={worklist}
+          onWorklist={setWorklist}
+          archiving={archiving}
+          archivePending={archive.isPending}
+          onArchiving={setArchiving}
+          onArchive={() => archive.mutate()}
+        />
       }
       flush
     >

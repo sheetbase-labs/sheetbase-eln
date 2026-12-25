@@ -40,10 +40,8 @@ import {
   ReportActions,
   ReportMissing,
   ReportStatusChip,
-  reportFacts,
-  reportTabs,
-  reportTrail,
 } from './-report-header'
+import { reportFacts, reportTabs, reportTrail } from './-report-record'
 import { ReportSide } from './-report-readiness'
 import { ReportStateLines } from './-report-state'
 import { ReportSections } from './-report-sections'

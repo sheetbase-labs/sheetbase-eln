@@ -6,11 +6,13 @@ import { useMemo, useState } from 'react'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { AnalysisTab } from '#/components/analysis/analysis-document'
 import {
-  AnalysisPanel,
   analysisTabItems,
   isAnalysisTab,
+} from '#/components/analysis/analysis-tabs'
+import type { AnalysisTab } from '#/components/analysis/analysis-tabs'
+import {
+  AnalysisPanel,
   ChartSettings,
   ChartStack,
   FieldsPane,
@@ -18,6 +20,7 @@ import {
 import { exclusionCounts } from '#/components/analysis/analysis-exclusions'
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { toast } from '#/components/ui/sonner'
+import type { TabsProps } from '#/components/ui/tabs'
 import {
   ANALYSIS_MAX_CHARTS,
   nextChart,
@@ -655,9 +658,103 @@ function AnalysisPage() {
   return <AnalysisView definitionsPending={definitions.isPending} />
 }
 
+type SideEditArgs = {
+  charts: ChartSpec[]
+  selected: number
+  setEdited: (charts: ChartSpec[]) => void
+  setSelected: (index: number) => void
+}
+
+function sideEdits({ charts, selected, setEdited, setSelected }: SideEditArgs) {
+  const removable = selected > 0 && charts.length > 1
+
+  return {
+    onYChange: (column: ChartColumn) => {
+      const at = Math.min(selected, charts.length - 1)
+      setEdited(charts.map((c, i) => (i === at ? withYColumn(c, column) : c)))
+    },
+    onRemove: removable
+      ? () => {
+          setEdited(charts.filter((_, i) => i !== selected))
+          setSelected(0)
+        }
+      : null,
+  }
+}
+
+function analysisViewTabs(
+  tab: AnalysisViewTab,
+  setTab: (tab: AnalysisViewTab) => void,
+  rowCount: number,
+  version: number,
+): TabsProps {
+  return {
+    mode: 'state',
+    label: t('data.analysisDocument.analysisDetail'),
+    value: tab,
+    onValueChange: (next) => {
+      if (next === 'chart' || isAnalysisTab(next)) setTab(next)
+    },
+    items: [
+      { key: 'chart', label: t('data.analysisPage.chartTab') },
+      ...analysisTabItems(rowCount, version),
+    ],
+  }
+}
+
+type AnalysisPage = ReturnType<typeof useAnalysisView>
+
+function AnalysisSideConnected({ page }: { page: AnalysisPage }) {
+  const { charts, selected, columns, flagged, specCheck, citationsQuery } = page
+
+  return (
+    <AnalysisSide
+      charts={charts}
+      selected={selected}
+      columns={columns}
+      editable={specCheck?.ok === true}
+      flagged={flagged}
+      citations={citationsQuery.data ?? []}
+      citationsLoading={citationsQuery.isLoading}
+      citationsError={
+        citationsQuery.error ? String(citationsQuery.error) : null
+      }
+      {...sideEdits({
+        charts,
+        selected,
+        setEdited: page.setEdited,
+        setSelected: page.setSelected,
+      })}
+    />
+  )
+}
+
+function DuplicateOverlay({
+  view,
+  open,
+  onOpenChange,
+}: {
+  view: NonNullable<AnalysisPage['view']>
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { context } = Route.useRouteContext()
+
+  if (!open) return null
+
+  return (
+    <DuplicateAnalysisDialog
+      view={view}
+      workspaceId={context.workspace?.id ?? ''}
+      userId={context.user.id}
+      open
+      onOpenChange={onOpenChange}
+    />
+  )
+}
+
 function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
   const { analysisId } = Route.useParams()
-  const { context } = Route.useRouteContext()
   const [duplicating, setDuplicating] = useState(false)
   const [tab, setTab] = useState<AnalysisViewTab>('chart')
   const page = useAnalysisView(analysisId)
@@ -673,13 +770,10 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
     base,
     charts,
     dirty,
-    columns,
     save,
-    flagged,
     specCheck,
     materialised,
     statusQuery,
-    citationsQuery,
     place,
     status,
     movedSources,
@@ -730,60 +824,20 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
           checkError={statusQuery.error ?? null}
         />
       }
-      tabs={{
-        mode: 'state',
-        label: t('data.analysisDocument.analysisDetail'),
-        value: tab,
-        onValueChange: (next) => {
-          if (next === 'chart' || isAnalysisTab(next)) setTab(next)
-        },
-        items: [
-          { key: 'chart', label: t('data.analysisPage.chartTab') },
-          ...analysisTabItems(
-            datasetQuery.data?.rows.length ?? 0,
-            view.version,
-          ),
-        ],
-      }}
+      tabs={analysisViewTabs(
+        tab,
+        setTab,
+        datasetQuery.data?.rows.length ?? 0,
+        view.version,
+      )}
       sideLabel={t('data.analysisPage.ariaAnalysisDetails')}
-      side={
-        <AnalysisSide
-          charts={charts}
-          selected={selected}
-          columns={columns}
-          editable={specCheck?.ok === true}
-          flagged={flagged}
-          citations={citationsQuery.data ?? []}
-          citationsLoading={citationsQuery.isLoading}
-          citationsError={
-            citationsQuery.error ? String(citationsQuery.error) : null
-          }
-          onYChange={(column) => {
-            const at = Math.min(selected, charts.length - 1)
-            setEdited(
-              charts.map((c, i) => (i === at ? withYColumn(c, column) : c)),
-            )
-          }}
-          onRemove={
-            selected > 0 && charts.length > 1
-              ? () => {
-                  setEdited(charts.filter((_, i) => i !== selected))
-                  setSelected(0)
-                }
-              : null
-          }
-        />
-      }
+      side={<AnalysisSideConnected page={page} />}
       overlays={
-        duplicating ? (
-          <DuplicateAnalysisDialog
-            view={view}
-            workspaceId={context.workspace?.id ?? ''}
-            userId={context.user.id}
-            open
-            onOpenChange={setDuplicating}
-          />
-        ) : null
+        <DuplicateOverlay
+          view={view}
+          open={duplicating}
+          onOpenChange={setDuplicating}
+        />
       }
       flush
       fill

@@ -1,19 +1,5 @@
 import { t } from '#/copy'
-import type { Tone } from '#/components/ui/status'
-import type { ShipmentRow, ShipmentStatus } from '#/lib/shipments'
-
-export function shipmentTone(status: ShipmentStatus): Tone {
-  switch (status) {
-    case 'draft':
-      return 'draft'
-    case 'in_transit':
-      return 'progress'
-    case 'received':
-      return 'ok'
-    default:
-      return 'none'
-  }
-}
+import type { ShipmentRow } from '#/lib/shipments'
 
 export function shipmentStatusLabel(shipment: ShipmentRow): string {
   return shipment.status === 'received'

@@ -12,6 +12,7 @@ import type {
   ParserSettingsVersion,
 } from '#/lib/parser-settings'
 import { t } from '#/copy'
+import { toneOf } from '#/lib/status-tone'
 
 interface VersionLine {
   id: string
@@ -93,15 +94,11 @@ export function ParserVersions({
 
         return (
           <Status
-            tone={
-              version.status === 'approved'
-                ? 'ok'
-                : version.status === 'validated'
-                  ? 'review'
-                  : version.status === 'retired'
-                    ? 'stored'
-                    : 'draft'
-            }
+            tone={toneOf(
+              version.status === 'validated'
+                ? 'awaiting_approval'
+                : version.status,
+            )}
           >
             {sentenceCase(version.status)}
           </Status>

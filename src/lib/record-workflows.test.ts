@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  CATEGORY_TONES,
   STATUS_CATEGORIES,
   kindHasWorkflow,
   recordWorkflowSchema,
   statusCategory,
 } from './record-workflows'
+import { CATEGORY_TONES } from '#/lib/status-tone'
 
 describe('statusCategory', () => {
   it('reads the workflow’s own category first', () => {

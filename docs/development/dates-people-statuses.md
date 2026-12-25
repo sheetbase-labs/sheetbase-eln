@@ -42,6 +42,11 @@ whose faces are ringed so they stay readable where they overlap.
 
 A stored status (`in_review`, `active`) is shown through `statusWord` and
 `statusTone` in `#/lib/status-words`, so it reads "In review" beside the right
-ring everywhere, never as its key. Kinds with their own lifecycle words
-(samples, experiments) keep their own vocabulary; anything else falls back to
-the shared one.
+ring everywhere, never as its key. Kinds with their own words (samples,
+experiments) keep those words, but the dot always comes from the one lookup in
+`#/lib/status-tone`:
+
+- `statusTone(status, kind)` for a record, which follows the lab's workflow.
+- `toneOf('in_transit')` for a status the app defines. A status that isn't in
+  the lookup fails to compile, so add it there, never in the screen.
+- `workflowStatusTone(step)` for a step of a workflow, such as a board column.

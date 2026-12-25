@@ -37,13 +37,15 @@ import {
   ElnImportButton,
   ElnImportDialog,
 } from '#/components/projects/eln-import-dialog'
+import type { Tone } from '#/components/ui/status'
+import { toneOf } from '#/lib/status-tone'
 
 export const Route = createFileRoute('/projects/$projectId/')({
   component: ProjectOverview,
 })
 
 interface MilestoneTone {
-  tone: 'draft' | 'progress' | 'ok' | 'bad' | 'none'
+  tone: Tone
   label: string
 }
 
@@ -57,16 +59,25 @@ function milestoneTone(status: string, dueAt: string | null): MilestoneTone {
 
   switch (status) {
     case 'planned':
-      return { tone: 'draft', label: t('projects.projectOverview.planned') }
+      return {
+        tone: toneOf('planned'),
+        label: t('projects.projectOverview.planned'),
+      }
     case 'in_progress':
       return {
-        tone: 'progress',
+        tone: toneOf('in_progress'),
         label: t('projects.projectOverview.inProgress'),
       }
     case 'delivered':
-      return { tone: 'ok', label: t('projects.projectOverview.delivered') }
+      return {
+        tone: toneOf('delivered'),
+        label: t('projects.projectOverview.delivered'),
+      }
     case 'overdue':
-      return { tone: 'bad', label: t('projects.projectOverview.overdue') }
+      return {
+        tone: toneOf('overdue'),
+        label: t('projects.projectOverview.overdue'),
+      }
     default:
       return {
         tone: 'none',

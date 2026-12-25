@@ -12,8 +12,9 @@ import {
 import { t } from '#/copy'
 import { statusesIn } from '#/lib/record-workflow-draft'
 import type { DraftStatus, WorkflowDraft } from '#/lib/record-workflow-draft'
-import { CATEGORY_TONES, STATUS_CATEGORIES } from '#/lib/record-workflows'
+import { STATUS_CATEGORIES } from '#/lib/record-workflows'
 import type { StatusCategory } from '#/lib/record-workflows'
+import { CATEGORY_TONES } from '#/lib/status-tone'
 
 const categoryName = (category: StatusCategory) =>
   t(`features.recordWorkflows.editor.categories.${category}`)

@@ -75,7 +75,7 @@ describe('approvalStatus', () => {
   })
 
   it('maps terminal states truthfully', () => {
-    expect(approvalStatus([request({ state: 'returned' })]).tone).toBe('bad')
+    expect(approvalStatus([request({ state: 'returned' })]).tone).toBe('warn')
     expect(approvalStatus([request({ state: 'approved' })]).tone).toBe('ok')
     expect(approvalStatus([request({ state: 'withdrawn' })]).tone).toBe(
       'stored',

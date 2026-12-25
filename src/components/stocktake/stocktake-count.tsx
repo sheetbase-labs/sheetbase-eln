@@ -46,12 +46,12 @@ import type { CountBox, Stocktake, StocktakeItem } from '#/lib/stocktake'
 import { StocktakeSummaryView } from './stocktake-summary'
 import {
   ITEM_TONE,
-  STATUS_TONE,
   itemStateLabel,
   messageOf,
   relativePath,
   statusLabel,
 } from './stocktake-shared'
+import { toneOf } from '#/lib/status-tone'
 
 const client = notebookDataClient
 
@@ -104,7 +104,7 @@ export function StocktakeCount({
         subtitle={stocktake.scopePath}
         actions={
           <>
-            <Status tone={STATUS_TONE[stocktake.status]}>
+            <Status tone={toneOf(stocktake.status)}>
               {statusLabel(stocktake.status)}
             </Status>
             <Button

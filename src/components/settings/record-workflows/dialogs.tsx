@@ -30,7 +30,6 @@ import { t } from '#/copy'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { moveWord } from '#/lib/status-words'
 import {
-  CATEGORY_TONES,
   WORKFLOW_PRESET_NAMES,
   fetchWorkflowPreview,
   workflowKeys,
@@ -41,6 +40,7 @@ import type {
   WorkflowPreview,
 } from '#/lib/record-workflows'
 import type { DraftStatus } from '#/lib/record-workflow-draft'
+import { CATEGORY_TONES } from '#/lib/status-tone'
 
 const client = notebookDataClient
 const MIN_REASON = 5

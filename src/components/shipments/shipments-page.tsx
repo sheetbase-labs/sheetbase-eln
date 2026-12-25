@@ -40,12 +40,8 @@ import {
 import type { ShipmentRow } from '#/lib/shipments'
 
 import { NewShipmentDialog } from './shipment-dialogs'
-import {
-  isLate,
-  shipmentStatusLabel,
-  shipmentText,
-  shipmentTone,
-} from './shipments-shared'
+import { isLate, shipmentStatusLabel, shipmentText } from './shipments-shared'
+import { toneOf } from '#/lib/status-tone'
 
 const tabSchema = z.enum(['open', 'received', 'all'])
 
@@ -157,7 +153,7 @@ function shipmentColumns(
       size: 150,
       accessorFn: shipmentStatusLabel,
       cell: ({ row }) => (
-        <Status tone={shipmentTone(row.original.status)}>
+        <Status tone={toneOf(row.original.status)}>
           {shipmentStatusLabel(row.original)}
         </Status>
       ),

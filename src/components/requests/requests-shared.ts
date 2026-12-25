@@ -7,20 +7,7 @@ import { isCustomStatus } from '#/lib/workflow-words'
 import { t } from '#/copy'
 
 export function statusTone(status: RequestStatus, kind?: string): Tone {
-  if (isCustomStatus(kind, status)) return workflowTone(status, kind)
-
-  switch (status) {
-    case 'requested':
-      return 'review'
-    case 'declined':
-      return 'stored'
-    case 'accepted':
-      return 'progress'
-    case 'completed':
-      return 'ok'
-    default:
-      return 'none'
-  }
+  return workflowTone(status, kind)
 }
 
 export function requestStatusWord(

@@ -35,18 +35,13 @@ import type {
   TimestampStatus,
 } from '#/lib/timestamps/client'
 import { t } from '#/copy'
+import { toneOf } from '#/lib/status-tone'
 
 const dataClient = createDataClient()
 
 type Choice = 'off' | 'dfn' | 'digicert' | 'custom'
 
 const CHOICES: readonly Choice[] = ['off', 'dfn', 'digicert', 'custom']
-
-const STATUS_TONE: Record<TimestampStatus, 'ok' | 'warn' | 'bad'> = {
-  stamped: 'ok',
-  pending: 'warn',
-  failed: 'bad',
-}
 
 function statusLabel(status: TimestampStatus): string {
   return status === 'stamped'
@@ -282,7 +277,7 @@ function TimestampHistory({
       accessorFn: (row) => statusLabel(row.status),
       cell: ({ row }) => (
         <span title={row.original.last_error ?? undefined}>
-          <Status tone={STATUS_TONE[row.original.status]}>
+          <Status tone={toneOf(row.original.status)}>
             {statusLabel(row.original.status)}
           </Status>
         </span>

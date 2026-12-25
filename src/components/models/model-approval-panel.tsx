@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Banner, Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import {
   Dialog,
   DialogBody,
@@ -54,6 +53,7 @@ import type {
 import { t } from '#/copy'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { ChoiceCheckbox } from '#/components/ui/choice'
+import { toneOf } from '#/lib/status-tone'
 
 export interface ModelApprovalPanelProps {
   version: Pick<
@@ -79,13 +79,6 @@ const TRAIL_LABEL: Record<ApprovalTrailEntry['kind'], string> = {
   approved: t('library.models.modelApprovalPanel.approved'),
   returned: t('library.models.modelApprovalPanel.returned'),
   withdrawn: t('library.models.modelApprovalPanel.withdrawn'),
-}
-
-const TRAIL_TONE: Record<ApprovalTrailEntry['kind'], Tone> = {
-  submitted: 'none',
-  approved: 'ok',
-  returned: 'bad',
-  withdrawn: 'stored',
 }
 
 type PanelDialog = 'submit' | 'withdraw' | 'approve' | 'return'
@@ -596,7 +589,7 @@ export function ModelApprovalPanel(props: ModelApprovalPanelProps) {
                     key={entry.id}
                     className="flex flex-wrap items-baseline gap-x-2 text-label"
                   >
-                    <Status tone={TRAIL_TONE[entry.kind]}>
+                    <Status tone={toneOf(entry.kind)}>
                       {TRAIL_LABEL[entry.kind]}
                     </Status>
                     <span className="text-fg">

@@ -6,6 +6,7 @@ import type { DataClient } from '#/lib/data-client'
 import type { NotebookBlock, RevisionWire } from '#/lib/notebook-data'
 import type { Tone } from '#/components/ui/status'
 import { t } from '#/copy'
+import { toneOf } from '#/lib/status-tone'
 
 export const REPORT_STATUSES = [
   'draft',
@@ -147,13 +148,25 @@ export function reportStatus(status: string): ReportStatusBadge {
   switch (status) {
     case 'approved':
     case 'published':
-      return { tone: 'ok', label: t('projects.reports.status.approved') }
+      return {
+        tone: toneOf('published'),
+        label: t('projects.reports.status.approved'),
+      }
     case 'in_review':
-      return { tone: 'review', label: t('projects.reports.status.inReview') }
+      return {
+        tone: toneOf('in_review'),
+        label: t('projects.reports.status.inReview'),
+      }
     case 'draft':
-      return { tone: 'draft', label: t('projects.reports.status.draft') }
+      return {
+        tone: toneOf('draft'),
+        label: t('projects.reports.status.draft'),
+      }
     case 'archived':
-      return { tone: 'stored', label: t('projects.reports.status.archived') }
+      return {
+        tone: toneOf('archived'),
+        label: t('projects.reports.status.archived'),
+      }
     default:
       return { tone: 'none', label: status }
   }

@@ -46,6 +46,7 @@ import type {
 } from '#/lib/open-data/client'
 import { t } from '#/copy'
 import { SectionHeading } from '#/components/ui/section-heading'
+import { toneOf } from '#/lib/status-tone'
 
 const dataClient = createDataClient()
 
@@ -58,13 +59,6 @@ function formatBytes(n: number): string {
 
   return `${(n / 1024 ** 3).toFixed(2)} GB`
 }
-
-const TABLE_TONE = {
-  ready: 'ok',
-  pending: 'warn',
-  failed: 'bad',
-  retired: 'draft',
-} as const
 
 const KIND_LABEL: Record<LakeTable['source_kind'], string> = {
   model_view: t('openData.tables.kindModel'),
@@ -291,7 +285,7 @@ function LakeTableGrid({
         accessorFn: (row) => row.status,
         cell: ({ row }) => (
           <span title={row.original.last_error ?? undefined}>
-            <Status tone={TABLE_TONE[row.original.status]}>
+            <Status tone={toneOf(row.original.status)}>
               {tableStatus(row.original.status)}
             </Status>
           </span>

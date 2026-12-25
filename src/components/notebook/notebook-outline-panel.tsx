@@ -4,7 +4,6 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Icon } from '#/components/icons'
 import { InspectorSection } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import type { NotebookOutlineEntry } from '#/lib/notebook-outline'
 import {
   SIGNATURE_REQUEST_STATE_LABEL,
@@ -13,25 +12,16 @@ import {
 import type {
   ActionBlockContext,
   RequiredSectionEntry,
-  RequestedSignatureRow,
 } from '#/lib/notebook-action-blocks'
 import { SIGNATURE_MEANING_LABEL } from '#/lib/signatures'
 import type { NotebookBlock } from '#/lib/notebook-data'
+import { signatureRequestTone } from '#/lib/status-tone'
 
 export interface NotebookOutlineControls {
   collapsedSections: ReadonlySet<string>
   onToggleSection: (anchorId: string) => void
   onExpandAllSections: () => void
   onCollapseAllSections: () => void
-}
-
-const REQUESTED_TONE: Record<RequestedSignatureRow['state'], Tone> = {
-  unassigned: 'warn',
-  awaiting: 'none',
-  requested: 'none',
-  signed: 'ok',
-  changed: 'warn',
-  superseded: 'warn',
 }
 
 export function NotebookOutlinePanel({
@@ -200,7 +190,7 @@ export function NotebookOutlinePanel({
                   <span className="text-fg-muted">
                     · {SIGNATURE_MEANING_LABEL[row.meaning]}
                   </span>
-                  <Status tone={REQUESTED_TONE[row.state]}>
+                  <Status tone={signatureRequestTone(row.state)}>
                     {SIGNATURE_REQUEST_STATE_LABEL[row.state]}
                   </Status>
                 </li>

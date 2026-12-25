@@ -35,10 +35,7 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { ListFooter, hiddenCount } from '#/components/inventory/list'
 import { Textarea } from '#/components/ui/textarea'
 import { materialListQueryKeys } from '#/components/materials/materials-data'
-import {
-  ORDER_TONE,
-  orderStatusLabel,
-} from '#/components/materials/reagent-order-model'
+import { orderStatusLabel } from '#/components/materials/reagent-order-model'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { now as appNow } from '#/lib/clock'
@@ -71,6 +68,7 @@ import {
   useSuppliers,
 } from '#/components/materials/supplier-list'
 import { t } from '#/copy'
+import { toneOf } from '#/lib/status-tone'
 
 const client = notebookDataClient
 
@@ -992,7 +990,7 @@ export function ReagentOrdersPanel({
         id: 'status',
         header: t('library.materials.orders.columns.status'),
         cell: ({ row }) => (
-          <Status tone={ORDER_TONE[row.original.status]}>
+          <Status tone={toneOf(row.original.status)}>
             {orderStatusLabel(row.original.status)}
           </Status>
         ),

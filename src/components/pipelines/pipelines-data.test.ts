@@ -206,7 +206,7 @@ describe('runStatus', () => {
   it('maps run statuses to tone and label', () => {
     expect(runStatus('running')).toEqual({ tone: 'progress', label: 'Running' })
     expect(runStatus('waiting')).toEqual({
-      tone: 'warn',
+      tone: 'review',
       label: 'Waiting for a person',
     })
     expect(runStatus('succeeded')).toEqual({ tone: 'ok', label: 'Succeeded' })

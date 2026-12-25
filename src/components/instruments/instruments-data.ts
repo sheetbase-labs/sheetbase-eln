@@ -2,12 +2,12 @@ import { daysUntilDate } from '#/lib/calendar-days'
 import { useQuery } from '@tanstack/react-query'
 
 import type { Tone } from '#/components/ui/status'
-import type { RobotJobStatus } from '#/lib/robots'
 import type { DataClient } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { listByIds } from '#/lib/chunk-ids'
 import { now as appNow } from '#/lib/clock'
 import { formatDate } from '#/lib/format-date'
+import { toneOf } from '#/lib/status-tone'
 
 export interface InstrumentRow {
   id: string
@@ -134,16 +134,6 @@ export function isOutOfService(
   instrument: Pick<InstrumentRow, 'outOfServiceAt' | 'retiredAt'>,
 ): boolean {
   return Boolean(instrument.outOfServiceAt) && !instrument.retiredAt
-}
-
-export const JOB_TONES: Record<RobotJobStatus, Tone> = {
-  queued: 'draft',
-  staged: 'review',
-  starting: 'progress',
-  running: 'progress',
-  complete: 'ok',
-  failed: 'bad',
-  cancelled: 'draft',
 }
 
 export function intakeHealth(
@@ -555,13 +545,13 @@ interface RunWire {
 export function runStatus(status: string): InstrumentStatus {
   switch (status) {
     case 'running':
-      return { tone: 'progress', label: 'Running' }
+      return { tone: toneOf('running'), label: 'Running' }
     case 'completed':
-      return { tone: 'ok', label: 'Completed' }
+      return { tone: toneOf('completed'), label: 'Completed' }
     case 'failed':
-      return { tone: 'bad', label: 'Failed' }
+      return { tone: toneOf('failed'), label: 'Failed' }
     case 'cancelled':
-      return { tone: 'stored', label: 'Cancelled' }
+      return { tone: toneOf('cancelled'), label: 'Cancelled' }
     default:
       return { tone: 'draft', label: 'Queued' }
   }

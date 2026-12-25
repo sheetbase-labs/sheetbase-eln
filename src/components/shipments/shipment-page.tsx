@@ -29,7 +29,8 @@ import { pluginRecordIdentity } from '#/components/extensions/plugin-record-bag'
 
 import { EditShipmentDialog } from './shipment-dialogs'
 import { ShipmentFacts, ShipmentManifest } from './shipment-detail-parts'
-import { isLate, shipmentStatusLabel, shipmentTone } from './shipments-shared'
+import { isLate, shipmentStatusLabel } from './shipments-shared'
+import { toneOf } from '#/lib/status-tone'
 
 type Tab = 'manifest' | 'details'
 
@@ -143,7 +144,7 @@ function LoadedShipmentPage({
       title={shipment.counterparty}
       identifier={reference}
       status={{
-        tone: shipmentTone(shipment.status),
+        tone: toneOf(shipment.status),
         label: shipmentStatusLabel(shipment),
       }}
       facts={factsFor(shipment)}

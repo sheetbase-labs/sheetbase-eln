@@ -30,10 +30,7 @@ import {
   MaterialSafetySection,
 } from '#/components/materials/material-safety'
 import type { GhsPictogram } from '#/lib/material-safety'
-import {
-  ORDER_TONE,
-  orderStatusLabel,
-} from '#/components/materials/reagent-order-model'
+import { orderStatusLabel } from '#/components/materials/reagent-order-model'
 import type { ReagentOrder } from '#/lib/reagent-orders'
 import type {
   CertificateFile,
@@ -76,6 +73,7 @@ import {
 } from './-materials-page-model'
 import type { MaterialTab } from './-materials-page-model'
 import type { MaterialsReads } from './-materials-page-data'
+import { toneOf } from '#/lib/status-tone'
 
 type RowFocus = ReturnType<typeof useRowFocus>
 
@@ -483,7 +481,7 @@ export function MaterialInspectorHeader({
             search={{ tab: 'orders' }}
             className="hover:underline"
           >
-            <Status tone={ORDER_TONE[openOrder.status]}>
+            <Status tone={toneOf(openOrder.status)}>
               {t('library.materials.orders.openOrderValue', {
                 reference: openOrder.reference,
                 status: orderStatusLabel(openOrder.status),

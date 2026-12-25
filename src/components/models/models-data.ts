@@ -34,6 +34,7 @@ import {
   BUILT_IN_MODELS,
   countBuiltInModelObjects,
 } from '#/lib/built-in-models'
+import { toneOf } from '#/lib/status-tone'
 
 export interface ModelRow extends CanonicalDatasetSchemaDefinition {
   kind: 'record' | 'dataset' | 'builtin'
@@ -57,11 +58,11 @@ export function modelStatus(lifecycle: string) {
   switch (lifecycle) {
     case 'active':
     case 'published':
-      return { tone: 'ok', label: 'Published' } as const
+      return { tone: toneOf('published'), label: 'Published' } as const
     case 'draft':
-      return { tone: 'draft', label: 'Draft' } as const
+      return { tone: toneOf('draft'), label: 'Draft' } as const
     case 'retired':
-      return { tone: 'stored', label: 'Retired' } as const
+      return { tone: toneOf('retired'), label: 'Retired' } as const
     default:
       return {
         tone: 'none',

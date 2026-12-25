@@ -12,6 +12,7 @@ import type { Reagent } from '#/lib/reagent-data'
 import type { RegistryQuery } from '#/lib/registry'
 import { formatDate, formatDay, formatMonth } from '#/lib/format-date'
 import { statusWord } from '#/lib/status-words'
+import { toneOf } from '#/lib/status-tone'
 
 export interface MaterialListRow {
   uuid: string
@@ -64,11 +65,11 @@ interface MaterialStatusVocabulary {
 }
 
 const STATUS: MaterialStatusVocabulary = {
-  available: { tone: 'ok', label: 'Available' },
-  reserved: { tone: 'progress', label: 'Reserved' },
-  consumed: { tone: 'stored', label: 'Consumed' },
-  quarantined: { tone: 'warn', label: 'Quarantine' },
-  expired: { tone: 'bad', label: 'Expired' },
+  available: { tone: toneOf('available'), label: 'Available' },
+  reserved: { tone: toneOf('reserved'), label: 'Reserved' },
+  consumed: { tone: toneOf('consumed'), label: 'Consumed' },
+  quarantined: { tone: toneOf('quarantined'), label: 'Quarantine' },
+  expired: { tone: toneOf('expired'), label: 'Expired' },
 }
 
 function lotStatus(

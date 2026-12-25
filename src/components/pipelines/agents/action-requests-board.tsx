@@ -8,7 +8,6 @@ import { Muted } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
 import { toast } from '#/components/ui/sonner'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { TableBox } from '#/components/ui/table'
@@ -29,17 +28,9 @@ import { formatDate } from '#/lib/format-date'
 import { requestShellRefresh } from '#/lib/shell-refresh'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { SectionHeading } from '#/components/ui/section-heading'
+import { toneOf } from '#/lib/status-tone'
 
 const client = notebookDataClient
-
-const TONE: Record<AgentActionRequestStatus, Tone> = {
-  pending: 'warn',
-  approved: 'progress',
-  rejected: 'draft',
-  succeeded: 'ok',
-  failed: 'bad',
-  refused: 'draft',
-}
 
 const LABEL: Record<AgentActionRequestStatus, string> = {
   pending: t('agentRequests.statusPending'),
@@ -117,7 +108,7 @@ function RequestsGrid({
             content={row.original.error ?? row.original.decision_reason ?? ''}
           >
             <span>
-              <Status tone={TONE[row.original.status]}>
+              <Status tone={toneOf(row.original.status)}>
                 {LABEL[row.original.status]}
               </Status>
             </span>

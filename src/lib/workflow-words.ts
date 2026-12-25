@@ -1,4 +1,5 @@
-import { CATEGORY_TONES, statusCategory } from '#/lib/record-workflows'
+import { statusCategory } from '#/lib/record-workflows'
+import { workflowStatusTone } from '#/lib/status-tone'
 import type {
   StatusCategory,
   StoredWorkflow,
@@ -25,7 +26,11 @@ function entries(workflow: StoredWorkflow): Map<string, Entry> {
       s.key,
       {
         label: s.label,
-        tone: CATEGORY_TONES[s.category],
+        tone: workflowStatusTone({
+          key: s.key,
+          category: s.category,
+          setBy: s.set_by ?? null,
+        }),
         category: s.category,
         setBy: s.set_by ?? null,
       },

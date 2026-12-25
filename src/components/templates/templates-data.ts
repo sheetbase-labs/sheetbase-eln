@@ -31,6 +31,7 @@ import type {
   SheetDefinition,
   SheetDefinitionVersion,
 } from '#/lib/sheet-definition-data'
+import { toneOf } from '#/lib/status-tone'
 
 export function askedParameters(version: NotebookTemplateVersion): Parameter[] {
   return version.configuration.parameters.filter(
@@ -120,13 +121,13 @@ interface TemplateStatus {
 export function templateLifecycle(lifecycle: string): TemplateStatus {
   switch (lifecycle) {
     case 'active':
-      return { tone: 'ok', label: 'Active' }
+      return { tone: toneOf('in_force'), label: 'Active' }
     case 'retired':
-      return { tone: 'stored', label: 'Retired' }
+      return { tone: toneOf('retired'), label: 'Retired' }
     case 'draft':
-      return { tone: 'draft', label: 'Draft' }
+      return { tone: toneOf('draft'), label: 'Draft' }
     case 'published':
-      return { tone: 'ok', label: 'Published' }
+      return { tone: toneOf('published'), label: 'Published' }
     default:
       return { tone: 'none', label: lifecycle }
   }

@@ -12,6 +12,7 @@ import type { InboxTab, WorkItemType } from '#/lib/work-items/predicate'
 import { rowKey } from '#/lib/work-items/inbox-rows'
 import { collapseRepeats, repeatKey } from '#/lib/work-items/repeats'
 import type { InboxEntry } from '#/lib/work-items/repeats'
+import { toneOf } from '#/lib/status-tone'
 
 export type InboxType = WorkItemType
 
@@ -80,7 +81,7 @@ export function toneFor(kind: WorkItemKind): Tone {
 
   if (kind === 'run_failed') return 'bad'
 
-  if (kind === 'run_waiting') return 'warn'
+  if (kind === 'run_waiting') return toneOf('waiting')
 
   if (
     kind === 'material_expiring' ||

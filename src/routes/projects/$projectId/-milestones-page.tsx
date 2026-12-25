@@ -25,7 +25,6 @@ import { Field, Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
 import { Select } from '#/components/ui/select'
 import { Muted } from '#/components/ui/layout'
-import { HelpText } from '#/components/ui/help-text'
 import {
   RegistryGrid,
   bandRow,
@@ -43,6 +42,12 @@ import {
   DialogFooter,
   DialogHeader,
 } from '#/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { toast } from '#/components/ui/sonner'
 import { MilestoneTimeline } from '#/components/projects/milestone-timeline'
 import {
@@ -140,8 +145,6 @@ interface MoveTyped {
   reason: string
   notifyClient: boolean
 }
-
-const atRiskRule = () => t('projects.projectMilestones.atRiskRule')
 
 type PlanTemplateCandidate = PlanSource
 
@@ -1064,40 +1067,7 @@ export function Milestones() {
       <div className="flex min-w-0 flex-1 flex-col overflow-auto xl:flex-row xl:overflow-hidden">
         <div className="min-w-0 flex-1 px-4 py-4 md:px-6 xl:overflow-auto">
           {deniedNotice}
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <Muted>
-              {t('projects.projectMilestones.doneOf', {
-                done: milestones.filter((item) => item.status === 'completed')
-                  .length,
-                total: milestones.length,
-              })}
-            </Muted>
-            <Button
-              size="sm"
-              disabled={denied}
-              onClick={() => setAddOpen(true)}
-            >
-              {t('projects.projectMilestones.addMilestone')}
-            </Button>
-            <Button
-              size="sm"
-              disabled={denied}
-              onClick={() => setPhasesOpen(true)}
-            >
-              {t('projects.projectMilestones.phases.trigger')}
-            </Button>
-            <Button
-              size="sm"
-              disabled={denied || templateCandidates.length === 0}
-              onClick={() => setTemplateOpen(true)}
-            >
-              {t('projects.projectMilestones.template.start')}
-            </Button>
-            <Button size="sm" onClick={() => setSaveTemplateOpen(true)}>
-              {t('projects.projectMilestones.saveTemplate.trigger')}
-            </Button>
-          </div>
-          <Muted className="mb-2 block">
+          <Muted className="mb-3 block">
             {nextClientDate
               ? t('projects.projectMilestones.nextClientDate', {
                   client: clientLabel,
@@ -1111,9 +1081,6 @@ export function Milestones() {
               : t('projects.projectMilestones.nothingShared', {
                   client: clientLabel,
                 })}
-          </Muted>
-          <Muted className="mb-3 block">
-            <HelpText>{atRiskRule()}</HelpText>
           </Muted>
           {risks.isError ? (
             <Notice tone="warn" className="mb-3">
@@ -1149,6 +1116,44 @@ export function Milestones() {
                 replace: true,
               })
             }
+            actions={
+              <>
+                <Button
+                  size="sm"
+                  disabled={denied}
+                  onClick={() => setAddOpen(true)}
+                >
+                  {t('projects.projectMilestones.addMilestone')}
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <IconButton
+                        icon="more"
+                        label={t('projects.projectMilestones.planActions')}
+                      />
+                    }
+                  />
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      disabled={denied}
+                      onClick={() => setPhasesOpen(true)}
+                    >
+                      {t('projects.projectMilestones.phases.trigger')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={denied || templateCandidates.length === 0}
+                      onClick={() => setTemplateOpen(true)}
+                    >
+                      {t('projects.projectMilestones.template.start')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSaveTemplateOpen(true)}>
+                      {t('projects.projectMilestones.saveTemplate.trigger')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            }
           />
 
           <div className="overflow-x-auto rounded-md border border-border">
@@ -1162,9 +1167,6 @@ export function Milestones() {
               selectable={false}
             />
           </div>
-          <Muted className="mt-3">
-            {t('projects.projectMilestones.doneRule')}
-          </Muted>
         </div>
 
         <MilestoneDetails plan={plan} selected={selected} />
@@ -2045,7 +2047,7 @@ function ConditionEditing({
         />
       )}
       {denied ? null : (
-        <span className="flex shrink-0 items-center">
+        <span className="flex shrink-0 items-center transition-opacity group-focus-within/condition:opacity-100 group-hover/condition:opacity-100 pointer-fine:absolute pointer-fine:top-0 pointer-fine:right-0 pointer-fine:bg-surface pointer-fine:opacity-0">
           <IconButton
             icon="edit"
             label={t('projects.projectMilestones.condition.rename', {
@@ -2120,7 +2122,7 @@ function ConditionItem({
   const linkedStatus = linked ? `· ${statusLabel(linked.status)}` : null
 
   return (
-    <li className="flex flex-col gap-1 text-body">
+    <li className="group/condition relative flex flex-col gap-1 text-body">
       <div className="flex items-start gap-2">
         <Status tone={met ? 'ok' : 'none'}>
           {met

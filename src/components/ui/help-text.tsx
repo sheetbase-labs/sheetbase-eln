@@ -9,6 +9,28 @@ function isText(item: unknown): item is string | number {
   return Object(item) !== item
 }
 
+/** The info button on its own, for a value whose rule only some people need. */
+export function HelpHint({ children }: { children: React.ReactNode }) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        delay={150}
+        aria-label={t('common.helpText.more')}
+        className="ml-1 inline-flex translate-y-[2px] items-center text-fg-faint hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-focus"
+      >
+        <Icon name="info" size={14} />
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="max-w-[320px] px-3 py-2 text-label text-fg"
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 /**
  * Helper text kept to one short line. Longer copy shows its first sentence and
  * puts the rest behind an info button that opens on hover, focus or tap.
@@ -28,22 +50,7 @@ export function HelpText({ children }: { children: React.ReactNode }) {
   return (
     <>
       {short}
-      <Popover>
-        <PopoverTrigger
-          openOnHover
-          delay={150}
-          aria-label={t('common.helpText.more')}
-          className="ml-1 inline-flex translate-y-[2px] items-center text-fg-faint hover:text-fg-muted focus-visible:outline-2 focus-visible:outline-focus"
-        >
-          <Icon name="info" size={14} />
-        </PopoverTrigger>
-        <PopoverContent
-          align="start"
-          className="max-w-[320px] px-3 py-2 text-label text-fg"
-        >
-          {more}
-        </PopoverContent>
-      </Popover>
+      <HelpHint>{more}</HelpHint>
     </>
   )
 }

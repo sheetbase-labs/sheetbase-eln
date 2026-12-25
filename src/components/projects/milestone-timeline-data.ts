@@ -171,10 +171,20 @@ function span(milestones: PlanMilestone[]): PhaseSpan {
   }
 }
 
-export const LABEL_ROW = 13
+export const LABEL_ROW = 16
 const LABEL_ROWS = 2
 
 const LABEL_SPAN_PERCENT = 20
+
+/** How wide a label may be: a little under its share, so neighbours never touch. */
+export const LABEL_WIDTH = `${LABEL_SPAN_PERCENT - 1}%`
+
+/** Where a label sits: on its marker, or just inside the edge it would cross. */
+export function labelCentre(percent: number): number {
+  const half = LABEL_SPAN_PERCENT / 2
+
+  return Math.min(Math.max(percent, half), 100 - half)
+}
 
 /**
  * Gives each milestone label a row so labels never overprint. A label that has
@@ -188,13 +198,15 @@ export function labelRows(
   const lastEnd: number[] = Array.from({ length: LABEL_ROWS }, () => -Infinity)
 
   for (const item of [...positions].sort((a, b) => a.percent - b.percent)) {
+    const centre = labelCentre(item.percent)
+
     const row = lastEnd.findIndex(
-      (end) => item.percent - LABEL_SPAN_PERCENT / 2 >= end,
+      (end) => centre - LABEL_SPAN_PERCENT / 2 >= end,
     )
 
     if (row === -1) continue
     rows.set(item.id, row)
-    lastEnd[row] = item.percent + LABEL_SPAN_PERCENT / 2
+    lastEnd[row] = centre + LABEL_SPAN_PERCENT / 2
   }
 
   return rows

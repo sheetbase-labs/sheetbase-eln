@@ -120,13 +120,6 @@ export function StudyMilestones({
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 py-4 md:px-6">
       {readOnly}
-      <div className="flex flex-wrap items-center gap-3">
-        {editable ? (
-          <Button size="sm" onClick={() => setAddOpen(true)}>
-            {t('projects.projectMilestones.addMilestone')}
-          </Button>
-        ) : null}
-      </div>
       {plan.risks.isError ? (
         <Notice tone="warn">{t('studies.milestones.riskUnreadable')}</Notice>
       ) : null}
@@ -134,6 +127,13 @@ export function StudyMilestones({
         plan={plan}
         selectedId={selected.id}
         onSelect={setPickedId}
+        actions={
+          editable ? (
+            <Button size="sm" onClick={() => setAddOpen(true)}>
+              {t('projects.projectMilestones.addMilestone')}
+            </Button>
+          ) : null
+        }
       />
       <MilestoneDetails
         plan={plan}
@@ -167,10 +167,12 @@ function MilestoneOverview({
   plan,
   selectedId,
   onSelect,
+  actions,
 }: {
   plan: StudyMilestonePlan
   selectedId: string
   onSelect: (id: string | null) => void
+  actions: React.ReactNode
 }) {
   const [scale, setScale] = useState<MilestoneScale>('month')
   const rowFocus = useRowFocus(selectedId, onSelect)
@@ -207,6 +209,7 @@ function MilestoneOverview({
         selectedId={selectedId}
         onSelect={onSelect}
         laneName={t('studies.tabs.milestones')}
+        actions={actions}
       />
       <div className="overflow-x-auto rounded-md border border-border">
         <RegistryGrid

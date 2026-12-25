@@ -130,8 +130,8 @@ describe('MilestoneTimeline', () => {
     expect(onScaleChange).toHaveBeenLastCalledWith('month')
   })
 
-  it('renders nothing without a dated milestone', () => {
-    const { container } = render(
+  it('keeps the count and actions, with no chart, without a dated milestone', () => {
+    render(
       <MilestoneTimeline
         milestones={[milestone({ dueAt: null })]}
         phases={[]}
@@ -141,10 +141,14 @@ describe('MilestoneTimeline', () => {
         selectedId={null}
         onSelect={vi.fn()}
         now={NOW}
+        actions={<button type="button">Add milestone</button>}
       />,
     )
 
-    expect(container.firstChild).toBeNull()
+    expect(screen.getByText(/0 of 1 done/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add milestone' })).toBeTruthy()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByText('Phase')).toBeNull()
   })
 
   it('paints a passed phase as overdue while its milestones are open', () => {

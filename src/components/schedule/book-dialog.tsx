@@ -1,4 +1,3 @@
-import { objectLinkClass } from '#/components/ui/object-link'
 import { cn } from '#/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -10,7 +9,7 @@ import { Button } from '#/components/ui/button'
 import { useAutoOpenDialog } from '#/components/shell/page-create'
 import { Field, Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
-import { ObjectLink } from '#/components/ui/object-link'
+import { ObjectLink, objectLinkClass } from '#/components/ui/object-link'
 import {
   Dialog,
   DialogBody,

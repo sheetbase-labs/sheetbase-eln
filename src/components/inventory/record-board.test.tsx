@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -13,6 +14,7 @@ import {
   createRootRoute,
   createRouter,
 } from '@tanstack/react-router'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -58,7 +60,10 @@ const CARDS: BoardCard[] = [
   { id: 'r3', ref: 'RPT-3', title: 'Closed out', status: 'shipped' },
 ]
 
-function show(props: Partial<React.ComponentProps<typeof RecordBoard>> = {}) {
+function show(
+  props: Partial<React.ComponentProps<typeof RecordBoard>> = {},
+  board = <RecordBoard kind="report" cards={CARDS} canWrite {...props} />,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -67,7 +72,7 @@ function show(props: Partial<React.ComponentProps<typeof RecordBoard>> = {}) {
     routeTree: createRootRoute({
       component: () => (
         <QueryClientProvider client={queryClient}>
-          <RecordBoard kind="report" cards={CARDS} canWrite {...props} />
+          {board}
           <Toaster />
         </QueryClientProvider>
       ),
@@ -79,6 +84,29 @@ function show(props: Partial<React.ComponentProps<typeof RecordBoard>> = {}) {
     queryClient,
     ...render(<RouterProvider router={router} />),
   }
+}
+
+/** The board over a list whose second card's status can change. */
+function showList() {
+  let relist: (status: string) => void = () => undefined
+
+  function List() {
+    const [second, setSecond] = useState('backlog')
+
+    relist = (next) => act(() => setSecond(next))
+
+    return (
+      <RecordBoard
+        kind="report"
+        cards={CARDS.map((card) =>
+          card.id === 'r2' ? { ...card, status: second } : card,
+        )}
+        canWrite
+      />
+    )
+  }
+
+  return { ...show({}, <List />), relist: (next: string) => relist(next) }
 }
 
 beforeEach(() => {
@@ -135,6 +163,38 @@ describe('RecordBoard', () => {
         p_reason: null,
       }),
     )
+  })
+
+  it('keeps a moved card in its new column until the list shows the move', async () => {
+    const { queryClient, relist } = showList()
+
+    await moveTo('RPT-2', 'Doing')
+    await screen.findByText(/moved to Doing/)
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+
+    // The refresh ended and the list still holds the old status.
+    expect(await column(/^Doing, 2$/)).toBeTruthy()
+    expect(await column(/^Backlog, 0$/)).toBeTruthy()
+
+    relist('doing')
+    expect(await column(/^Doing, 2$/)).toBeTruthy()
+
+    // Later changes to the record show as they come.
+    relist('backlog')
+    expect(await column(/^Backlog, 1$/)).toBeTruthy()
+  })
+
+  it('puts a card back when the move fails', async () => {
+    rpc.mockImplementation((name: string) =>
+      name === 'record_workflow'
+        ? Promise.resolve(WORKFLOW)
+        : Promise.reject(new Error('No')),
+    )
+    show()
+    await moveTo('RPT-2', 'Doing')
+    await screen.findByText('No')
+
+    expect(await column(/^Backlog, 1$/)).toBeTruthy()
   })
 
   it('undoes a move with a reason, since moving back needs one', async () => {

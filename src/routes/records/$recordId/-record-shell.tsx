@@ -8,9 +8,11 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 
 import {
   RecordModelDetails,
+  RecordModelProperties,
   useRecordHeaderFacts,
 } from '#/components/models/record-model-record'
 import { useWorkspaceRecordModel } from '#/components/models/models-data'
+import { recordHome } from '#/components/models/record-home'
 import {
   RecordActionItems,
   RecordActionsProvider,
@@ -22,7 +24,8 @@ import { shellRecordEntity } from '#/components/models/record-instant'
 import { useInstantRow } from '#/lib/instant'
 import { useShownTitle } from './-record-title'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
-import { StudyPanel } from '#/features/studies/study-panel'
+import { RegistryLinks } from '#/components/registry/registry-lineage'
+import { StudyPanel, StudyProperties } from '#/features/studies/study-panel'
 import { StudyMilestones } from '#/features/studies/study-milestones'
 import { StudyResults } from '#/features/studies/study-results'
 import { useStudy, useStudyMilestones } from '#/features/studies/study-data'
@@ -30,10 +33,10 @@ import { useStudyResults } from '#/lib/record-results'
 import { RecordPage } from '#/components/record-page/record-page'
 import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 import {
-  RecordActivity,
   RecordHistoryTab,
   RecordLinks,
   RecordProperties,
+  RecordSide,
 } from '#/components/record-page/record-side-panel'
 import { RequestReply } from '#/components/requests/request-reply'
 import { useRequest } from '#/components/requests/use-request'
@@ -54,9 +57,10 @@ import {
   notebookQueryKeys,
   recordKindLabel,
 } from '#/lib/notebook-data'
-import type { NotebookRecord } from '#/lib/notebook-data'
+import type { NotebookLink, NotebookRecord } from '#/lib/notebook-data'
 import type { RequestRow } from '#/lib/requests'
 import { useUserNames } from '#/lib/user-names'
+import { useSideInView } from '#/lib/use-side-in-view'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
@@ -185,6 +189,42 @@ function useOpeningTab(kind: string): RecordShellTab {
   return revision || hash ? 'notebook' : 'details'
 }
 
+function useShellFacts(
+  record: NotebookRecord,
+  isRequest: boolean,
+  registryName: string | null,
+) {
+  const { userLabel } = useUserNames([record.createdByUserId])
+  const modelFacts = useRecordHeaderFacts(record.kind, record.id)
+
+  const project = useQuery({
+    queryKey: notebookQueryKeys.project(record.projectId ?? 'none'),
+    queryFn: () => fetchProject(notebookDataClient, record.projectId!),
+    enabled: Boolean(record.projectId),
+  })
+
+  return recordShellFacts({
+    record,
+    projectTitle: project.data?.title ?? null,
+    ownerName: userLabel(record.createdByUserId),
+    modelFacts,
+    isRequest,
+    registryName,
+  })
+}
+
+function panelCounts({
+  sequences,
+  revisions,
+  signatures,
+}: ReturnType<typeof useRecordPanelData>) {
+  return {
+    sequences: sequences.data?.length ?? 0,
+    revisions: revisions.data?.length ?? 0,
+    signatures: signatures.data?.length ?? 0,
+  }
+}
+
 function RecordShell({
   context,
   record,
@@ -196,18 +236,17 @@ function RecordShell({
   const opening = useOpeningTab(record.kind)
   const [tab, setTab] = useState<RecordShellTab>(opening)
   const model = useWorkspaceRecordModel(record.kind)
+  const isRegistry = Boolean(model.data?.is_registry)
   const panels = useRecordPanelData(record.id)
   const offered = useOfferedRecordActions()
   const canWrite = hasCapability(context.workspace?.role, 'record.create')
-  const { userLabel } = useUserNames([record.createdByUserId])
-  const modelFacts = useRecordHeaderFacts(record.kind, record.id)
   const studyCounts = useStudyCounts(record)
 
   const asked = useRequest(record.id, record.kind)
 
   const registry = useRegistryEntryControls({
     record,
-    isRegistry: Boolean(model.data?.is_registry),
+    isRegistry,
     canWrite,
     moreItems: offered.length ? <RecordActionItems actions={offered} /> : null,
     otherStateLine: record.lockedAt ? (
@@ -219,21 +258,41 @@ function RecordShell({
     ) : null,
   })
 
-  const project = useQuery({
-    queryKey: notebookQueryKeys.project(record.projectId ?? 'none'),
-    queryFn: () => fetchProject(notebookDataClient, record.projectId!),
-    enabled: Boolean(record.projectId),
-  })
-
   const modelName = model.data?.name ?? recordKindLabel(record.kind)
   const onNotebook = tab === 'notebook'
+  const isRequest = asked.form !== null
+  const sideInView = useSideInView()
+  const facts = useShellFacts(record, isRequest, isRegistry ? modelName : null)
+
+  const properties = (
+    <ShellProperties
+      record={record}
+      role={context.workspace?.role ?? null}
+      canWrite={canWrite && !record.lockedAt}
+      isRequest={isRequest}
+      isRegistry={isRegistry}
+    />
+  )
+
+  // Without room for the side panel, Details starts with the properties, so
+  // what a record is never takes a tap to see. A request has its own Details.
+  const propertiesInBody = tab === 'details' && !sideInView.inView && !isRequest
+
+  // A registry entry's lineage has its own section on Details.
+  const links = (panels.links.data ?? []).filter(
+    (link) => !isRegistry || link.linkType !== 'upstream',
+  )
 
   return (
     <>
       <RecordPage
         recordId={record.id}
         aliasRecordId={record.id}
-        trail={recordShellTrail(record, modelName, asked.form !== null)}
+        trail={recordShellTrail(
+          record,
+          modelName,
+          recordHome({ kind: record.kind, isRegistry, isRequest }),
+        )}
         title={shownTitle}
         identifier={record.identifier}
         status={recordShellStatus(record)}
@@ -244,13 +303,7 @@ function RecordShell({
             canWrite={canWrite}
           />
         }
-        facts={recordShellFacts({
-          record,
-          projectTitle: project.data?.title ?? null,
-          ownerName: userLabel(record.createdByUserId),
-          modelFacts,
-          isRequest: asked.form !== null,
-        })}
+        facts={facts}
         actions={<RecordMainActionsSlot />}
         favourite={{ kind: 'record', objectId: record.id }}
         moreLabel={t('notebook.recordPage.moreRecordActions')}
@@ -259,29 +312,18 @@ function RecordShell({
         tabs={recordShellTabs({
           tab,
           onTab: setTab,
-          links: panels.links.data?.length ?? 0,
-          sequences: panels.sequences.data?.length ?? 0,
-          revisions: panels.revisions.data?.length ?? 0,
-          signatures: panels.signatures.data?.length ?? 0,
+          ...panelCounts(panels),
+          links: links.length,
           study: studyCounts,
         })}
         side={
           onNotebook ? null : (
-            <>
-              <RecordProperties
-                items={[
-                  {
-                    label: t('notebook.recordPage.createdField'),
-                    value: formatDate(record.createdAt, { time: true }),
-                  },
-                ]}
-              />
-              <RecordLinks id={record.id} />
-              <RecordActivity
-                recordId={record.id}
-                onShowHistory={() => setTab('history')}
-              />
-            </>
+            <ShellSide
+              record={record}
+              isRegistry={isRegistry}
+              properties={propertiesInBody ? null : properties}
+              onShowHistory={() => setTab('history')}
+            />
           )
         }
         flush={!onNotebook}
@@ -290,6 +332,7 @@ function RecordShell({
         {/* The notebook is kept, hidden, on the other tabs: it owns the
           header's Submit, Sign and ⋯ actions and the dialogs they open. */}
         <div
+          ref={sideInView.ref}
           className={cn('flex min-h-0 min-w-0 flex-1', !onNotebook && 'hidden')}
         >
           <EmbeddedNotebook
@@ -307,13 +350,89 @@ function RecordShell({
               userId={context.user.id}
               canWrite={canWrite}
               panels={panels}
+              links={links}
               asked={asked}
+              properties={propertiesInBody ? properties : null}
+              onOpenNotebook={() => setTab('notebook')}
             />
           </div>
         )}
       </RecordPage>
       {registry.dialog}
     </>
+  )
+}
+
+function ShellSide({
+  record,
+  isRegistry,
+  properties,
+  onShowHistory,
+}: {
+  record: NotebookRecord
+  isRegistry: boolean
+  properties: React.ReactNode
+  onShowHistory: () => void
+}) {
+  return (
+    <RecordSide
+      properties={properties}
+      activity={{ recordId: record.id, onShowHistory }}
+      extra={
+        isRegistry ? (
+          <RegistryLinks entryId={record.id} />
+        ) : (
+          <RecordLinks id={record.id} />
+        )
+      }
+    />
+  )
+}
+
+/** What a record is, in the side panel: its model's fields, or a study's dates. */
+function ShellProperties({
+  record,
+  role,
+  canWrite,
+  isRequest,
+  isRegistry,
+}: {
+  record: NotebookRecord
+  role: string | null
+  canWrite: boolean
+  isRequest: boolean
+  isRegistry: boolean
+}) {
+  const more = [
+    {
+      label: t('notebook.recordPage.createdField'),
+      value: formatDate(record.createdAt, { time: true }),
+    },
+    // The header has no room for it beside an entry's registry.
+    ...(isRegistry
+      ? [
+          {
+            label: t('notebook.recordPage.updatedFact'),
+            value: formatDate(record.updatedAt, { time: true }),
+          },
+        ]
+      : []),
+  ]
+
+  if (isRequest) return <RecordProperties items={more} />
+
+  if (record.kind === 'study')
+    return (
+      <StudyProperties recordId={record.id} canWrite={canWrite} more={more} />
+    )
+
+  return (
+    <RecordModelProperties
+      modelKey={record.kind}
+      recordId={record.id}
+      role={role}
+      more={more}
+    />
   )
 }
 
@@ -363,10 +482,12 @@ function StudyShellBody({
   tab,
   record,
   canWrite,
+  properties,
 }: {
   tab: StudyTab
   record: NotebookRecord
   canWrite: boolean
+  properties: React.ReactNode
 }) {
   const study = useStudy(record.id)
 
@@ -380,7 +501,13 @@ function StudyShellBody({
       />
     ) : null
 
-  return <StudyPanel recordId={record.id} canWrite={canWrite} />
+  return (
+    <StudyPanel
+      recordId={record.id}
+      canWrite={canWrite}
+      properties={properties}
+    />
+  )
 }
 
 function recordShellStatus(
@@ -398,17 +525,24 @@ function ShellDetails({
   role,
   userId,
   asked: { form, request },
+  properties,
+  onOpenNotebook,
 }: {
   record: NotebookRecord
   role: string | null
   userId: string
   asked: ReturnType<typeof useRequest>
+  properties: React.ReactNode
+  onOpenNotebook: () => void
 }) {
   return (
     <RecordModelDetails
       modelKey={record.kind}
       recordId={record.id}
       role={role}
+      asideFields={form === null}
+      properties={properties}
+      onOpenNotebook={onOpenNotebook}
       moreDetails={
         request?.note
           ? [[t('requests.columns.note'), linkifyIdentifiers(request.note)]]
@@ -435,7 +569,10 @@ function RecordShellBody({
   userId,
   canWrite,
   panels,
+  links,
   asked,
+  properties,
+  onOpenNotebook,
 }: {
   tab: Exclude<RecordShellTab, 'notebook'>
   record: NotebookRecord
@@ -443,7 +580,10 @@ function RecordShellBody({
   userId: string
   canWrite: boolean
   panels: ReturnType<typeof useRecordPanelData>
+  links: NotebookLink[]
   asked: ReturnType<typeof useRequest>
+  properties: React.ReactNode
+  onOpenNotebook: () => void
 }) {
   if (record.kind === 'study' && isStudyTab(tab))
     return (
@@ -451,12 +591,20 @@ function RecordShellBody({
         tab={tab}
         record={record}
         canWrite={canWrite && !record.lockedAt}
+        properties={properties}
       />
     )
 
   if (tab === 'details')
     return (
-      <ShellDetails record={record} role={role} userId={userId} asked={asked} />
+      <ShellDetails
+        record={record}
+        role={role}
+        userId={userId}
+        asked={asked}
+        properties={properties}
+        onOpenNotebook={onOpenNotebook}
+      />
     )
 
   if (tab === 'history')
@@ -474,7 +622,7 @@ function RecordShellBody({
       <Suspense fallback={<NotebookSkeleton />}>
         <RecordNotebookPanel
           tab={tab}
-          links={panels.links.data ?? []}
+          links={links}
           revisions={panels.revisions.data ?? []}
           signatures={panels.signatures.data ?? []}
           signatureError={panels.signatures.isError}

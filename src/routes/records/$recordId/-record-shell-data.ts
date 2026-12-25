@@ -1,6 +1,7 @@
 import type { Crumb } from '#/components/ui/breadcrumb'
 import type { RecordFact } from '#/components/record-page/record-page'
 import type { TabsProps } from '#/components/ui/tabs'
+import type { NavItem } from '#/components/shell/nav'
 import { formatDate } from '#/lib/format-date'
 import { withHeaderFacts } from '#/lib/model-header-fields'
 import type { NotebookRecord } from '#/lib/notebook-data'
@@ -17,15 +18,15 @@ export type RecordShellTab =
   | 'signatures'
   | 'history'
 
-/** A request leads back to Requests, any other record to its model's list. */
+/** A record leads back to the list the sidebar has for it, or to its model's own. */
 export function recordShellTrail(
   record: NotebookRecord,
   modelName: string,
-  isRequest: boolean,
+  home: Pick<NavItem, 'label' | 'link'> | null,
 ): Crumb[] {
   return [
-    isRequest
-      ? { label: modelName, link: { to: '/requests' } }
+    home
+      ? { label: home.label, link: home.link }
       : {
           label: modelName,
           link: {
@@ -43,6 +44,7 @@ export function recordShellFacts({
   ownerName,
   modelFacts = [],
   isRequest = false,
+  registryName = null,
 }: {
   record: NotebookRecord
   projectTitle: string | null
@@ -51,8 +53,18 @@ export function recordShellFacts({
 
   /** A request's owner is whoever asked for it. */
   isRequest?: boolean
+
+  /** Which registry an entry is in, as the breadcrumb only says Registry. */
+  registryName?: string | null
 }): RecordFact[] {
   const facts: RecordFact[] = []
+
+  if (registryName) {
+    facts.push({
+      label: t('library.models.recordModelRecord.type'),
+      value: registryName,
+    })
+  }
 
   if (projectTitle) {
     facts.push({

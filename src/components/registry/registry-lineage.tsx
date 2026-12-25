@@ -32,6 +32,7 @@ import {
   walkLineage,
 } from '#/lib/bio-registry'
 import type { LineageNode, ParentRole } from '#/lib/bio-registry'
+import { RecordLinks } from '#/components/record-page/record-side-panel'
 import { SectionHeading } from '#/components/ui/section-heading'
 
 const client = notebookDataClient
@@ -72,6 +73,23 @@ function useRegistryGraph() {
     entries: entries.data ?? [],
     links: links.data ?? [],
   }
+}
+
+/** An entry's links in the side panel, without the lineage its page already lists. */
+export function RegistryLinks({ entryId }: { entryId: string }) {
+  const graph = useRegistryGraph()
+
+  const lineage = useMemo(
+    () =>
+      (['up', 'down'] as const).flatMap((direction) =>
+        walkLineage(entryId, direction, graph.entries, graph.links).map(
+          (node) => node.entry.id,
+        ),
+      ),
+    [entryId, graph.entries, graph.links],
+  )
+
+  return <RecordLinks id={entryId} exclude={lineage} />
 }
 
 export function RegistryLineage({
@@ -202,48 +220,54 @@ export function RegistryLineage({
         ) : undefined
       }
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <SectionHeading as="h3" level="small" className="text-fg-muted">
-            {t('registry.entry.cameFrom')}
-          </SectionHeading>
-          {up.length > 0 ? (
-            <TableBox>
-              <RegistryGrid
-                label={t('registry.entry.cameFrom')}
-                rows={up}
-                columns={columns(true)}
-                getRowId={(node) => node.entry.id}
-                selectable={false}
-              />
-            </TableBox>
-          ) : (
-            <p className="m-0 text-label text-fg-muted">
-              {t('registry.entry.noAncestors')}
-            </p>
-          )}
+      {up.length === 0 && down.length === 0 ? (
+        <p className="m-0 text-label text-fg-muted">
+          {t('registry.entry.noLineage')}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <SectionHeading as="h3" level="small" className="text-fg-muted">
+              {t('registry.entry.cameFrom')}
+            </SectionHeading>
+            {up.length > 0 ? (
+              <TableBox>
+                <RegistryGrid
+                  label={t('registry.entry.cameFrom')}
+                  rows={up}
+                  columns={columns(true)}
+                  getRowId={(node) => node.entry.id}
+                  selectable={false}
+                />
+              </TableBox>
+            ) : (
+              <p className="m-0 text-label text-fg-muted">
+                {t('registry.entry.noAncestors')}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <SectionHeading as="h3" level="small" className="text-fg-muted">
+              {t('registry.entry.madeFromIt')}
+            </SectionHeading>
+            {down.length > 0 ? (
+              <TableBox>
+                <RegistryGrid
+                  label={t('registry.entry.madeFromIt')}
+                  rows={down}
+                  columns={columns(false)}
+                  getRowId={(node) => node.entry.id}
+                  selectable={false}
+                />
+              </TableBox>
+            ) : (
+              <p className="m-0 text-label text-fg-muted">
+                {t('registry.entry.noDescendants')}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <SectionHeading as="h3" level="small" className="text-fg-muted">
-            {t('registry.entry.madeFromIt')}
-          </SectionHeading>
-          {down.length > 0 ? (
-            <TableBox>
-              <RegistryGrid
-                label={t('registry.entry.madeFromIt')}
-                rows={down}
-                columns={columns(false)}
-                getRowId={(node) => node.entry.id}
-                selectable={false}
-              />
-            </TableBox>
-          ) : (
-            <p className="m-0 text-label text-fg-muted">
-              {t('registry.entry.noDescendants')}
-            </p>
-          )}
-        </div>
-      </div>
+      )}
       <AddParentDialog
         open={adding}
         onOpenChange={setAdding}

@@ -109,7 +109,9 @@ test('a model record shows only the sections it uses and never says its type twi
   }
 
   await expect(
-    page.getByRole('link', { name: 'Analysis request' }).first(),
+    page
+      .getByRole('navigation', { name: 'Breadcrumb' })
+      .getByRole('link', { name: 'Requests' }),
   ).toBeVisible()
   await expect(page.getByText(/^Type\s*Analysis request/)).toHaveCount(0)
 

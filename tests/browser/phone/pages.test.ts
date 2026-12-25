@@ -595,6 +595,42 @@ test.describe('phone sweep', () => {
     })
   }
 
+  test('the facts line shares a row with the actions when they fit', async ({
+    page,
+  }) => {
+    const experiment = await withAdminDb(
+      async (db) =>
+        (
+          await db.query<{ id: string }>(
+            `SELECT id FROM api.records WHERE kind = 'experiment'
+              AND deleted_at IS NULL AND identifier = 'EXP-0142'
+              ORDER BY identifier LIMIT 1`,
+          )
+        ).rows[0]?.id,
+    )
+
+    await openPage(page, `/experiments/${experiment}/notebook`)
+    await page.locator('[data-page-meta]').waitFor()
+    const rows = await page.evaluate(() => {
+      const actions = document.querySelector('[data-page-actions]')
+      const meta = document.querySelector('[data-page-meta]')
+      const header = document.querySelector('[data-page-header]')
+
+      if (!actions || !meta || !header) return null
+      const a = actions.getBoundingClientRect()
+      const m = meta.getBoundingClientRect()
+
+      return {
+        children: actions.children.length,
+        room: header.getBoundingClientRect().width - 32 - a.width,
+        sameRow: Math.abs(a.top - m.top) < 24 && m.width > 0,
+      }
+    })
+
+    expect(rows?.children).toBeGreaterThanOrEqual(3)
+    if (rows && rows.room >= 150) expect(rows.sameRow).toBe(true)
+  })
+
   test('a long message wraps inside the screen and shows one marker', async ({
     page,
   }) => {

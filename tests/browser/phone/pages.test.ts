@@ -649,6 +649,18 @@ test.describe('phone sweep', () => {
       expect(new Set(layout.actions).size).toBe(1)
       expect(layout.title).toBeLessThan(50)
     }
+
+    // A phone turning dark in the evening redraws the open sheet too.
+    const lines = () =>
+      page
+        .locator('.grid-cell')
+        .first()
+        .evaluate((el) => getComputedStyle(el).borderBottomColor)
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    const light = await lines()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect.poll(lines).not.toBe(light)
   })
 
   test('the facts line shares a row with the actions when they fit', async ({

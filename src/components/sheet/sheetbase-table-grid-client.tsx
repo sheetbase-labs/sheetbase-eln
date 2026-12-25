@@ -24,6 +24,7 @@ import {
   gridSelection,
 } from './grid-client-presentation'
 import { gridWrites } from './grid-client-writes'
+import { useResolvedTheme } from '#/components/lib/theme'
 import { t } from '#/copy'
 import { sanitizeSvg } from '#/lib/extensions/screens'
 import type {
@@ -87,12 +88,6 @@ function narrowGridLayout(
     ),
     frozenColumns: frozenColumns || (columnCount > 1 ? 1 : 0),
   }
-}
-
-function resolvedGridTheme(): 'light' | 'dark' {
-  if (typeof document === 'undefined') return 'light'
-
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
 }
 
 type CellRenderContext = Parameters<
@@ -335,6 +330,8 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
     [gridScope, layout],
   )
 
+  const theme = useResolvedTheme()
+
   return (
     <div
       className="contents"
@@ -364,7 +361,7 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
         stretch={props.stretch}
         frozenColumns={narrow.frozenColumns}
         initialColumnWidths={narrow.widths}
-        theme={resolvedGridTheme()}
+        theme={theme}
         cellState={
           props.cellState
             ? (row, column) =>

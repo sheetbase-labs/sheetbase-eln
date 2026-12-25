@@ -6,6 +6,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { rich, t } from '#/copy'
 import { LoadMore } from '#/components/ui/load-more'
 import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { Input } from '#/components/ui/input'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Inspector, InspectorSection, Muted } from '#/components/ui/layout'
@@ -305,6 +312,8 @@ function RowsView(props: {
                 rowSelection={props.rowFocus.rowSelection}
                 onRowSelectionChange={props.rowFocus.onRowSelectionChange}
                 selectable={false}
+                // Data is read across: scroll to a column, never drop one.
+                fit={false}
               />
             </TableBox>
           ) : (
@@ -474,9 +483,13 @@ function RowsToolbar(props: {
   liveRows: boolean
   snapshotLabel: string | undefined
 }) {
+  const flaggedLabel = t('data.datasetRows.onlyFlaggedRows', {
+    loadedFlaggedCount: props.loadedFlaggedCount,
+  })
+
   return (
-    <Toolbar className="gap-2 max-md:flex-wrap">
-      <div className="w-full sm:w-[220px]">
+    <Toolbar className="gap-2">
+      <div className="w-[220px] max-md:w-auto max-md:min-w-0 max-md:flex-1">
         <Input
           aria-label={t('data.datasetRows.searchRows')}
           type="search"
@@ -488,14 +501,12 @@ function RowsToolbar(props: {
       </div>
       <ChoiceCheckbox
         variant="plain"
-        title={t('data.datasetRows.onlyFlaggedRows', {
-          loadedFlaggedCount: props.loadedFlaggedCount,
-        })}
+        title={flaggedLabel}
         checked={props.flagged}
         onCheckedChange={(v) => props.onFlagged(Boolean(v))}
-        className="items-center border-0 bg-transparent px-0 hover:bg-transparent has-data-checked:bg-transparent py-0 max-md:min-h-10 sm:ml-2"
+        className="items-center border-0 bg-transparent px-0 hover:bg-transparent has-data-checked:bg-transparent py-0 max-md:hidden sm:ml-2"
       />
-      <span className="flex-1" />
+      <span className="flex-1 max-md:hidden" />
       <Muted className="max-lg:hidden">
         {props.liveValue
           ? t('data.datasetRows.liveValueReadOnly')
@@ -508,10 +519,36 @@ function RowsToolbar(props: {
       <Button
         size="sm"
         nativeButton={false}
+        className="max-md:hidden"
         render={<Link to="/import" search={{ dataset: props.datasetId }} />}
       >
         {t('data.datasetRows.correctReImport')}
       </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              icon="more"
+              aria-label={t('data.datasetRows.moreOptions')}
+              className="md:hidden"
+            />
+          }
+        />
+        <DropdownMenuContent align="end">
+          <DropdownMenuCheckboxItem
+            checked={props.flagged}
+            onCheckedChange={(v) => props.onFlagged(v)}
+          >
+            {flaggedLabel}
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuLinkItem
+            icon="upload"
+            render={<Link to="/import" search={{ dataset: props.datasetId }} />}
+          >
+            {t('data.datasetRows.correctReImport')}
+          </DropdownMenuLinkItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </Toolbar>
   )
 }

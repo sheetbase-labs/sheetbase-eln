@@ -75,4 +75,8 @@ Find the piece here before writing any layout. If it falls short, extend it in i
 | `segmented`        | Tabs variant="segment"                                                                                                                |
 | `skeleton`         | Skeleton or TableSkeleton                                                                                                             |
 | `load-error`       | ListLoadError (or Notice tone="bad" with an action)                                                                                   |
+| `plugin-select`    | sheetbase.ui.select                                                                                                                   |
+| `plugin-table`     | sheetbase.table (the app draws it)                                                                                                    |
+| `plugin-button`    | sheetbase.ui.button                                                                                                                   |
+| `plugin-link`      | sheetbase.ui.link, or a link cell in sheetbase.table                                                                                  |
 | `css-kit`          | the shared components (Button, Input, Select, Status, Tabs)                                                                           |

@@ -25,7 +25,13 @@ import {
 import { execFileSync } from 'node:child_process'
 import { join, relative, resolve } from 'node:path'
 
-import { INDEX, RULES, findings, ruleApplies } from './lib/ui-rules.mjs'
+import {
+  INDEX,
+  RULES,
+  findings,
+  isPluginScreen,
+  ruleApplies,
+} from './lib/ui-rules.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const EXCEPTIONS = join(ROOT, 'src/lib/ui-exceptions.json')
@@ -41,6 +47,28 @@ function walk(dir, out = []) {
 
     if (statSync(path).isDirectory()) walk(path, out)
     else if (/\.(tsx|css)$/.test(entry)) out.push(relative(ROOT, path))
+  }
+
+  return out
+}
+
+/** The source of every plugin screen (plugins/*\/ui-src and the SDK examples). */
+export function pluginScreens() {
+  const out = []
+
+  for (const base of ['plugins', 'sdks/plugin-python/examples']) {
+    const dir = join(ROOT, base)
+
+    if (!existsSync(dir)) continue
+
+    for (const name of readdirSync(dir)) {
+      const src = join(dir, name, 'ui-src')
+
+      if (!existsSync(src) || !statSync(src).isDirectory()) continue
+
+      for (const entry of readdirSync(src))
+        if (/\.(ts|js)$/.test(entry)) out.push(relative(ROOT, join(src, entry)))
+    }
   }
 
   return out
@@ -146,6 +174,23 @@ function changedFiles() {
     .split('\n')
     .map((line) => line.slice(3).split(' -> ').pop() ?? '')
     .filter((f) => /\.(tsx|css)$/.test(f) && existsSync(join(ROOT, f)))
+    .concat(
+      execFileSync(
+        'git',
+        [
+          'status',
+          '--porcelain',
+          '--untracked-files=all',
+          '--',
+          'plugins',
+          'sdks',
+        ],
+        { cwd: ROOT, encoding: 'utf8' },
+      )
+        .split('\n')
+        .map((line) => line.slice(3).split(' -> ').pop() ?? '')
+        .filter((f) => isPluginScreen(f) && existsSync(join(ROOT, f))),
+    )
 }
 
 function main() {
@@ -187,9 +232,9 @@ function main() {
   } else if (args.length && args[0] !== '--shrink') {
     files = args
       .map((f) => relative(ROOT, resolve(f)))
-      .filter((f) => f.startsWith('src/'))
+      .filter((f) => f.startsWith('src/') || isPluginScreen(f))
   } else {
-    files = walk(join(ROOT, 'src'))
+    files = [...walk(join(ROOT, 'src')), ...pluginScreens()]
   }
 
   const found = scan(files)

@@ -643,6 +643,44 @@ export const RULES = [
       '<div role="alert"><h2 className="text-doc">{error}</h2><Button onClick={onRetry}>{t(\'common.actions.tryAgain\')}</Button></div>',
     ],
   },
+  // ---- plugin screens: they draw HTML as text, so the rules read it as text.
+  // The plugin kit (`sheetbase.ui`, the `table` cells) holds the app's pieces.
+  {
+    id: 'plugin-select',
+    use: 'sheetbase.ui.select',
+    why: 'A native select in a plugin screen does not match the app.',
+    scope: 'plugin',
+    text: () => /<select\b/,
+    pastCases: [
+      '<label class="field">Registry<select id="model"></select></label>',
+    ],
+  },
+  {
+    id: 'plugin-table',
+    use: 'sheetbase.table (the app draws it)',
+    why: 'A table a plugin draws itself has its own rows, padding and links.',
+    scope: 'plugin',
+    text: () => /<table\b/,
+    pastCases: [
+      'root.innerHTML = `<table class="rows"><tr><td>1</td></tr></table>`',
+    ],
+  },
+  {
+    id: 'plugin-button',
+    use: 'sheetbase.ui.button',
+    why: 'A bare button in a plugin screen does not match the app.',
+    scope: 'plugin',
+    text: () => /<button\b/,
+    pastCases: ['<button type="button" id="draw">Draw a core</button>'],
+  },
+  {
+    id: 'plugin-link',
+    use: 'sheetbase.ui.link, or a link cell in sheetbase.table',
+    why: 'A plain link in a plugin screen is a different blue and skips the peek.',
+    scope: 'plugin',
+    text: () => /<a\s[^>]*\bhref=/,
+    pastCases: ['<a href="/records/${id}">${name}</a>'],
+  },
   {
     id: 'css-kit',
     use: 'the shared components (Button, Input, Select, Status, Tabs)',
@@ -670,7 +708,17 @@ const SIGNED_OUT = [
   'src/routes/client-portal.tsx',
 ]
 
+/** A plugin's screen source: `plugins/<name>/ui-src/*.ts` and the same in the SDK examples. */
+export const isPluginScreen = (file) =>
+  /^(?:plugins|sdks\/plugin-python\/examples)\/[^/]+\/ui-src\/[^/]+\.(?:ts|js)$/.test(
+    file,
+  )
+
 export function ruleApplies(rule, file) {
+  if (rule.scope === 'plugin') return isPluginScreen(file)
+
+  if (isPluginScreen(file)) return false
+
   if (rule.scope === 'css')
     return file.endsWith('.css') && !file.endsWith('src/styles.css')
 

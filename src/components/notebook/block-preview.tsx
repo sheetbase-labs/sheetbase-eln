@@ -604,7 +604,7 @@ function ProcedureStepView({
         className={cn(
           'flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-semibold tabular-nums',
           completed
-            ? 'border-success bg-success text-success-text-foreground'
+            ? 'border-success bg-success text-success-foreground'
             : 'border-border bg-surface-muted text-fg-muted',
         )}
       >

@@ -60,7 +60,7 @@ import {
   ReadOnlyNote,
   hiddenCount,
 } from '#/components/inventory/list'
-import { MobileList, stickyCol } from '#/components/projects/mobile-list'
+import { MobileList } from '#/components/projects/mobile-list'
 import {
   EXPERIMENT_FILTER_COLUMNS,
   EXPERIMENT_LIST_PAGE_SIZE,
@@ -576,6 +576,7 @@ function ExperimentsBody({
         }))}
       />
       <RegistryGrid
+        phoneRows={false}
         className="max-md:hidden"
         label={t('projects.experimentsList.title')}
         view={view}
@@ -859,10 +860,7 @@ function experimentColumns({
       header: t('projects.experimentsList.columns.id'),
       accessorFn: (e) => e.id,
       enableHiding: false,
-      meta: {
-        headerClassName: 'max-xl:hidden',
-        cellClassName: 'mono max-xl:hidden',
-      },
+      meta: { cellClassName: 'mono' },
       cell: ({ row }) => (
         <ObjectLink kind="experiment" identifier={row.original.id} />
       ),
@@ -872,10 +870,6 @@ function experimentColumns({
       header: t('projects.experimentsList.columns.experiment'),
       accessorFn: (e) => e.title,
       enableHiding: false,
-      meta: {
-        headerClassName: stickyCol,
-        cellClassName: `${stickyCol} max-xl:h-auto max-xl:py-1`,
-      },
       cell: ({ row }) => (
         <RowHoverActions
           actions={
@@ -905,9 +899,6 @@ function experimentColumns({
           >
             {row.original.title}
           </Link>
-          <span className="mono block text-caption text-fg-muted xl:hidden">
-            {row.original.id}
-          </span>
           {issueCount(row.original.uuid) > 0 ? (
             <span className="block text-label text-warning-text">
               {t('projects.experimentsList.openIssues', {

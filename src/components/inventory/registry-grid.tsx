@@ -441,9 +441,7 @@ function BandLabel({ band, className }: { band: BandRow; className: string }) {
  */
 function bandAwareCell<T extends RowData>(
   column: RegistryColumn<RegistryRow<T>>,
-  index: number,
-  count: number,
-  labelIndex: number,
+  id: string,
 ): RegistryColumn<RegistryRow<T>>['cell'] {
   return (context) => {
     const original = context.row.original
@@ -455,6 +453,16 @@ function bandAwareCell<T extends RowData>(
         ? cell(context)
         : (context.getValue<ReactNode>() ?? null)
     }
+
+    // Which columns show changes with the width of the screen, so the label
+    // goes to the first one in view, whichever that is.
+    const shown = context.table
+      .getVisibleLeafColumns()
+      .map((visible) => visible.id)
+
+    const index = shown.indexOf(id)
+    const count = shown.length
+    const labelIndex = shown[0] === '__bulk' ? 1 : 0
 
     const left = index === 0 ? '-ml-6 pl-6' : '-ml-2.5'
 
@@ -569,7 +577,7 @@ function decorateColumns<T extends RowData>(
     stableWidths: boolean
   },
 ): RegistryColumn<RegistryRow<T>>[] {
-  return columns.map((column, index): RegistryColumn<RegistryRow<T>> => {
+  return columns.map((column): RegistryColumn<RegistryRow<T>> => {
     const result = { ...column }
     Object.assign(result, sortingFor(column, o.sortable))
 
@@ -589,13 +597,16 @@ function decorateColumns<T extends RowData>(
     if (!o.stableWidths && column.id !== undefined && column.id === o.shrinkId)
       result.meta = {
         ...result.meta,
-        headerClassName: cn(result.meta?.headerClassName, 'w-full min-w-56'),
+        headerClassName: cn(
+          result.meta?.headerClassName,
+          'w-full min-w-56 max-md:min-w-32',
+        ),
         cellClassName: cn(
           result.meta?.cellClassName,
-          'w-full min-w-56 max-w-0 overflow-hidden text-ellipsis',
+          'w-full min-w-56 max-md:min-w-32 max-w-0 overflow-hidden text-ellipsis',
         ),
       }
-    result.cell = bandAwareCell(column, index, columns.length, o.labelIndex)
+    result.cell = bandAwareCell(column, column.id ?? '')
 
     return result
   })

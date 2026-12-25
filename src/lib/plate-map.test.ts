@@ -572,6 +572,14 @@ describe('validatePlateMapSpec — archived sample snapshot', () => {
 })
 
 describe('ROLE_STYLES', () => {
+  it('gives every role a colour of its own', () => {
+    const colours = ASSIGNMENT_ROLES.map((role) => ROLE_STYLES[role].cellClass)
+
+    expect(new Set(colours).size).toBe(ASSIGNMENT_ROLES.length)
+    // The primary and info tokens are the same blue on screen.
+    expect(colours).not.toContain('bg-info')
+  })
+
   it('provides a style for every assignment role', () => {
     for (const role of ASSIGNMENT_ROLES) {
       expect(ROLE_STYLES[role]).toBeTruthy()

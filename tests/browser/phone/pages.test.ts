@@ -761,3 +761,15 @@ test('search results on a phone end before Close in meaning starts', async ({
     await setMeaning(false)
   }
 })
+
+test('a model’s Usage tab says how many values each field holds on a phone', async ({
+  page,
+}) => {
+  await signIn(page)
+  await emulatePhone(page)
+  await page.goto('/models/aav_vector/usage')
+  await waitForHydration(page)
+  await expect(
+    page.getByRole('list', { name: 'Field usage' }).getByText('5 values'),
+  ).toHaveCount(5)
+})

@@ -2064,6 +2064,7 @@ export const library = {
       lifecycle: 'Lifecycle',
       values: 'Values',
       fields: 'Fields',
+      valueCount: { one: '{count} value', other: '{count} values' },
       fieldUsage: 'Field usage',
       thisModelHasNoFields: 'This model has no fields.',
       usedBy: 'Used by',

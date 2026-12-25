@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -702,19 +703,16 @@ export function ScheduledReportsPanel({
       {!emailConfigured ? (
         <Notice tone="warn">{t('spend.schedule.emailOff')}</Notice>
       ) : null}
-      {/* The list's own toolbar, like Storage locations' New site: the button
-          leads the table it adds to rather than floating at the far edge. */}
-      <div className="flex flex-wrap items-center gap-2">
-        {canSchedule ? (
-          <Button icon="plus" onClick={() => setCreating(true)}>
-            {t('spend.schedule.new')}
-          </Button>
-        ) : (
-          <p className="m-0 text-label text-fg-muted">
-            {t('spend.schedule.readOnly')}
-          </p>
-        )}
-      </div>
+      {canSchedule ? (
+        <SettingsAdd
+          label={t('spend.schedule.new')}
+          onAdd={() => setCreating(true)}
+        />
+      ) : (
+        <p className="m-0 text-label text-fg-muted">
+          {t('spend.schedule.readOnly')}
+        </p>
+      )}
       {reports.isError ? (
         <p role="alert" className="m-0 text-body text-danger-text">
           {t('spend.schedule.loadError')}

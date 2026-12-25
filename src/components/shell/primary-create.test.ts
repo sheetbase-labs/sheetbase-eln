@@ -134,6 +134,12 @@ describe('primaryCreate emphasis', () => {
     expect(primaryCreate('/settings/workspace/general').emphasis).toBe('quiet')
   })
 
+  it('adds what the open settings page adds, in its own words', () => {
+    expect(
+      primaryCreate('/settings/lab/units', null, 'New unit'),
+    ).toMatchObject({ kind: 'setting', label: 'New unit', emphasis: 'primary' })
+  })
+
   it('starts a chat on the agent page and invites people on members', () => {
     expect(primaryCreate('/agent')).toMatchObject({
       kind: 'chat',

@@ -3452,7 +3452,7 @@ export const settings = {
     whereSamplesKept:
       'Where samples are kept: sites, rooms, freezers, shelves and boxes.',
     storageLabels: 'Storage and labels',
-    releaseChecks: 'Release checks',
+    releaseChecks: 'Sample release',
     workflows: 'Sample workflows',
     storageLabelsSections: 'Storage and labels sections',
     storageLocations: 'Storage locations',

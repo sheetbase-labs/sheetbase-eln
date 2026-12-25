@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { useMemo, useState } from 'react'
 import {
   Link,
@@ -140,9 +141,7 @@ function PluginsHeaderActions({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button type="button" variant="primary" onClick={onAdd}>
-        {t('plugins.admin.add')}
-      </Button>
+      <SettingsAdd label={t('plugins.admin.add')} onAdd={onAdd} />
     </>
   )
 }

@@ -14,47 +14,55 @@ import { DialogTrigger } from '#/components/ui/dialog'
 
 import type { PrimaryKind } from './primary-create'
 
+interface Offer {
+  run: () => void
+  label?: string
+}
+
 interface PageCreateRegistry {
-  register: (kind: PrimaryKind, run: () => void) => () => void
+  register: (kind: PrimaryKind, run: () => void, label?: string) => () => void
 
   run: (kind: PrimaryKind) => boolean
 
   has: (kind: PrimaryKind) => boolean
+  label: (kind: PrimaryKind) => string | undefined
   subscribe: (listener: () => void) => () => void
 }
 
 const PageCreateContext = createContext<PageCreateRegistry | null>(null)
 
 export function PageCreateProvider({ children }: { children: ReactNode }) {
-  const handlers = useRef(new Map<PrimaryKind, (() => void)[]>())
+  const handlers = useRef(new Map<PrimaryKind, Offer[]>())
   const listeners = useRef(new Set<() => void>())
 
   const registry = useMemo<PageCreateRegistry>(
     () => ({
-      register(kind, run) {
+      register(kind, run, label) {
+        const offer = { run, label }
         const list = handlers.current.get(kind) ?? []
-        handlers.current.set(kind, [...list, run])
+        handlers.current.set(kind, [...list, offer])
         listeners.current.forEach((listener) => listener())
 
         return () => {
           handlers.current.set(
             kind,
-            (handlers.current.get(kind) ?? []).filter((item) => item !== run),
+            (handlers.current.get(kind) ?? []).filter((item) => item !== offer),
           )
           listeners.current.forEach((listener) => listener())
         }
       },
       has: (kind) => (handlers.current.get(kind)?.length ?? 0) > 0,
+      label: (kind) => handlers.current.get(kind)?.at(-1)?.label,
       subscribe(listener) {
         listeners.current.add(listener)
 
         return () => listeners.current.delete(listener)
       },
       run(kind) {
-        const run = handlers.current.get(kind)?.at(-1)
+        const offer = handlers.current.get(kind)?.at(-1)
 
-        if (!run) return false
-        run()
+        if (!offer) return false
+        offer.run()
 
         return true
       },
@@ -72,6 +80,51 @@ export function useHasPageCreate(kind: PrimaryKind) {
     (listener) => registry?.subscribe(listener) ?? (() => {}),
     () => registry?.has(kind) ?? false,
     () => false,
+  )
+}
+
+/** What the open settings page adds, in its own words, if it adds anything. */
+export function useSettingsAddLabel() {
+  const registry = useContext(PageCreateContext)
+
+  return useSyncExternalStore(
+    (listener) => registry?.subscribe(listener) ?? (() => {}),
+    () => registry?.label('setting'),
+    () => undefined,
+  )
+}
+
+/**
+ * The one way a settings page offers a new item: the top bar's button, in the
+ * page's words, as on every list. Outside the shell it draws its own button.
+ */
+export function SettingsAdd({
+  label,
+  onAdd,
+}: {
+  label: string
+  onAdd: () => void
+}) {
+  const registry = useContext(PageCreateContext)
+  const latest = useRef(onAdd)
+
+  useEffect(() => {
+    latest.current = onAdd
+  })
+
+  useEffect(
+    () => registry?.register('setting', () => latest.current(), label),
+    [registry, label],
+  )
+
+  if (registry) return null
+
+  return (
+    <div>
+      <Button variant="primary" icon="plus" onClick={onAdd}>
+        {label}
+      </Button>
+    </div>
   )
 }
 

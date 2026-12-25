@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -154,9 +155,10 @@ export function MilestoneTemplatesPanel({
         description={t('features.projectPlans.settings.listHint')}
         action={
           canManage ? (
-            <Button icon="plus" onClick={() => setCreating(true)}>
-              {t('features.projectPlans.settings.new')}
-            </Button>
+            <SettingsAdd
+              label={t('features.projectPlans.settings.new')}
+              onAdd={() => setCreating(true)}
+            />
           ) : null
         }
         wide

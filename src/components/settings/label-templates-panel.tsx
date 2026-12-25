@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { useState } from 'react'
 import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -167,11 +168,10 @@ export function LabelTemplatesPanel({
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <SettingsBody className="min-w-0 flex-1">
         {canManage ? (
-          <div>
-            <Button icon="plus" onClick={() => setEditing('new')}>
-              {t('settings.labelTemplatesPanel.newTemplate')}
-            </Button>
-          </div>
+          <SettingsAdd
+            label={t('settings.labelTemplatesPanel.newTemplate')}
+            onAdd={() => setEditing('new')}
+          />
         ) : null}
         {list.length === 0 ? (
           <EmptyState

@@ -78,9 +78,9 @@ export function Toaster() {
           unstyled: true,
           classNames: {
             toast:
-              'flex min-h-9 items-center gap-3 whitespace-nowrap rounded-lg bg-inverse py-1.5 pl-3.5 pr-2 text-body text-inverse-foreground shadow-overlay before:size-[7px] before:shrink-0 before:rounded-full before:bg-success data-[type=error]:before:bg-danger',
+              'flex min-h-9 w-full max-w-full items-center gap-3 rounded-lg bg-inverse py-1.5 pl-3.5 pr-2 text-body text-inverse-foreground shadow-overlay before:size-[7px] before:shrink-0 before:rounded-full before:bg-success data-[type=error]:before:bg-danger data-[type=warning]:before:bg-warning data-[type=info]:before:bg-link [&_[data-icon]]:hidden data-[type=loading]:[&_[data-icon]]:flex [&_[data-content]]:min-w-0 [&_[data-content]]:flex-1 [&_[data-title]]:break-words [&_[data-description]]:break-words',
             actionButton:
-              'h-6 cursor-pointer rounded-sm border-0 bg-transparent px-2 text-label font-semibold text-inverse-foreground hover:bg-inverse-foreground/20',
+              'h-6 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent px-2 text-label font-semibold text-inverse-foreground hover:bg-inverse-foreground/20',
             closeButton: 'text-inverse-foreground',
           },
         }}

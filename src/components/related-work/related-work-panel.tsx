@@ -22,7 +22,7 @@ const KIND_ICON: Record<RelatedWorkKind, IconName> = {
 
 const RECORD_KIND_ICON = new Map<string, IconName>([
   ['experiment', 'flask'],
-  ['sample', 'tube'],
+  ['sample', 'beaker'],
   ['material', 'box'],
   ['protocol_template', 'protocol'],
   ['report', 'download'],

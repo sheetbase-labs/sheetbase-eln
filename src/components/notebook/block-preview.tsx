@@ -935,6 +935,7 @@ function renderFrozenTable(payload: NotebookBlock['payload']): React.ReactNode {
     <div>
       <TableBox data-testid="notebook-table-block">
         <RegistryGrid
+          phoneRows={false}
           label={t('notebook.blockPreview.tableLabel')}
           rows={rowEntries}
           columns={gridColumns}

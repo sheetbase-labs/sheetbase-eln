@@ -75,6 +75,7 @@ export function StatGrid<T>({
       }}
     >
       <RegistryGrid
+        phoneRows={false}
         label={label}
         rows={keyed}
         columns={defs}

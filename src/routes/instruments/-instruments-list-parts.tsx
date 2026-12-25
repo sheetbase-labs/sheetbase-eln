@@ -235,6 +235,7 @@ export function InstrumentsTable({ list }: { list: InstrumentsListModel }) {
             })}
           />
           <RegistryGrid
+            phoneRows={false}
             className="max-md:hidden"
             label={t('library.instruments.list.instruments')}
             {...arrange.grid}

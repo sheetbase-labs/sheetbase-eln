@@ -184,6 +184,7 @@ export function SearchResultsTable({
         }))}
       />
       <RegistryGrid
+        phoneRows={false}
         className="max-md:hidden"
         label={t('projects.searchPage.resultsLabel')}
         rows={results}

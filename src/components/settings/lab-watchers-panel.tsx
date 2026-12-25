@@ -221,6 +221,7 @@ function watcherColumnsFor({
       id: 'on',
       header: t('agents.watchers.on'),
       size: 64,
+      meta: { phone: 'control' },
       cell: ({ row }) => {
         const { meta } = row.original
         const { enabled, schedule, param } = watcherState(row.original)
@@ -239,6 +240,7 @@ function watcherColumnsFor({
     {
       id: 'watcher',
       header: t('agents.watchers.watcher'),
+      meta: { phone: 'name' },
       cell: ({ row }) => {
         const { meta } = row.original
 

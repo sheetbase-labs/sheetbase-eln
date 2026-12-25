@@ -109,6 +109,7 @@ export function AnalysisListBody({
       ) : (
         <>
           <RegistryGrid
+            phoneRows={false}
             className="max-md:hidden"
             label={t('data.analysisList.savedAnalyses')}
             {...grid}

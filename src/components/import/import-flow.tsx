@@ -2479,6 +2479,7 @@ function ReviewRowsGrid({ review }: { review: ImportReviewResponse }) {
   return (
     <TableBox>
       <RegistryGrid
+        phoneRows={false}
         label={t('data.importFlow.rowsImport')}
         rows={review.rows}
         columns={columns}

@@ -40,3 +40,10 @@ export function factsLine(parts: readonly (string | null | undefined)[]) {
     .flatMap((part) => (part && !isEmptyValue(part) ? [part.trim()] : []))
     .join(' · ')
 }
+
+/** A number, or a yes or no, on its own says nothing without its column's name beside it. */
+const BARE_NUMBER = /^(?:[\d.,\s]+%?|yes|no)$/i
+
+export function isBareNumber(text: string): boolean {
+  return BARE_NUMBER.test(text.trim()) && text.trim() !== ''
+}

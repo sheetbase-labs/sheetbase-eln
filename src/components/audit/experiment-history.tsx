@@ -268,6 +268,7 @@ export function ExperimentHistoryView({
       id: 'action',
       header: t('projects.experimentHistory.fields.action'),
       accessorFn: (event) => describeAuditEvent(event).action,
+      meta: { phone: 'status' },
       cell: ({ row }) => {
         const described = describeAuditEvent(row.original)
 
@@ -291,6 +292,7 @@ export function ExperimentHistoryView({
       id: 'object',
       header: t('projects.experimentHistory.fields.object'),
       accessorFn: (event) => describeAuditEvent(event).readableSubject,
+      meta: { phone: 'name' },
       cell: ({ row }) =>
         linkifyIdentifiers(describeAuditEvent(row.original).readableSubject),
     },

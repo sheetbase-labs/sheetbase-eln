@@ -315,6 +315,7 @@ function ParserSamplePreview({
           ) : null}
           <TableBox>
             <RegistryGrid
+              phoneRows={false}
               label={t('settings.parserLayout.sample')}
               rows={previewRows(preview.read.rows)}
               columns={previewColumns(preview.read.headers)}

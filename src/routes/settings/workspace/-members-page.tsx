@@ -885,6 +885,7 @@ function MembersListArea({
       }
     >
       <RegistryGrid
+        phoneRows={false}
         label={t('settings.members.members')}
         {...arrange.grid}
         columns={columns}

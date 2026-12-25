@@ -458,6 +458,7 @@ function FrozenSheetGrid({
   return (
     <TableBox className="rounded-md border">
       <RegistryGrid
+        phoneRows={false}
         label={t('notebook.notebookSheetBlock.frozenSheetAriaLabel')}
         rows={frozenRows}
         columns={frozenColumns}

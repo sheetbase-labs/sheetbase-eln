@@ -39,6 +39,7 @@ import { z } from 'zod'
 import {
   ReportActions,
   ReportMissing,
+  ReportMore,
   ReportStatusChip,
 } from './-report-header'
 import { reportFacts, reportTabs, reportTrail } from './-report-record'
@@ -224,11 +225,11 @@ function ReportPage() {
           generating={generate.isPending}
           canGenerate={canGenerate}
           changing={changeStatus.isPending}
-          onShare={() => setShareOpen(true)}
           onGenerate={() => generate.mutate()}
           onChangeStatus={(next) => changeStatus.mutate(next)}
         />
       }
+      more={<ReportMore onShare={() => setShareOpen(true)} />}
       stateLine={
         locked || !canEdit ? (
           <ReportStateLines

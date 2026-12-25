@@ -518,7 +518,7 @@ function AllDone({
       <div className="flex min-w-0 items-start gap-2.5">
         <span
           aria-hidden="true"
-          className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-success-text-foreground"
+          className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground"
         >
           <Icon name="check" size={12} strokeWidth={3} />
         </span>

@@ -58,6 +58,8 @@ import {
   describeExperimentError,
   experimentEntity,
   experimentGuess,
+  guessNotebookRecord,
+  startedStatus,
 } from '../-experiment-instant'
 import { useInstantSave } from '#/lib/instant'
 import type { useExperimentRecord } from '../$expId'
@@ -351,10 +353,17 @@ function useLifecycleMutations({
     onSaved?: (input: Input) => void
     // Hand back what was typed so the dialog can reopen with it.
     onFailed?: (input: Input) => void
+    // What the notebook below the header should show meanwhile.
+    notebook?: (input: Input) => Parameters<typeof guessNotebookRecord>[2]
   }) => ({
     key: () => e.id,
     describeError: describeExperimentError,
-    apply: options.apply,
+    apply: (draft: ExperimentRecordRow, input: Input) => {
+      options.apply(draft, input)
+
+      if (options.notebook)
+        guessNotebookRecord(queryClient, e.id, options.notebook(input))
+    },
     // The server answers these calls with nothing, so read the row back and
     // hand it over while the guess still shows: no flicker to the old value.
     save: async (input: Input, confirmed: ExperimentRecordRow) => {
@@ -371,7 +380,13 @@ function useLifecycleMutations({
       queryClient.setQueryData(experimentQueryKeys.record(e.id), row)
       options.onSaved?.(input)
     },
-    onFailed: (_error: Error, input: Input) => options.onFailed?.(input),
+    onFailed: (_error: Error, input: Input) => {
+      if (options.notebook)
+        void queryClient.invalidateQueries({
+          queryKey: notebookQueryKeys.record(e.id),
+        })
+      options.onFailed?.(input)
+    },
     invalidates: () => [
       notebookQueryKeys.record(e.id),
       ['ui-port', 'experiments'],
@@ -387,6 +402,7 @@ function useLifecycleMutations({
     experimentEntity,
     instant<undefined>({
       apply: experimentGuess.start,
+      notebook: () => ({ status: startedStatus() }),
       save: (_input, confirmed) =>
         startExperimentRecord(notebookDataClient, {
           recordId: e.id,
@@ -427,6 +443,9 @@ function useLifecycleMutations({
           draft,
           status === 'completed' && finishStatus ? finishStatus : status,
         ),
+      notebook: ({ status }) => ({
+        status: status === 'completed' && finishStatus ? finishStatus : status,
+      }),
       save: ({ status, reason: typed }, confirmed) =>
         status === 'completed' && finishStatus
           ? moveRecordNow(notebookDataClient, {
@@ -559,6 +578,7 @@ function useLifecycleMutations({
     experimentEntity,
     instant<undefined>({
       apply: experimentGuess.restore,
+      notebook: () => ({ archivedAt: null }),
       save: (_input, confirmed) =>
         restoreExperiment(notebookDataClient, e.id, confirmed.metadata_version),
     }),
@@ -568,6 +588,7 @@ function useLifecycleMutations({
     experimentEntity,
     instant<undefined>({
       apply: experimentGuess.archive,
+      notebook: () => ({ archivedAt: new Date().toISOString() }),
       save: (_input, confirmed) =>
         archiveExperiment(notebookDataClient, e.id, confirmed.metadata_version),
       // Undo is a restore through the same path, so it shows at once too and

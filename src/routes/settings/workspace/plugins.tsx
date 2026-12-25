@@ -279,7 +279,7 @@ function PluginNameCell({
           >
             {install.name}
           </Link>
-          <span className="shrink-0 text-caption text-fg-muted">
+          <span className="shrink-0 text-caption text-fg-muted max-md:hidden">
             {install.version}
             {author ? ` · ${author}` : ''}
           </span>

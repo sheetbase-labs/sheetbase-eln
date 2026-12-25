@@ -18,6 +18,7 @@ import { Banner } from '#/components/ui/alert'
 import { BlockedImportDialog } from '#/components/contracts/blocked-import-dialog'
 import type { ContractGateReport } from '#/lib/data-contracts/types'
 import { Button } from '#/components/ui/button'
+import { HelpText } from '#/components/ui/help-text'
 import { EmptyState } from '#/components/ui/empty-state'
 import { FileDrop } from '#/components/ui/file-drop'
 import { Input, Field } from '#/components/ui/input'
@@ -982,16 +983,9 @@ function UploadContextFields({
             : t('data.importFlow.fileKept')}
         </p>
       ) : (
-        <Section title={t('data.importFlow.whatHappensNext')}>
-          <ol className="m-0 grid list-decimal gap-1 pl-5 text-body text-fg-muted">
-            <li>{t('data.importFlow.fileKeptExactlyUploaded')}</li>
-            <li>{t('data.importFlow.checkHowFileColumns')}</li>
-            <li>{t('data.importFlow.seeEveryRowAdded')}</li>
-          </ol>
-          <p className="m-0 mt-2 text-body text-fg-muted">
-            {t('data.importFlow.eachStoredFileGets')}
-          </p>
-        </Section>
+        <p className="m-0 text-label text-fg-muted">
+          <HelpText>{t('data.importFlow.whatHappensNext')}</HelpText>
+        </p>
       )}
     </>
   )

@@ -134,6 +134,14 @@ const LAZY_GROUPS = [
     priority: 27,
   },
   {
+    // TanStack DB and the shared save path (src/lib/instant). Once a dozen
+    // screens saved through it, the bundler moved it into the shared chunk
+    // every first visit loads (about 55 KB). Only screens that save load it.
+    name: 'area-instant',
+    test: /\/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?@tanstack\/(db|react-db|db-ivm|pacer-lite)\/|\/src\/lib\/instant\//,
+    priority: 27,
+  },
+  {
     name: 'area-viz',
     test: /\/src\/(components\/viz)|virtual:sheetbase-copy\/data\.analysisPanel/,
     priority: 27,

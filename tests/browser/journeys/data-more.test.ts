@@ -25,6 +25,7 @@ test('ANA-03 a chart is exported as an image at a chosen size and theme', async 
   await open(page, `/analysis/new?mode=chart&dataset=${ELISA_DATASET}`)
   await waitForHydration(page)
   await pickRecord(page, page.getByLabel('Y axis field'), 'Capsid titre')
+  await page.getByRole('button', { name: 'Chart settings' }).click()
   await openTab(page, 'Export')
   await page.getByLabel('Export format').selectOption('png')
   await page.getByLabel('Export width').fill('1200')

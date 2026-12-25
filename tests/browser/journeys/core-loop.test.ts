@@ -10,6 +10,8 @@ import {
   signIn,
   uniqueName,
   openTab,
+  pickRecord,
+  waitForHydration,
 } from './helpers'
 
 function action(page: Page, name: RegExp | string): Locator {
@@ -138,15 +140,28 @@ test('CORE-07 importing from an experiment links the dataset to it and offers th
   await expect(page).toHaveURL(new RegExp(`/experiments/${expId}`))
 })
 
-test('CORE-08 a column in a sheet can be promoted to a model', async ({
+test('CORE-08 a new sheet is one form: pick a start, then create', async ({
   page,
 }) => {
-  await open(page, '/sheets/new')
+  const project = await createProject(page, uniqueName('Sheet from data'))
+  await open(page, `/sheets/new?project=${project.split('/').pop()}`)
   await expect(page.getByRole('heading', { name: 'New sheet' })).toBeVisible()
+  await waitForHydration(page)
+  await expect(page.getByRole('radio', { name: /Blank sheet/ })).toBeChecked()
+
+  await page.getByRole('radio', { name: /From a dataset/ }).click()
+  await pickRecord(
+    page,
+    page.locator('[data-slot=picker-select]').first(),
+    /ELISA standard curve/,
+  )
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(
+    /ELISA standard curve/,
+  )
   await page
-    .getByRole('button', { name: /create blank sheet/i })
-    .scrollIntoViewIfNeeded()
-  await expect(page.getByText(/add them to a dataset/i).first()).toBeVisible()
+    .getByRole('button', { name: 'Open dataset in a new sheet' })
+    .click()
+  await expect(page).toHaveURL(/\/sheets\/[0-9a-f-]{36}/)
 })
 
 test('CORE-09 a dataset snapshot can be referenced from the notebook', async ({
@@ -183,6 +198,7 @@ test('CORE-11 a figure is cited into an experiment notebook and the toast opens 
 }) => {
   await page.setViewportSize({ width: 1800, height: 900 })
   await open(page, `/analysis/new?mode=chart&dataset=${ELISA_DATASET}`)
+  await page.getByRole('button', { name: 'Chart settings' }).click()
   await openTab(page, 'Export')
   await action(page, /cite in a notebook/i).click()
   await expect(page.getByRole('dialog')).toBeVisible()

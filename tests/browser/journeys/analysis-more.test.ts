@@ -73,6 +73,7 @@ async function saveChartView(page: Page): Promise<string> {
   await open(page, `/analysis/new?mode=chart&dataset=${ELISA_DATASET}`)
   await waitForHydration(page)
   await pickRecord(page, page.getByLabel('Y axis field'), 'Capsid titre')
+  await page.getByRole('button', { name: 'Chart settings' }).click()
   await page.getByRole('tab', { name: /^Views/ }).click()
   await page.getByLabel('Analysis view name').fill(name)
   await page.getByRole('button', { name: 'Save analysis view' }).click()

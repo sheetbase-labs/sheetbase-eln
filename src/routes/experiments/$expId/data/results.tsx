@@ -27,6 +27,11 @@ import { useExperimentLinks } from '../../$expId'
 import { datasetValidation } from '#/components/datasets/datasets-data'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { AnalysisViewWire } from '#/lib/analysis-studio-data'
+import {
+  useLinkedAnalyses,
+  useLinkedDatasets,
+} from '#/components/experiments/linked-results-data'
+import type { LinkedDatasetWire } from '#/components/experiments/linked-results-data'
 import { ResultsWorkspace } from '#/components/experiments/results-workspace'
 import {
   NotebookAnalysesSection,
@@ -38,19 +43,6 @@ import { t } from '#/copy'
 export const Route = createFileRoute('/experiments/$expId/data/results')({
   component: ResultsTab,
 })
-
-interface DatasetSummaryWire {
-  id: string
-  display_id: string | null
-  name: string
-  model: string | null
-  row_count: number | string
-  issue_count: number | string
-  out_of_range_count: number | string
-  missing_unit_count: number | string
-}
-
-type AnalysisSummaryWire = AnalysisViewWire
 
 const DECISIONS = [
   { value: 'supported', label: t('projects.expResults.decisions.supported') },
@@ -91,39 +83,8 @@ function ResultsTab() {
     },
   })
 
-  const datasets = useQuery({
-    queryKey: [
-      'ui-port',
-      'experiment',
-      'result-datasets',
-      datasetIds.join(','),
-    ],
-    enabled: datasetIds.length > 0,
-    queryFn: () =>
-      notebookDataClient.list<DatasetSummaryWire>(
-        'rpc/dataset_list_summary',
-        `?display_id=in.(${datasetIds
-          .map(encodeURIComponent)
-          .join(
-            ',',
-          )})&select=id,display_id,name,model,row_count,issue_count,out_of_range_count,missing_unit_count`,
-      ),
-  })
-
-  const analyses = useQuery({
-    queryKey: [
-      'ui-port',
-      'experiment',
-      'result-analyses',
-      analysisIds.join(','),
-    ],
-    enabled: analysisIds.length > 0,
-    queryFn: () =>
-      notebookDataClient.list<AnalysisSummaryWire>(
-        'analysis_views',
-        `?display_id=in.(${analysisIds.map(encodeURIComponent).join(',')})&order=display_id.asc`,
-      ),
-  })
+  const datasets = useLinkedDatasets(datasetIds)
+  const analyses = useLinkedAnalyses(analysisIds)
 
   const [open, setOpen] = useState(false)
 
@@ -292,9 +253,7 @@ function DecisionForm({
   )
 }
 
-function datasetColumnsFor(
-  expId: string,
-): RegistryColumn<DatasetSummaryWire>[] {
+function datasetColumnsFor(expId: string): RegistryColumn<LinkedDatasetWire>[] {
   return [
     {
       id: 'id',
@@ -327,7 +286,7 @@ function datasetColumnsFor(
       header: t('projects.expResults.rows'),
       cell: ({ row }) => String(row.original.row_count),
       meta: {
-        ...rightAligned<DatasetSummaryWire>().meta,
+        ...rightAligned<LinkedDatasetWire>().meta,
         cellClassName: 'num text-right',
       },
     },
@@ -372,7 +331,7 @@ function AnalysesSection({
   analyses,
 }: {
   expId: string
-  analyses: AnalysisSummaryWire[]
+  analyses: AnalysisViewWire[]
 }) {
   const notebook = useNotebookAnalysisBlocks(expId)
 
@@ -428,8 +387,8 @@ function DatasetsSection({
   columns,
 }: {
   expId: string
-  datasets: DatasetSummaryWire[]
-  columns: RegistryColumn<DatasetSummaryWire>[]
+  datasets: LinkedDatasetWire[]
+  columns: RegistryColumn<LinkedDatasetWire>[]
 }) {
   return (
     <Section

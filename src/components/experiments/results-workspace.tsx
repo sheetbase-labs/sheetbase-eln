@@ -7,7 +7,6 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { z } from 'zod'
 
 import { ChartRenderer } from '#/components/viz/chart-renderer'
 import { Icon } from '#/components/icons'
@@ -19,12 +18,6 @@ import {
   InspectorSection,
   Muted,
 } from '#/components/ui/layout'
-import { TableBox } from '#/components/ui/table'
-import {
-  RegistryGrid,
-  rightAligned,
-} from '#/components/inventory/registry-grid'
-import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { formatDate, notebookDataClient } from '#/lib/notebook-data'
 import {
   addSummaryTableToNotebook,
@@ -32,7 +25,6 @@ import {
 } from '#/lib/cite-view-in-notebook'
 import { toast } from '#/components/ui/sonner'
 import { useNotebookAnalysisBlocks } from './notebook-analyses-section'
-import { filterRowsByFlags } from '#/lib/dataset-flags'
 import { materialiseLiveChart, resolveChartDataset } from '#/lib/chart-data'
 import type { ResolvedDataset } from '#/lib/chart-data'
 import {
@@ -41,8 +33,9 @@ import {
   fetchAnalysisViewSourceStatus,
 } from '#/lib/analysis-studio-data'
 import type { AnalysisViewWire } from '#/lib/analysis-studio-data'
-import { summariseBySeries } from './results-summary'
-import type { SeriesSummaryRow } from './results-summary'
+import { seriesSummary } from './results-summary'
+import type { SeriesSummary } from './results-summary'
+import { SeriesSummaryTable, measuredHeader } from './series-summary-table'
 import { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
@@ -151,53 +144,14 @@ function DecisionPane({ decision }: { decision: Decision }) {
 function SummaryPane({
   title,
   summary,
-  seriesId,
-  columnLabel,
-  unit,
   onAdd,
   adding,
 }: {
   onAdd: () => void
   adding: boolean
   title: string
-  summary: {
-    columns: ResolvedDataset['source']['columns']
-    rows: SeriesSummaryRow[]
-    excluded: number
-  } | null
-  seriesId: string | undefined
-  columnLabel: (id: string | undefined) => string
-  unit: (id: string) => string
+  summary: SeriesSummary | null
 }) {
-  const summaryColumns = summary?.columns
-
-  const columns = useMemo<RegistryColumn<SeriesSummaryRow>[]>(
-    () => [
-      {
-        id: 'series',
-        header: columnLabel(seriesId),
-        accessorFn: (row) => row.series,
-        cell: ({ row }) => (
-          <span className="font-medium">{row.original.series}</span>
-        ),
-      },
-      {
-        id: 'rows',
-        header: t('projects.resultsWorkspace.rows'),
-        accessorFn: (row) => row.rows,
-        ...rightAligned<SeriesSummaryRow>(),
-      },
-      ...(summaryColumns ?? []).map((c): RegistryColumn<SeriesSummaryRow> => ({
-        id: `range:${c.id}`,
-        header: t('projects.resultsWorkspace.minMax', {
-          column: `${c.label}${unit(c.id)}`,
-        }),
-        accessorFn: (row) => row.ranges[c.id],
-      })),
-    ],
-    [columnLabel, seriesId, summaryColumns, unit],
-  )
-
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
@@ -216,15 +170,10 @@ function SummaryPane({
       </div>
       {summary ? (
         <>
-          <TableBox>
-            <RegistryGrid
-              label={t('projects.resultsWorkspace.summary')}
-              rows={summary.rows}
-              columns={columns}
-              getRowId={(row) => row.series}
-              selectable={false}
-            />
-          </TableBox>
+          <SeriesSummaryTable
+            label={t('projects.resultsWorkspace.summary')}
+            summary={summary}
+          />
           {summary.excluded > 0 ? (
             <Muted>
               {t('projects.resultsWorkspace.rowsLeftOut', {
@@ -324,9 +273,6 @@ function ResultsBody({
   flagged,
   excludeFlagged,
   datasetName,
-  seriesId,
-  columnLabel,
-  unit,
   inNotebook,
   adding,
   onAdd,
@@ -337,19 +283,12 @@ function ResultsBody({
   onAdd: () => void
   decision: Decision
   view: AnalysisViewWire | undefined
-  summary: {
-    columns: ResolvedDataset['source']['columns']
-    rows: SeriesSummaryRow[]
-    excluded: number
-  } | null
+  summary: SeriesSummary | null
   effective: ResolvedDataset | null
   loading: boolean | undefined
   flagged: number
   excludeFlagged: boolean
   datasetName: string
-  seriesId: string | undefined
-  columnLabel: (id: string | undefined) => string
-  unit: (id: string) => string
 }) {
   if (selected?.kind === 'decision') return <DecisionPane decision={decision} />
 
@@ -358,9 +297,6 @@ function ResultsBody({
       <SummaryPane
         title={selected.title}
         summary={summary}
-        seriesId={seriesId}
-        columnLabel={columnLabel}
-        unit={unit}
         onAdd={onAdd}
         adding={adding}
       />
@@ -618,45 +554,15 @@ export function ResultsWorkspace({
   const columnLabel = (id: string | undefined) =>
     dataset?.source.columns.find((c) => c.id === id)?.label ?? '—'
 
-  const unit = (id: string) => {
-    const column = dataset?.source.columns.find((c) => c.id === id)
-    const value = z.string().safeParse(column?.unit).data
-
-    return value ? ` (${value})` : ''
-  }
-
   const fields = selectedView?.charts[0]?.fields
   const xId = fields?.x?.fieldId
   const yId = fields?.y.fieldId
   const seriesId = fields?.series?.fieldId
 
-  const summary = useMemo(() => {
-    if (!effective || !seriesId) return null
-
-    const columns = effective.source.columns.filter(
-      (c) =>
-        c.id !== xId &&
-        (c.logicalType === 'decimal' || c.logicalType === 'integer'),
-    )
-
-    const rows = excludeFlagged
-      ? filterRowsByFlags(
-          effective.rows,
-          effective.flags ?? [],
-          columns.map((c) => c.id),
-        )
-      : effective.rows
-
-    return {
-      columns,
-      rows: summariseBySeries(
-        rows,
-        seriesId,
-        columns.map((c) => c.id),
-      ),
-      excluded: effective.rows.length - rows.length,
-    }
-  }, [effective, seriesId, xId, excludeFlagged])
+  const summary = useMemo(
+    () => (effective ? seriesSummary(effective, fields, excludeFlagged) : null),
+    [effective, fields, excludeFlagged],
+  )
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 max-md:flex-col max-md:overflow-auto">
@@ -680,9 +586,6 @@ export function ResultsWorkspace({
           flagged={flagged}
           excludeFlagged={excludeFlagged}
           datasetName={dataset?.source.name ?? ''}
-          seriesId={seriesId}
-          columnLabel={columnLabel}
-          unit={unit}
           inNotebook={inNotebook}
           adding={add.isPending || addTable.isPending}
           onAdd={() => {
@@ -692,13 +595,9 @@ export function ResultsWorkspace({
               addTable.mutate({
                 heading: t('projects.resultsWorkspace.summary'),
                 columns: [
-                  columnLabel(seriesId),
+                  summary.series.label,
                   t('projects.resultsWorkspace.rows'),
-                  ...summary.columns.map((c) =>
-                    t('projects.resultsWorkspace.minMax', {
-                      column: `${c.label}${unit(c.id)}`,
-                    }),
-                  ),
+                  ...summary.columns.map(measuredHeader),
                 ],
                 rows: summary.rows.map((row) => [
                   row.series,

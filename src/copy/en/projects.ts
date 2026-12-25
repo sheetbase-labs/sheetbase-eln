@@ -1126,12 +1126,17 @@ export const projects = {
       preliminary: 'Preliminary',
       basedOn: 'Based on {basis}',
       datasets: 'Datasets',
-      analyses: 'Analyses',
+      moreAnalyses: 'More analyses',
+      rowsOne: '{count} row',
+      rowsMany: '{count} rows',
+      noGroups:
+        'This analysis has no groups to compare. Open it to see the chart.',
       none: 'No datasets or analyses are linked yet. Produced datasets appear on the Data tab.',
     },
     conclusion: {
       title: 'Conclusion',
-      none: 'No decision or conclusion yet. Record whether the results supported the hypothesis on the Results tab.',
+      none: 'No decision or conclusion yet.',
+      record: 'Record decision',
     },
     properties: {
       title: 'Properties',

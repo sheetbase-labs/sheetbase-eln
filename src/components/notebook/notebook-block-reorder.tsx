@@ -120,7 +120,7 @@ export function NotebookBlockRow({
       className={cn(
         'scroll-mt-28 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring',
 
-        handle && 'pl-7 print:pl-0 lg:pl-0',
+        handle && 'md:pl-7 print:pl-0 lg:pl-0',
         className,
       )}
     >

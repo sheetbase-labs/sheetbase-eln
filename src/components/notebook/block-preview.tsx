@@ -47,6 +47,8 @@ import {
   formatMetricValue,
 } from '#/lib/format-numbers'
 import { Badge } from '#/components/ui/badge'
+import { Status } from '#/components/ui/status'
+import { statusTone, statusWord } from '#/lib/status-words'
 import { SequenceFileViewer } from '#/components/sequence'
 import { isSequenceFileName } from '#/lib/sequence'
 import { Icon } from '#/components/icons'
@@ -685,21 +687,22 @@ function ProtocolReferencePreview({ payload }: { payload: unknown }) {
           <p className="font-medium text-fg">
             {asString(obj.protocolTitle) ?? t('notebook.blockPreview.protocol')}
           </p>
-          <p className="font-mono text-caption text-fg-muted">
-            {t('notebook.blockPreview.asstringRevisionAsstring2', {
-              asString: asString(obj.protocolIdentifier) ?? '',
-              asString2: (asString(obj.protocolRevisionId) ?? '').slice(0, 8),
-            })}
+          <p className="text-caption text-fg-muted">
+            {[
+              asString(obj.protocolIdentifier),
+              t('notebook.blockPreview.versionAsstring', {
+                asString: asString(obj.version) ?? '—',
+              }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="kind">
-          {t('notebook.blockPreview.versionAsstring', {
-            asString: asString(obj.version) ?? '—',
-          })}
-        </Badge>
-        <Badge variant="kind">{approvalStatus}</Badge>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Status tone={statusTone(approvalStatus)}>
+          {statusWord(approvalStatus)}
+        </Status>
         <ProtocolAvailability current={current} />
         {/* NOTE-03: open the canonical protocol Record via its stable UUID. */}
         {protocolRecordId ? (

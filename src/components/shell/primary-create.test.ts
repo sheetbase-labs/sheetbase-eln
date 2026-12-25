@@ -57,11 +57,34 @@ describe('primaryCreate', () => {
   })
 
   it('registers another entry of the same registry from the shared record page', () => {
-    const primary = primaryCreate('/records/rec-1', 'antibody')
+    const primary = primaryCreate('/records/rec-1', {
+      kind: 'antibody',
+      list: 'registry',
+    })
 
     expect(primary.kind).toBe('registry')
     expect(primary.to).toBe('/models/antibody/records/new')
-    expect(primaryCreate('/records/rec-1').kind).toBe('experiment')
+  })
+
+  it('reports another incident in the same log from an incident', () => {
+    expect(
+      primaryCreate('/records/rec-1', { kind: 'deviation', list: 'incident' }),
+    ).toMatchObject({
+      kind: 'incident',
+      label: 'Report incident',
+      to: '/models/deviation/records/new',
+    })
+  })
+
+  it('keeps the kind of a study or an experiment on the shared record page', () => {
+    expect(primaryCreate('/records/rec-1', { kind: 'study' }).kind).toBe(
+      'study',
+    )
+    expect(primaryCreate('/records/rec-1', { kind: 'experiment' }).kind).toBe(
+      'experiment',
+    )
+    expect(primaryCreate('/records/rec-1', { kind: 'note' }).kind).toBe('menu')
+    expect(primaryCreate('/records/rec-1').kind).toBe('menu')
   })
 
   it('hands a sample on to an experiment prefilled with it', () => {
@@ -70,9 +93,22 @@ describe('primaryCreate', () => {
     expect(primary.kind).toBe('experiment')
   })
 
-  it('falls back to a new experiment anywhere else', () => {
+  it('offers a plain New menu where the page has nothing of its own to create', () => {
+    for (const path of [
+      '/inbox',
+      '/search',
+      '/scan',
+      '/help/records',
+      '/settings/workspace',
+      '/plugins/sar/table',
+    ])
+      expect(primaryCreate(path), path).toMatchObject({
+        kind: 'menu',
+        label: 'New',
+        emphasis: 'quiet',
+      })
+
     expect(primaryCreate('/').kind).toBe('experiment')
-    expect(primaryCreate('/inbox').kind).toBe('experiment')
   })
 })
 

@@ -1967,6 +1967,7 @@ export const settings = {
         importData: 'Import data',
         chat: 'New chat',
         invite: 'Invite people',
+        menu: 'New',
       },
       notificationsCouldMarked:
         'The notifications couldn’t be marked read. Try again.',

@@ -88,8 +88,9 @@ import {
   notebookDataClient,
   notebookQueryKeys,
 } from '#/lib/notebook-data'
+import { fetchIncidentModels, qualityKeys } from '#/lib/result-quality'
 import { primaryCreate } from './primary-create'
-import type { PrimaryCreate } from './primary-create'
+import type { OpenRecord, PrimaryCreate } from './primary-create'
 import { ShellFoldContext } from './shell-fold'
 import { pluginIcon } from '#/components/extensions/plugin-icon'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
@@ -915,11 +916,11 @@ const PlanDialog = lazy(() =>
   })),
 )
 
+const PRIMARY_BUTTON = 'max-md:size-8 max-md:px-0'
+
 function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
   const inPlace = useHasPageCreate(primary.kind)
   const runPageCreate = useRunPageCreate()
-
-  const className = 'max-md:size-8 max-md:px-0'
 
   const variant = primary.emphasis === 'primary' ? 'primary' : 'secondary'
 
@@ -937,7 +938,7 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
         icon="plus"
         aria-label={primary.label}
         data-testid="new-primary"
-        className={className}
+        className={PRIMARY_BUTTON}
         onClick={() => runPageCreate?.(primary.kind)}
       >
         {label}
@@ -952,7 +953,7 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
       aria-label={primary.label}
       data-pane-link=""
       data-testid="new-primary"
-      className={className}
+      className={PRIMARY_BUTTON}
       render={
         // SAFETY: the primary action's destination is a route path and
 
@@ -965,8 +966,8 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
   )
 }
 
-/** The registry model of the record open on the shared record page, if it is one. */
-function useOpenRegistryKind(pathname: string): string | null {
+/** The record open on the shared record page, and which list its model is in. */
+function useOpenRecord(pathname: string): OpenRecord | null {
   const recordId = /^\/records\/([^/]+)/.exec(pathname)?.[1] ?? ''
 
   const record = useQuery({
@@ -975,9 +976,23 @@ function useOpenRegistryKind(pathname: string): string | null {
     enabled: Boolean(recordId),
   })
 
-  const model = useWorkspaceRecordModel(record.data?.kind ?? '')
+  const kind = record.data?.kind
+  const model = useWorkspaceRecordModel(kind ?? '')
 
-  return model.data?.is_registry ? (record.data?.kind ?? null) : null
+  const incidentLogs = useQuery({
+    queryKey: qualityKeys.incidentModels,
+    queryFn: () => fetchIncidentModels(notebookDataClient),
+    enabled: Boolean(kind),
+    staleTime: 60_000,
+  })
+
+  if (!kind) return null
+
+  if (model.data?.is_registry) return { kind, list: 'registry' }
+
+  return incidentLogs.data?.some((log) => log.key === kind)
+    ? { kind, list: 'incident' }
+    : { kind }
 }
 
 function NewMenu({
@@ -996,8 +1011,7 @@ function NewMenu({
   })
 
   const search = createMenuSearch(pathname)
-  const registryKind = useOpenRegistryKind(pathname)
-  const primary = primaryCreate(pathname, registryKind)
+  const primary = primaryCreate(pathname, useOpenRecord(pathname))
 
   const href = useRouterState({ select: (state) => state.location.href })
   const previousHref = useRef(href)
@@ -1017,15 +1031,32 @@ function NewMenu({
           onOpenChange(true)
         }}
       >
-        <PrimaryButton primary={primary} />
+        {primary.kind === 'menu' ? null : <PrimaryButton primary={primary} />}
         <DropdownMenu open={open} onOpenChange={onOpenChange}>
-          {/* The rest of the New menu has no button of its own: a right-click
-              or a long press on the + opens it, and so does the shortcut. This
-              empty anchor only gives it somewhere to hang. */}
+          {/* Where the page has an item of its own to create, the rest of the
+              menu has no button: a right-click or a long press on the + opens
+              it, and so does the shortcut. The empty anchor only gives it
+              somewhere to hang. Elsewhere the button is the menu. */}
           <DropdownMenuTrigger
-            nativeButton={false}
-            render={<span aria-hidden className="size-0" tabIndex={-1} />}
-          />
+            nativeButton={primary.kind === 'menu'}
+            render={
+              primary.kind === 'menu' ? (
+                <Button
+                  variant="secondary"
+                  icon="plus"
+                  aria-label={primary.label}
+                  data-testid="new-primary"
+                  className={PRIMARY_BUTTON}
+                />
+              ) : (
+                <span aria-hidden className="size-0" tabIndex={-1} />
+              )
+            }
+          >
+            {primary.kind === 'menu' ? (
+              <span className="max-md:hidden">{primary.label}</span>
+            ) : null}
+          </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
             className="w-[240px]"

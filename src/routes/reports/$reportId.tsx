@@ -11,7 +11,7 @@ import {
 } from '#/components/reports/add-section-dialogs'
 import { GeneratedReports } from '#/components/reports/generated-reports'
 import { ReportDocument } from '#/components/reports/report-document'
-import { Notice } from '#/components/ui/alert'
+import { RecordPage } from '#/components/record-page/record-page'
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
@@ -36,8 +36,16 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 import { z } from 'zod'
 
-import { ReportHeader, ReportMissing } from './-report-header'
-import { ReportReadinessPanel } from './-report-readiness'
+import {
+  ReportActions,
+  ReportMissing,
+  ReportStatusChip,
+  reportFacts,
+  reportTabs,
+  reportTrail,
+} from './-report-header'
+import { ReportSide } from './-report-readiness'
+import { ReportStateLines } from './-report-state'
 import { ReportSections } from './-report-sections'
 import { REPORT_TABS } from './-report-tabs'
 
@@ -202,11 +210,18 @@ function ReportPage() {
   const ready = report.sections.length > 0 && attention === 0
 
   return (
-    <div className="flex min-w-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <ReportHeader
+    <RecordPage
+      recordId={report.recordId}
+      trail={reportTrail(report)}
+      title={report.title}
+      identifier={report.identifier}
+      statusSlot={
+        <ReportStatusChip report={report} canGenerate={canGenerate} />
+      }
+      facts={reportFacts(report)}
+      actions={
+        <ReportActions
           report={report}
-          tab={tab}
           ready={ready}
           generating={generate.isPending}
           canGenerate={canGenerate}
@@ -215,87 +230,79 @@ function ReportPage() {
           onGenerate={() => generate.mutate()}
           onChangeStatus={(next) => changeStatus.mutate(next)}
         />
-        <div className="min-h-0 flex-1 overflow-auto px-4 py-4 md:px-6">
-          {canEdit ? null : (
-            <Notice
-              tone="info"
-              icon="lock"
-              className="mb-4"
-              title={t('projects.reports.builder.readOnlyTitle')}
-            >
-              {canGenerate
-                ? t('projects.reports.builder.reviewerBody')
-                : t('projects.reports.builder.readOnlyBody')}
-            </Notice>
-          )}
-          {locked ? (
-            <Notice
-              tone="warn"
-              icon="lock"
-              className="mb-4"
-              title={t('projects.reports.builder.lockedTitle')}
-            >
-              {t('projects.reports.builder.lockedBody')}
-            </Notice>
-          ) : null}
-          {tab === 'build' ? (
-            <ReportSections
-              report={report}
-              workspaceId={workspaceId}
-              editable={editable}
-              showPluginButton={pluginSections.length > 0}
-              onMove={(id, direction) => move.mutate({ id, direction })}
-              onAddText={() => setTextOpen(true)}
-              onAddEvidence={() => setEvidenceOpen(true)}
-              onAddPlugin={() => setPluginOpen(true)}
-            />
-          ) : tab === 'preview' ? (
-            <ReportDocument report={report} />
-          ) : (
-            <GeneratedReports definitionId={report.definitionId} />
-          )}
-        </div>
-      </div>
-
-      <ReportReadinessPanel
-        report={report}
-        readiness={readiness}
-        ready={ready}
-        userLabel={names.userLabel}
-        checking={check.isPending}
-        onCheck={() => check.mutate()}
-      />
-
-      <AddTextDialog
-        open={textOpen}
-        onOpenChange={setTextOpen}
-        recordId={report.recordId}
-        definitionId={report.definitionId}
-        workspaceId={workspaceId}
-      />
-      <AddPluginSectionDialog
-        open={pluginOpen}
-        onOpenChange={setPluginOpen}
-        recordId={report.recordId}
-        definitionId={report.definitionId}
-        workspaceId={workspaceId}
-        projectId={report.projectId}
-      />
-      <AddEvidenceDialog
-        open={evidenceOpen}
-        onOpenChange={setEvidenceOpen}
-        recordId={report.recordId}
-        definitionId={report.definitionId}
-        workspaceId={workspaceId}
-        projectId={report.projectId}
-      />
-      {shareOpen ? (
-        <ShareWithClientDialog
-          open={shareOpen}
-          onOpenChange={setShareOpen}
-          recordId={report.recordId}
+      }
+      stateLine={
+        locked || !canEdit ? (
+          <ReportStateLines
+            locked={locked}
+            canEdit={canEdit}
+            canGenerate={canGenerate}
+          />
+        ) : null
+      }
+      tabs={reportTabs(report, tab)}
+      sideLabel={t('projects.reports.builder.details')}
+      side={
+        <ReportSide
+          report={report}
+          readiness={readiness}
+          ready={ready}
+          userLabel={names.userLabel}
+          checking={check.isPending}
+          onCheck={() => check.mutate()}
         />
-      ) : null}
-    </div>
+      }
+      overlays={
+        <>
+          <AddTextDialog
+            open={textOpen}
+            onOpenChange={setTextOpen}
+            recordId={report.recordId}
+            definitionId={report.definitionId}
+            workspaceId={workspaceId}
+          />
+          <AddPluginSectionDialog
+            open={pluginOpen}
+            onOpenChange={setPluginOpen}
+            recordId={report.recordId}
+            definitionId={report.definitionId}
+            workspaceId={workspaceId}
+            projectId={report.projectId}
+          />
+          <AddEvidenceDialog
+            open={evidenceOpen}
+            onOpenChange={setEvidenceOpen}
+            recordId={report.recordId}
+            definitionId={report.definitionId}
+            workspaceId={workspaceId}
+            projectId={report.projectId}
+          />
+          {shareOpen ? (
+            <ShareWithClientDialog
+              open={shareOpen}
+              onOpenChange={setShareOpen}
+              recordId={report.recordId}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {tab === 'build' ? (
+        <ReportSections
+          report={report}
+          workspaceId={workspaceId}
+          editable={editable}
+          showPluginButton={pluginSections.length > 0}
+          onMove={(id, direction) => move.mutate({ id, direction })}
+          onAddText={() => setTextOpen(true)}
+          onAddEvidence={() => setEvidenceOpen(true)}
+          onAddPlugin={() => setPluginOpen(true)}
+        />
+      ) : tab === 'preview' ? (
+        <ReportDocument report={report} />
+      ) : (
+        <GeneratedReports definitionId={report.definitionId} />
+      )}
+    </RecordPage>
   )
 }

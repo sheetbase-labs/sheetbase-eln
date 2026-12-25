@@ -73,6 +73,9 @@ export interface RecordPageProps {
   side?: React.ReactNode
   sideLabel?: string
 
+  /** Full-width actions leave a phone no room for the details button too. */
+  detailsInPhoneMenu?: boolean
+
   /** A records-table row: its other names show and edit in the side panel. */
   aliasRecordId?: string
 
@@ -130,6 +133,7 @@ function RecordPageBody({
   tabs,
   side,
   sideLabel,
+  detailsInPhoneMenu = false,
   aliasRecordId,
   overlays,
   flush = false,
@@ -174,6 +178,7 @@ function RecordPageBody({
             <RecordActions
               onDetails={detailsInMore ? () => setSideOpen(true) : undefined}
               detailsLabel={sideName}
+              detailsInPhoneMenu={detailsInPhoneMenu}
               actions={actions}
               more={more}
               moreLabel={moreLabel}
@@ -276,6 +281,49 @@ function RecordMeta({
   )
 }
 
+function PhoneDetailsButton({
+  label,
+  onOpen,
+}: {
+  label: string
+  onOpen?: () => void
+}) {
+  if (!onOpen) return null
+
+  return (
+    <Button
+      variant="secondary"
+      icon="info"
+      className="md:hidden"
+      aria-label={label}
+      title={label}
+      onClick={onOpen}
+    />
+  )
+}
+
+function DetailsMenuItem({
+  label,
+  onOpen,
+  onPhone,
+}: {
+  label: string
+  onOpen?: () => void
+  onPhone: boolean
+}) {
+  if (!onOpen) return null
+
+  return (
+    <DropdownMenuItem
+      icon="info"
+      className={onPhone ? undefined : 'max-md:hidden'}
+      onClick={onOpen}
+    >
+      {label}
+    </DropdownMenuItem>
+  )
+}
+
 function RecordActions({
   actions,
   more,
@@ -284,6 +332,7 @@ function RecordActions({
   recordId,
   onDetails,
   detailsLabel,
+  detailsInPhoneMenu,
 }: {
   actions?: React.ReactNode
   more?: React.ReactNode
@@ -292,6 +341,7 @@ function RecordActions({
   recordId: string | null | undefined
   onDetails?: () => void
   detailsLabel: string
+  detailsInPhoneMenu: boolean
 }) {
   // The details panel is a side column on a wide pane. On a narrow one it opens
   // from More, so a cramped title row is not given one more button.
@@ -303,16 +353,9 @@ function RecordActions({
   return (
     <>
       {actions}
-      {onDetails ? (
-        <Button
-          variant="secondary"
-          icon="info"
-          className="md:hidden"
-          aria-label={detailsLabel}
-          title={detailsLabel}
-          onClick={onDetails}
-        />
-      ) : null}
+      {detailsInPhoneMenu ? null : (
+        <PhoneDetailsButton label={detailsLabel} onOpen={onDetails} />
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -340,15 +383,11 @@ function RecordActions({
           }
         />
         <DropdownMenuContent align="end" className="min-w-[200px]">
-          {onDetails && asideHidden ? (
-            <DropdownMenuItem
-              icon="info"
-              className="max-md:hidden"
-              onClick={onDetails}
-            >
-              {detailsLabel}
-            </DropdownMenuItem>
-          ) : null}
+          <DetailsMenuItem
+            label={detailsLabel}
+            onOpen={asideHidden ? onDetails : undefined}
+            onPhone={detailsInPhoneMenu}
+          />
           {more}
           <PluginRecordMenuItems />
           <FollowMenuItem kind={followKind} objectId={recordId} />

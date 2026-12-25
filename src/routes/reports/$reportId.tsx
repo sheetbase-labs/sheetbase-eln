@@ -230,6 +230,7 @@ function ReportPage() {
         />
       }
       more={<ReportMore onShare={() => setShareOpen(true)} />}
+      detailsInPhoneMenu
       stateLine={
         locked || !canEdit ? (
           <ReportStateLines

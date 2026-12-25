@@ -219,7 +219,7 @@
   // `table`); these are for the rest of the screen. Styles come from the
   // --sb-* tokens, so they follow light and dark.
   var KIT_CSS =
-    '.sb-select{position:relative;display:inline-block;height:30px;min-width:120px}' +
+    '.sb-select{position:relative;display:inline-block;height:30px;min-width:120px;max-width:min(100%,280px)}' +
     '.sb-select select{appearance:none;-webkit-appearance:none;width:100%;height:100%;box-sizing:border-box;' +
     'padding:0 26px 0 8px;font:inherit;font-size:13px;color:var(--sb-fg);background:var(--sb-surface);' +
     'border:1px solid var(--sb-border);border-radius:6px;cursor:pointer;margin:0}' +

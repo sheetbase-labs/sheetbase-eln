@@ -11,7 +11,7 @@ export interface FrameTableCell {
   shade?: number
   sort?: number | string | null
   status?: { label: string; tone: FrameStatusTone }
-  link?: { kind: string; id: string; label?: string }
+  link?: { kind: string; id: string; label?: string; mono?: boolean }
 }
 
 /** The dots a plugin cell can show: the same ones the app's Status draws. */
@@ -70,6 +70,7 @@ const cellInput = z
           .string()
           .optional()
           .transform((v) => v?.slice(0, 200)),
+        mono: z.boolean().optional().catch(undefined),
       })
       .optional()
       .catch(undefined),

@@ -1,3 +1,5 @@
+import { cn } from '#/lib/utils'
+import { objectLinkClass } from '#/components/ui/object-link'
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -441,7 +443,7 @@ export function SubtypeObjects({ modelKey }: { modelKey: string }) {
       id: 'identifier',
       header: t('library.models.modelSubtypeUi.id'),
       cell: ({ row }) => (
-        <Link to={row.original.href} className="mono text-link">
+        <Link to={row.original.href} className={cn('mono', objectLinkClass)}>
           {row.original.identifier}
         </Link>
       ),

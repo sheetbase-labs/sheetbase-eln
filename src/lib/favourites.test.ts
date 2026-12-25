@@ -31,7 +31,7 @@ function listClient(response: (url: URL) => Response) {
 
     expect(init?.method).toBe('GET')
     expect(url.pathname).toMatch(
-      /^\/api\/db\/(user_favourites|records|datasets|sheet_instances|projects|notebook_templates|instruments|pipeline_definitions|analysis_views)$/,
+      /^\/api\/db\/(user_favourites|records|datasets|sheet_instances|projects|notebook_templates|instruments|pipeline_definitions|analysis_views|analysis_definitions)$/,
     )
 
     return Promise.resolve(response(url))

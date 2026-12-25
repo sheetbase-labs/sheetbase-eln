@@ -98,6 +98,7 @@ const OBJECT_KIND_ALIASES = new Map<string, ObjectKind>([
   ['protocol', 'protocol_template'],
   ['reagent', 'material'],
   ['analysis_view', 'analysis'],
+  ['analysis_definition', 'analysis'],
   ['dataset_import', 'dataset'],
 ])
 

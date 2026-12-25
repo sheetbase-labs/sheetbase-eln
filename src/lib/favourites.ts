@@ -19,7 +19,11 @@ import { listByIds } from '#/lib/chunk-ids'
 import { requestShellRefresh } from '#/lib/shell-refresh'
 
 export type FavouriteObjectKind =
-  RecentObjectKind | 'instrument' | 'pipeline' | 'analysis_view'
+  | RecentObjectKind
+  | 'instrument'
+  | 'pipeline'
+  | 'analysis_view'
+  | 'analysis_definition'
 
 interface NamedLabelWire {
   id: string
@@ -31,6 +35,7 @@ const NAMED_KINDS = new Map([
   ['instrument', 'instruments'],
   ['pipeline', 'pipeline_definitions'],
   ['analysis_view', 'analysis_views'],
+  ['analysis_definition', 'analysis_definitions'],
 ] as const)
 
 export interface FavouriteWire {
@@ -374,13 +379,11 @@ export async function resolveFavouriteItems(
 
       case 'instrument':
       case 'pipeline':
-      case 'analysis_view': {
+      case 'analysis_view':
+      case 'analysis_definition': {
         const named = namedByKey.get(`${favourite.kind}:${favourite.id}`)
 
-        const destination = objectPath(
-          favourite.kind === 'analysis_view' ? 'analysis' : favourite.kind,
-          favourite.id,
-        )
+        const destination = objectPath(favourite.kind, favourite.id)
 
         if (!named || !destination) break
         resolved.push({

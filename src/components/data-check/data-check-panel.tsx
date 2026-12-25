@@ -24,7 +24,7 @@ import {
   setDataCheckDismissed,
   undoDataCheckFix,
 } from '#/lib/data-check'
-import type { DataCheckFinding } from '#/lib/data-check'
+import type { DataCheckFinding, DataCheckKey } from '#/lib/data-check'
 import { t } from '#/copy'
 import { DescribeFieldDialog } from './describe-field-dialog'
 
@@ -42,51 +42,49 @@ function tabOf(finding: DataCheckFinding): Tab {
   return finding.draft_version === null ? 'todo' : 'waiting'
 }
 
-function changeText(finding: DataCheckFinding): string {
+/** What the fix points at, in words: a record type arrives as its key. */
+function targetName(finding: DataCheckFinding): string {
   const target = finding.suggestion ?? ''
 
-  const text =
-    finding.check === 'unit_in_name'
-      ? t('settings.dataCheck.unitChange', { unit: target })
-      : finding.check === 'text_should_link'
-        ? t('settings.dataCheck.linkChange', { target })
-        : finding.check === 'share_choices'
-          ? t(
-              finding.field_type === 'text'
-                ? 'settings.dataCheck.shareTextChange'
-                : 'settings.dataCheck.shareChoicesChange',
-              { topic: target },
-            )
-          : t('settings.dataCheck.descriptionChange')
-
-  return finding.goes_to_draft
-    ? `${text} ${t('settings.dataCheck.toDraft')}`
-    : text
+  return finding.check === 'unit_in_name' ? target : target.replaceAll('_', ' ')
 }
 
-function findingText(finding: DataCheckFinding): string {
-  if (finding.check === 'no_description')
-    return t('settings.dataCheck.noDescription')
+/** The problems, what can be fixed in one click first. */
+const PROBLEMS = [
+  'unit_in_name',
+  'text_should_link',
+  'share_choices',
+  'no_description',
+] as const satisfies readonly DataCheckKey[]
 
-  if (finding.check === 'text_should_link')
-    return t('settings.dataCheck.namesARecordType', {
-      target: finding.suggestion ?? '',
-    })
+/**
+ * What changes for this one field. The group row already says what is wrong,
+ * so a missing description, which has no detail of its own, says nothing here.
+ */
+function changeText(finding: DataCheckFinding): string {
+  const target = targetName(finding)
+  const parts: string[] = []
 
-  if (finding.check === 'share_choices')
-    return t(
-      finding.field_type === 'text'
-        ? 'settings.dataCheck.typedByHand'
-        : 'settings.dataCheck.choicesOnlyHere',
-      { topic: finding.suggestion ?? '' },
+  if (finding.check === 'unit_in_name') {
+    parts.push(t('settings.dataCheck.unitChange', { unit: target }))
+
+    if (finding.known_unit === false)
+      parts.push(t('settings.dataCheck.notUnitKnown', { unit: target }))
+  } else if (finding.check === 'text_should_link')
+    parts.push(t('settings.dataCheck.linkChange', { target }))
+  else if (finding.check === 'share_choices')
+    parts.push(
+      t(
+        finding.field_type === 'text'
+          ? 'settings.dataCheck.shareTextChange'
+          : 'settings.dataCheck.shareChoicesChange',
+        { topic: target },
+      ),
     )
 
-  const unit = finding.suggestion ?? ''
-  const text = t('settings.dataCheck.unitOnlyInName', { unit })
+  if (finding.goes_to_draft) parts.push(t('settings.dataCheck.toDraft'))
 
-  return finding.known_unit === false
-    ? `${text} ${t('settings.dataCheck.notUnitKnown', { unit })}`
-    : text
+  return parts.join(' ')
 }
 
 export function DataCheckPanel({
@@ -190,20 +188,15 @@ export function DataCheckPanel({
 
   const rows = useMemo<RegistryRow<DataCheckFinding>[]>(() => {
     const out: RegistryRow<DataCheckFinding>[] = []
-    let model = ''
 
-    for (const finding of findings) {
-      if (finding.model_ref !== model) {
-        model = finding.model_ref
-        out.push(
-          bandRow(
-            finding.model_name,
-            findings.filter((f) => f.model_ref === model).length,
-          ),
-        )
-      }
+    for (const problem of PROBLEMS) {
+      const found = findings.filter((f) => f.check === problem)
 
-      out.push(finding)
+      if (found.length === 0) continue
+      out.push(
+        bandRow(t(`settings.dataCheck.problems.${problem}`), found.length),
+        ...found,
+      )
     }
 
     return out
@@ -234,18 +227,43 @@ export function DataCheckPanel({
       header: t('settings.dataCheck.field'),
       accessorFn: (f) => f.field_label,
       cell: ({ row }) => (
-        <span className="font-medium text-fg">{row.original.field_label}</span>
+        <span className="block truncate font-medium text-fg max-md:max-w-[42vw]">
+          {row.original.field_label}
+          <span className="ml-1.5 font-normal text-fg-muted md:hidden">
+            {row.original.model_name}
+          </span>
+        </span>
       ),
     },
     {
-      id: 'finding',
-      header: t('settings.dataCheck.finding'),
-      accessorFn: findingText,
+      id: 'model',
+      header: t('settings.dataCheck.model'),
+      accessorFn: (f) => f.model_name,
+      meta: {
+        headerClassName: 'max-md:hidden',
+        cellClassName: 'max-md:hidden',
+      },
     },
     {
       id: 'change',
       header: t('settings.dataCheck.change'),
       accessorFn: changeText,
+      cell: ({ row }) => {
+        const text = changeText(row.original)
+
+        return (
+          <span
+            className="block max-w-[28rem] truncate text-fg-muted"
+            title={text}
+          >
+            {text}
+          </span>
+        )
+      },
+      meta: {
+        headerClassName: 'max-lg:hidden',
+        cellClassName: 'max-lg:hidden',
+      },
     },
     {
       id: 'actions',
@@ -329,6 +347,8 @@ export function DataCheckPanel({
       ) : (
         <TableBox>
           <RegistryGrid
+            // Fix and Leave stay one tap away on a phone, not in a menu.
+            phoneRows={false}
             label={t('settings.dataCheck.gridLabel')}
             rows={rows}
             columns={columns}
@@ -350,7 +370,7 @@ export function DataCheckPanel({
 }
 
 function actionLabel(finding: DataCheckFinding): string {
-  const target = finding.suggestion ?? ''
+  const target = targetName(finding)
 
   if (finding.check === 'unit_in_name')
     return t('settings.dataCheck.setUnit', { unit: target })
@@ -407,22 +427,32 @@ function FindingActions({
       </Button>
     )
 
+  const label = actionLabel(finding)
+
   return (
-    <span className="flex items-center gap-1.5">
+    <span className="flex items-center gap-1.5 md:justify-end">
       <Button
         size="sm"
         disabled={!canManage || busy}
+        aria-label={label}
         onClick={() => onFix(finding)}
       >
-        {actionLabel(finding)}
+        <span className="max-md:hidden">{label}</span>
+        <span className="md:hidden">
+          {finding.check === 'no_description'
+            ? label
+            : t('settings.dataCheck.fixShort')}
+        </span>
       </Button>
       <Button
         size="sm"
         variant="quiet"
         disabled={!canManage || busy}
+        aria-label={t('settings.dataCheck.leave')}
         onClick={() => onDismiss(finding, true)}
       >
-        {t('settings.dataCheck.leave')}
+        <span className="max-md:hidden">{t('settings.dataCheck.leave')}</span>
+        <span className="md:hidden">{t('settings.dataCheck.leaveShort')}</span>
       </Button>
     </span>
   )

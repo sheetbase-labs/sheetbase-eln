@@ -12,7 +12,6 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { Icon } from '#/components/icons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -224,13 +223,12 @@ export function RecordActionsMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="quiet"
-            size="icon"
+            variant="secondary"
+            icon="more"
+            data-page-menu
             aria-label={t('notebook.notebookPage.moreRecordActionsAriaLabel')}
             data-print-hide
-          >
-            <Icon name="more" size={14} />
-          </Button>
+          />
         }
       />
       <DropdownMenuContent align="end">

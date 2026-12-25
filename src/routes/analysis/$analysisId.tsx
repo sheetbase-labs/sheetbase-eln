@@ -38,6 +38,7 @@ import { RecordSide } from '#/components/record-page/record-side-panel'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
+import { ShortOnPhone } from '#/components/ui/short-on-phone'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { resolveChartDataset, materialiseLiveChart } from '#/lib/chart-data'
@@ -124,6 +125,20 @@ function analysisFacts(version: number, updatedAt: string): RecordFact[] {
   ]
 }
 
+function useRerun(analysisId: string): () => void {
+  const queryClient = useQueryClient()
+
+  return () => {
+    void queryClient.invalidateQueries({
+      queryKey: ['ui-port', 'analysis'],
+    })
+    void queryClient.invalidateQueries({
+      queryKey: analysisStudioQueryKeys.sourceStatus(analysisId),
+    })
+    toast(t('data.analysisPage.reRunningCurrentData'))
+  }
+}
+
 function AnalysisActions({
   analysisId,
   view,
@@ -139,22 +154,11 @@ function AnalysisActions({
   savePending: boolean
   onSave: () => void
 }) {
-  const queryClient = useQueryClient()
+  const rerun = useRerun(analysisId)
 
   return (
     <>
-      <Button
-        icon="play"
-        onClick={() => {
-          void queryClient.invalidateQueries({
-            queryKey: ['ui-port', 'analysis'],
-          })
-          void queryClient.invalidateQueries({
-            queryKey: analysisStudioQueryKeys.sourceStatus(analysisId),
-          })
-          toast(t('data.analysisPage.reRunningCurrentData'))
-        }}
-      >
+      <Button icon="play" className="max-md:hidden" onClick={rerun}>
         {t('data.analysisPage.reRun')}
       </Button>
       <Link
@@ -163,8 +167,12 @@ function AnalysisActions({
         className={buttonVariants({
           variant: dirty ? 'secondary' : 'primary',
         })}
+        aria-label={t('data.analysisPage.editStudio')}
       >
-        {t('data.analysisPage.editStudio')}
+        <ShortOnPhone
+          short={t('common.actions.edit')}
+          full={t('data.analysisPage.editStudio')}
+        />
       </Link>
       {dirty ? (
         <Button variant="primary" disabled={savePending} onClick={onSave}>
@@ -176,14 +184,21 @@ function AnalysisActions({
 }
 
 function AnalysisMore({
+  analysisId,
   datasetId,
   onDuplicate,
 }: {
+  analysisId: string
   datasetId: string | null
   onDuplicate: () => void
 }) {
+  const rerun = useRerun(analysisId)
+
   return (
     <>
+      <DropdownMenuItem icon="play" className="md:hidden" onClick={rerun}>
+        {t('data.analysisPage.reRun')}
+      </DropdownMenuItem>
       <DropdownMenuItem
         icon="link"
         onClick={() => {
@@ -812,6 +827,7 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
       favourite={{ kind: 'analysis_view', objectId: view.id }}
       more={
         <AnalysisMore
+          analysisId={analysisId}
           datasetId={datasetId ?? null}
           onDuplicate={() => setDuplicating(true)}
         />

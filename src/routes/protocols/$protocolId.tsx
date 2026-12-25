@@ -32,6 +32,7 @@ import {
 } from '#/components/record-page/record-side-panel'
 import { PageHeader, Muted, Section } from '#/components/ui/layout'
 import { EmptyState } from '#/components/ui/empty-state'
+import { ShortOnPhone } from '#/components/ui/short-on-phone'
 import { Button } from '#/components/ui/button'
 import { useRecentViewTracking } from '#/lib/recents'
 import { Select } from '#/components/ui/select'
@@ -241,6 +242,7 @@ function ProtocolActions({
       {effectiveVersion ? (
         <Button
           variant="primary"
+          aria-label={t('library.protocols.detail.newExperimentFromThis')}
           nativeButton={false}
           render={
             <Link
@@ -252,11 +254,15 @@ function ProtocolActions({
             />
           }
         >
-          {t('library.protocols.detail.newExperimentFromThis')}
+          <ShortOnPhone
+            short={t('library.protocols.detail.newExperimentFromThisShort')}
+            full={t('library.protocols.detail.newExperimentFromThis')}
+          />
         </Button>
       ) : (
         <Button
           variant="primary"
+          aria-label={t('library.protocols.detail.openWorkingDocument')}
           nativeButton={false}
           render={
             <Link
@@ -265,7 +271,10 @@ function ProtocolActions({
             />
           }
         >
-          {t('library.protocols.detail.openWorkingDocument')}
+          <ShortOnPhone
+            short={t('library.protocols.detail.openWorkingDocumentShort')}
+            full={t('library.protocols.detail.openWorkingDocument')}
+          />
         </Button>
       )}
     </>

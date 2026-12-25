@@ -3,6 +3,7 @@ import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Link, Outlet, getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { ShortOnPhone } from '#/components/ui/short-on-phone'
 import { Button } from '#/components/ui/button'
 import { TitleLoading } from '#/components/ui/title-loading'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
@@ -846,11 +847,12 @@ function SampleActions({
       {spec ? (
         <Button
           variant={spec.variant}
+          aria-label={spec.label}
           onClick={spec.onClick}
           nativeButton={spec.render ? false : undefined}
           render={spec.render}
         >
-          {spec.label}
+          <ShortOnPhone short={spec.short} full={spec.label} />
         </Button>
       ) : null}
     </>
@@ -859,6 +861,7 @@ function SampleActions({
 
 interface SampleMainActionSpec {
   label: string
+  short: string
   variant: 'primary' | 'secondary'
   onClick?: () => void
   render?: React.ReactElement
@@ -874,12 +877,14 @@ function mainActionSpec(
     case 'restore':
       return {
         label: t('library.samples.record.restoreSample'),
+        short: t('library.samples.record.short.restore'),
         variant: 'primary',
         onClick: () => onDialog('restore'),
       }
     case 'export':
       return {
         label: t('library.samples.record.exportLineage'),
+        short: t('library.samples.record.short.export'),
         variant: 'secondary',
         onClick: flags.exportLineage,
       }
@@ -889,30 +894,38 @@ function mainActionSpec(
           flags.state === 'quarantined'
             ? t('library.samples.record.release')
             : t('library.samples.record.reQualify'),
+        short:
+          flags.state === 'quarantined'
+            ? t('library.samples.record.short.release')
+            : t('library.samples.record.short.reQualify'),
         variant: 'primary',
         onClick: () => onDialog('release'),
       }
     case 'withdraw':
       return {
         label: t('library.samples.record.withdrawVolume'),
+        short: t('library.samples.record.short.withdraw'),
         variant: 'primary',
         onClick: () => onDialog('withdraw'),
       }
     case 'place':
       return {
         label: t('library.samples.record.placeInStorage'),
+        short: t('library.samples.record.short.place'),
         variant: 'primary',
         onClick: () => onDialog('move'),
       }
     case 'receive':
       return {
         label: t('library.samples.record.receiveStock'),
+        short: t('library.samples.record.short.receive'),
         variant: 'primary',
         onClick: () => onDialog('receive'),
       }
     case 'reading':
       return {
         label: t('library.samples.record.recordReading'),
+        short: t('library.samples.record.short.record'),
         variant: 'primary',
         render: readingLink(sample),
       }

@@ -150,6 +150,12 @@ async function orderProblems(page: Page): Promise<string[]> {
       if (Math.max(...buttons.map((b) => b.top)) > top + 8)
         out.push('the actions take more than one row')
 
+      // The Details button comes before the menu, and the menu ends the row.
+      const menu = header.querySelector('[data-page-actions] [data-page-menu]')
+
+      if (menu && box(menu).width > 0 && box(menu).right < right - 1)
+        out.push('the menu does not end the actions')
+
       if (right > frame.right + 1) out.push('the actions run off the screen')
 
       return out
@@ -193,6 +199,33 @@ test('a study has one Details button on a phone, on every tab', async ({
     page.getByRole('dialog').getByText('Notebook state'),
   ).toBeVisible()
 })
+
+for (const path of [
+  '/samples/SMP-2252',
+  '/datasets/DS-0310',
+  '/protocols/00000000-0000-4000-8000-000000000395',
+  '/analysis/AN-0057',
+]) {
+  test(`the buttons stay beside the ID on a phone: ${path}`, async ({
+    page,
+  }) => {
+    await signIn(page)
+    await page.goto(path)
+    await waitForHydration(page)
+
+    const id = page.locator('[data-record-page] [data-record-id]').first()
+    const menu = page.locator('[data-page-menu]').first()
+    await expect(id).toBeVisible({ timeout: 60_000 })
+    await expect(menu).toBeVisible()
+    await expect
+      .poll(async () => {
+        const [a, b] = [await id.boundingBox(), await menu.boundingBox()]
+
+        return a && b ? a.y > b.y && a.y < b.y + b.height : false
+      })
+      .toBe(true)
+  })
+}
 
 for (const record of KINDS) {
   test(`the ${record.kind} header keeps the shared order on a phone`, async ({

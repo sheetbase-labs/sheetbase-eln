@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
+import { ShortOnPhone } from '#/components/ui/short-on-phone'
 import {
   Dialog,
   DialogBody,
@@ -25,7 +26,6 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
-import { Icon } from '#/components/icons'
 import {
   RecordActionItems,
   RecordActionsMenu,
@@ -752,7 +752,7 @@ function LifecycleHeaderButtons({
           onClick={onStart}
           aria-label={t('projects.lifecycle.start')}
         >
-          <ShortOnPhone
+          <LifecycleLabel
             short={t('projects.lifecycle.startShort')}
             full={t('projects.lifecycle.start')}
           />
@@ -791,7 +791,7 @@ function FinishButton({
       onClick={() => onFinish('completed')}
       aria-label={t('projects.lifecycle.finish')}
     >
-      <ShortOnPhone
+      <LifecycleLabel
         short={t('projects.lifecycle.finishShort')}
         full={t('projects.lifecycle.finish')}
       />
@@ -799,16 +799,12 @@ function FinishButton({
   )
 }
 
-/** The page already says which experiment it is, so a phone needs the verb only. */
-function ShortOnPhone({ short, full }: { short: string; full: string }) {
-  // Under the steps the button has the whole row.
-  if (usePhoneChecklist()?.open) return <>{full}</>
-
-  return (
-    <>
-      <span className="max-md:hidden">{full}</span>
-      <span className="md:hidden">{short}</span>
-    </>
+/** Under the steps the button has the whole row, so its words stay whole. */
+function LifecycleLabel({ short, full }: { short: string; full: string }) {
+  return usePhoneChecklist()?.open ? (
+    full
+  ) : (
+    <ShortOnPhone short={short} full={full} />
   )
 }
 
@@ -854,12 +850,11 @@ function LifecycleMenu({
       <DropdownMenuTrigger
         render={
           <Button
-            variant="quiet"
-            size="icon"
+            variant="secondary"
+            icon="more"
+            data-page-menu
             aria-label={t('projects.lifecycle.more')}
-          >
-            <Icon name="more" size={14} />
-          </Button>
+          />
         }
       />
       <DropdownMenuContent align="end">

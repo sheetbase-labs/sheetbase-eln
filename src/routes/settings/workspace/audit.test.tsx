@@ -282,14 +282,14 @@ describe('audit log grid', () => {
 
     await screen.findByRole('table', { name: 'Audit log' })
     expect(screen.getByText('Loading…')).toBeTruthy()
-    expect(screen.queryByText(/No audit entries match/)).toBeNull()
+    expect(screen.queryByText(/No entries match/)).toBeNull()
   })
 
   it('keeps the empty copy for a loaded log with no matches', async () => {
     reads.mockResolvedValue(page())
     renderAudit()
 
-    expect(await screen.findByText(/No audit entries match/)).toBeTruthy()
+    expect(await screen.findByText(/No entries match/)).toBeTruthy()
   })
 
   it('reports a failed read rather than an empty log, and retries on request', async () => {
@@ -298,10 +298,8 @@ describe('audit log grid', () => {
       .mockResolvedValueOnce(page({ events: [event()] }))
     renderAudit()
 
-    expect(
-      await screen.findByText('The audit log couldn’t be read.'),
-    ).toBeTruthy()
-    expect(screen.queryByText(/No audit entries match/)).toBeNull()
+    expect(await screen.findByText('Couldn’t load the audit log')).toBeTruthy()
+    expect(screen.queryByText(/No entries match/)).toBeNull()
 
     screen.getByRole('button', { name: 'Try again' }).click()
 

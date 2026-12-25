@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import {
@@ -380,17 +381,8 @@ export function HomeUnavailable({
 }): React.ReactElement {
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader title={t('projects.home.unavailable.pageTitle')} />
-      <div className="p-4 md:px-6">
-        <Notice
-          tone="bad"
-          action={
-            <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
-          }
-        >
-          {t('projects.home.unavailable.pageBody')}
-        </Notice>
-      </div>
+      <PageHeader title={t('projects.home.title')} />
+      <ListLoadError list={t('common.lists.home')} onRetry={onRetry} />
     </div>
   )
 }

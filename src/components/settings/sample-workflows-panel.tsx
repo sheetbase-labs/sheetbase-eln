@@ -1,5 +1,7 @@
 import { SettingsAdd } from '#/components/shell/page-create'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
+import { EmptyState } from '#/components/ui/empty-state'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { useLeaveGuard } from '#/components/settings/use-leave-guard'
 import { useState } from 'react'
@@ -113,10 +115,12 @@ function WorkflowList({
   if (list.isError) {
     return (
       <SettingsBody>
-        <Notice tone="bad">
-          {t('settings.sampleWorkflows.loadError')}
-          {errorMessage(list.error)}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.workflows')}
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
       </SettingsBody>
     )
   }
@@ -173,6 +177,8 @@ function WorkflowList({
     },
   ]
 
+  const none = list.data?.length === 0
+
   return (
     <SettingsBody>
       {canManage ? (
@@ -183,8 +189,23 @@ function WorkflowList({
       ) : (
         <Notice>{t('settings.sampleWorkflows.viewOnly')}</Notice>
       )}
-      {!list.isLoading && (list.data ?? []).length === 0 ? (
-        <Muted>{t('settings.sampleWorkflows.none')}</Muted>
+      {none ? (
+        <EmptyState
+          icon="pipeline"
+          title={t('settings.sampleWorkflows.none')}
+          description={t('settings.sampleWorkflows.noneBody')}
+          action={
+            canManage ? (
+              <Button
+                variant="primary"
+                icon="plus"
+                onClick={() => onOpen('new')}
+              >
+                {t('settings.sampleWorkflows.newWorkflow')}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <TableBox>
           <RegistryGrid

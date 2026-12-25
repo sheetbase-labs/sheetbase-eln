@@ -144,9 +144,6 @@ export const data = {
     whatHappensNext:
       'The file is kept as uploaded, then you check the column mapping and every row before anything is imported. Each stored file gets its own link, so a mapping or check step can be shared and picked up later. When you’re importing into a new dataset, storing the file creates that dataset straight away; no rows are written until you import.',
     importFound: 'Import not found',
-    importDoesnTExist: 'This import doesn’t exist',
-    mayHaveBeenCancelled:
-      'It may have been cancelled, or it belongs to another workspace. Start again from the upload step.',
     sha256: '{filename} · {value} · SHA-256 {slice}…{slice2}',
     readingStoredFile: 'Reading the stored file…',
     target: 'Target',
@@ -572,8 +569,11 @@ export const data = {
     loadingSnapshots: 'Loading snapshots…',
     databaseRefusedRequest: 'The request was refused',
     snapshotsCouldLoaded: 'The snapshots couldn’t be loaded',
-    compareNeedsTwoSnapshots:
-      'Compare needs two snapshots. Save another to compare changes.',
+    needsTwo: 'Nothing to compare yet',
+    hasNone:
+      'Save a snapshot now and another after the data changes, then see what changed between them.',
+    hasOne: 'There is one snapshot. Save another after the data changes.',
+    goToSnapshots: 'Go to snapshots',
     fromSnapshot: 'From snapshot',
     toSnapshot: 'To snapshot',
     loadingComparison: 'Loading the comparison…',
@@ -746,8 +746,9 @@ export const data = {
     createSnapshot: 'Create snapshot',
     datasetSnapshots: 'Dataset snapshots',
     loadingSnapshots: 'Loading snapshots…',
-    snapshotsYetSnapshotDataset:
-      'No snapshots yet. Snapshot the dataset to freeze its rows as evidence.',
+    none: 'No snapshots yet',
+    noneBody:
+      'A snapshot freezes the rows as they are now, so records and analyses can cite them. Imports and pipelines save one automatically.',
     haveReadAccessDataset:
       'You have read access to this dataset, so snapshots can’t be created.',
     snapshot: 'Snapshot {label}',

@@ -131,7 +131,6 @@ export function PotencyPanel({ runs }: { runs: PlateRunRow[] }) {
     return (
       <div role="status" className="flex justify-center px-6">
         <EmptyState
-          className="items-center py-14 text-center"
           icon="chart"
           title={t('plates.empty.potency')}
           description={t('plates.empty.potencyBody')}

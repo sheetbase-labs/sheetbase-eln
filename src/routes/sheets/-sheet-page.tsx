@@ -1,9 +1,8 @@
 import { t } from '#/copy'
 import { hasCapability } from '#/lib/capability'
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { getRouteApi } from '@tanstack/react-router'
 
-import { PageHeader } from '#/components/ui/layout'
 import { CollaborationRoom } from '#/components/collaboration/collaboration-room'
 import { safeBuildRoomId } from '#/components/collaboration/collaboration-room-id'
 import { useCollaborationEnabled } from '#/lib/collaboration/collaboration-enabled'
@@ -42,24 +41,17 @@ export function ComposedSheetRoute({
 
   if (!instanceQuery.isPending && !instance) {
     return (
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={trail}
-          title={
-            instanceQuery.isError
-              ? t('notebook.sheetPage.sheetUnavailable')
-              : t('notebook.sheetPage.sheetNotFound')
-          }
-        />
-        <RecordUnavailable
-          query={instanceQuery}
-          what={t('settings.uiKit.recordUnavailable.sheet')}
-          back={{
-            to: '/projects',
-            label: t('settings.uiKit.recordUnavailable.backToProjects'),
-          }}
-        />
-      </div>
+      <RecordUnavailablePage
+        trail={trail}
+        loading={t('notebook.sheetPage.sheetNotFound')}
+        missing={t('notebook.sheetPage.sheetNotFound')}
+        query={instanceQuery}
+        what={t('settings.uiKit.recordUnavailable.sheet')}
+        back={{
+          to: '/projects',
+          label: t('settings.uiKit.recordUnavailable.backToProjects'),
+        }}
+      />
     )
   }
 

@@ -1,3 +1,4 @@
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { objectLinkClass } from '#/components/ui/object-link'
 import { cn } from '#/lib/utils'
 import { useMemo } from 'react'
@@ -8,7 +9,6 @@ import { Status } from '#/components/ui/status'
 import { Pager } from '#/components/ui/pager'
 import {
   ProjectList,
-  ProjectListFailure,
   ProjectListOutOfRange,
 } from '#/components/projects/project-list'
 import {
@@ -63,10 +63,10 @@ function ProjectSamplesTab() {
   if (query.isError) {
     return (
       <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={query.error}
           onRetry={() => void query.refetch()}
-          what={t('projects.projectSamples.what')}
+          list={t('projects.projectSamples.what')}
         />
       </div>
     )

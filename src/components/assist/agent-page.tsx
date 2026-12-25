@@ -6,6 +6,7 @@ import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Icon } from '#/components/icons'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Muted } from '#/components/ui/layout'
@@ -246,14 +247,15 @@ function AgentChat({
 
   if (settingsQuery.isError || (saved && !cached && loadQuery.isError)) {
     return (
-      <div className="mx-auto w-full max-w-3xl p-6">
-        <Notice
-          tone="bad"
-          title={t('features.assistantConversations.page.openFailed')}
-        >
-          {t('notebook.assistantPanel.reloadThePageAnd')}
-        </Notice>
-      </div>
+      <ListLoadError
+        list={t('common.lists.chat')}
+        error={settingsQuery.error ?? loadQuery.error}
+        onRetry={() => {
+          if (settingsQuery.isError) void settingsQuery.refetch()
+
+          if (loadQuery.isError) void loadQuery.refetch()
+        }}
+      />
     )
   }
 

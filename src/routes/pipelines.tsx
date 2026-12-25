@@ -1,5 +1,6 @@
 import { Textarea } from '#/components/ui/textarea'
 import { CreateDialog } from '#/components/ui/create-dialog'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { useSectionListShown } from '#/lib/use-section-list-shown'
 import {
   CreateTrigger,
@@ -47,7 +48,6 @@ import {
 import type { MobileItem } from '#/components/inventory/list'
 import { RegistryGrid, useRowFocus } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { Tabs } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/sonner'
 import { PIPELINE_TEMPLATES } from '#/lib/pipelines/templates'
@@ -821,7 +821,7 @@ function PipelinesList() {
           onAutoOpened={dropNewFlag}
           tab={tab}
           counts={counts}
-          loading={query.isPending}
+          loading={query.data === undefined}
           searchQ={search.q}
           filter={filter}
           arrange={arrange}
@@ -836,9 +836,9 @@ function PipelinesList() {
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
           {query.isError ? (
             <div className="px-4 py-4">
-              <ProjectListFailure
+              <ListLoadError
                 error={query.error}
-                what="pipelines"
+                list="pipelines"
                 onRetry={() => void query.refetch()}
               />
             </div>

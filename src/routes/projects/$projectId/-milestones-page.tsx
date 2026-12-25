@@ -1,3 +1,4 @@
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { recordOption } from '#/components/record-picker/entity-options'
@@ -84,7 +85,6 @@ import {
   PROJECTS_KEY,
   workspaceMemberQueryKeys,
 } from '#/components/projects/project-data'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { DataClientError } from '#/lib/data-client'
 import {
   fetchRecordsForProject,
@@ -996,9 +996,9 @@ export function Milestones() {
   if (tasks.isError) {
     return (
       <div className="px-4 py-5 md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={tasks.error}
-          what={t('projects.projectMilestones.thisPlan')}
+          list={t('projects.projectMilestones.thisPlan')}
           onRetry={() => void tasks.refetch()}
         />
       </div>

@@ -42,7 +42,7 @@ export function MoveInImportMenu() {
           <Button variant="secondary">{t('common.actions.import')}</Button>
         }
       />
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="min-w-56">
         <MoveInMenuItem />
       </DropdownMenuContent>
     </DropdownMenu>

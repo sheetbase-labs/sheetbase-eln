@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 
-import { CopyButton } from '#/components/ui/copy-button'
+import { CodeBlock } from '#/components/ui/code-block'
 import { Section, DescriptionList } from '#/components/ui/layout'
 import { rich, t } from '#/copy'
 import { apiExampleCommand } from './api-example-data'
-import { Card } from '#/components/ui/card'
 
 export { apiExampleCommand } from './api-example-data'
 
@@ -40,22 +39,10 @@ export function ApiExample() {
           ],
         ]}
       />
-      <div className="relative">
-        <Card
-          render={<pre />}
-          tone="muted"
-          className="m-0 overflow-auto rounded-md border-border-subtle pr-20 text-label"
-        >
-          <code>{command}</code>
-        </Card>
-        <CopyButton
-          value={command}
-          aria-label={t('settings.apiExample.copyExampleRequestAria')}
-          className="absolute top-2 right-2"
-        >
-          {t('common.actions.copy')}
-        </CopyButton>
-      </div>
+      <CodeBlock
+        code={command}
+        label={t('settings.apiExample.exampleRequest')}
+      />
     </Section>
   )
 }

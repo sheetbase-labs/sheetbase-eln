@@ -5,6 +5,7 @@ import {
   useAutoOpenDialog,
 } from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Person } from '#/components/ui/person'
 import { useCallback, useMemo, useState } from 'react'
 import {
@@ -57,6 +58,7 @@ import type { TemplateRow } from '#/components/templates/templates-data'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
 import { UseTemplateDialog } from '#/components/templates/use-template-dialog'
 import { createNotebookTemplate } from '#/lib/notebook-template-data'
+import { listFailed } from '#/lib/list-failed'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { useListView } from '#/lib/list-views'
 import { useListArrange } from '#/components/inventory/list-arrange'
@@ -219,7 +221,7 @@ function TemplatesList() {
               ).map((item) => ({
                 key: item,
                 label: tabLabel[item],
-                count: query.isPending ? undefined : counts[item],
+                count: query.data === undefined ? undefined : counts[item],
                 link: {
                   to: '/templates',
                   search: {
@@ -246,6 +248,14 @@ function TemplatesList() {
           arrange={arrange}
         />
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
+          {listFailed(query) ? (
+            <ListLoadError
+              list={t('common.lists.templates')}
+              error={query.error}
+              onRetry={() => void query.refetch()}
+              retrying={query.isFetching}
+            />
+          ) : null}
           {query.isPending || visible.length > 0 ? (
             <RegistryGrid
               phoneRows={false}
@@ -278,7 +288,7 @@ function TemplatesList() {
               }
             })}
           />
-          {!query.isPending && visible.length === 0 ? (
+          {query.isSuccess && visible.length === 0 ? (
             <TemplateEmptyState q={q} queryText={search.q} tab={tab} />
           ) : null}
         </div>
@@ -395,7 +405,6 @@ function TemplateEmptyState({
     <div role="status" className="flex justify-center px-6">
       <EmptyState
         icon={searching ? 'search' : 'template'}
-        className="items-center py-14 text-center"
         title={
           q
             ? t('library.templates.list.noTemplatesMatch', {

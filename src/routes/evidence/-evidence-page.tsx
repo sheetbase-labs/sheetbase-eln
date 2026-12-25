@@ -10,10 +10,10 @@ import {
   InspectorSection,
   Muted,
 } from '#/components/ui/layout'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
-import { EmptyState } from '#/components/ui/empty-state'
 import {
   Dialog,
   DialogBody,
@@ -471,43 +471,18 @@ export function EvidencePage() {
     ? metaIdentifier.data
     : (record?.identifier ?? revisionId)
 
-  if (revisionQuery.isLoading) {
-    return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={[
-            { label: t('notebook.evidencePage.label'), link: { to: '/inbox' } },
-          ]}
-          title={t('notebook.evidencePage.title')}
-        />
-      </div>
-    )
-  }
-
   if (!revision) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={[
-            { label: t('notebook.evidencePage.label'), link: { to: '/inbox' } },
-          ]}
-          title={t('notebook.evidencePage.evidenceNotFoundTitle')}
-        />
-        <div className="px-4 py-4 md:px-6">
-          <EmptyState
-            icon="protocol"
-            title={t('notebook.evidencePage.noRevisionHasThisTitle')}
-            description={t(
-              'notebook.evidencePage.evidenceIsAFrozenDescription',
-            )}
-            action={
-              <Button nativeButton={false} render={<Link to="/inbox" />}>
-                {t('notebook.evidencePage.backToInbox')}
-              </Button>
-            }
-          />
-        </div>
-      </div>
+      <RecordUnavailablePage
+        trail={[
+          { label: t('notebook.evidencePage.label'), link: { to: '/inbox' } },
+        ]}
+        loading={t('notebook.evidencePage.title')}
+        missing={t('notebook.evidencePage.evidenceNotFoundTitle')}
+        query={revisionQuery}
+        what={t('settings.uiKit.recordUnavailable.evidence')}
+        back={{ to: '/inbox', label: t('notebook.evidencePage.backToInbox') }}
+      />
     )
   }
 

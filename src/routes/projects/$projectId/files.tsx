@@ -3,10 +3,10 @@ import { z } from 'zod'
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import type { ProjectListCol } from '#/components/projects/project-list'
 import {
   ProjectList,
-  ProjectListFailure,
   ProjectListOutOfRange,
 } from '#/components/projects/project-list'
 import { Pager } from '#/components/ui/pager'
@@ -228,10 +228,10 @@ function ProjectFilesTab() {
   if (query.isError) {
     return (
       <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={query.error}
           onRetry={() => void query.refetch()}
-          what={t('projects.projectFiles.what')}
+          list={t('projects.projectFiles.what')}
         />
       </div>
     )

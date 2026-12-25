@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -62,6 +63,9 @@ export function SettingsPasskeys({
     queryKey: passkeysQueryKey,
     queryFn: async () => {
       const { data, error } = await listPasskeys()
+
+      // Nobody signed in, as on the demo, so there are none to manage.
+      if (error?.status === 401) return null
 
       if (error) throw new Error(error.message ?? t('people.passkeys.failed'))
 
@@ -176,13 +180,26 @@ export function SettingsPasskeys({
     },
   ]
 
+  if (list.data === null)
+    return (
+      <Section title={t('people.passkeys.title')}>
+        <Muted>{t('people.passkeys.noSignIn')}</Muted>
+      </Section>
+    )
+
   return (
     <Section
       title={t('people.passkeys.title')}
       description={t('people.passkeys.description')}
     >
       {list.isError ? (
-        <Notice tone="bad">{messageOf(list.error)}</Notice>
+        <ListLoadError
+          list={t('common.lists.passkeys')}
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+          inline
+        />
       ) : rows.length === 0 ? (
         list.isLoading ? (
           <LoadingBlock label={t('common.states.loading')} rows={2} />

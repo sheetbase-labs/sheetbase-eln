@@ -1,3 +1,4 @@
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Person } from '#/components/ui/person'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { useId, useMemo, useState } from 'react'
@@ -6,7 +7,6 @@ import { Link, getRouteApi } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { Button } from '#/components/ui/button'
 import { usePageCreate } from '#/components/shell/page-create'
 import { Status } from '#/components/ui/status'
@@ -829,7 +829,7 @@ function MembersListArea({
   onOpen,
   onInvite,
 }: {
-  failure: { error: unknown; onRetry: () => void } | undefined
+  failure: { error: Error | null | undefined; onRetry: () => void } | undefined
   empty: boolean
   loading: boolean
   shownCount: number
@@ -844,9 +844,9 @@ function MembersListArea({
   if (failure)
     return (
       <div className="px-4 py-4 md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={failure.error}
-          what={t('settings.members.theMembers')}
+          list={t('settings.members.theMembers')}
           onRetry={failure.onRetry}
         />
       </div>

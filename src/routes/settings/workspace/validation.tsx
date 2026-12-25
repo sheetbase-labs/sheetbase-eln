@@ -106,6 +106,7 @@ function Validation() {
           <EmptyState
             icon="lock"
             title={t('settings.validation.notAvailable')}
+            description={t('settings.validation.notAvailableBody')}
           />
         </div>
       </>

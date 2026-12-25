@@ -122,7 +122,10 @@ export const plugins = {
       adds: 'What it adds',
       activity: 'Activity',
       more: 'More for {name}',
-      notFound: 'That plugin isn’t installed here.',
+      notFound: 'This plugin isn’t installed',
+      notFoundBody:
+        'It may have been removed. Plugins you can add are on the Plugins page.',
+      back: 'Back to plugins',
       partsWereOff:
         'Switched off because some of its parts were off. Plugins are now on or off as a whole: switch it on to use all of it.',
       off: 'Off. Nothing it adds shows anywhere until it is switched on.',

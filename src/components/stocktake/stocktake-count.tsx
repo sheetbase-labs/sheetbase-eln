@@ -1,3 +1,4 @@
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { Progress } from '#/components/ui/progress'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
@@ -77,24 +78,20 @@ export function StocktakeCount({
 
   const items = useStocktakeItems(stocktakeId)
 
-  if (header.isPending) return <div className="flex-1" aria-busy="true" />
-
   if (!header.data)
     return (
-      <div className="flex flex-1 justify-center px-6">
-        <EmptyState
-          className="items-center py-14 text-center"
-          icon="scan"
-          title={t('library.stocktake.notFoundTitle')}
-          description={t('library.stocktake.notFoundBody')}
-          action={
-            <Button nativeButton={false} render={<Link to="/stocktake" />}>
-              {t('library.stocktake.back')}
-            </Button>
-          }
-        />
-      </div>
+      <RecordUnavailablePage
+        trail={[
+          { label: t('library.stocktake.title'), link: { to: '/stocktake' } },
+        ]}
+        loading={t('common.states.loading')}
+        missing={t('library.stocktake.notFoundTitle')}
+        query={header}
+        what={t('settings.uiKit.recordUnavailable.stocktake')}
+        back={{ to: '/stocktake', label: t('library.stocktake.back') }}
+      />
     )
+
   const stocktake = header.data
 
   return (
@@ -641,7 +638,6 @@ function CountTable({
         ) : (
           <div role="status" className="flex justify-center px-6">
             <EmptyState
-              className="items-center py-14 text-center"
               icon={tab === 'toFind' && items.length > 0 ? 'check' : 'scan'}
               title={emptyTitle}
               description={emptyBody}

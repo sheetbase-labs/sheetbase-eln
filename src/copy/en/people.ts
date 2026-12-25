@@ -130,6 +130,8 @@ export const people = {
     couldNotSave: 'Could not save',
   },
   passkeys: {
+    noSignIn:
+      'This workspace opens without signing in, so it doesn’t use passkeys.',
     title: 'Passkeys',
     description:
       'Sign in with your fingerprint, face or device PIN instead of waiting for an emailed link.',

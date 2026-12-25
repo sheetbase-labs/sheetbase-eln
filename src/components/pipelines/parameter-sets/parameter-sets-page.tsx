@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
+import { EmptyState } from '#/components/ui/empty-state'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   ConfirmDialog,
@@ -98,7 +100,7 @@ export function ParameterSetsPage({
           { label: words('title') },
         ]}
         title={words('title')}
-        meta={<span>{words('intro')}</span>}
+        meta={words('intro')}
         actions={
           canManage ? (
             <Button
@@ -113,70 +115,84 @@ export function ParameterSetsPage({
       />
       <div className="flex flex-col gap-3 px-4 py-4 md:px-6">
         {canManage ? null : <Notice tone="info">{words('readOnly')}</Notice>}
-        {sets.isError ? <Notice tone="bad">{words('failed')}</Notice> : null}
-        <TableBox>
-          <Table caption={words('title')}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{words('colName')}</TableHead>
-                <TableHead>{words('colKey')}</TableHead>
-                <TableHead>{words('colParameters')}</TableHead>
-                <TableHead>{words('colUpdated')}</TableHead>
-                <TableHead>
-                  <span className="sr-only">{words('colActions')}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody
-              loading={sets.isLoading}
-              empty={words('empty')}
-              colSpan={5}
-            >
-              {(sets.data ?? []).map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell className="mono">{row.key}</TableCell>
-                  <TableCell className="mono">
-                    {row.parameters.length
-                      ? row.parameters.map((p) => p.name).join(', ')
-                      : words('none')}
-                  </TableCell>
-                  <TableCell>
-                    {formatNotebookDateTime(row.updated_at)}
-                  </TableCell>
-                  <TableCell>
-                    {canManage ? (
-                      <span className="flex justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          onClick={() =>
-                            setEditing({
-                              id: row.id,
-                              key: row.key,
-                              name: row.name,
-                              description: row.description ?? '',
-                              parameters: row.parameters,
-                            })
-                          }
-                        >
-                          {words('edit')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="quiet"
-                          onClick={() => setDeleting(row)}
-                        >
-                          {words('delete')}
-                        </Button>
-                      </span>
-                    ) : null}
-                  </TableCell>
+        {sets.isError ? (
+          <ListLoadError
+            list={t('common.lists.parameterSets')}
+            error={sets.error}
+            onRetry={() => void sets.refetch()}
+            retrying={sets.isFetching}
+          />
+        ) : sets.data?.length === 0 ? (
+          <EmptyState
+            icon="table"
+            title={words('empty')}
+            description={words('emptyBody')}
+          />
+        ) : (
+          <TableBox>
+            <Table caption={words('title')}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{words('colName')}</TableHead>
+                  <TableHead>{words('colKey')}</TableHead>
+                  <TableHead>{words('colParameters')}</TableHead>
+                  <TableHead>{words('colUpdated')}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{words('colActions')}</span>
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableBox>
+              </TableHeader>
+              <TableBody
+                loading={sets.isLoading}
+                empty={words('empty')}
+                colSpan={5}
+              >
+                {(sets.data ?? []).map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>{row.name}</TableCell>
+                    <TableCell className="mono">{row.key}</TableCell>
+                    <TableCell className="mono">
+                      {row.parameters.length
+                        ? row.parameters.map((p) => p.name).join(', ')
+                        : words('none')}
+                    </TableCell>
+                    <TableCell>
+                      {formatNotebookDateTime(row.updated_at)}
+                    </TableCell>
+                    <TableCell>
+                      {canManage ? (
+                        <span className="flex justify-end gap-1">
+                          <Button
+                            size="sm"
+                            variant="quiet"
+                            onClick={() =>
+                              setEditing({
+                                id: row.id,
+                                key: row.key,
+                                name: row.name,
+                                description: row.description ?? '',
+                                parameters: row.parameters,
+                              })
+                            }
+                          >
+                            {words('edit')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="quiet"
+                            onClick={() => setDeleting(row)}
+                          >
+                            {words('delete')}
+                          </Button>
+                        </span>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableBox>
+        )}
       </div>
       {editing ? (
         <SetDialog

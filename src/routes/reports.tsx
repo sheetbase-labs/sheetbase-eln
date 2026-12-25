@@ -16,6 +16,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { SortingState } from '@tanstack/react-table'
 import { useListView } from '#/lib/list-views'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -51,6 +52,7 @@ import { fetchReports, reportKeys, reportStatus } from '#/lib/reports'
 import type { ReportListRow } from '#/lib/reports'
 import { useOpenRow } from '#/components/workspace/workspace-navigation'
 import { useUserNames } from '#/lib/user-names'
+import { listFailed } from '#/lib/list-failed'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
@@ -270,7 +272,6 @@ function ReportsEmpty({
     <div role="status" className="flex justify-center px-6">
       <EmptyState
         icon={q ? 'search' : 'report'}
-        className="items-center py-14 text-center"
         title={
           q
             ? t('projects.reports.page.noneMatch', { q: searchQ ?? '' })
@@ -278,7 +279,11 @@ function ReportsEmpty({
               ? t('projects.reports.page.noneYet')
               : t('projects.reports.page.noneIn', { tab: tabLabel[tab] })
         }
-        description={t('projects.reports.page.searchHint')}
+        description={
+          q
+            ? t('projects.reports.page.searchHint')
+            : t('projects.reports.page.noneBody')
+        }
         action={
           q ? (
             <Button
@@ -472,7 +477,7 @@ function ReportsList() {
       <div className="flex min-w-0 flex-1 flex-col">
         <ReportHeader
           canWrite={canWrite}
-          pending={query.isPending}
+          pending={query.data === undefined}
           workspaceId={workspaceId}
           autoOpen={search.new === true}
           onAutoOpened={dropNewFlag}
@@ -496,7 +501,14 @@ function ReportsList() {
           layout={<LayoutSwitch value={layout} onChange={setLayout} />}
         />
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-          {layout === 'board' ? (
+          {listFailed(query) ? (
+            <ListLoadError
+              list={t('common.lists.reports')}
+              error={query.error}
+              onRetry={() => void query.refetch()}
+              retrying={query.isFetching}
+            />
+          ) : layout === 'board' ? (
             <ReportsBoard
               rows={visible}
               userLabel={names.userLabel}
@@ -518,7 +530,7 @@ function ReportsList() {
               onOpen={openReport}
             />
           )}
-          {!query.isPending && visible.length === 0 ? (
+          {query.isSuccess && visible.length === 0 ? (
             <ReportsEmpty
               q={search.q ?? ''}
               tab={tab}

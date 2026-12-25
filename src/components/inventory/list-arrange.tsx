@@ -349,11 +349,7 @@ function MenuItem({
   children: React.ReactNode
 }) {
   return (
-    <DropdownMenuItem
-      icon={on ? 'check' : undefined}
-      className={on ? '' : 'pl-[30px]'}
-      onClick={onClick}
-    >
+    <DropdownMenuItem icon={on ? 'check' : undefined} onClick={onClick}>
       {children}
     </DropdownMenuItem>
   )
@@ -410,7 +406,7 @@ export function SortMenu({
           chosen={current && t('common.list.sortBy', { by: current.label })}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="max-h-[360px] w-[200px] overflow-auto">
+      <DropdownMenuContent className="max-h-[360px] min-w-[200px] overflow-auto">
         {listOrder ? (
           <MenuItem on={!current} onClick={() => onChange(undefined)}>
             {t('common.list.listOrder')}
@@ -464,7 +460,7 @@ export function GroupMenu({
           chosen={current && t('common.list.groupBy', { by: current.label })}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="max-h-[360px] w-[200px] overflow-auto">
+      <DropdownMenuContent className="max-h-[360px] min-w-[200px] overflow-auto">
         <MenuItem on={!current} onClick={() => onChange(undefined)}>
           {t('common.list.noGroups')}
         </MenuItem>

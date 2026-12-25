@@ -28,7 +28,7 @@ export function EmptyState({
     <div
       data-empty-state
       className={cn(
-        'mx-auto flex max-w-[72ch] flex-col items-center gap-2 py-10 text-center',
+        'mx-auto flex max-w-[72ch] flex-col items-center gap-2 py-12 text-center',
         className,
       )}
     >
@@ -46,7 +46,7 @@ export function EmptyState({
         </p>
       ) : null}
       {action || children ? (
-        <div className="mt-1 flex flex-wrap items-center gap-2">
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
           {action}
           {children}
         </div>

@@ -270,7 +270,7 @@ describe('dataset detail tab search parameter', () => {
     summaryFails = true
 
     renderRoute()
-    expect(await screen.findByText('Dataset couldn’t be loaded')).toBeTruthy()
+    expect(await screen.findByText('Couldn’t load this dataset')).toBeTruthy()
     expect(screen.queryByText('Dataset not found')).toBeNull()
   })
 

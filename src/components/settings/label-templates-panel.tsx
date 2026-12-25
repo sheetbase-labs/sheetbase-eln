@@ -6,13 +6,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SampleLabelCard } from '#/components/samples/sample-label-card'
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { SettingsDetail } from '#/components/settings/settings-detail'
 import { CheckRow, SettingsBody } from '#/components/settings/settings-page'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
 import { Muted, Section, SectionLayout } from '#/components/ui/layout'
-import { Notice } from '#/components/ui/alert'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
@@ -84,10 +85,12 @@ export function LabelTemplatesPanel({
   if (templates.isError) {
     return (
       <SettingsBody>
-        <Notice tone="bad">
-          {t('settings.labelTemplatesPanel.labelTemplatesCould')}
-          {errorMessage(templates.error)}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.labelTemplates')}
+          error={templates.error}
+          onRetry={() => void templates.refetch()}
+          retrying={templates.isFetching}
+        />
       </SettingsBody>
     )
   }
@@ -95,7 +98,9 @@ export function LabelTemplatesPanel({
   if (!templates.data) {
     return (
       <SettingsBody>
-        <Muted>{t('settings.labelTemplatesPanel.loadingLabelTemplates')}</Muted>
+        <LoadingBlock
+          label={t('settings.labelTemplatesPanel.loadingLabelTemplates')}
+        />
       </SettingsBody>
     )
   }

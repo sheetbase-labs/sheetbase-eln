@@ -8,6 +8,9 @@ import {
 import { useQuery } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
+import { ListLoadError } from '#/components/ui/list-load-error'
+import { PageHeader } from '#/components/ui/layout'
+import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
 import { EmptyState } from '#/components/ui/empty-state'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
@@ -45,37 +48,40 @@ function ResolveIdentifierRoute() {
     void navigate({ href: destination, replace: true })
   }, [destination, navigate])
 
-  if (lookup.isError) {
-    return (
-      <EmptyState
-        title={t('projects.resolveCode.failed.title')}
-        description={t('projects.resolveCode.failed.body', { identifier })}
-        action={
-          <Button onClick={() => void lookup.refetch()}>
-            {t('common.actions.tryAgain')}
-          </Button>
-        }
-      />
-    )
-  }
-
-  if (lookup.isPending || destination) {
-    return (
-      <p className="p-6 text-prose text-fg-muted" role="status">
-        {t('projects.resolveCode.looking', { identifier })}
-      </p>
-    )
-  }
+  const looking = lookup.isPending || destination !== null
 
   return (
-    <EmptyState
-      title={t('projects.resolveCode.none.title')}
-      description={t('projects.resolveCode.none.body', { identifier })}
-      action={
-        <Button nativeButton={false} render={<Link to="/search" search={{}} />}>
-          {t('projects.resolveCode.none.search')}
-        </Button>
-      }
-    />
+    <div className="flex min-w-0 flex-1 flex-col">
+      <PageHeader title={<span className="num">{identifier}</span>} />
+      {lookup.isError ? (
+        <ListLoadError
+          list={t('projects.resolveCode.what')}
+          error={lookup.error}
+          onRetry={() => void lookup.refetch()}
+          retrying={lookup.isFetching}
+        />
+      ) : looking ? (
+        <div role="status">
+          <span className="sr-only">
+            {t('projects.resolveCode.looking', { identifier })}
+          </span>
+          <RecordBodySkeleton />
+        </div>
+      ) : (
+        <EmptyState
+          icon="search"
+          title={t('projects.resolveCode.none.title')}
+          description={t('projects.resolveCode.none.body')}
+          action={
+            <Button
+              nativeButton={false}
+              render={<Link to="/search" search={{}} />}
+            >
+              {t('projects.resolveCode.none.search')}
+            </Button>
+          }
+        />
+      )}
+    </div>
   )
 }

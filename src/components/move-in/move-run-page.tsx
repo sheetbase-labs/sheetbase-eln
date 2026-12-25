@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { SettingsHeader } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
-import { Notice } from '#/components/ui/alert'
+import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Stepper } from '#/components/ui/stepper'
 import {
@@ -64,9 +64,11 @@ export function MoveRunPage({ moveId }: { moveId: string }) {
     return (
       <>
         <SettingsHeader title={t('moveIn.title')} />
-        <div className="px-4 py-6 md:px-6">
-          <Notice tone="bad">{t('moveIn.run.notFound')}</Notice>
-        </div>
+        <RecordUnavailable
+          query={query}
+          what={t('settings.uiKit.recordUnavailable.move')}
+          back={{ to: '/settings/lab/move-in', label: t('moveIn.title') }}
+        />
       </>
     )
   }

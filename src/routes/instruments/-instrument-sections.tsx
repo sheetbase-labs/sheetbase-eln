@@ -1,14 +1,9 @@
-import {
-  PageHeader,
-  DescriptionList,
-  Muted,
-  Section,
-} from '#/components/ui/layout'
+import { DescriptionList, Muted, Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { TableBox } from '#/components/ui/table'
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { IntakeDeliveryNotice } from '#/components/instruments/intake-delivery-notice'
@@ -28,35 +23,26 @@ import { t } from '#/copy'
 
 export function InstrumentUnavailable({
   query,
-  loading,
 }: {
-  query: Parameters<typeof RecordUnavailable>[0]['query']
-  loading: boolean
+  query: Parameters<typeof RecordUnavailablePage>[0]['query']
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader
-        trail={[
-          {
-            label: t('library.instruments.record.instruments'),
-            link: { to: '/instruments' },
-          },
-        ]}
-        title={
-          loading
-            ? t('library.instruments.record.loadingInstrument')
-            : t('library.instruments.record.instrumentNotFound')
-        }
-      />
-      <RecordUnavailable
-        query={query}
-        what={t('settings.uiKit.recordUnavailable.instrument')}
-        back={{
-          to: '/instruments',
-          label: t('settings.uiKit.recordUnavailable.backToInstruments'),
-        }}
-      />
-    </div>
+    <RecordUnavailablePage
+      trail={[
+        {
+          label: t('library.instruments.record.instruments'),
+          link: { to: '/instruments' },
+        },
+      ]}
+      loading={t('library.instruments.record.loadingInstrument')}
+      missing={t('library.instruments.record.instrumentNotFound')}
+      query={query}
+      what={t('settings.uiKit.recordUnavailable.instrument')}
+      back={{
+        to: '/instruments',
+        label: t('settings.uiKit.recordUnavailable.backToInstruments'),
+      }}
+    />
   )
 }
 

@@ -5,6 +5,7 @@ import { WorkspaceAdminRefusal } from './-admin-refusal'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { CopyButton } from '#/components/ui/copy-button'
 import { Status } from '#/components/ui/status'
@@ -141,23 +142,15 @@ function Diagnostics() {
       <>
         <SettingsHeader title={t('settings.diagnostics.diagnostics')} />
         <SettingsBody>
-          <EmptyState
-            icon="warn"
-            title={t('settings.diagnostics.diagnosticsCouldLoaded')}
-            description={t(
-              'settings.diagnostics.checkConnectionTryDescription',
-            )}
-            action={
-              <Button
-                onClick={() => {
-                  void diagnostics.refetch()
-                  void runHealth.refetch()
-                  void connectors.refetch()
-                }}
-              >
-                {t('common.actions.tryAgain')}
-              </Button>
-            }
+          <ListLoadError
+            list={t('common.lists.diagnostics')}
+            error={diagnostics.error}
+            onRetry={() => {
+              void diagnostics.refetch()
+              void runHealth.refetch()
+              void connectors.refetch()
+            }}
+            retrying={diagnostics.isFetching}
           />
         </SettingsBody>
       </>

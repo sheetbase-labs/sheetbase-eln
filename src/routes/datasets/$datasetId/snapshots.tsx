@@ -26,6 +26,7 @@ function Snapshots() {
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-auto px-4 py-4 md:px-6">
         <SnapshotsHeader
+          empty={!screen.versionsLoading && screen.rows.length === 0}
           pruneWarning={screen.pruneWarning}
           canWrite={screen.canWrite}
           canSnapshot={screen.canSnapshot}

@@ -12,6 +12,7 @@ import {
 import { GeneratedReports } from '#/components/reports/generated-reports'
 import { ReportDocument } from '#/components/reports/report-document'
 import { RecordPage } from '#/components/record-page/record-page'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
@@ -36,12 +37,7 @@ import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 import { z } from 'zod'
 
-import {
-  ReportActions,
-  ReportMissing,
-  ReportMore,
-  ReportStatusChip,
-} from './-report-header'
+import { ReportActions, ReportMore, ReportStatusChip } from './-report-header'
 import { reportFacts, reportTabs, reportTrail } from './-report-record'
 import { ReportSide } from './-report-readiness'
 import { ReportStateLines } from './-report-state'
@@ -182,7 +178,24 @@ function ReportPage() {
   })
 
   if (!report) {
-    return <ReportMissing loading={query.isLoading} failed={query.isError} />
+    return (
+      <RecordUnavailablePage
+        trail={[
+          {
+            label: t('projects.reports.builder.back'),
+            link: { to: '/reports' },
+          },
+        ]}
+        loading={t('common.states.loading')}
+        missing={t('projects.reports.builder.notFound')}
+        query={query}
+        what={t('settings.uiKit.recordUnavailable.report')}
+        back={{
+          to: '/reports',
+          label: t('settings.uiKit.recordUnavailable.backToReports'),
+        }}
+      />
+    )
   }
 
   const locked = report.lockedAt !== null

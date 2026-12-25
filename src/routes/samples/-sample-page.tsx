@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import {
   Link,
   Outlet,
@@ -13,10 +13,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ShortOnPhone } from '#/components/ui/short-on-phone'
 import { Button } from '#/components/ui/button'
-import { TitleLoading } from '#/components/ui/title-loading'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { useRecentViewTracking } from '#/lib/recents'
-import { PageHeader, InspectorSection } from '#/components/ui/layout'
+import { InspectorSection } from '#/components/ui/layout'
 import { RecordPage } from '#/components/record-page/record-page'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
 import { RecordSide } from '#/components/record-page/record-side-panel'
@@ -1063,31 +1062,22 @@ export function SampleLayout({
 
   if (!sample) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={[
-            {
-              label: t('library.samples.record.samples'),
-              link: { to: '/samples' },
-            },
-          ]}
-          title={
-            query.isLoading ? (
-              <TitleLoading label={t('library.samples.record.loadingSample')} />
-            ) : (
-              t('library.samples.record.sampleNotFound')
-            )
-          }
-        />
-        <RecordUnavailable
-          query={query}
-          what={t('settings.uiKit.recordUnavailable.sample')}
-          back={{
-            to: '/samples',
-            label: t('settings.uiKit.recordUnavailable.backToSamples'),
-          }}
-        />
-      </div>
+      <RecordUnavailablePage
+        trail={[
+          {
+            label: t('library.samples.record.samples'),
+            link: { to: '/samples' },
+          },
+        ]}
+        loading={t('library.samples.record.loadingSample')}
+        missing={t('library.samples.record.sampleNotFound')}
+        query={query}
+        what={t('settings.uiKit.recordUnavailable.sample')}
+        back={{
+          to: '/samples',
+          label: t('settings.uiKit.recordUnavailable.backToSamples'),
+        }}
+      />
     )
   }
 

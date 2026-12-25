@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -173,17 +174,27 @@ export function LabSpacesPanel({
         ) : undefined
       }
     >
-      <TableBox>
-        <RegistryGrid
-          label={t('settings.instruments.spaces.title')}
-          rows={rows}
-          columns={columns}
-          getRowId={(r) => r.id}
-          selectable={false}
-          isLoading={resources.isPending}
-          empty={<span>{t('settings.instruments.spaces.empty')}</span>}
+      {resources.isError ? (
+        <ListLoadError
+          list={t('common.lists.spaces')}
+          error={resources.error}
+          onRetry={() => void resources.refetch()}
+          retrying={resources.isFetching}
+          inline
         />
-      </TableBox>
+      ) : (
+        <TableBox>
+          <RegistryGrid
+            label={t('settings.instruments.spaces.title')}
+            rows={rows}
+            columns={columns}
+            getRowId={(r) => r.id}
+            selectable={false}
+            isLoading={resources.isPending}
+            empty={<span>{t('settings.instruments.spaces.empty')}</span>}
+          />
+        </TableBox>
+      )}
       <Dialog
         open={editing !== null}
         onOpenChange={(open) => !open && setEditing(null)}

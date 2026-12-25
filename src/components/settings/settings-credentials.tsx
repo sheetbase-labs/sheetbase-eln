@@ -402,20 +402,6 @@ function CredentialRows({
       ),
     },
     {
-      id: 'scopes',
-      header: t('settings.credentials.scopes'),
-      accessorFn: (row) => row.scopes.length,
-      cell: ({ row }) => {
-        const text = row.original.scopes.join(', ')
-
-        return (
-          <code className="block max-w-[8rem] truncate text-label" title={text}>
-            {text}
-          </code>
-        )
-      },
-    },
-    {
       id: 'created',
       header: t('settings.credentials.created'),
       accessorFn: (row) => row.createdAt,
@@ -456,6 +442,20 @@ function CredentialRows({
           {formatCredentialDate(row.original.expiresAt)}
         </span>
       ),
+    },
+    {
+      id: 'scopes',
+      header: t('settings.credentials.scopes'),
+      accessorFn: (row) => row.scopes.length,
+      cell: ({ row }) => {
+        const text = row.original.scopes.join(', ')
+
+        return (
+          <code className="block max-w-[8rem] truncate text-label" title={text}>
+            {text}
+          </code>
+        )
+      },
     },
     {
       id: 'status',

@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 
-import { Button } from '#/components/ui/button'
 import { rich, t } from '#/copy'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
@@ -10,7 +9,6 @@ import { Section } from '#/components/ui/layout'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { DataClientError } from '#/lib/data-client'
 import { cn } from '#/lib/utils'
 import { MobileList } from './mobile-list'
 import type { MobileRow } from './mobile-list'
@@ -129,47 +127,5 @@ export function ProjectListOutOfRange({
         })}
       </Notice>
     </div>
-  )
-}
-
-export function ProjectListFailure({
-  error,
-  onRetry,
-  what,
-}: {
-  error: unknown
-  onRetry: () => void
-  what: string
-}) {
-  const denied =
-    error instanceof DataClientError &&
-    (error.code === 'permission_denied' ||
-      error.status === 401 ||
-      error.status === 403)
-
-  if (denied) {
-    return (
-      <Notice
-        tone="info"
-        icon="lock"
-        title={t('projects.projectList.denied.title', { what })}
-      >
-        {t('projects.projectList.denied.body')}
-      </Notice>
-    )
-  }
-
-  return (
-    <Notice
-      tone="bad"
-      title={t('projects.projectList.failed.title', { what })}
-      action={
-        <Button size="sm" onClick={onRetry}>
-          {t('common.actions.tryAgain')}
-        </Button>
-      }
-    >
-      {t('projects.projectList.failed.body')}
-    </Notice>
   )
 }

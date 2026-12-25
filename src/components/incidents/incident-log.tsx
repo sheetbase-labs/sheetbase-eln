@@ -24,7 +24,7 @@ import {
   useOwnerNames,
 } from '#/components/inventory/list-columns'
 import { pickerStatus } from '#/components/record-picker/record-picker-data'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -288,7 +288,7 @@ export function IncidentLog({
               items={INCIDENT_TABS.map((key) => ({
                 key,
                 label: t(`quality.incidents.tabs.${key}`),
-                count: entries.isPending ? undefined : counts[key],
+                count: entries.data === undefined ? undefined : counts[key],
               }))}
             />
           )
@@ -307,7 +307,11 @@ export function IncidentLog({
       <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
         <IncidentLogBody
           failed={models.isError || entries.isError}
-          failureMessage={messageOf(models.error ?? entries.error, '')}
+          failure={models.error ?? entries.error}
+          onRetry={() => {
+            void models.refetch()
+            void entries.refetch()
+          }}
           noLogs={noLogs}
           canEditModels={canEditModels}
           settingUp={setUp.isPending}
@@ -344,7 +348,8 @@ export function IncidentLog({
 
 function IncidentLogBody({
   failed,
-  failureMessage,
+  failure,
+  onRetry,
   noLogs,
   canEditModels,
   settingUp,
@@ -358,7 +363,8 @@ function IncidentLogBody({
   reportButton,
 }: {
   failed: boolean
-  failureMessage: string
+  failure: Error | null | undefined
+  onRetry: () => void
   noLogs: boolean
   canEditModels: boolean
   settingUp: boolean
@@ -373,11 +379,11 @@ function IncidentLogBody({
 }) {
   if (failed) {
     return (
-      <div className="p-6">
-        <Notice tone="bad" title={t('quality.incidents.loadError')}>
-          {failureMessage}
-        </Notice>
-      </div>
+      <ListLoadError
+        list={t('common.lists.incidents')}
+        error={failure}
+        onRetry={onRetry}
+      />
     )
   }
 
@@ -476,7 +482,6 @@ function IncidentEmptyState({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="warn"
         title={title}
         description={description}

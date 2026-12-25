@@ -2,9 +2,7 @@ import { useState } from 'react'
 import { getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
-import { PageHeader } from '#/components/ui/layout'
-import { TitleLoading } from '#/components/ui/title-loading'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { useMaterialSafety } from '#/components/materials/material-safety'
 import { toMaterialListRow } from '#/components/materials/materials-data'
 import { MakeSolutionDialog } from '#/components/materials/make-solution-dialog'
@@ -82,31 +80,22 @@ export function LotPage({
 
   if (!reagent) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={[
-            {
-              label: t('library.materials.lot.materials'),
-              link: { to: '/materials' },
-            },
-          ]}
-          title={
-            lot.isLoading ? (
-              <TitleLoading label={t('library.materials.lot.loadingLot')} />
-            ) : (
-              t('library.materials.lot.lotNotFound')
-            )
-          }
-        />
-        <RecordUnavailable
-          query={lot}
-          what={t('settings.uiKit.recordUnavailable.lot')}
-          back={{
-            to: '/materials',
-            label: t('settings.uiKit.recordUnavailable.backToMaterials'),
-          }}
-        />
-      </div>
+      <RecordUnavailablePage
+        trail={[
+          {
+            label: t('library.materials.lot.materials'),
+            link: { to: '/materials' },
+          },
+        ]}
+        loading={t('library.materials.lot.loadingLot')}
+        missing={t('library.materials.lot.lotNotFound')}
+        query={lot}
+        what={t('settings.uiKit.recordUnavailable.lot')}
+        back={{
+          to: '/materials',
+          label: t('settings.uiKit.recordUnavailable.backToMaterials'),
+        }}
+      />
     )
   }
 

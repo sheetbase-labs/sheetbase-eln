@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { t } from '#/copy'
 import { Section } from '#/components/ui/layout'
 import { EmptyState } from '#/components/ui/empty-state'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { BoardScope } from '#/features/pipelines/board/board'
 import { usePipelineVersions } from '#/components/pipelines/pipelines-data'
 import { ActivityFeed } from '#/components/pipelines/activity/activity-feed'
@@ -53,9 +53,9 @@ function PipelineActivity() {
   if (versions.isError)
     return (
       <div className="px-4 py-4 md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={versions.error}
-          what="pipeline activity"
+          list="pipeline activity"
           onRetry={() => void versions.refetch()}
         />
       </div>

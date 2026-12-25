@@ -124,7 +124,7 @@ describe('AnalysisStudioHeader', () => {
     expect(screen.queryByLabelText('Select data source')).toBeNull()
   })
 
-  it('renders an error badge on failure', async () => {
+  it('leaves a failed read to the page below, and offers no empty picker', async () => {
     await render(
       <AnalysisStudioHeader
         datasets={[]}
@@ -134,7 +134,8 @@ describe('AnalysisStudioHeader', () => {
         onSelect={() => {}}
       />,
     )
-    expect(screen.getByText('Couldn’t load datasets')).toBeTruthy()
+    expect(screen.getByText('Analysis Studio')).toBeTruthy()
+    expect(screen.queryByLabelText('Select data source')).toBeNull()
   })
 
   it('renders a populated data-source selector', async () => {
@@ -599,13 +600,19 @@ describe('DataTableAlternative', () => {
 describe('EmptyAnalysisState', () => {
   it('renders an error alert on failure', async () => {
     await render(
-      <EmptyAnalysisState loading={false} error={new Error('boom')} />,
+      <EmptyAnalysisState
+        loading={false}
+        error={new Error('boom')}
+        onRetry={() => {}}
+      />,
     )
     expect(screen.getByRole('alert')).toBeTruthy()
   })
 
   it('renders a friendly empty message when idle', async () => {
-    await render(<EmptyAnalysisState loading={false} error={null} />)
+    await render(
+      <EmptyAnalysisState loading={false} error={null} onRetry={() => {}} />,
+    )
     expect(screen.getByText(/Create a dataset first/i)).toBeTruthy()
   })
 })

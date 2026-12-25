@@ -18,6 +18,7 @@ import {
   FieldsPane,
 } from '#/components/analysis/analysis-document'
 import { exclusionCounts } from '#/components/analysis/analysis-exclusions'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { toast } from '#/components/ui/sonner'
 import type { TabsProps } from '#/components/ui/tabs'
 import {
@@ -30,7 +31,7 @@ import type {
   ChartSpec,
   MaterialisedChart,
 } from '#/lib/chart-spec'
-import { PageHeader, InspectorSection, Muted } from '#/components/ui/layout'
+import { InspectorSection, Muted } from '#/components/ui/layout'
 import { RecordPage } from '#/components/record-page/record-page'
 import type { RecordFact } from '#/components/record-page/record-page'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
@@ -40,7 +41,6 @@ import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
 import { ShortOnPhone } from '#/components/ui/short-on-phone'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { EmptyState } from '#/components/ui/empty-state'
 import { resolveChartDataset, materialiseLiveChart } from '#/lib/chart-data'
 import type { ResolvedDataset } from '#/lib/chart-data'
 import {
@@ -611,40 +611,6 @@ function useAnalysisView(analysisId: string) {
   }
 }
 
-function AnalysisMissing({ loading }: { loading: boolean }) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader
-        trail={[
-          {
-            label: t('data.analysisPage.analysis'),
-            link: { to: '/analysis' },
-          },
-        ]}
-        title={
-          loading
-            ? t('data.analysisPage.loadingAnalysis')
-            : t('data.analysisPage.analysisFound')
-        }
-      />
-      {loading ? null : (
-        <div className="px-4 py-4 md:px-6">
-          <EmptyState
-            icon="chart"
-            title={t('data.analysisPage.analysisDoesExist')}
-            description={t('data.analysisPage.mayHaveBeenDeleted')}
-            action={
-              <Button nativeButton={false} render={<Link to="/analysis/new" />}>
-                {t('data.analysisPage.openStudio')}
-              </Button>
-            }
-          />
-        </div>
-      )}
-    </div>
-  )
-}
-
 function AnalysisPage() {
   const { analysisId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -795,7 +761,22 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
 
   if (!view) {
     return (
-      <AnalysisMissing loading={viewQuery.isLoading || definitionsPending} />
+      <RecordUnavailablePage
+        trail={[
+          { label: t('data.analysisPage.analysis'), link: { to: '/analysis' } },
+        ]}
+        loading={t('data.analysisPage.loadingAnalysis')}
+        missing={t('data.analysisPage.analysisFound')}
+        query={{
+          ...viewQuery,
+          isLoading: viewQuery.isLoading || definitionsPending,
+        }}
+        what={t('settings.uiKit.recordUnavailable.analysis')}
+        back={{
+          to: '/analysis',
+          label: t('settings.uiKit.recordUnavailable.backToAnalyses'),
+        }}
+      />
     )
   }
 

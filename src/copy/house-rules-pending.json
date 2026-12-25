@@ -199,7 +199,6 @@
   "projects.reports.section.saveFailed": ["contraction:could not"],
   "projects.resultsWorkspace.addFailed": ["contraction:could not"],
   "projects.searchMeaning.unavailable": ["contraction:is not"],
-  "projects.searchPage.errorBody": ["contraction:is not"],
   "projects.series.add.description": ["contraction:is not"],
   "projects.series.remove.body": ["contraction:is not"],
   "projects.signatures.demoSignatureTooltip": ["contraction:would not"],

@@ -1,6 +1,7 @@
 import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { useCallback, useMemo, useState } from 'react'
+import { EmptyState } from '#/components/ui/empty-state'
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { listFailed } from '#/lib/list-failed'
 import { TableSkeleton } from '#/components/ui/page-skeleton'
@@ -230,6 +231,20 @@ function useNameMatches(
   return { matchProjectIds, matchOwnerIds }
 }
 
+/** Whether the lab has no experiments at all, rather than none that match. */
+function hasNoExperiments(
+  counts: Array<{ all: number } | undefined>,
+  narrowedBy: Array<string | undefined>,
+) {
+  const loaded = counts.filter((count) => count !== undefined)
+
+  return (
+    !narrowedBy.some(Boolean) &&
+    loaded.length > 0 &&
+    loaded.every((count) => count.all === 0)
+  )
+}
+
 function Experiments() {
   const { context } = Route.useRouteContext()
   const canWrite = hasCapability(context.workspace?.role, 'record.create')
@@ -426,6 +441,7 @@ function Experiments() {
       >
         <ExperimentsBody
           layout={layout}
+          failed={listFailed(records)}
           rows={visible}
           group={group}
           bulk={bulk}
@@ -448,6 +464,11 @@ function Experiments() {
           isLoading={records.isPending}
           visibleCount={visible.length}
           hasProjectAccess={hasProjectAccess}
+          canWrite={canWrite}
+          labIsEmpty={hasNoExperiments(
+            [tabCounts.data, allTimeCounts.data],
+            [columnFilter, search.project],
+          )}
           query={q}
           searchQuery={search.q ?? ''}
           tab={tab}
@@ -463,6 +484,7 @@ function Experiments() {
 
 function ExperimentsBody({
   layout,
+  failed,
   rows: visible,
   group,
   bulk,
@@ -475,6 +497,7 @@ function ExperimentsBody({
   onSendForReview,
 }: {
   layout: ListLayout
+  failed: boolean
   rows: ExperimentListRow[]
   group: 'project' | 'owner' | 'status' | undefined
   bulk: ReturnType<typeof useBulkSelection>
@@ -546,6 +569,8 @@ function ExperimentsBody({
         : list,
   )
 
+  if (failed) return null
+
   if (layout === 'board')
     return (
       <RecordBoard
@@ -575,20 +600,22 @@ function ExperimentsBody({
           link: { to: '/experiments/$expId', params: { expId: e.uuid } },
         }))}
       />
-      <RegistryGrid
-        phoneRows={false}
-        className="max-md:hidden"
-        label={t('projects.experimentsList.title')}
-        view={view}
-        {...GRID_BEHAVIOUR}
-        rows={gridRows}
-        columns={columns}
-        getRowId={(e) => e.uuid}
-        bulk={bulk}
-        rowLabel={(e) => e.id}
-        onRowClick={(e) => openExperiment(e)}
-        isLoading={isPending}
-      />
+      {isPending || visible.length > 0 ? (
+        <RegistryGrid
+          phoneRows={false}
+          className="max-md:hidden"
+          label={t('projects.experimentsList.title')}
+          view={view}
+          {...GRID_BEHAVIOUR}
+          rows={gridRows}
+          columns={columns}
+          getRowId={(e) => e.uuid}
+          bulk={bulk}
+          rowLabel={(e) => e.id}
+          onRowClick={(e) => openExperiment(e)}
+          isLoading={isPending}
+        />
+      ) : null}
     </>
   )
 }
@@ -695,6 +722,45 @@ function ExperimentsToolbar({
   )
 }
 
+function emptyWords({
+  noAccess,
+  query,
+  searchQuery,
+  nothingYet,
+  hiddenOld,
+  tab,
+}: {
+  noAccess: boolean
+  query: string
+  searchQuery: string
+  nothingYet: boolean
+  hiddenOld: number
+  tab: Tab
+}) {
+  if (noAccess)
+    return {
+      title: noProjectAccessTitle('experiments'),
+      description: NO_PROJECT_ACCESS_BODY,
+    }
+
+  if (nothingYet)
+    return {
+      title: t('projects.experimentsList.empty.none'),
+      description: t('projects.experimentsList.empty.noneBody'),
+    }
+
+  const searched = query ? t('projects.experimentsList.searched') : undefined
+
+  return {
+    title: query
+      ? t('projects.experimentsList.noMatch', { query: searchQuery })
+      : tabEmptyTitle[tab],
+    description: hiddenOld
+      ? t('projects.experimentsList.hiddenOld', { count: hiddenOld })
+      : searched,
+  }
+}
+
 function ExperimentsEmpty({
   failed,
   onRetry,
@@ -702,6 +768,8 @@ function ExperimentsEmpty({
   isLoading,
   visibleCount,
   hasProjectAccess,
+  canWrite,
+  labIsEmpty,
   query,
   searchQuery,
   tab,
@@ -715,6 +783,8 @@ function ExperimentsEmpty({
   isLoading: boolean
   visibleCount: number
   hasProjectAccess: boolean | undefined
+  canWrite: boolean
+  labIsEmpty: boolean
   query: string
   searchQuery: string
   tab: Tab
@@ -737,27 +807,21 @@ function ExperimentsEmpty({
   if (visibleCount > 0) return null
 
   const noAccess = hasProjectAccess === false
+  const nothingYet = !noAccess && !query && !hiddenOld && labIsEmpty
 
   return (
-    <div
-      role="status"
-      className="flex flex-col items-center gap-2 px-4 py-12 text-center md:px-6"
-    >
-      <div className="text-prose font-semibold">
-        {noAccess
-          ? noProjectAccessTitle('experiments')
-          : query
-            ? t('projects.experimentsList.noMatch', { query: searchQuery })
-            : tabEmptyTitle[tab]}
-      </div>
-      <div className="max-w-[460px] leading-[19px] text-fg-muted">
-        {noAccess
-          ? NO_PROJECT_ACCESS_BODY
-          : hiddenOld
-            ? t('projects.experimentsList.hiddenOld', { count: hiddenOld })
-            : t('projects.experimentsList.searched')}
-      </div>
-      <div className="mt-2 flex gap-1.5">
+    <div role="status" className="px-4 md:px-6">
+      <EmptyState
+        icon={query ? 'search' : 'flask'}
+        {...emptyWords({
+          noAccess,
+          query,
+          searchQuery,
+          nothingYet,
+          hiddenOld,
+          tab,
+        })}
+      >
         {hiddenOld ? (
           <Button onClick={onIncludeOlder}>
             {t('projects.experimentsList.includeOlder', { count: hiddenOld })}
@@ -768,7 +832,17 @@ function ExperimentsEmpty({
             {t('projects.experimentsList.clearSearch')}
           </Button>
         ) : null}
-      </div>
+        {nothingYet && canWrite ? (
+          <Button
+            variant="primary"
+            icon="plus"
+            nativeButton={false}
+            render={<Link to="/experiments/new" />}
+          >
+            {t('projects.experimentsList.new')}
+          </Button>
+        ) : null}
+      </EmptyState>
     </div>
   )
 }

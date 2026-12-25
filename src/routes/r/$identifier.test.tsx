@@ -154,15 +154,15 @@ describe('/r/<identifier>', () => {
   it('says nothing matched, and offers search, rather than redirecting', async () => {
     hoisted.resolve.mockResolvedValue(null)
     const router = renderRoute()
-    expect(await screen.findByText('Nothing matches this code')).toBeTruthy()
-    expect(screen.getByText('Search the workspace')).toBeTruthy()
+    expect(await screen.findByText('Nothing has this code')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy()
     expect(router.state.location.pathname).toBe('/r/SMP-1')
   })
 
   it('says the lookup failed, with a retry, when it errors', async () => {
     hoisted.resolve.mockRejectedValue(new Error('down'))
     renderRoute()
-    expect(await screen.findByText('Couldn’t look up this code')).toBeTruthy()
+    expect(await screen.findByText('Couldn’t load this code')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })

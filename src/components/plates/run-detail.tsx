@@ -785,11 +785,7 @@ function HitsTab({
           getRowId={(sample) => sample.key}
         />
       ) : (
-        <EmptyState
-          className="items-center py-10 text-center"
-          icon="flask"
-          title={t('plates.hits.empty')}
-        />
+        <EmptyState icon="flask" title={t('plates.hits.empty')} />
       )}
     </div>
   )
@@ -815,11 +811,7 @@ function CurvesTab({
           <DoseResponsePlot curve={curve} />
         </div>
       ) : (
-        <EmptyState
-          className="items-center py-10 text-center"
-          icon="chart"
-          title={t('plates.curves.empty')}
-        />
+        <EmptyState icon="chart" title={t('plates.curves.empty')} />
       )}
       {curves.length > 0 ? (
         <RegistryGrid

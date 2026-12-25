@@ -11,7 +11,6 @@ export function ReportDocument({ report }: { report: ReportDetail }) {
     return (
       <EmptyState
         icon="report"
-        className="items-center py-14 text-center"
         title={t('projects.reports.builder.previewEmpty')}
         description={t('projects.reports.builder.previewEmptyBody')}
       />

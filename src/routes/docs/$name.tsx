@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
+import { NotFoundPage } from '#/components/ui/not-found-notice'
 import { PageHeader } from '#/components/ui/layout'
 
 const DOC_PATHS = new Map([
@@ -28,7 +29,7 @@ export const Route = createFileRoute('/docs/$name')({
     const relativePath = DOC_PATHS.get(name)
 
     if (!relativePath) {
-      return { name, html: null, known: false }
+      return { name, html: null }
     }
 
     const [fs, path] = await Promise.all([
@@ -44,9 +45,9 @@ export const Route = createFileRoute('/docs/$name')({
       const { marked } = await import('marked')
       const html = marked.parse(content, { async: false })
 
-      return { name, html, known: true }
+      return { name, html }
     } catch {
-      return { name, html: null, known: true }
+      return { name, html: null }
     }
   },
   component: DocPage,
@@ -69,24 +70,18 @@ const SETTINGS_TRAIL = [
 ]
 
 function DocPage() {
-  const { name, html, known } = Route.useLoaderData()
+  const { name, html } = Route.useLoaderData()
   const title = DOC_TITLES.get(name) ?? name
 
-  if (!html) {
+  if (!html)
     return (
-      <div>
-        <PageHeader
-          trail={SETTINGS_TRAIL}
-          title={known ? title : t('settings.docsName.documentFound')}
-        />
-        <p className="mx-auto max-w-4xl px-4 py-8 text-prose text-fg-muted md:px-8">
-          {known
-            ? t('settings.docsName.documentAvailableCurrent')
-            : t('settings.docsName.documentNamedCheck', { name })}
-        </p>
-      </div>
+      <NotFoundPage
+        trail={SETTINGS_TRAIL}
+        title={t('settings.docsName.documentFound')}
+        what={t('settings.uiKit.recordUnavailable.page')}
+        back={{ to: '/help', label: t('settings.docsName.backToHelp') }}
+      />
     )
-  }
 
   return (
     <div>

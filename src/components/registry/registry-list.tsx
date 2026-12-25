@@ -29,6 +29,7 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import { useBulkSelection } from '#/components/inventory/bulk-selection'
 import { RecordBulkBar } from '#/components/inventory/record-bulk-bar'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -40,7 +41,6 @@ import {
 } from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field } from '#/components/ui/input'
-import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/sonner'
@@ -90,7 +90,6 @@ function RegistryEmptyState({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="tag"
         title={t('registry.empty.title')}
         description={
@@ -150,6 +149,7 @@ function bulkKind(
 
 function RegistryListTable({
   loadError,
+  onRetry,
   noRegistries,
   isEmpty,
   isPending,
@@ -167,7 +167,8 @@ function RegistryListTable({
   onRegister,
   canWrite,
 }: {
-  loadError: string | null
+  loadError: Error | null
+  onRetry: () => void
   noRegistries: boolean
   isEmpty: boolean
   isPending: boolean
@@ -188,7 +189,11 @@ function RegistryListTable({
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       {loadError !== null ? (
-        <RegistryLoadError message={loadError} />
+        <ListLoadError
+          list={t('common.lists.registry')}
+          error={loadError}
+          onRetry={onRetry}
+        />
       ) : noRegistries ? (
         <RegistryEmptyState
           canEditModels={canEditModels}
@@ -234,7 +239,6 @@ function RegistryNoMatches({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="tag"
         title={
           isEmpty ? t('registry.empty.noEntries') : t('registry.empty.filtered')
@@ -248,16 +252,6 @@ function RegistryNoMatches({
           ) : undefined
         }
       />
-    </div>
-  )
-}
-
-function RegistryLoadError({ message }: { message: string }) {
-  return (
-    <div className="p-6">
-      <Notice tone="bad" title={t('registry.loadError')}>
-        {message}
-      </Notice>
     </div>
   )
 }
@@ -636,15 +630,16 @@ export function RegistryList({
                 {
                   key: 'all',
                   label: t('registry.all'),
-                  count: entries.isPending ? undefined : active.length,
+                  count: entries.data === undefined ? undefined : active.length,
                 },
                 ...registries
                   .map((m) => ({
                     key: m.key,
                     label: m.name,
-                    count: entries.isPending
-                      ? undefined
-                      : active.filter((e) => e.kind === m.key).length,
+                    count:
+                      entries.data === undefined
+                        ? undefined
+                        : active.filter((e) => e.kind === m.key).length,
                   }))
 
                   .filter((tab) => tab.count !== 0 || tab.key === kind),
@@ -676,9 +671,13 @@ export function RegistryList({
         <RegistryListTable
           loadError={
             models.isError || entries.isError
-              ? messageOf(models.error ?? entries.error, '')
+              ? (models.error ?? entries.error)
               : null
           }
+          onRetry={() => {
+            void models.refetch()
+            void entries.refetch()
+          }}
           noRegistries={noRegistries}
           isEmpty={all.length === 0}
           isPending={models.isPending || entries.isPending}

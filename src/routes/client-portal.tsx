@@ -1,3 +1,4 @@
+import { ListLoadError, UnlessFailed } from '#/components/ui/list-load-error'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { Card } from '#/components/ui/card'
 import { useState } from 'react'
@@ -370,43 +371,51 @@ function PortalProjectPanel({ project }: { project: ClientPortalProject }) {
       />
       <div className="flex flex-col gap-6 px-8 py-[22px]">
         <Section title={t('projects.clientPortal.milestones')}>
-          {milestones.isPending ? (
-            <LoadingBlock label={t('common.states.loading')} />
-          ) : (milestones.data ?? []).length ? (
-            <TableBox>
-              <RegistryGrid
-                label={t('projects.clientPortal.projectMilestones')}
-                rows={milestones.data ?? []}
-                columns={portalMilestoneColumns}
-                getRowId={(milestone) => milestone.milestoneId}
-                selectable={false}
-              />
-            </TableBox>
-          ) : (
-            <Muted>{t('projects.clientPortal.noMilestones')}</Muted>
-          )}
+          <UnlessFailed
+            query={milestones}
+            list={t('common.lists.milestones')}
+            inline
+          >
+            {milestones.isPending ? (
+              <LoadingBlock label={t('common.states.loading')} />
+            ) : (milestones.data ?? []).length ? (
+              <TableBox>
+                <RegistryGrid
+                  label={t('projects.clientPortal.projectMilestones')}
+                  rows={milestones.data ?? []}
+                  columns={portalMilestoneColumns}
+                  getRowId={(milestone) => milestone.milestoneId}
+                  selectable={false}
+                />
+              </TableBox>
+            ) : (
+              <Muted>{t('projects.clientPortal.noMilestones')}</Muted>
+            )}
+          </UnlessFailed>
         </Section>
         <Section
           title={t('projects.clientPortal.approvedRecords')}
           count={approved.length}
         >
-          {approved.length ? (
-            <TableBox>
-              <RegistryGrid
-                label={t('projects.clientPortal.approvedShared')}
-                rows={approved}
-                columns={portalRecordColumns}
-                getRowId={(record) => record.recordId}
-                selectable={false}
+          <UnlessFailed query={records} list={t('common.lists.records')} inline>
+            {approved.length ? (
+              <TableBox>
+                <RegistryGrid
+                  label={t('projects.clientPortal.approvedShared')}
+                  rows={approved}
+                  columns={portalRecordColumns}
+                  getRowId={(record) => record.recordId}
+                  selectable={false}
+                />
+              </TableBox>
+            ) : (
+              <EmptyState
+                icon="table"
+                title={t('projects.clientPortal.noRecords.title')}
+                description={t('projects.clientPortal.noRecords.body')}
               />
-            </TableBox>
-          ) : (
-            <EmptyState
-              icon="table"
-              title={t('projects.clientPortal.noRecords.title')}
-              description={t('projects.clientPortal.noRecords.body')}
-            />
-          )}
+            )}
+          </UnlessFailed>
           <Muted className="text-caption">
             {t('projects.clientPortal.pdfNote')}
           </Muted>
@@ -426,15 +435,22 @@ function PortalReports() {
     <div className="flex flex-col gap-6 px-8 py-[22px]">
       <Section
         title={t('projects.clientPortal.tabs.reports')}
-        count={(reports.data ?? []).length}
+        count={reports.data?.length}
       >
         {reports.isPending ? (
           <LoadingBlock label={t('common.states.loading')} />
-        ) : (reports.data ?? []).length ? (
+        ) : reports.isError ? (
+          <ListLoadError
+            list={t('common.lists.reports')}
+            error={reports.error}
+            onRetry={() => void reports.refetch()}
+            retrying={reports.isFetching}
+          />
+        ) : reports.data.length ? (
           <TableBox>
             <RegistryGrid
               label={t('projects.clientPortal.sharedReports')}
-              rows={reports.data ?? []}
+              rows={reports.data}
               columns={portalReportColumns}
               getRowId={(report) => report.recordId}
               selectable={false}
@@ -476,13 +492,20 @@ function PortalMessages({ isClient }: { isClient: boolean }) {
     <div className="flex flex-col gap-4 px-8 py-[22px]">
       <Section
         title={t('projects.clientPortal.tabs.messages')}
-        count={(messages.data ?? []).length}
+        count={messages.data?.length}
       >
         {messages.isPending ? (
           <LoadingBlock label={t('common.states.loading')} />
-        ) : (messages.data ?? []).length ? (
+        ) : messages.isError ? (
+          <ListLoadError
+            list={t('common.lists.messages')}
+            error={messages.error}
+            onRetry={() => void messages.refetch()}
+            retrying={messages.isFetching}
+          />
+        ) : messages.data.length ? (
           <div className="flex flex-col gap-3 text-body">
-            {(messages.data ?? []).map((m) => (
+            {messages.data.map((m) => (
               <Card key={m.id}>
                 <b className="font-medium">
                   {m.authorKind === 'team'
@@ -583,6 +606,62 @@ function usePortalSignOut({
   return { signingOut, signOutError, signOut }
 }
 
+function PortalProjects({
+  projects,
+  isClient,
+}: {
+  projects: UseQueryResult<ClientPortalProject[]>
+  isClient: boolean
+}) {
+  return projects.isPending ? (
+    <div role="status">
+      <span className="sr-only">{t('common.states.loading')}</span>
+      <div
+        aria-hidden="true"
+        className="flex flex-col gap-2 border-b border-border bg-surface px-8 pt-4 pb-3"
+      >
+        <Skeleton className="h-5 w-56" />
+        <Skeleton className="h-3 w-72" />
+      </div>
+      <div className="flex flex-col gap-6 px-8 py-[22px]">
+        <SectionSkeleton
+          title={t('projects.clientPortal.milestones')}
+          columns={4}
+          rows={3}
+        />
+        <SectionSkeleton
+          title={t('projects.clientPortal.approvedRecords')}
+          columns={4}
+          rows={4}
+        />
+      </div>
+    </div>
+  ) : projects.isError ? (
+    <ListLoadError
+      list={t('common.lists.sharedProjects')}
+      error={projects.error}
+      onRetry={() => void projects.refetch()}
+      retrying={projects.isFetching}
+    />
+  ) : projects.data.length ? (
+    projects.data.map((p) => (
+      <PortalProjectPanel key={p.projectId} project={p} />
+    ))
+  ) : (
+    <div className="px-8 py-6">
+      <EmptyState
+        icon="folder"
+        title={t('projects.clientPortal.noProjects.title')}
+        description={
+          isClient
+            ? t('projects.clientPortal.noProjects.body')
+            : t('projects.clientPortal.noProjects.previewBody')
+        }
+      />
+    </div>
+  )
+}
+
 function PortalMain({
   tab,
   projects,
@@ -595,46 +674,7 @@ function PortalMain({
   return (
     <main id="main" className="min-h-0 min-w-0 flex-1 overflow-auto">
       {tab === 'projects' ? (
-        projects.isPending ? (
-          <div role="status">
-            <span className="sr-only">{t('common.states.loading')}</span>
-            <div
-              aria-hidden="true"
-              className="flex flex-col gap-2 border-b border-border bg-surface px-8 pt-4 pb-3"
-            >
-              <Skeleton className="h-5 w-56" />
-              <Skeleton className="h-3 w-72" />
-            </div>
-            <div className="flex flex-col gap-6 px-8 py-[22px]">
-              <SectionSkeleton
-                title={t('projects.clientPortal.milestones')}
-                columns={4}
-                rows={3}
-              />
-              <SectionSkeleton
-                title={t('projects.clientPortal.approvedRecords')}
-                columns={4}
-                rows={4}
-              />
-            </div>
-          </div>
-        ) : (projects.data ?? []).length ? (
-          (projects.data ?? []).map((p) => (
-            <PortalProjectPanel key={p.projectId} project={p} />
-          ))
-        ) : (
-          <div className="px-8 py-6">
-            <EmptyState
-              icon="folder"
-              title={t('projects.clientPortal.noProjects.title')}
-              description={
-                isClient
-                  ? t('projects.clientPortal.noProjects.body')
-                  : t('projects.clientPortal.noProjects.previewBody')
-              }
-            />
-          </div>
-        )
+        <PortalProjects projects={projects} isClient={isClient} />
       ) : tab === 'reports' ? (
         <PortalReports />
       ) : (

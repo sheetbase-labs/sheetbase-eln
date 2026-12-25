@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -15,7 +16,7 @@ import { Field, Input } from '#/components/ui/input'
 import { t } from '#/copy'
 import { ObjectLink } from '#/components/ui/object-link'
 import { toast } from '#/components/ui/sonner'
-import { ProjectList, ProjectListFailure } from './project-list'
+import { ProjectList } from './project-list'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
 import {
   archiveSheetInstance,
@@ -93,10 +94,10 @@ export function ProjectSheets({ projectId }: { projectId: string }) {
   if (sheets.isError) {
     return (
       <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={sheets.error}
           onRetry={() => void sheets.refetch()}
-          what={t('projects.projectSheets.what')}
+          list={t('projects.projectSheets.what')}
         />
       </div>
     )
@@ -112,7 +113,7 @@ export function ProjectSheets({ projectId }: { projectId: string }) {
             ? t('projects.projectSheets.archivedTitle')
             : t('projects.projectSheets.title')
         }
-        count={sheets.isPending ? undefined : rows.length}
+        count={sheets.data === undefined ? undefined : rows.length}
         action={
           <span className="flex items-center gap-3">
             <button

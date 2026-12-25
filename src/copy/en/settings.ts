@@ -239,8 +239,8 @@ export const settings = {
       'Checked {entries} audit entries and {signatures} signatures. All intact.',
     checkNowBad:
       'The check found a problem: an audit entry or a signed record doesn’t match what was recorded.',
-    auditEntriesMatch:
-      'No audit entries match — clear the search and the operation filter to see the whole log.',
+    auditEntriesMatch: 'No entries match',
+    auditEntriesMatchBody: 'Clear the search and filters to see the whole log.',
     apiCredential: 'API credential',
     projects2: 'All projects. ',
     retentionPolicy: 'Retention policy',
@@ -267,7 +267,6 @@ export const settings = {
       'Clients are the organisations whose portal shows approved records. Ask an admin to add one or share a record.',
     clientSeesOnly:
       'A client sees only approved records you share with it, read-only, in the client portal. Invite its people from Members and roles.',
-    clientsCouldLoaded: 'Clients couldn’t be loaded:',
     loadingClients: 'Loading clients…',
     clientsYet: 'No clients yet',
     addClientOrganisationDescription:
@@ -1335,7 +1334,7 @@ export const settings = {
   },
   apiExample: {
     useToken: 'Use a token',
-    copyExampleRequestAria: 'Copy example request',
+    exampleRequest: 'Example request',
     sheetbaseToken: 'SHEETBASE_TOKEN',
     restProxy: 'REST proxy',
     apiDb: '/api/db/{table}',
@@ -2070,11 +2069,11 @@ export const settings = {
       loadMore: 'Load more',
     },
     notFoundNotice: {
-      linkMayWrong:
-        'The link may be wrong, the {what} may have been deleted, or it may not be shared with you. Ask whoever sent it, or an admin, for access.',
-      found: 'This {what} wasn’t found.',
+      title: 'The link may be wrong',
+      body: 'Or this {what} was deleted, or isn’t shared with you. Ask whoever sent the link, or an admin.',
     },
     recordUnavailable: {
+      this: 'this {what}',
       experiment: 'experiment',
       dataset: 'dataset',
       instrument: 'instrument',
@@ -2082,6 +2081,24 @@ export const settings = {
       sample: 'sample',
       template: 'template',
       sheet: 'sheet',
+      shipment: 'shipment',
+      run: 'run',
+      analysis: 'analysis',
+      protocol: 'protocol',
+      report: 'report',
+      model: 'model',
+      evidence: 'signed copy',
+      stocktake: 'stocktake',
+      sheetLayout: 'sheet layout',
+      notebook: 'notebook',
+      page: 'page',
+      plugin: 'plugin',
+      import: 'import',
+      move: 'move',
+      review: 'review',
+      backToAnalyses: 'Back to analyses',
+      backToImports: 'Import data',
+      backToReports: 'Back to reports',
       backToProjects: 'Back to projects',
       backToExperiments: 'Back to experiments',
       backToDatasets: 'Back to datasets',
@@ -2118,12 +2135,9 @@ export const settings = {
     linkInvitation: 'This link has no invitation in it.',
   },
   docsName: {
-    settings: '← Settings',
+    settings: 'Settings',
     documentFound: 'Document not found',
-    documentAvailableCurrent:
-      'This document isn’t available in the current deployment.',
-    documentNamedCheck:
-      'There’s no document named “{name}”. Check the name or return to Settings.',
+    backToHelp: 'Back to help',
   },
   help: {
     layout: {
@@ -2447,8 +2461,9 @@ export const settings = {
     title: 'Validation',
     description:
       'Check this install against what a regulated lab asks of it, keep the evidence, and download a pack for your validation team. The pack is evidence and documentation: it does not say that your lab complies with any regulation.',
-    notAvailable:
-      'The validation pack is for regulated labs. Turn on Regulated lab in General settings to use it.',
+    notAvailable: 'For regulated labs',
+    notAvailableBody:
+      'Turn on Regulated lab in General settings to use the validation pack.',
     needsAccess: 'Running checks needs audit access.',
     run: 'Run checks now',
     running: 'Running checks…',
@@ -2686,7 +2701,9 @@ export const settings = {
     viewOnly: 'You can see these workflows. Your role can’t change them.',
     newWorkflow: 'New workflow',
     allWorkflows: 'All workflows',
-    none: 'No workflows yet. Start one to give samples a path through the lab.',
+    none: 'No sample workflows yet',
+    noneBody:
+      'A workflow gives samples a path through the lab, such as received, in QC and released.',
     loading: 'Loading workflows…',
     loadError: 'Couldn’t load workflows. ',
     notFound: 'That workflow no longer exists.',

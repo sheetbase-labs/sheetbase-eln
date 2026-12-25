@@ -7,23 +7,30 @@ import { SettingsPasskeys } from './settings-passkeys'
 
 afterEach(cleanup)
 
-it('says the list could not be loaded straight away when the request is refused', async () => {
-  // SAFETY: the page only reads `data` and `error.message` from the answer.
-  const refused: ComponentProps<
+function renderWith(error: { message: string; status?: number }) {
+  // SAFETY: the page only reads `data`, `error.status` and `error.message`.
+  const listPasskeys: ComponentProps<
     typeof SettingsPasskeys
-  >['listPasskeys'] = async () =>
-    ({
-      data: null,
-      error: { message: 'Unauthorized' },
-    }) as never
+  >['listPasskeys'] = async () => ({ data: null, error }) as never
 
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SettingsPasskeys listPasskeys={refused} />
+      <SettingsPasskeys listPasskeys={listPasskeys} />
     </QueryClientProvider>,
   )
+}
 
-  // Default retries would keep this on "Loading…" for several seconds, so the
-  // one-second find below would time out.
-  expect(await screen.findByText('Unauthorized')).toBeTruthy()
+// Default retries would keep these on "Loading…" for several seconds, so the
+// one-second finds below would time out.
+it('says the list could not be loaded straight away when the read fails', async () => {
+  renderWith({ message: 'Server error', status: 500 })
+  expect(await screen.findByText('Couldn’t load your passkeys')).toBeTruthy()
+})
+
+it('says passkeys do not apply where nobody signs in, not that something broke', async () => {
+  renderWith({ message: 'Unauthorized', status: 401 })
+  expect(
+    await screen.findByText(/This workspace opens without signing in/),
+  ).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
 })

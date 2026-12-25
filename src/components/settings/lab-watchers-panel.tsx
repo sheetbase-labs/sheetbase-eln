@@ -6,7 +6,7 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { useInstantSetting } from '#/components/settings/use-instant-setting'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input, Field } from '#/components/ui/input'
@@ -152,7 +152,13 @@ export function LabWatchersPanel({ workspaceId }: { workspaceId: string }) {
     <SettingsBody>
       <Section title={t('agents.watchers.reviews')}>
         {watchers.error ? (
-          <Notice tone="bad">{t('agents.watchers.loadError')}</Notice>
+          <ListLoadError
+            list={t('common.lists.watchers')}
+            error={watchers.error}
+            onRetry={() => void watchers.refetch()}
+            retrying={watchers.isFetching}
+            inline
+          />
         ) : watchers.isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : (
@@ -166,6 +172,7 @@ export function LabWatchersPanel({ workspaceId }: { workspaceId: string }) {
               }))}
               columns={watcherColumns}
               getRowId={(line) => line.id}
+              keepColumns={WHAT_THE_LAB_SETS}
               selectable={false}
               sortable={false}
             />
@@ -206,6 +213,9 @@ function watcherState(line: WatcherLine) {
       z.number().safeParse(stored).data ?? meta.param?.defaultValue ?? null,
   }
 }
+
+/** The two columns a person changes here outlast the ones that only report. */
+const WHAT_THE_LAB_SETS = ['setting', 'schedule']
 
 function watcherColumnsFor({
   looking,
@@ -302,6 +312,7 @@ function watcherColumnsFor({
         return (
           <Select
             size="sm"
+            className="min-w-32"
             aria-label={`${meta.label}: ${t('agents.watchers.schedule')}`}
             value={schedule}
             onChange={(event) => {

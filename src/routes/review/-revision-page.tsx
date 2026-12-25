@@ -35,6 +35,7 @@ import { SuggestionBody } from '#/components/comments/suggestion-body'
 import { ReviewBar } from '#/components/review/review-bar'
 import type { ReviewChecksState } from '#/components/review/review-bar'
 import type { checkFindings } from '#/lib/review-check-findings'
+import { NotFoundPage } from '#/components/ui/not-found-notice'
 import { Sheet, SheetContent } from '#/components/ui/sheet'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
@@ -152,6 +153,7 @@ import {
 } from './-revision-page-helpers'
 import type { ReviewCommentTarget } from './-revision-page-helpers'
 import type { WorkspaceSearch } from './-workspace-search'
+import { EmptyState } from '#/components/ui/empty-state'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { Field } from '#/components/ui/input'
@@ -334,16 +336,36 @@ function ReviewWorkspace({
   if (permissionDenied) {
     return (
       <RouteShell>
-        <PermissionDenied />
+        <PageHeader
+          trail={[
+            { label: t('notebook.evidencePage.label'), link: { to: '/inbox' } },
+          ]}
+          title={t('projects.revisionPage.permissionDenied.title')}
+        />
+        <EmptyState
+          icon="lock"
+          title={t('projects.revisionPage.permissionDenied.title')}
+          description={t('projects.revisionPage.permissionDenied.body')}
+          action={
+            <Button nativeButton={false} render={<Link to="/inbox" />}>
+              {t('notebook.evidencePage.backToInbox')}
+            </Button>
+          }
+        />
       </RouteShell>
     )
   }
 
   if (!loading && !revision) {
     return (
-      <RouteShell>
-        <MissingRevision />
-      </RouteShell>
+      <NotFoundPage
+        trail={[
+          { label: t('notebook.evidencePage.label'), link: { to: '/inbox' } },
+        ]}
+        title={t('projects.revisionPage.missing.title')}
+        what={t('settings.uiKit.recordUnavailable.review')}
+        back={{ to: '/inbox', label: t('notebook.evidencePage.backToInbox') }}
+      />
     )
   }
 
@@ -2604,32 +2626,6 @@ function DecisionDialog({
         </ConfirmDialogFooter>
       </ConfirmDialogContent>
     </ConfirmDialog>
-  )
-}
-
-function PermissionDenied() {
-  return (
-    <div className="flex min-h-72 flex-col items-center justify-center gap-2 p-6 text-center">
-      <Icon name="x" size={32} className="text-fg-muted" aria-hidden />
-      <p className="text-heading">
-        {t('projects.revisionPage.permissionDenied.title')}
-      </p>
-      <p className="max-w-xs text-prose text-fg-muted">
-        {t('projects.revisionPage.permissionDenied.body')}
-      </p>
-    </div>
-  )
-}
-
-function MissingRevision() {
-  return (
-    <div className="flex min-h-72 flex-col items-center justify-center gap-2 p-6 text-center">
-      <Icon name="check" size={32} className="text-fg-muted" aria-hidden />
-      <p className="text-heading">{t('projects.revisionPage.missing.title')}</p>
-      <p className="max-w-xs text-prose text-fg-muted">
-        {t('projects.revisionPage.missing.body')}
-      </p>
-    </div>
   )
 }
 

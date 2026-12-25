@@ -1,5 +1,6 @@
 import { SettingsAdd } from '#/components/shell/page-create'
 import { useAutoSave } from '#/components/settings/use-autosave'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -91,10 +92,12 @@ export function ReleaseRulesPanel({
   if (sets.isError) {
     return (
       <SettingsBody>
-        <Notice tone="bad">
-          {t('settings.releaseRules.loadError')}
-          {errorMessage(sets.error)}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.releaseChecks')}
+          error={sets.error}
+          onRetry={() => void sets.refetch()}
+          retrying={sets.isFetching}
+        />
       </SettingsBody>
     )
   }

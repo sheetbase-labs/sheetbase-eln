@@ -1058,9 +1058,10 @@ export function ReagentOrdersPanel({
           items={FILTERS.map((key) => ({
             key,
             label: t(`library.materials.orders.filters.${key}`),
-            count: orders.isPending
-              ? undefined
-              : all.filter((order) => matches(order, key)).length,
+            count:
+              orders.data === undefined
+                ? undefined
+                : all.filter((order) => matches(order, key)).length,
           }))}
         />
       </div>
@@ -1077,7 +1078,6 @@ export function ReagentOrdersPanel({
         ) : (
           <div role="status" className="flex justify-center px-6">
             <EmptyState
-              className="items-center py-14 text-center"
               icon="box"
               title={
                 filter === 'open' || filter === 'all'

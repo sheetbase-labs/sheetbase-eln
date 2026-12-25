@@ -1,3 +1,4 @@
+import { ListLoadError } from '#/components/ui/list-load-error'
 import {
   Link,
   Outlet,
@@ -27,7 +28,6 @@ import {
   usePipelineEditorModel,
 } from '#/components/pipelines/step-list/use-pipeline-editor'
 import { NotFoundNotice } from '#/components/ui/not-found-notice'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { useRunLauncher } from '#/components/pipelines/use-run-launcher'
 import type { PipelineRunWire } from '#/lib/pipelines/types'
 import { useWorkspaceMemberNames } from '#/components/pipelines/pipelines-data'
@@ -356,9 +356,9 @@ function PipelineUnavailable({
       />
       <div className="px-4 py-4 md:px-6">
         {definition.isError ? (
-          <ProjectListFailure
+          <ListLoadError
             error={definition.error}
-            what={t('data.pipelinePage.thisPipeline')}
+            list={t('data.pipelinePage.thisPipeline')}
             onRetry={() => void definition.refetch()}
           />
         ) : definition.isLoading ? null : (

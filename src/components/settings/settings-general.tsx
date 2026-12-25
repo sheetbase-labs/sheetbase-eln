@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { Section } from '#/components/ui/layout'
@@ -204,7 +205,7 @@ export function SettingsGeneral({
       queryClient.invalidateQueries({ queryKey: workspaceGeneralQueryKey }),
   })
 
-  const controlsDisabled = query.isLoading || query.isError
+  const controlsDisabled = query.isLoading
 
   useAutoSave({
     draft: form,
@@ -215,6 +216,21 @@ export function SettingsGeneral({
     restore: setForm,
     message: t('settings.general.settingsSavedToast'),
   })
+
+  if (query.isError)
+    return (
+      <>
+        <SettingsHeader title={t('settings.general.general')} />
+        <SettingsBody>
+          <ListLoadError
+            list={t('common.lists.settings')}
+            error={query.error}
+            onRetry={() => void query.refetch()}
+            retrying={query.isFetching}
+          />
+        </SettingsBody>
+      </>
+    )
 
   return (
     <>

@@ -110,7 +110,9 @@ export function PlatesPage({
   }
 
   const emptyNewButton = canWrite ? (
-    <Button onClick={() => setCreating(true)}>{t('plates.newRun')}</Button>
+    <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
+      {t('plates.newRun')}
+    </Button>
   ) : null
 
   return (
@@ -128,16 +130,14 @@ export function PlatesPage({
               {
                 key: 'runs',
                 label: t('plates.tabs.runs'),
-                count: runs.isPending ? undefined : all.length,
+                count: runs.data === undefined ? undefined : all.length,
               },
               { key: 'potency', label: t('plates.tabs.potency') },
               { key: 'quality', label: t('plates.tabs.quality') },
               {
                 key: 'worklists',
                 label: t('plates.tabs.worklists'),
-                count: worklists.isPending
-                  ? undefined
-                  : (worklists.data ?? []).length,
+                count: worklists.data?.length,
               },
             ]}
           />

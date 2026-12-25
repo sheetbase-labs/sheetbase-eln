@@ -360,7 +360,7 @@ function UsageToolbar({
         >
           {t('spend.usage.exportMenu')}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-[220px]">
+        <DropdownMenuContent align="end" className="min-w-[220px]">
           <DropdownMenuItem
             icon="download"
             onClick={() =>
@@ -483,7 +483,6 @@ function UsageTables({
       ) : empty ? (
         <div role="status" className="flex justify-center px-6">
           <EmptyState
-            className="items-center py-14 text-center"
             icon="calendar"
             title={t('spend.usage.empty')}
             description={t('spend.usage.emptyBody')}

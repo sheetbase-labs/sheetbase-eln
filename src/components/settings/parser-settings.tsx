@@ -1,5 +1,7 @@
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { instrumentOption } from '#/components/record-picker/entity-options'
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { ObjectLink } from '#/components/ui/object-link'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -333,6 +335,8 @@ export function ParserSettings({
         shownInstrument={shownInstrument}
         canEdit={canEdit}
         loading={parsers.isLoading}
+        failure={parsers.error}
+        onRetry={() => void parsers.refetch()}
         onClear={() => setShownInstrumentId('')}
         onAdd={() => setAddingWebhook(true)}
       >
@@ -420,6 +424,8 @@ function ParserCatalogue({
   shownInstrument,
   canEdit,
   loading,
+  failure,
+  onRetry,
   onClear,
   onAdd,
   children,
@@ -427,6 +433,8 @@ function ParserCatalogue({
   shownInstrument: { name: string } | undefined
   canEdit: boolean
   loading: boolean
+  failure: Error | null
+  onRetry: () => void
   onClear: () => void
   onAdd: () => void
   children: ReactNode
@@ -457,7 +465,14 @@ function ParserCatalogue({
       }
     >
       {loading ? (
-        <Muted>{t('settings.parserSettings.loadingParsers')}</Muted>
+        <LoadingBlock label={t('settings.parserSettings.loadingParsers')} />
+      ) : failure ? (
+        <ListLoadError
+          inline
+          list={t('common.lists.parsers')}
+          error={failure}
+          onRetry={onRetry}
+        />
       ) : (
         children
       )}

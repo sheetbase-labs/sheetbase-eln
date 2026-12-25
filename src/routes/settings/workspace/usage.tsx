@@ -3,8 +3,8 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { WorkspaceAdminRefusal } from './-admin-refusal'
 import { useQuery } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
-import { EmptyState } from '#/components/ui/empty-state'
 import { Muted, Section } from '#/components/ui/layout'
 import { Progress } from '#/components/ui/progress'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -162,21 +162,15 @@ function Usage() {
       <>
         <SettingsHeader title={t('settings.usage.usage')} />
         <SettingsBody>
-          <EmptyState
-            icon="warn"
-            title={t('settings.usage.usageCouldLoaded')}
-            description={t('settings.usage.checkConnectionTryDescription')}
-            action={
-              <Button
-                onClick={() => {
-                  void usage.refetch()
-                  void storage.refetch()
-                  void members.refetch()
-                }}
-              >
-                {t('common.actions.tryAgain')}
-              </Button>
-            }
+          <ListLoadError
+            list={t('common.lists.usage')}
+            error={usage.error}
+            onRetry={() => {
+              void usage.refetch()
+              void storage.refetch()
+              void members.refetch()
+            }}
+            retrying={usage.isFetching}
           />
         </SettingsBody>
       </>

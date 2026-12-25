@@ -365,7 +365,7 @@ describe('SET-02 members status', () => {
     renderMembers()
 
     expect(
-      await screen.findByText('Couldn’t load the member list.', undefined, {
+      await screen.findByText('Couldn’t load the member list', undefined, {
         timeout: 20_000,
       }),
     ).toBeTruthy()

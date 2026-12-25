@@ -15,9 +15,7 @@ describe('ApiExample', () => {
 
   it('shows the request for this origin with a copy control', () => {
     render(<ApiExample />)
-    expect(
-      screen.getByRole('button', { name: 'Copy example request' }),
-    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Copy/ })).toBeTruthy()
     expect(screen.getByText(/api\/db\/projects/).textContent).toContain(
       window.location.origin,
     )

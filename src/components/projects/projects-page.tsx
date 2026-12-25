@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { toast } from '#/components/ui/sonner'
 import { useHasProjectAccess } from './project-access'
 import { t } from '#/copy'
@@ -10,11 +11,7 @@ import {
   projectsView,
 } from './projects-page-model'
 import type { NewProjectInput, ProjectsSearch } from './projects-page-model'
-import {
-  ProjectsEmptyState,
-  ProjectsLoadFailure,
-  ProjectsLoading,
-} from './projects-page-states'
+import { ProjectsEmptyState, ProjectsLoading } from './projects-page-states'
 import { ProjectsListBody } from './projects-list-body'
 import { ProjectsHeader } from './projects-header'
 import { ArchiveConfirmDialog } from './archive-confirm-dialog'
@@ -66,7 +63,7 @@ export function ProjectsPage({
   meId?: string
   canCreate?: boolean
   loading?: boolean
-  error?: string | null
+  error?: Error | null
   onRetry?: () => void
 
   onOpenProject?: (p: ProjectRow) => void
@@ -144,7 +141,11 @@ export function ProjectsPage({
         />
 
         {error ? (
-          <ProjectsLoadFailure error={error} onRetry={onRetry} />
+          <ListLoadError
+            list={t('common.lists.projects')}
+            error={error}
+            onRetry={() => onRetry?.()}
+          />
         ) : loading ? (
           <ProjectsLoading />
         ) : projects.length ? (

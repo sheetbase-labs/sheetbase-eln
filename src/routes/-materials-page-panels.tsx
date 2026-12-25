@@ -140,7 +140,7 @@ export function MaterialsHeader({
                     />
                   }
                 />
-                <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuContent align="end" className="min-w-56">
                   {/* On a phone the labelled button is not shown, so its
                       action is the first thing in this menu. */}
                   <DropdownMenuItem className="md:hidden" onClick={onReceive}>
@@ -228,7 +228,7 @@ export function MaterialsEmptyState({
 
   if (copy.action === 'register') {
     action = (
-      <Button variant="primary" onClick={onRegister}>
+      <Button variant="primary" icon="plus" onClick={onRegister}>
         {t('library.materials.page.addMaterial')}
       </Button>
     )
@@ -255,7 +255,6 @@ export function MaterialsEmptyState({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon={copy.icon}
         title={copy.title}
         description={copy.description}

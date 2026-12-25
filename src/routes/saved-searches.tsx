@@ -7,6 +7,8 @@ import { ownerColumn } from '#/components/inventory/list-columns'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useSavedSearches } from '#/components/search/use-saved-searches'
+import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Tabs } from '#/components/ui/tabs'
 import { formatDate } from '#/lib/format-date'
@@ -249,42 +251,37 @@ function SavedSearchesPage() {
         arrange={arrange}
       />
       {failureText ? (
-        <p
-          role="alert"
-          className="m-0 px-4 pt-3 text-body text-danger-text md:px-6"
-        >
+        <Notice tone="bad" className="mx-4 my-2 md:mx-6">
           {failureText}
-        </p>
+        </Notice>
       ) : null}
-      <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-        {list.isError ? (
-          <p
-            role="alert"
-            className="m-0 px-4 pt-3 text-body text-danger-text md:px-6"
-          >
-            {t('projects.savedSearches.loadFailed')}
-          </p>
-        ) : !list.isPending && !saved.length ? (
-          <div className="px-4 md:px-6">
-            <EmptyState
-              icon="search"
-              title={t('projects.savedSearches.pageEmptyTitle')}
-              description={t('projects.savedSearches.pageEmptyBody')}
-            />
-          </div>
-        ) : (
-          <RegistryGrid
-            label={t('projects.savedSearches.title')}
-            {...arrange.grid}
-            phoneRows
-            columns={columns}
-            getRowId={(s) => s.id}
-            selectable={false}
-            onRowClick={open}
-            isLoading={list.isPending}
+      {list.isError ? (
+        <ListLoadError
+          list={t('common.lists.savedSearches')}
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      ) : !list.isPending && !saved.length ? (
+        <div className="px-4 md:px-6">
+          <EmptyState
+            icon="search"
+            title={t('projects.savedSearches.pageEmptyTitle')}
+            description={t('projects.savedSearches.pageEmptyBody')}
           />
-        )}
-      </div>
+        </div>
+      ) : (
+        <RegistryGrid
+          label={t('projects.savedSearches.title')}
+          {...arrange.grid}
+          phoneRows
+          columns={columns}
+          getRowId={(s) => s.id}
+          selectable={false}
+          onRowClick={open}
+          isLoading={list.isPending}
+        />
+      )}
 
       <RenameSavedSearchDialog
         search={renaming}

@@ -5,11 +5,11 @@ import { z } from 'zod'
 
 import { editorConfiguration } from '../-configuration'
 import { scheduleParametersLabel, scheduleSpecLabel } from '../-schedule-labels'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { t } from '#/copy'
 import { Status } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { Notice } from '#/components/ui/alert'
 import { Muted, Section } from '#/components/ui/layout'
 import {
@@ -488,9 +488,9 @@ function PipelineTriggers() {
     return (
       <div className="px-4 py-4 md:px-6">
         {schedules.isError ? (
-          <ProjectListFailure
+          <ListLoadError
             error={schedules.error}
-            what="pipeline triggers"
+            list="pipeline triggers"
             onRetry={() => void schedules.refetch()}
           />
         ) : (

@@ -4,6 +4,8 @@ import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Icon } from '#/components/icons'
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -15,7 +17,6 @@ import {
 } from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
-import { Notice } from '#/components/ui/alert'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { Muted, Section, SectionLayout } from '#/components/ui/layout'
@@ -123,10 +124,12 @@ export function StorageLocationsPanel({
   if (tree.isError) {
     return (
       <SettingsBody>
-        <Notice tone="bad">
-          {t('settings.storageLocationsPanel.storageLocationsCould')}
-          {errorMessage(tree.error)}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.storage')}
+          error={tree.error}
+          onRetry={() => void tree.refetch()}
+          retrying={tree.isFetching}
+        />
       </SettingsBody>
     )
   }
@@ -134,9 +137,9 @@ export function StorageLocationsPanel({
   if (!data) {
     return (
       <SettingsBody>
-        <Muted>
-          {t('settings.storageLocationsPanel.loadingStorageLocations')}
-        </Muted>
+        <LoadingBlock
+          label={t('settings.storageLocationsPanel.loadingStorageLocations')}
+        />
       </SettingsBody>
     )
   }

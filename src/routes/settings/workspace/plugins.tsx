@@ -23,7 +23,7 @@ import {
   SettingsBody,
   SettingsHeader,
 } from '#/components/settings/settings-page'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -58,20 +58,29 @@ function PluginsRoute() {
 
 function PluginsBody({
   loading,
-  failed,
+  failure,
+  onRetry,
   rows,
   columns,
   onOpen,
 }: {
   loading: boolean
-  failed: boolean
+  failure: Error | null
+  onRetry: () => void
   rows: ExtensionWire[]
   columns: RegistryColumn<ExtensionWire>[]
   onOpen: (install: ExtensionWire) => void
 }) {
   if (loading) return <Skeleton className="h-32 w-full" />
 
-  if (failed) return <Notice tone="bad">{t('plugins.admin.loadError')}</Notice>
+  if (failure)
+    return (
+      <ListLoadError
+        list={t('common.lists.plugins')}
+        error={failure}
+        onRetry={onRetry}
+      />
+    )
 
   if (rows.length === 0) {
     return (
@@ -221,7 +230,8 @@ function Plugins() {
       <SettingsBody>
         <PluginsBody
           loading={installs.isLoading}
-          failed={installs.isError}
+          failure={installs.error}
+          onRetry={() => void installs.refetch()}
           rows={rows}
           columns={columns}
           onOpen={(install) =>

@@ -130,6 +130,18 @@ function RowLink({
   )
 }
 
+/** Nothing to count until the lists have loaded, so a tab never says 0 early. */
+function loadedRows<T>(rows: readonly T[], loaded: boolean) {
+  return loaded ? rows : undefined
+}
+
+function countOf<T>(
+  rows: readonly T[] | undefined,
+  belongs: (row: T) => boolean = () => true,
+) {
+  return rows?.filter(belongs).length
+}
+
 function AnalysisHome() {
   const { tab, q, state } = Route.useSearch()
   const navigate = useNavigate()
@@ -281,6 +293,7 @@ function AnalysisHome() {
 
   const selected = visible.find((v) => v.id === selectedId) ?? null
 
+  const counted = loadedRows(rows, views.isSuccess && definitions.isSuccess)
   const emptyCopy = emptyCopyFor(needle, rows.length, tab)
 
   if (state === 'denied') {
@@ -314,25 +327,25 @@ function AnalysisHome() {
                 {
                   key: 'all',
                   label: t('data.analysisList.all'),
-                  count: rows.length,
+                  count: countOf(counted),
                   link: { to: '/analysis', search: { q } },
                 },
                 {
                   key: 'mine',
                   label: t('data.analysisList.mine'),
-                  count: rows.filter((v) => v.ownerId === userId).length,
+                  count: countOf(counted, (v) => v.ownerId === userId),
                   link: { to: '/analysis', search: { tab: 'mine', q } },
                 },
                 {
                   key: 'cited',
                   label: t('data.analysisList.citedRecords'),
-                  count: rows.filter((v) => citedIds.has(v.citeKey)).length,
+                  count: countOf(counted, (v) => citedIds.has(v.citeKey)),
                   link: { to: '/analysis', search: { tab: 'cited', q } },
                 },
                 {
                   key: 'drafts',
                   label: t('data.analysisList.drafts'),
-                  count: rows.filter((v) => v.version <= 1).length,
+                  count: countOf(counted, (v) => v.version <= 1),
                   link: { to: '/analysis', search: { tab: 'drafts', q } },
                 },
               ]}
@@ -355,6 +368,16 @@ function AnalysisHome() {
         />
 
         <AnalysisListBody
+          failure={
+            views.error ??
+            definitions.error ??
+            (tab === 'cited' ? citations.error : null)
+          }
+          onRetry={() => {
+            void views.refetch()
+            void definitions.refetch()
+            void citations.refetch()
+          }}
           isPending={
             views.isPending ||
             definitions.isPending ||

@@ -1,8 +1,10 @@
+import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { UnlessFailed } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Field, Input } from '#/components/ui/input'
@@ -70,6 +72,37 @@ function range(absence: Absence): string {
     from: formatDate(absence.startsOn),
     to: formatDate(absence.endsOn),
   })
+}
+
+function AbsenceTable({
+  label,
+  none,
+  rows,
+  columns,
+  pending = false,
+}: {
+  label: string
+  none: string
+  rows: Absence[]
+  columns: RegistryColumn<Absence>[]
+  pending?: boolean
+}) {
+  if (pending) return <LoadingBlock label={label} rows={1} />
+
+  if (rows.length === 0) return <Muted>{none}</Muted>
+
+  return (
+    <TableBox>
+      <RegistryGrid
+        label={label}
+        rows={rows}
+        columns={columns}
+        getRowId={(a) => a.id}
+        selectable={false}
+        sortable={false}
+      />
+    </TableBox>
+  )
 }
 
 function Away() {
@@ -281,38 +314,31 @@ function Away() {
         </Section>
 
         <Section title={t('people.away.tableLabel')}>
-          {mine.length === 0 ? (
-            <Muted>{t('people.away.none')}</Muted>
-          ) : (
-            <TableBox>
-              <RegistryGrid
-                label={t('people.away.tableLabel')}
-                rows={mine}
-                columns={mineColumns}
-                getRowId={(a) => a.id}
-                selectable={false}
-                sortable={false}
-              />
-            </TableBox>
-          )}
+          <UnlessFailed
+            query={absences}
+            list={t('common.lists.timeAway')}
+            inline
+          >
+            <AbsenceTable
+              label={t('people.away.tableLabel')}
+              none={t('people.away.none')}
+              rows={mine}
+              columns={mineColumns}
+              pending={absences.isPending}
+            />
+          </UnlessFailed>
         </Section>
 
-        <Section title={t('people.away.otherTitle')}>
-          {others.length === 0 ? (
-            <Muted>{t('people.away.otherNone')}</Muted>
-          ) : (
-            <TableBox>
-              <RegistryGrid
-                label={t('people.away.otherTitle')}
-                rows={others}
-                columns={othersColumns}
-                getRowId={(a) => a.id}
-                selectable={false}
-                sortable={false}
-              />
-            </TableBox>
-          )}
-        </Section>
+        {absences.data ? (
+          <Section title={t('people.away.otherTitle')}>
+            <AbsenceTable
+              label={t('people.away.otherTitle')}
+              none={t('people.away.otherNone')}
+              rows={others}
+              columns={othersColumns}
+            />
+          </Section>
+        ) : null}
 
         <Section
           title={t('people.away.handOverTitle')}

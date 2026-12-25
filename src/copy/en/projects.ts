@@ -32,14 +32,6 @@ export const projects = {
       title: 'That page is past the end of this list.',
       body: 'This project has {total} {label}. <link>Back to the first page</link>',
     },
-    denied: {
-      title: 'You don’t have access to {what}.',
-      body: 'Ask a project editor to add you to this project, or open a project you already belong to.',
-    },
-    failed: {
-      title: 'Couldn’t load {what}.',
-      body: 'Check your connection, then try again.',
-    },
   },
   projectSheets: {
     origin: {
@@ -1839,10 +1831,6 @@ export const projects = {
     inAll: 'In: all projects',
     inProject: 'In: {name}',
     includeArchived: 'Include archived',
-    error: {
-      title: 'Search couldn’t run',
-      body: 'The search service didn’t answer, so nothing was searched.',
-    },
     thisProject: 'this project',
     it: 'it',
     scopeMiss: {
@@ -1869,10 +1857,7 @@ export const projects = {
       move: 'move',
       open: 'open',
       beside: 'open beside',
-      below: 'open below',
       newTab: 'open in new tab',
-      close: 'close',
-      keyEsc: 'Esc',
     },
   },
   paneHeader: {
@@ -2107,6 +2092,8 @@ export const projects = {
       archived: 'Archived',
     },
     empty: {
+      none: 'No experiments yet',
+      noneBody: 'An experiment is a notebook for one piece of work.',
       open: 'Nothing is open',
       all: 'No experiments',
       mine: 'No experiments you own',
@@ -2234,15 +2221,12 @@ export const projects = {
     sign: 'Sign this revision',
   },
   resolveCode: {
-    failed: {
-      title: 'Couldn’t look up this code',
-      body: 'Couldn’t resolve the identifier {identifier}. Check the code and try again.',
-    },
+    what: 'this code',
     looking: 'Looking up {identifier}…',
     none: {
-      title: 'Nothing matches this code',
-      body: 'Nothing in this workspace has the identifier {identifier}. Check the label, or search by name.',
-      search: 'Search the workspace',
+      title: 'Nothing has this code',
+      body: 'Check it against the label. Codes for things in projects you can’t open don’t show here either.',
+      search: 'Search',
     },
   },
   inbox: {
@@ -2754,7 +2738,7 @@ export const projects = {
     exclude: 'Exclude flagged values from criteria',
     provenance: 'Where it came from',
     thisAnalysis: 'This analysis',
-    lastRun: '{id} · last run {date}, {time} by {name}.',
+    lastRun: '{id} · last run {date}, {time} by {name}',
     stale: 'A source changed since this ran. Re-run to use the latest data.',
     rerun: 'Re-run with latest data',
     open: 'Open',
@@ -2927,8 +2911,6 @@ export const projects = {
     ranked: 'Ranked by relevance',
     matched:
       'Matched names, IDs, cell values, comments and file names you can access',
-    errorBody:
-      'The search service didn’t answer. This is not a result of nothing matching.',
     resultsLabel: 'Search results',
     noMatch: 'No matches for “{query}”',
     noMatchFiltered: 'Nothing matches with these filters.',
@@ -3315,9 +3297,6 @@ export const projects = {
       lastActivity: 'Last activity',
     },
     unavailable: {
-      pageTitle: 'Home couldn’t be loaded',
-      pageBody:
-        'Some workspace information is unavailable. Try again to load your current work.',
       partTitle: 'Part of Home couldn’t be loaded.',
       partBody:
         'Not available right now: {sections}. The rest of this page is up to date.',
@@ -3923,6 +3902,7 @@ export const projects = {
       generated: 'Last generated',
       updated: 'Updated',
       noneYet: 'No reports yet',
+      noneBody: 'A report gathers approved results into one document.',
       noneIn: 'No reports in “{tab}”',
       noneMatch: 'No reports match “{q}”',
       searchHint: 'Search looks at report identifiers and titles.',

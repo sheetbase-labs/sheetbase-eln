@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
+import { EmptyState } from '#/components/ui/empty-state'
 import { Status } from '#/components/ui/status'
 import { Notice } from '#/components/ui/alert'
 import {
@@ -41,6 +42,7 @@ export interface ProducingRun {
 }
 
 export function SnapshotsHeader({
+  empty,
   pruneWarning,
   canWrite,
   canSnapshot,
@@ -49,6 +51,8 @@ export function SnapshotsHeader({
   onCreate,
   onKeepVersion,
 }: {
+  /** No snapshot has been saved: the screen then explains itself once. */
+  empty: boolean
   pruneWarning: SnapshotPruneWarning | null
   canWrite: boolean
   canSnapshot: boolean
@@ -57,6 +61,19 @@ export function SnapshotsHeader({
   onCreate: () => void
   onKeepVersion: (versionId: string) => void
 }) {
+  const create = (
+    <Button
+      variant="primary"
+      size="sm"
+      icon="plus"
+      disabled={!canSnapshot}
+      title={disabledReason ?? undefined}
+      onClick={onCreate}
+    >
+      {t('data.datasetSnapshots.createSnapshot')}
+    </Button>
+  )
+
   return (
     <>
       {pruneWarning ? (
@@ -79,9 +96,11 @@ export function SnapshotsHeader({
           {pruneWarning.detail}
         </Notice>
       ) : null}
-      <Notice icon="lock">
-        {t('data.datasetSnapshots.snapshotNeverChangesRecords')}
-      </Notice>
+      {empty ? null : (
+        <Notice icon="lock">
+          {t('data.datasetSnapshots.snapshotNeverChangesRecords')}
+        </Notice>
+      )}
       {datasetFailed ? (
         <Notice
           tone="warn"
@@ -90,21 +109,21 @@ export function SnapshotsHeader({
           {t('data.datasetSnapshots.datasetSCurrentRevision')}
         </Notice>
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <Muted>
-          {t('data.datasetSnapshots.importsPipelinesSaveSnapshots')}
-        </Muted>
-        <Button
-          variant="primary"
-          size="sm"
-          icon="plus"
-          disabled={!canSnapshot}
-          title={disabledReason ?? undefined}
-          onClick={onCreate}
-        >
-          {t('data.datasetSnapshots.createSnapshot')}
-        </Button>
-      </div>
+      {empty ? (
+        <EmptyState
+          icon="lock"
+          title={t('data.datasetSnapshots.none')}
+          description={t('data.datasetSnapshots.noneBody')}
+          action={create}
+        />
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <Muted>
+            {t('data.datasetSnapshots.importsPipelinesSaveSnapshots')}
+          </Muted>
+          {create}
+        </div>
+      )}
     </>
   )
 }
@@ -125,13 +144,9 @@ export function SnapshotsList({
   onSelect: (id: string) => void
 }) {
   if (!rows.length) {
-    return (
-      <Muted>
-        {versionsLoading
-          ? t('data.datasetSnapshots.loadingSnapshots')
-          : t('data.datasetSnapshots.snapshotsYetSnapshotDataset')}
-      </Muted>
-    )
+    return versionsLoading ? (
+      <Muted>{t('data.datasetSnapshots.loadingSnapshots')}</Muted>
+    ) : null
   }
 
   return (

@@ -298,7 +298,7 @@ function DatasetsList() {
           canImport={canImport}
           tab={tab}
           q={search.q}
-          counts={query.isPending ? undefined : counts}
+          counts={query.data === undefined ? undefined : counts}
         />
         <DatasetSearchBar
           filter={filter}
@@ -570,7 +570,6 @@ function NoDatasets({
   return (
     <EmptyState
       icon={q ? 'search' : 'table'}
-      className="items-center py-14 text-center"
       title={copy.title}
       description={copy.description}
       action={

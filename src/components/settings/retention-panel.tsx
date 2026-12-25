@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { RecordPickerDialog } from '#/components/record-picker/record-picker'
@@ -123,6 +124,11 @@ function useRetentionOverview(on: boolean) {
     holds: holds.data ?? [],
     counts: counts.data,
     failed: rules.error ?? due.error ?? holds.error,
+    retry: () => {
+      void rules.refetch()
+      void due.refetch()
+      void holds.refetch()
+    },
     ruleOf,
     dueRows,
     dueByKind,
@@ -146,6 +152,7 @@ export function RetentionPanel({
     holds,
     counts,
     failed,
+    retry,
     ruleOf,
     dueRows,
     dueByKind,
@@ -208,9 +215,11 @@ export function RetentionPanel({
   if (failed) {
     return (
       <SettingsBody>
-        <Notice tone="bad" title={t('quality.retention.loadError')}>
-          {messageOf(failed, '')}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.retention')}
+          error={failed}
+          onRetry={retry}
+        />
       </SettingsBody>
     )
   }
@@ -593,7 +602,7 @@ function LegalHoldsTable({
                 />
               }
             />
-            <DropdownMenuContent align="end" className="w-[200px]">
+            <DropdownMenuContent align="end" className="min-w-[200px]">
               <DropdownMenuItem icon="plus" onClick={() => onAdd(row.original)}>
                 {t('quality.retention.holds.addRecords')}
               </DropdownMenuItem>

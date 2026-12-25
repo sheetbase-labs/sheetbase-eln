@@ -5,10 +5,9 @@ import { ReadOnlyNote } from '#/components/inventory/list'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { ListArrange } from '#/components/inventory/list-arrange'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { EmptyState } from '#/components/ui/empty-state'
 import { RunQcPanel } from '#/components/quality/run-qc-panel'
-import { messageOf } from '#/lib/plate-runs'
 import type { PlateRunRow, PlateWorklistRow } from '#/lib/plate-runs'
 import { t } from '#/copy'
 
@@ -110,11 +109,12 @@ function PlateRunsTab({
 }) {
   if (runs.isError) {
     return (
-      <div className="p-6">
-        <Notice tone="bad" title={t('plates.loadError')}>
-          {messageOf(runs.error, '')}
-        </Notice>
-      </div>
+      <ListLoadError
+        list={t('common.lists.plates')}
+        error={runs.error}
+        onRetry={() => void runs.refetch()}
+        retrying={runs.isFetching}
+      />
     )
   }
 
@@ -136,7 +136,6 @@ function PlateRunsTab({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="flask"
         title={needle ? t('plates.empty.filtered') : t('plates.empty.runs')}
         description={needle ? undefined : t('plates.empty.runsBody')}
@@ -163,11 +162,12 @@ function PlateWorklistsTab({
 }) {
   if (worklists.isError) {
     return (
-      <div className="p-6">
-        <Notice tone="bad" title={t('plates.worklists.loadError')}>
-          {messageOf(worklists.error, '')}
-        </Notice>
-      </div>
+      <ListLoadError
+        list={t('common.lists.worklists')}
+        error={worklists.error}
+        onRetry={() => void worklists.refetch()}
+        retrying={worklists.isFetching}
+      />
     )
   }
 
@@ -189,7 +189,6 @@ function PlateWorklistsTab({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="flask"
         title={
           needle ? t('plates.empty.filtered') : t('plates.empty.worklists')

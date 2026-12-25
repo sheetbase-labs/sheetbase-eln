@@ -75,6 +75,7 @@ return `null` by contract.
 | `src/components/recurring/repeat-edit-dialog.tsx`       | A dialog over one repeating schedule that saves through the data client; the lab-edits journey changes one.                                          |
 | `src/components/settings/lab-spaces-panel.tsx`          | Lists and edits the workspace's rooms, hoods and benches through the data client; the lab-edits journey adds, renames, archives and books one.       |
 | `src/components/inventory/phone-rows.tsx`               | It takes a built table instance, so it only exists inside the grid; the Phone rows story shows it by rendering the grid on a phone.                  |
+| `src/components/inventory/quick-filter-room.ts`         | It measures the toolbar and draws nothing; the List quick filters story shows the menus it counts.                                                   |
 | `src/components/sheet/cell-conflict-data.ts`            | Conflict transport functions, wire types and the `CONFLICT_REASON_MAX` constant. Nothing renders; the conflict panel has its own story.              |
 | `src/components/sheet/formula-references.ts`            | A1/range helpers and the imperative `ReferencePicker` controller, not React components. The formula editor stories exercise their rendered consumer. |
 | `src/components/sheet/sheet-grid-renderer-context.ts`   | A context and its type, not a component. The workspace supplies the grid renderer; the sheet stories render the workspace that provides it.          |

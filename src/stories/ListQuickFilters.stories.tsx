@@ -2,7 +2,10 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 
-import { ListQuickFilters } from '#/components/inventory/list-quick-filters'
+import {
+  ListQuickFilters,
+  useQuickPills,
+} from '#/components/inventory/list-quick-filters'
 import { useFilterPopover } from '#/components/inventory/list-filter'
 import { choiceFilter } from '#/components/inventory/list-filter-fields'
 
@@ -21,9 +24,12 @@ function Example() {
   const [tree, setTree] = useState<GroupNode>()
   const popover = useFilterPopover()
 
+  const filter = { fields: FIELDS, tree, onChange: setTree }
+
   return (
     <ListQuickFilters
-      filter={{ fields: FIELDS, tree, onChange: setTree }}
+      pills={useQuickPills(filter)}
+      filter={filter}
       popover={popover}
     />
   )

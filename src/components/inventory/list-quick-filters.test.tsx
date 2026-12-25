@@ -10,7 +10,7 @@ import type {
 
 import { pillRule } from '#/lib/quick-filter'
 import { choiceFilter } from './list-filter-fields'
-import { ListQuickFilters } from './list-quick-filters'
+import { ListQuickFilters, useQuickPills } from './list-quick-filters'
 
 afterEach(cleanup)
 
@@ -27,16 +27,19 @@ function List({
 }) {
   const [tree, setTree] = useState<GroupNode>()
 
+  const filter = {
+    fields,
+    tree,
+    onChange: (next: GroupNode | undefined) => {
+      setTree(next)
+      onTree?.(next)
+    },
+  }
+
   return (
     <ListQuickFilters
-      filter={{
-        fields,
-        tree,
-        onChange: (next) => {
-          setTree(next)
-          onTree?.(next)
-        },
-      }}
+      pills={useQuickPills(filter)}
+      filter={filter}
       popover={{
         open: false,
         focusId: undefined,

@@ -90,15 +90,20 @@ export function PhoneRows<T extends RowData>({
         return (
           <li key={row.id}>
             <div
-              role="button"
-              tabIndex={0}
               data-phone-row
-              aria-pressed={row.getIsSelected()}
-              onClick={() => onRowClick?.(original)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ')
-                  onRowClick?.(original)
-              }}
+              // A row that opens nothing is not a button: its links still work.
+              {...(onRowClick
+                ? {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-pressed': row.getIsSelected(),
+                    onClick: () => onRowClick(original),
+                    onKeyDown: (event: React.KeyboardEvent) => {
+                      if (event.key === 'Enter' || event.key === ' ')
+                        onRowClick(original)
+                    },
+                  }
+                : null)}
               className={cn(
                 PHONE_ROW_CLASS,
                 row.getIsSelected() && 'bg-selection',

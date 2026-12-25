@@ -1064,6 +1064,13 @@
   min-width: 0;
 }
 
+/* A page shown inside another page, such as the open item on Home. It answers
+   to its own width, the way a pane does. */
+.mx-embed {
+  position: relative;
+  container: workspace-page / inline-size;
+}
+
 /* A pane's width, not the browser's, decides whether local tools fit inline. */
 @container workspace-page (max-width: 1099px) {
   .workspace-page [data-local-inspector] {

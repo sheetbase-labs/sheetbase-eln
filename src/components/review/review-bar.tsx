@@ -7,6 +7,7 @@ import { Button } from '#/components/ui/button'
 import { Tabs } from '#/components/ui/tabs'
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
+import { usePaneContext } from '#/components/workspace/workspace-navigation'
 import { Toolbar } from '#/components/ui/toolbar'
 
 export type ReviewChecksState = 'passed' | 'running' | 'failed' | 'unknown'
@@ -39,6 +40,8 @@ export function ReviewBar({
 
   actions: ReactNode
 }) {
+  const { embedded } = usePaneContext()
+
   return (
     <div
       role="region"
@@ -46,16 +49,20 @@ export function ReviewBar({
       className="shrink-0"
     >
       <Toolbar className="gap-x-3 gap-y-2 border-border bg-surface py-2.5 max-md:flex-wrap">
-        <Button
-          variant="quiet"
-          size="sm"
-          nativeButton={false}
-          render={<Link to="/inbox" role="link" />}
-        >
-          <Icon name="arrowLeft" size={14} aria-hidden />
-          {t('projects.reviewRoom.back')}
-        </Button>
-        <span aria-hidden="true" className="h-5 w-px bg-border" />
+        {embedded ? null : (
+          <>
+            <Button
+              variant="quiet"
+              size="sm"
+              nativeButton={false}
+              render={<Link to="/inbox" role="link" />}
+            >
+              <Icon name="arrowLeft" size={14} aria-hidden />
+              {t('projects.reviewRoom.back')}
+            </Button>
+            <span aria-hidden="true" className="h-5 w-px bg-border" />
+          </>
+        )}
         <div className="min-w-0 flex-1 basis-60 max-md:basis-32">
           <h1 className="m-0 truncate text-body font-semibold text-fg">
             {title}

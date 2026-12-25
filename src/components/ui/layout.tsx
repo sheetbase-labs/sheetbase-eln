@@ -409,7 +409,9 @@ export function Inspector({
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
-    const pane = anchor.current?.closest<HTMLElement>('[data-workspace-pane]')
+    const pane = anchor.current?.closest<HTMLElement>(
+      '[data-embedded-page], [data-workspace-pane]',
+    )
 
     setHeaderSlot(
       pane?.querySelector<HTMLElement>('[data-page-actions]') ?? null,

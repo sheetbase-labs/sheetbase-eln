@@ -38,6 +38,9 @@ interface PanePageProps {
   editingPane?: { identifier?: string; sameRecord: boolean }
 
   followedSelection?: string
+
+  /** Shown inside another page rather than filling a pane. */
+  embedded?: boolean
   onLocationChange: (href: string) => void
   onReady: (handle: PanePageHandle | null) => void
 }
@@ -61,6 +64,7 @@ function PanePageInstance({
   onMakePrimary,
   editingPane,
   followedSelection,
+  embedded = false,
   onLocationChange,
   onReady,
 }: PanePageProps) {
@@ -106,6 +110,7 @@ function PanePageInstance({
         callbacks.current.onMissing?.(missing),
       makePrimary: () => callbacks.current.onMakePrimary?.(),
       followedSelection,
+      embedded,
       editingPane: hasEditingPane
         ? { identifier: editingIdentifier, sameRecord: editingSameRecord }
         : undefined,
@@ -114,6 +119,7 @@ function PanePageInstance({
       id,
       readOnly,
       followedSelection,
+      embedded,
       hasEditingPane,
       editingIdentifier,
       editingSameRecord,

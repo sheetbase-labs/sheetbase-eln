@@ -25,13 +25,7 @@ test('Projects: the default tab is Current, Lead has no doubled dash, and there 
   await open(page, '/projects')
   const nav = page.getByRole('navigation', { name: 'Project views' })
   await expect(nav).toBeVisible()
-  expect(await viewNames(nav)).toEqual([
-    'Current',
-    'Mine',
-    'In progress',
-    'In review',
-    'Archived',
-  ])
+  expect(await viewNames(nav)).toEqual(['Current', 'Mine', 'Archived'])
   await expect(nav.getByRole('link', { name: /^Current/ })).toHaveAttribute(
     'aria-current',
     'page',

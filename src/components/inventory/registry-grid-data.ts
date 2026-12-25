@@ -224,9 +224,16 @@ const CELL_PAD_PX = 44
 /** A status column also carries its dot. */
 const ICON_PX = 20
 
-const MAX_FIT_PX = 360
+const MAX_FIT_PX = 260
 
 const SAMPLE_ROWS = 200
+
+const ISO_TIME = /^\d{4}-\d\d-\d\d(?:T|$)/
+
+/** Stored timestamps show as a short date, so they count as one. */
+function shownLength(text: string) {
+  return ISO_TIME.test(text) ? 12 : text.length
+}
 
 /**
  * Widens columns that would cut their own text while another column has
@@ -255,7 +262,9 @@ export function sizedFromContent<T extends RowData>(
 
       const scalar = cellScalar.safeParse(text)
 
-      return scalar.success ? Math.max(most, String(scalar.data).length) : most
+      return scalar.success
+        ? Math.max(most, shownLength(String(scalar.data)))
+        : most
     }, 0)
 
     const need = Math.min(

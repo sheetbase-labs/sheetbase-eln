@@ -466,3 +466,27 @@ test('INSTANT-R04 renaming an experiment moves the pane title at once, and a ref
     page.getByRole('textbox', { name: 'Notebook title' }),
   ).toHaveValue(after)
 })
+
+test('INSTANT-R05 an experiment in an archived project offers no rename', async ({
+  page,
+}) => {
+  const project = await createProject(page, uniqueName('Archived project'))
+  const title = uniqueName('Fixed name')
+  const id = await createExperiment(page, project, title)
+
+  await open(page, `/experiments/${id}`)
+  await expect(
+    page.getByRole('textbox', { name: 'Notebook title' }),
+  ).toBeVisible()
+
+  await withAdminDb((db) =>
+    db.query(`UPDATE api.projects SET archived_at = now() WHERE id = $1`, [
+      project.split('/').pop(),
+    ]),
+  )
+  await open(page, `/experiments/${id}`)
+  await expect(page.locator(`[data-pane-title="${title}"]`)).toHaveCount(1)
+  await expect(
+    page.getByRole('textbox', { name: 'Notebook title' }),
+  ).toHaveCount(0)
+})

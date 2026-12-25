@@ -1,5 +1,5 @@
 import { cn } from '#/lib/utils'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import {
   isPastSubmission,
   isReturnedStatus,
@@ -15,7 +15,6 @@ import {
   Muted,
   Section,
 } from '#/components/ui/layout'
-import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
 import { ProgressRail } from '#/components/ui/progress-rail'
 import { TableBox } from '#/components/ui/table'
@@ -24,6 +23,7 @@ import type {
   RegistryColumn,
   RegistryRow,
 } from '#/components/inventory/registry-grid'
+import { linkifyIdentifiers } from '#/components/ui/linked-ids'
 import { ObjectLink, objectLinkClass } from '#/components/ui/object-link'
 import { experimentStatus } from '#/components/experiments/experiments-data'
 import { formatPartDate, partDate } from '#/lib/experiment-parts'
@@ -31,7 +31,6 @@ import type { PartSummary } from '#/lib/experiment-parts'
 import type { SignatureWire } from '#/lib/signatures'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
 import type { NotebookBlock, RecordWire } from '#/lib/notebook-data'
-import { withReopen } from '#/lib/return-to'
 import { t } from '#/copy'
 import { AnalysisBlockPreview } from '#/components/notebook/block-preview'
 import { keyResultsFrom } from './key-results'
@@ -91,6 +90,9 @@ export interface ExperimentOverviewProps {
   schedule?: React.ReactNode
 
   similarWork?: React.ReactNode
+
+  /** The values of the linked analyses and datasets. */
+  linkedResults?: React.ReactNode
 }
 
 function objectiveText(blocks: readonly ReadinessBlock[]): string {
@@ -441,8 +443,8 @@ export function ExperimentOverview({
   addedFields = null,
   schedule = null,
   similarWork = null,
+  linkedResults = null,
 }: ExperimentOverviewProps) {
-  const navigate = useNavigate()
   const protocolSteps = protocolStepProgress(blocks)
 
   const numberInPart = new Map<string, number>()
@@ -479,9 +481,6 @@ export function ExperimentOverview({
 
   const { metrics, conclusions } = keyResultsFrom(blocks)
   const protocolLinks = links.filter((link) => link.linkType === 'protocol')
-
-  const datasetLinks = links.filter((link) => link.targetKind === 'dataset')
-  const analysisLinks = links.filter((link) => link.targetKind === 'analysis')
 
   const upstream = links.filter(
     (link) =>
@@ -533,8 +532,12 @@ export function ExperimentOverview({
         })}
         {renderKeyResultsSection({
           metrics,
-          datasetLinks,
-          analysisLinks,
+          hasLinked: links.some(
+            (link) =>
+              link.targetKind === 'dataset' || link.targetKind === 'analysis',
+          ),
+          linkedResults,
+          preliminary: !pastSubmission,
           figures: blocks
             .filter((block) => block.type === 'analysis')
             .slice(0, 2),
@@ -543,6 +546,7 @@ export function ExperimentOverview({
           conclusions,
           decision,
           decisionNotes,
+          recordId: pastSubmission ? null : record.id,
         })}
         {renderReadinessSection({
           record,
@@ -551,7 +555,6 @@ export function ExperimentOverview({
           readinessError,
           pastSubmission,
           items,
-          navigate,
         })}
       </div>
 
@@ -654,7 +657,7 @@ function renderProtocolSection({
       header: t('projects.overview.protocol.columns.step'),
       accessorFn: (step) => step.text,
       cell: ({ row }) => (
-        <span className="block max-w-[34ch] truncate" title={row.original.text}>
+        <span className="block max-w-[44ch] truncate" title={row.original.text}>
           {row.original.text}
         </span>
       ),
@@ -704,7 +707,7 @@ function renderProtocolSection({
           className="block max-w-[26ch] truncate text-fg-muted"
           title={row.original.note ?? undefined}
         >
-          {row.original.note || '—'}
+          {row.original.note ? linkifyIdentifiers(row.original.note) : '—'}
         </span>
       ),
     },
@@ -778,14 +781,12 @@ function renderReadinessSection({
   readinessError,
   pastSubmission,
   items,
-  navigate,
 }: Pick<
   ExperimentOverviewProps,
   'record' | 'readiness' | 'readinessIsLoading' | 'readinessError'
 > & {
   pastSubmission: boolean
   items: ReadinessItem[]
-  navigate: ReturnType<typeof useNavigate>
 }) {
   return (
     <Section
@@ -804,25 +805,6 @@ function renderReadinessSection({
             <Status tone="warn">
               {t('projects.overview.readiness.readyWithOpen')}
             </Status>
-          ) : null}
-          {statusIsIn('experiment', record.status, 'active', [
-            'in_progress',
-          ]) ? (
-            <Button
-              variant={
-                readiness?.ready && items.length === 0 ? 'primary' : 'secondary'
-              }
-              onClick={() =>
-                void navigate({
-                  href: withReopen(
-                    `/experiments/${record.id}/notebook`,
-                    'submit',
-                  ),
-                })
-              }
-            >
-              {t('projects.overview.readiness.submit')}
-            </Button>
           ) : null}
         </span>
       }
@@ -896,18 +878,24 @@ function renderReadinessContent({
 
 function renderKeyResultsSection({
   metrics,
-  datasetLinks,
-  analysisLinks,
+  hasLinked,
+  linkedResults,
   figures,
+  preliminary,
 }: Pick<ReturnType<typeof keyResultsFrom>, 'metrics'> & {
-  datasetLinks: OverviewLink[]
-  analysisLinks: OverviewLink[]
+  hasLinked: boolean
+  linkedResults: React.ReactNode
   figures: readonly ReadinessBlock[]
+  preliminary: boolean
 }) {
   return (
     <Section
       title={t('projects.overview.results.title')}
-      action={<Muted>{t('projects.overview.results.preliminary')}</Muted>}
+      action={
+        preliminary && (hasLinked || metrics.length || figures.length) ? (
+          <Muted>{t('projects.overview.results.preliminary')}</Muted>
+        ) : null
+      }
     >
       {figures.length ? (
         <div className="mb-4 flex flex-col gap-5" data-key-figures>
@@ -949,51 +937,8 @@ function renderKeyResultsSection({
           ) : null}
         </div>
       ) : null}
-      {datasetLinks.length || analysisLinks.length ? (
-        <DescriptionList
-          labelWidth={90}
-          items={[
-            ...(datasetLinks.length
-              ? ([
-                  [
-                    t('projects.overview.results.datasets'),
-                    <>
-                      {datasetLinks.map((link, index) => (
-                        <span key={link.id}>
-                          {index ? ', ' : ''}
-                          {link.targetRecordId ? (
-                            <ObjectLink
-                              kind="dataset"
-                              id={link.targetRecordId}
-                              mono={true}
-                            >
-                              {link.targetIdentifier}
-                            </ObjectLink>
-                          ) : (
-                            <span className="mono">
-                              {link.targetIdentifier}
-                            </span>
-                          )}
-                        </span>
-                      ))}
-                    </>,
-                  ],
-                ] satisfies [string, React.ReactNode][])
-              : []),
-            ...(analysisLinks.length
-              ? ([
-                  [
-                    t('projects.overview.results.analyses'),
-                    <span key="analyses" className="mono">
-                      {analysisLinks
-                        .map((link) => link.targetIdentifier)
-                        .join(', ')}
-                    </span>,
-                  ],
-                ] satisfies [string, React.ReactNode][])
-              : []),
-          ]}
-        />
+      {hasLinked ? (
+        linkedResults
       ) : metrics.length || figures.length ? null : (
         <Muted>{t('projects.overview.results.none')}</Muted>
       )}
@@ -1013,7 +958,10 @@ function renderConclusionSection({
   conclusions,
   decision,
   decisionNotes,
+  recordId,
 }: Pick<ReturnType<typeof keyResultsFrom>, 'conclusions'> & {
+  /** Set while the decision can still be recorded. */
+  recordId: string | null
   decision: string | null
   decisionNotes: string | null
 }) {
@@ -1055,7 +1003,18 @@ function renderConclusionSection({
         </div>
       ) : null}
       {decision || decisionNotes || conclusions.length ? null : (
-        <Muted>{t('projects.overview.conclusion.none')}</Muted>
+        <Muted>
+          {t('projects.overview.conclusion.none')}{' '}
+          {recordId ? (
+            <Link
+              to="/experiments/$expId/data/results"
+              params={{ expId: recordId }}
+              className="text-link"
+            >
+              {t('projects.overview.conclusion.record')}
+            </Link>
+          ) : null}
+        </Muted>
       )}
     </Section>
   )

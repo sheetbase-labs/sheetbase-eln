@@ -100,14 +100,21 @@ export function stepProgress(
     const note = textMember.parse(payload.note).trim() || null
     const resultCount = results.get(block.id) ?? 0
 
-    const status: StepStatus = done
-      ? 'done'
-      : note || resultCount > 0 || timerBlockIds.has(block.id)
-        ? 'in_progress'
-        : 'not_started'
-
     const inCurrentPart = parts.length === 0 || partId === currentPartId
     const current = !done && !currentTaken && inCurrentPart
+
+    // A note alone starts only the step whose turn it is: on a later step it is
+    // a reminder written ahead ("Reviewer Mei L."), not work done.
+    const started =
+      resultCount > 0 ||
+      timerBlockIds.has(block.id) ||
+      (current && note !== null)
+
+    const status: StepStatus = done
+      ? 'done'
+      : started
+        ? 'in_progress'
+        : 'not_started'
 
     if (current) currentTaken = true
     const instrumentId = textMember.parse(payload.instrumentId)

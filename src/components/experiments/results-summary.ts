@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+import type { ResolvedDataset } from '#/lib/chart-data'
+import type { ChartSpec } from '#/lib/chart-spec'
+import { filterRowsByFlags } from '#/lib/dataset-flags'
 import type { DatasetCellInput, DatasetRowInput } from '#/lib/dataset-product'
 
 export interface SeriesSummaryRow {
@@ -66,4 +69,43 @@ export function summariseBySeries(
         }),
       ),
     }))
+}
+
+export interface SeriesSummary {
+  series: ResolvedDataset['source']['columns'][number]
+  columns: ResolvedDataset['source']['columns']
+  rows: SeriesSummaryRow[]
+  excluded: number
+}
+
+/** The lowest and highest value of each measured column, per series. */
+export function seriesSummary(
+  dataset: ResolvedDataset,
+  fields: ChartSpec['fields'] | undefined,
+  excludeFlagged = true,
+): SeriesSummary | null {
+  const series = dataset.source.columns.find(
+    (column) => column.id === fields?.series?.fieldId,
+  )
+
+  if (!series) return null
+
+  const columns = dataset.source.columns.filter(
+    (column) =>
+      column.id !== fields?.x?.fieldId &&
+      (column.logicalType === 'decimal' || column.logicalType === 'integer'),
+  )
+
+  const ids = columns.map((column) => column.id)
+
+  const rows = excludeFlagged
+    ? filterRowsByFlags(dataset.rows, dataset.flags ?? [], ids)
+    : dataset.rows
+
+  return {
+    series,
+    columns,
+    rows: summariseBySeries(rows, series.id, ids),
+    excluded: dataset.rows.length - rows.length,
+  }
 }

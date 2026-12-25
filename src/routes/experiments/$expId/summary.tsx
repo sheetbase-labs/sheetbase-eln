@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { SchedulePanel } from '#/components/scheduler/schedule-panel'
 import { hasCapability } from '#/lib/capability'
+import { LinkedResults } from '#/components/experiments/linked-results'
 import { ExperimentOverview } from '#/components/overview/overview-view'
 import { AddedFields } from '#/components/models/added-fields'
 import { SimilarWorkPanel } from '#/components/search/similar-work-panel'
@@ -228,6 +229,16 @@ function overviewLinks(
   }))
 }
 
+function linkedIdentifiers(
+  links: ReturnType<typeof useExperimentLinks>['data'],
+  kind: 'dataset' | 'analysis',
+): string[] {
+  return (links ?? [])
+    .filter((link) => link.target_kind === kind)
+    .map((link) => link.target_identifier)
+    .sort()
+}
+
 function Overview() {
   const { expId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -317,6 +328,12 @@ function Overview() {
       addedFields={panels.addedFields}
       schedule={panels.schedule}
       similarWork={panels.similarWork}
+      linkedResults={
+        <LinkedResults
+          datasets={linkedIdentifiers(links.data, 'dataset')}
+          analyses={linkedIdentifiers(links.data, 'analysis')}
+        />
+      }
     />
   )
 }

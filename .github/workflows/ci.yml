@@ -657,6 +657,16 @@ jobs:
         with:
           path: ~/seeded
           key: ${{ steps.seed.outputs.key }}
+      # The seeded database is packed and unpacked in an alpine container. The
+      # Docker Hub pull of it can be cut off ("connection reset by peer"), which
+      # failed a whole browser shard, so it is pulled here, with retries.
+      - name: Pull the image that packs the seeded database
+        run: |
+          for attempt in 1 2 3 4; do
+            docker pull alpine && exit 0
+            sleep $((attempt * 10))
+          done
+          exit 1
       - name: Put the seeded database in place
         if: steps.seed-cache.outputs.cache-hit == 'true'
         run: |

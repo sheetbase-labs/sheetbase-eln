@@ -37,6 +37,7 @@ import { Notice } from '#/components/ui/alert'
 import { isRecordFormulaField } from '#/lib/record-formula'
 import { useRecordFormulas } from './record-formulas'
 import type { RecordFormulaStatus } from './record-formulas'
+import { linkifyIdentifiers } from '#/components/ui/linked-ids'
 import { SectionHeading } from '#/components/ui/section-heading'
 
 function fieldSections(fields: ModelFieldDefinition[]) {
@@ -195,17 +196,35 @@ function useRecordPage({
 
 type RecordPage = ReturnType<typeof useRecordPage>
 
-export function RecordModelDetails(props: {
+export function RecordModelDetails({
+  moreDetails,
+  beside,
+  ...props
+}: {
   modelKey: string
   recordId: string
   role?: string | null
+
+  /** Rows after the model's own fields. */
+  moreDetails?: [React.ReactNode, React.ReactNode][]
+
+  /** A section next to Details, under it on a narrow page. */
+  beside?: React.ReactNode
 }) {
   const page = useRecordPage(props)
 
-  return <RecordBody page={page} />
+  return <RecordBody page={page} moreDetails={moreDetails} beside={beside} />
 }
 
-function RecordBody({ page }: { page: RecordPage }) {
+function RecordBody({
+  page,
+  moreDetails,
+  beside,
+}: {
+  page: RecordPage
+  moreDetails?: [React.ReactNode, React.ReactNode][]
+  beside?: React.ReactNode
+}) {
   const {
     modelKey,
     record,
@@ -250,7 +269,16 @@ function RecordBody({ page }: { page: RecordPage }) {
         </Notice>
       ) : null}
 
-      <RecordDetails page={page} />
+      {beside ? (
+        <div className="@container">
+          <div className="grid items-start gap-x-10 gap-y-6 @2xl:grid-cols-2">
+            <RecordDetails page={page} moreDetails={moreDetails} />
+            {beside}
+          </div>
+        </div>
+      ) : (
+        <RecordDetails page={page} moreDetails={moreDetails} />
+      )}
 
       {record && (editing || typed) ? (
         <RecordModelEditDialog
@@ -281,7 +309,13 @@ function RecordBody({ page }: { page: RecordPage }) {
   )
 }
 
-function RecordDetails({ page }: { page: RecordPage }) {
+function RecordDetails({
+  page,
+  moreDetails,
+}: {
+  page: RecordPage
+  moreDetails?: [React.ReactNode, React.ReactNode][]
+}) {
   const { record, fieldsQuery, canWrite, setEditing } = page
 
   const canEdit =
@@ -311,7 +345,11 @@ function RecordDetails({ page }: { page: RecordPage }) {
           {t('library.models.recordModelRecord.theRecordsModelVersionIs')}
         </p>
       ) : record && !fieldsQuery.isLoading ? (
-        <RecordDetailValues page={page} record={record} />
+        <RecordDetailValues
+          page={page}
+          record={record}
+          moreDetails={moreDetails}
+        />
       ) : (
         <p className="text-label text-fg-muted">
           {t('library.models.recordModelRecord.loadingFields')}
@@ -324,9 +362,11 @@ function RecordDetails({ page }: { page: RecordPage }) {
 function RecordDetailValues({
   page,
   record,
+  moreDetails,
 }: {
   page: RecordPage
   record: NonNullable<RecordPage['record']>
+  moreDetails?: [React.ReactNode, React.ReactNode][]
 }) {
   const {
     subtype,
@@ -364,67 +404,76 @@ function RecordDetailValues({
       : []),
   ]
 
+  const groups = fieldSections(
+    fields.filter(
+      (f) => !shownByPanel.has(f.fieldName) && !inHeader.has(f.fieldName),
+    ),
+  )
+
+  // The model's loose fields and the extra rows read as one list.
+  const joined = groups.some((group) => group.name === '')
+
+  const fieldRow = (
+    field: ModelFieldDefinition,
+  ): [React.ReactNode, React.ReactNode] => {
+    const shown = recordFieldText(field, record, people)
+    const result = resultByField.get(field.fieldName)
+    const limits = limitsByField.get(field.fieldName)
+
+    if (isRecordFormulaField(field))
+      return [
+        field.label,
+        <CalculatedValue
+          key={field.id}
+          shown={shown}
+          calculation={formulas.byField[field.fieldName]}
+        />,
+      ]
+
+    if (!result) return [field.label, linkifyIdentifiers(shown)]
+
+    return [
+      field.label,
+      <span
+        key={field.id}
+        className="flex flex-wrap items-center gap-x-3 gap-y-1"
+      >
+        <span>{shown}</span>
+        <SpecVerdictBadge
+          verdict={result.verdict}
+          title={
+            limits
+              ? t('quality.limits.limitsTip', { range: describeLimits(limits) })
+              : undefined
+          }
+        />
+      </span>,
+    ]
+  }
+
   return (
-    <div className="grid items-start gap-x-10 gap-y-5 md:grid-cols-2">
-      {meta.length ? <DescriptionList items={meta} /> : null}
-      {fieldSections(
-        fields.filter(
-          (f) => !shownByPanel.has(f.fieldName) && !inHeader.has(f.fieldName),
-        ),
-      ).map((group) => (
-        <div key={group.name} className="min-w-0">
-          {group.name ? (
-            <SectionHeading as="h3" level="small" className="mb-1.5">
-              {group.name}
-            </SectionHeading>
-          ) : null}
-          <DescriptionList
-            items={group.fields.map<[React.ReactNode, React.ReactNode]>(
-              (field) => {
-                const shown = recordFieldText(field, record, people)
-                const calculation = formulas.byField[field.fieldName]
-
-                const result = resultByField.get(field.fieldName)
-                const limits = limitsByField.get(field.fieldName)
-
-                if (isRecordFormulaField(field))
-                  return [
-                    field.label,
-                    <CalculatedValue
-                      key={field.id}
-                      shown={shown}
-                      calculation={calculation}
-                    />,
-                  ]
-
-                return [
-                  field.label,
-                  result ? (
-                    <span
-                      key={field.id}
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1"
-                    >
-                      <span>{shown}</span>
-                      <SpecVerdictBadge
-                        verdict={result.verdict}
-                        title={
-                          limits
-                            ? t('quality.limits.limitsTip', {
-                                range: describeLimits(limits),
-                              })
-                            : undefined
-                        }
-                      />
-                    </span>
-                  ) : (
-                    shown
-                  ),
-                ]
-              },
-            )}
-          />
-        </div>
-      ))}
+    <div className="@container">
+      <div className="grid items-start gap-x-10 gap-y-5 @2xl:grid-cols-2">
+        {meta.length ? <DescriptionList items={meta} /> : null}
+        {groups.map((group) => (
+          <div key={group.name} className="min-w-0">
+            {group.name ? (
+              <SectionHeading as="h3" level="small" className="mb-1.5">
+                {group.name}
+              </SectionHeading>
+            ) : null}
+            <DescriptionList
+              items={[
+                ...group.fields.map(fieldRow),
+                ...(group.name === '' ? (moreDetails ?? []) : []),
+              ]}
+            />
+          </div>
+        ))}
+        {moreDetails && !joined ? (
+          <DescriptionList items={moreDetails} />
+        ) : null}
+      </div>
     </div>
   )
 }

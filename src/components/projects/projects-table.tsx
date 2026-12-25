@@ -194,6 +194,7 @@ export function ProjectsTable({
       />
       {rows.length ? (
         <RegistryGrid
+          phoneRows={false}
           className="max-md:hidden"
           label={t('projects.projectsPage.title')}
           sortable={false}

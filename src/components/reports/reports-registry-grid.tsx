@@ -171,6 +171,7 @@ export function ReportsRegistryGrid({
 
   return (
     <RegistryGrid
+      phoneRows={false}
       className="max-md:hidden"
       label={t('projects.reports.grid.label')}
       rows={arranged?.rows ?? rows}

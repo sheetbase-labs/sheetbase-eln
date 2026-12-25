@@ -268,6 +268,7 @@ function DatasetRowsPreview({ dataset }: { dataset: DatasetListRow }) {
         <>
           <TableBox>
             <RegistryGrid
+              phoneRows={false}
               label={t('projects.expDatasets.rowsLabel', { id: dataset.id })}
               rows={shown}
               columns={previewColumns}

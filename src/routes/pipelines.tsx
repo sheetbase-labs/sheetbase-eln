@@ -857,6 +857,7 @@ function PipelinesList() {
           ) : null}
           {!query.isError && (query.isPending || visible.length > 0) ? (
             <RegistryGrid
+              phoneRows={false}
               className="max-md:hidden"
               label={t('data.pipelinesList.pipelines')}
               {...arrange.grid}

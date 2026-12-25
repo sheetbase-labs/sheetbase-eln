@@ -96,6 +96,7 @@ function Submissions() {
       id: 'by',
       header: SUBMISSION_COLUMNS[1],
       accessorFn: (row) => row.by,
+      meta: { phone: 'name' },
     },
     {
       id: 'reviewers',

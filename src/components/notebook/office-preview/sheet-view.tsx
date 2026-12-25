@@ -87,6 +87,7 @@ export function SheetView({
           style={{ height: gridHeight(gridRows.length, tall ? 640 : 320) }}
         >
           <RegistryGrid
+            phoneRows={false}
             label={sheet.name}
             rows={gridRows}
             columns={gridColumns}

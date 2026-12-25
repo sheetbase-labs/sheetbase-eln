@@ -970,6 +970,7 @@ function WorklistTransfersTable({
       style={{ height: gridHeight(rows.slice(0, 500).length, 320) }}
     >
       <RegistryGrid
+        phoneRows={false}
         label={t('plates.worklists.transfers')}
         rows={rows.slice(0, 500)}
         columns={columns}

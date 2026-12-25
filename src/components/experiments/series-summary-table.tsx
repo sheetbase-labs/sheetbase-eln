@@ -46,6 +46,7 @@ export function SeriesSummaryTable({
   return (
     <TableBox>
       <RegistryGrid
+        phoneRows={false}
         label={label}
         rows={summary.rows}
         columns={columns}

@@ -470,6 +470,7 @@ export function PreviewTable({
           getRowId={(item) => decisionKey(item)}
           selectable={false}
           fit={false}
+          phoneRows="all"
         />
       </TableBox>
       <div>
@@ -573,6 +574,7 @@ export function ResultTable({
           getRowId={(item) => `${item.section}/${item.key}`}
           selectable={false}
           fit={false}
+          phoneRows="all"
         />
       </TableBox>
       {drafts > 0 ? <SendDrafts client={client} count={drafts} /> : null}

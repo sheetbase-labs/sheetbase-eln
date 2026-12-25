@@ -338,6 +338,7 @@ export function MaterialsBody({
         ) : null}
         {page.isPending || visible.length > 0 ? (
           <RegistryGrid
+            phoneRows={false}
             className="max-md:hidden"
             label={t('library.materials.page.materialLots')}
             {...arrange.grid}

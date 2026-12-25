@@ -86,6 +86,7 @@ export function PreviewGrid({
       }
     >
       <RegistryGrid
+        phoneRows={false}
         label={label}
         rows={data}
         columns={defs}

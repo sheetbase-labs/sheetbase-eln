@@ -822,7 +822,14 @@ export function RegistryGrid<T extends RowData>({
 
   const showPhoneRows = phoneRows && phone && !isLoading
 
-  const hiddenIds = new Set([...(hidden ?? []), ...autoHidden])
+  // A phone row leaves out what the table does: columns the person hid, and the
+  // one the list is grouped by, which its band already names.
+  const hiddenIds = new Set([
+    ...(hidden ?? []),
+    ...(viewProp?.hidden ?? []),
+    ...(groupedBy ? [groupedBy] : []),
+    ...autoHidden,
+  ])
 
   return (
     <RegistryRenderContext value={renderContext}>

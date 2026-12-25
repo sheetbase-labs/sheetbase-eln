@@ -30,7 +30,7 @@ function blockCommentButton(
 
   return (
     block?.querySelector<HTMLButtonElement>(
-      '[aria-label^="Comments on block"]:not(:disabled)',
+      '[aria-label^="Comments on this block"]:not(:disabled)',
     ) ?? null
   )
 }

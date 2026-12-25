@@ -7,9 +7,9 @@ afterEach(() => cleanup())
 
 describe('CommentButton', () => {
   it('renders the count badge for open comments', () => {
-    render(<CommentButton count={3} label="Comments on block b1" />)
+    render(<CommentButton count={3} label="Comments on this block" />)
     expect(
-      screen.getByRole('button', { name: 'Comments on block b1' }),
+      screen.getByRole('button', { name: 'Comments on this block' }),
     ).toBeTruthy()
     expect(screen.getByText('3')).toBeTruthy()
   })

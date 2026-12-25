@@ -146,6 +146,7 @@ beforeEach(() => {
   vi.spyOn(datasetExplorerData, 'fetchDatasetSummaries').mockResolvedValue([])
   vi.spyOn(userNames, 'useUserNames').mockReturnValue({
     names: {},
+    loading: false,
     userLabel: (id: string) => id,
   })
 })

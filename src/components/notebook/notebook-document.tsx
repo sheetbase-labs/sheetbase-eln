@@ -690,7 +690,7 @@ function useNotebookDocument({
           '[data-sheet-comment-selection]:not(:disabled)',
         ) ??
         selectedBlock()?.querySelector<HTMLButtonElement>(
-          '[aria-label^="Comments on block"]:not(:disabled)',
+          '[aria-label^="Comments on this block"]:not(:disabled)',
         )
 
       return notebookShortcuts({

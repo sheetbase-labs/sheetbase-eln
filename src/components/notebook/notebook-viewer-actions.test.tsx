@@ -305,7 +305,7 @@ describe('NotebookDocument — view-only mode (EXP-04.5)', () => {
     )
 
     const blockComment = screen.getByRole('button', {
-      name: 'Comments on block b1',
+      name: 'Comments on this block',
     })
 
     const opened = vi.fn()
@@ -330,10 +330,10 @@ describe('NotebookDocument — view-only mode (EXP-04.5)', () => {
     const firstOpened = vi.fn()
     const secondOpened = vi.fn()
     within(first.container)
-      .getByRole('button', { name: 'Comments on block b1' })
+      .getByRole('button', { name: 'Comments on this block' })
       .addEventListener('click', firstOpened)
     within(second.container)
-      .getByRole('button', { name: 'Comments on block b1' })
+      .getByRole('button', { name: 'Comments on this block' })
       .addEventListener('click', secondOpened)
 
     await user.click(second.container.querySelector('[id="block-b1"]')!)

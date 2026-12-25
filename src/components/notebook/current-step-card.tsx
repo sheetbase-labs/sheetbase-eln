@@ -562,7 +562,6 @@ function BookStepInstrument({
 
   return (
     <Button
-      variant="quiet"
       icon="calendar"
       nativeButton={false}
       render={

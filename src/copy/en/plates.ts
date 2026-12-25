@@ -35,7 +35,7 @@ export const plates = {
     '1536_well': '1536-well',
   },
   columns: {
-    number: 'Number',
+    number: 'ID',
     name: 'Name',
     format: 'Plate',
     quality: 'Quality',

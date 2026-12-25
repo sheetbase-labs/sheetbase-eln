@@ -12,7 +12,7 @@ export const requests = {
     all: 'All',
   },
   columns: {
-    number: 'Number',
+    number: 'ID',
     title: 'Request',
     form: 'Type',
     summary: 'Details',

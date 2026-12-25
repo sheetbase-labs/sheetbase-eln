@@ -1,6 +1,7 @@
 import { use, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { IconName } from '#/components/icons/icon-map'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Chip } from '#/components/ui/chip'
@@ -118,13 +119,21 @@ export function PageAliases() {
   return recordId ? <RecordAliases recordId={recordId} /> : null
 }
 
-export function AddAliasMenuItem({ onOpen }: { onOpen: () => void }) {
+export function AddAliasMenuItem({
+  onOpen,
+  icon,
+}: {
+  onOpen: () => void
+
+  /** For a menu whose other items have icons. */
+  icon?: IconName
+}) {
   const canEdit = useHasCapability('record.create')
 
   if (!canEdit) return null
 
   return (
-    <DropdownMenuItem onClick={onOpen}>
+    <DropdownMenuItem icon={icon} onClick={onOpen}>
       {t('notebook.recordPage.aliases.addAnother')}
     </DropdownMenuItem>
   )

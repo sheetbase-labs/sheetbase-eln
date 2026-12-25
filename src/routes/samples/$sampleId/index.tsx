@@ -11,7 +11,6 @@ import {
 } from '#/lib/samples'
 import type { SampleRecord } from '#/lib/samples'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { AddedFields } from '#/components/models/added-fields'
 import { Muted } from '#/components/ui/layout'
 import { useUserNames } from '#/lib/user-names'
 import { t } from '#/copy'
@@ -22,7 +21,6 @@ import { useSampleRecord } from '../-sample-record'
 import { usePurposeRecords } from './-sample-details-data'
 import { DerivedSamplesSection } from './-sample-derived'
 import { SampleOriginSection, SampleResultsSection } from './-sample-overview'
-import { useSampleFieldsEdit } from './-sample-fields-edit'
 import { WithdrawalsSection } from './-sample-withdrawals'
 
 export const Route = createFileRoute('/samples/$sampleId/')({
@@ -54,7 +52,6 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
     queryFn: () => fetchSampleMeasurements(notebookDataClient, sample.id),
   })
 
-  const fields = useSampleFieldsEdit()
   const eventsList = events.data ?? []
   const created = eventsList.find((event) => event.operation === 'create')
 
@@ -74,17 +71,6 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[26px] px-4 py-[22px] md:px-8">
-      <AddedFields
-        modelKey="sample"
-        objectId={sample.id}
-        variant="section"
-        labelWidth={104}
-        control={{
-          open: fields.open,
-          onOpenChange: fields.setOpen,
-        }}
-      />
-
       <SampleOriginSection
         created={created}
         purposes={purposes.data}

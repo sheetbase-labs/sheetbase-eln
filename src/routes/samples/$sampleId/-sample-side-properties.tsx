@@ -17,7 +17,10 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { t } from '#/copy'
 
-import { useAddedFieldsEditable } from '#/components/models/added-fields'
+import {
+  AddedFields,
+  useAddedFieldsEditable,
+} from '#/components/models/added-fields'
 import { useSampleFieldsEdit } from './-sample-fields-edit'
 import {
   samplePropertyItems,
@@ -42,7 +45,7 @@ export function SampleSideProperties({
   project: { id: string; title: string } | null
   onEdit?: () => void
 }) {
-  const { setOpen: setFieldsOpen } = useSampleFieldsEdit()
+  const { open: fieldsOpen, setOpen: setFieldsOpen } = useSampleFieldsEdit()
   const fieldsEditable = useAddedFieldsEditable('sample', sample.id)
 
   const events = useQuery({
@@ -84,23 +87,32 @@ export function SampleSideProperties({
   ]
 
   return (
-    <RecordProperties
-      items={items}
-      action={
-        onEdit ? (
-          <EditPropertiesButton
-            onClick={onEdit}
-            also={
-              fieldsEditable
-                ? {
-                    label: t('library.samples.record.editModelFields'),
-                    onClick: () => setFieldsOpen(true),
-                  }
-                : undefined
-            }
-          />
-        ) : null
-      }
-    />
+    <>
+      <RecordProperties
+        items={items}
+        action={
+          onEdit ? (
+            <EditPropertiesButton
+              onClick={onEdit}
+              also={
+                fieldsEditable
+                  ? {
+                      label: t('library.samples.record.editModelFields'),
+                      onClick: () => setFieldsOpen(true),
+                    }
+                  : undefined
+              }
+            />
+          ) : null
+        }
+      />
+      <AddedFields
+        modelKey="sample"
+        objectId={sample.id}
+        variant="bare"
+        labelWidth={104}
+        control={{ open: fieldsOpen, onOpenChange: setFieldsOpen }}
+      />
+    </>
   )
 }

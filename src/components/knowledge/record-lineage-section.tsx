@@ -18,17 +18,9 @@ import { t } from '#/copy'
 export function RecordLineageList({
   graph,
   seedRecordId,
-  exclude,
-  hideEmpty = false,
 }: {
   graph: LineageGraph
   seedRecordId: string
-
-  /** Records already listed elsewhere on the page: said once, not twice. */
-  exclude?: ReadonlySet<string>
-
-  /** Say nothing when there is nothing to list (a section already says so). */
-  hideEmpty?: boolean
 }) {
   const items = useMemo(() => {
     const nodeForRow = (rowId: string): LineageNode | null => {
@@ -43,9 +35,7 @@ export function RecordLineageList({
       .map((row) => ({ row, node: nodeForRow(row.id) }))
       .filter(
         (item): item is { row: (typeof item)['row']; node: LineageNode } =>
-          item.node !== null &&
-          item.node.id !== seedRecordId &&
-          !exclude?.has(item.node.id),
+          item.node !== null && item.node.id !== seedRecordId,
       )
 
     const merged = new Map<
@@ -68,9 +58,7 @@ export function RecordLineageList({
     }
 
     return [...merged.values()]
-  }, [graph, seedRecordId, exclude])
-
-  if (hideEmpty && items.length === 0) return null
+  }, [graph, seedRecordId])
 
   return (
     <RowList

@@ -67,7 +67,12 @@ function Property({
     )
 
   return (
-    <div className="grid min-h-6 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
+    <div
+      className={cn(
+        'grid min-h-6 grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1',
+        wrap ? 'items-start pb-1' : 'items-center',
+      )}
+    >
       <dt className="text-caption text-fg-muted">{label}</dt>
       <dd
         className={cn(

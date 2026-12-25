@@ -156,7 +156,7 @@ describe('toSampleListRow status tabs', () => {
       undefined,
     )
 
-    expect(mapped.tabs).toEqual(['instock', 'quarantine'])
+    expect(mapped.tabs).toEqual(['quarantine'])
   })
 
   it('keeps a past-hold sample in stock without claiming quarantine', () => {
@@ -176,7 +176,9 @@ describe('sampleListFilters', () => {
     sampleListFilters(tab, 'u-1', q).map(decodeURIComponent)
 
   it('puts each tab in the database, so no tab depends on the loaded rows', () => {
-    expect(decoded('instock')).toContain('status=not.in.(consumed,disposed)')
+    expect(decoded('instock')).toContain(
+      'status=not.in.(consumed,disposed,quarantined)',
+    )
     expect(decoded('consumed')).toContain('status=in.(consumed,disposed)')
     expect(decoded('quarantine')).toContain('status=eq.quarantined')
     expect(decoded('awaiting')).toContain('status=eq.reserved')

@@ -1,5 +1,6 @@
 import { flexRender } from '@tanstack/react-table'
-import type { Cell, RowData } from '@tanstack/react-table'
+import type { Row, RowData } from '@tanstack/react-table'
+import type { DataGridFeatures } from '#/components/reui/data-grid/data-grid'
 import type { ReactNode } from 'react'
 import type { DataGridTableInstance } from '#/components/reui/data-grid/data-grid-features'
 import { cn } from '#/lib/utils'
@@ -39,18 +40,21 @@ export function phoneSlots(
   const id = first && first !== name ? first : undefined
 
   const facts = ids
-    .map((c) => c.id)
-    .filter((c) => c !== id && c !== name && c !== status && has(c))
+    .flatMap((c) =>
+      c.id !== id && c.id !== name && c.id !== status && has(c.id)
+        ? [c.id]
+        : [],
+    )
     .slice(0, FACTS)
 
   return { id, name, status, facts }
 }
 
 function cellOf<T extends RowData>(
-  cells: Cell<never, T>[],
+  row: Row<DataGridFeatures, T>,
   id: string | undefined,
 ): ReactNode {
-  const cell = cells.find((c) => c.column.id === id)
+  const cell = row.getAllCells().find((c) => c.column.id === id)
 
   return cell ? flexRender(cell.column.columnDef.cell, cell.getContext()) : null
 }
@@ -109,8 +113,7 @@ export function PhoneRows<T extends RowData>({
           )
         }
 
-        const cells = row.getAllCells() as unknown as Cell<never, T>[]
-        const status = cellOf(cells, slots.status)
+        const status = cellOf(row, slots.status)
 
         return (
           <li key={row.id}>
@@ -131,7 +134,7 @@ export function PhoneRows<T extends RowData>({
             >
               <span className="flex min-w-0 items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-body font-medium [&_a]:text-fg [&_a]:no-underline">
-                  {cellOf(cells, slots.name)}
+                  {cellOf(row, slots.name)}
                 </span>
                 {status ? (
                   <span className="shrink-0 text-label">{status}</span>
@@ -139,9 +142,7 @@ export function PhoneRows<T extends RowData>({
               </span>
               <span className="flex min-w-0 items-center gap-1.5 truncate text-label text-fg-muted [&_a]:text-fg-muted [&_a]:no-underline">
                 {slots.id ? (
-                  <span className="mono shrink-0">
-                    {cellOf(cells, slots.id)}
-                  </span>
+                  <span className="mono shrink-0">{cellOf(row, slots.id)}</span>
                 ) : null}
                 {slots.facts.map((fact) => (
                   <span
@@ -150,7 +151,7 @@ export function PhoneRows<T extends RowData>({
                   >
                     <span aria-hidden>·</span>
                     <span className="min-w-0 truncate">
-                      {cellOf(cells, fact)}
+                      {cellOf(row, fact)}
                     </span>
                   </span>
                 ))}

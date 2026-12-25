@@ -66,6 +66,8 @@ export const studies = {
     loadError: 'Couldn’t load this study.',
   },
   tabs: {
+    active: 'Active',
+    archived: 'Archived',
     milestones: 'Milestones',
     results: 'Results',
   },

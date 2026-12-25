@@ -193,7 +193,8 @@ export function IncidentLog({
       {
         id: 'details',
         header: t('quality.incidents.columns.details'),
-        size: 200,
+        size: 160,
+        meta: { keepSize: true },
         accessorFn: incidentSummary,
         cell: ({ row }) => (
           <span className="truncate text-fg-muted">

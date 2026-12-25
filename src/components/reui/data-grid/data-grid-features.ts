@@ -61,6 +61,10 @@ export interface DataGridColumnMeta<TData> {
 
   grow?: boolean
 
+  /** A secondary column that keeps its declared width and ends in an ellipsis,
+   * so the name beside it gets the room. */
+  keepSize?: boolean
+
   /** Drop the column while every row shows the same value: it says nothing. */
   hideWhenUniform?:
     boolean | ((row: TData) => string | number | boolean | null | undefined)

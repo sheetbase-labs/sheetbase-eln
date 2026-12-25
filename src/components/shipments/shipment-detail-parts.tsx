@@ -1,3 +1,4 @@
+import { RecordProperties } from '#/components/record-page/record-side-panel'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -13,12 +14,12 @@ import {
 } from '#/components/ui/table'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
+import { notebookDataClient, recordKindLabel } from '#/lib/notebook-data'
+import { useRecordKindNames } from '#/lib/record-kind-names'
 import type { ShipmentItem, ShipmentRow } from '#/lib/shipments'
-import { DescriptionList } from '#/components/ui/layout'
 
 export function ShipmentFacts({ shipment }: { shipment: ShipmentRow }) {
   const facts: Array<[string, string]> = [
-    [t('shipments.detail.with'), shipment.counterparty],
     [t('shipments.detail.carrier'), shipment.carrier ?? ''],
     [t('shipments.detail.tracking'), shipment.tracking_reference ?? ''],
     [
@@ -40,10 +41,12 @@ export function ShipmentFacts({ shipment }: { shipment: ShipmentRow }) {
     [t('shipments.detail.condition'), shipment.condition_note ?? ''],
     [t('shipments.detail.notes'), shipment.notes ?? ''],
     [t('shipments.detail.cancelReason'), shipment.cancel_reason ?? ''],
-  ].filter((row): row is [string, string] => row[1] !== '')
+  ]
 
   return (
-    <DescriptionList labelWidth={120} className="text-body" items={facts} />
+    <RecordProperties
+      items={facts.map(([label, value]) => ({ label, value, wrap: true }))}
+    />
   )
 }
 
@@ -99,7 +102,9 @@ function ShipmentItemRow({
           <span className="truncate">{item.title}</span>
         </span>
       </TableCell>
-      <TableCell className="text-fg-muted">{item.kind ?? ''}</TableCell>
+      <TableCell className="text-fg-muted">
+        {item.kind ? recordKindLabel(item.kind) : ''}
+      </TableCell>
       <TableCell>
         {item.quantity != null
           ? `${Number(item.quantity)} ${item.unit ?? ''}`.trim()
@@ -145,6 +150,9 @@ export function ShipmentManifest({
   onArrived: (itemId: string, arrived: boolean) => void
   onNote: (itemId: string, note: string) => void
 }) {
+  // A lab's own registries are named as the lab names them.
+  useRecordKindNames(notebookDataClient)
+
   return (
     <TableBox>
       <Table aria-label={t('shipments.detail.manifest')}>

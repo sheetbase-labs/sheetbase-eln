@@ -2,6 +2,14 @@ import { useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { IconButton } from '#/components/ui/icon-button'
 import { PageHeader } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
@@ -63,19 +71,29 @@ export function BuiltInModelLayout({
         }
         actions={
           <>
-            <Button
-              nativeButton={false}
-              render={<Link to={model.surface.to} />}
-            >
-              {t('library.models.builtInModelLayout.open', {
-                label: model.surface.label,
-              })}
-            </Button>
-            {canEdit ? (
-              <Button onClick={() => setSubtypeOpen(true)}>
-                {t('library.models.builtInModelLayout.newSubtype')}
-              </Button>
-            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <IconButton
+                    variant="secondary"
+                    icon="more"
+                    label={t('common.actions.more')}
+                  />
+                }
+              />
+              <DropdownMenuContent align="end">
+                <DropdownMenuLinkItem render={<Link to={model.surface.to} />}>
+                  {t('library.models.builtInModelLayout.open', {
+                    label: model.surface.label,
+                  })}
+                </DropdownMenuLinkItem>
+                {canEdit ? (
+                  <DropdownMenuItem onClick={() => setSubtypeOpen(true)}>
+                    {t('library.models.builtInModelLayout.newSubtype')}
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
             {canEdit ? (
               <Button
                 variant="primary"

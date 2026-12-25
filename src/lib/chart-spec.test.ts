@@ -448,6 +448,59 @@ describe('applyFilters', () => {
 })
 
 describe('materialiseChart', () => {
+  it('joins a line in x order whatever order the rows came in', () => {
+    const rows = [
+      { [COL_DAYS]: 7, [COL_GCN]: 3, [COL_REP]: 'Rep 1' },
+      { [COL_DAYS]: 0, [COL_GCN]: 1, [COL_REP]: 'Rep 1' },
+      { [COL_DAYS]: 3, [COL_GCN]: 2, [COL_REP]: 'Rep 1' },
+      { [COL_DAYS]: 3, [COL_GCN]: 9, [COL_REP]: 'Rep 2' },
+      { [COL_DAYS]: 1, [COL_GCN]: 8, [COL_REP]: 'Rep 2' },
+    ]
+
+    const spec = baseSpec({
+      fields: { ...baseSpec().fields, series: { fieldId: COL_REP } },
+      display: {
+        ...baseSpec().display,
+        axes: {
+          ...baseSpec().display.axes,
+          y: { label: 'GCN per mL', scale: 'linear', unit: 'copies/mL' },
+        },
+      },
+    })
+
+    const chart = materialiseChart(spec, COLUMNS, rows)
+
+    expect(chart.series.map((s) => s.points.map((p) => p.x))).toEqual([
+      [0, 3, 7],
+      [1, 3],
+    ])
+    expect(chart.series[0]?.points.map((p) => p.y)).toEqual([1, 2, 3])
+  })
+
+  it('keeps row order on a connected scatter, which is a path on purpose', () => {
+    const rows = [
+      { [COL_DAYS]: 7, [COL_GCN]: 3 },
+      { [COL_DAYS]: 0, [COL_GCN]: 1 },
+    ]
+
+    const chart = materialiseChart(
+      baseSpec({
+        type: 'connected_scatter',
+        display: {
+          ...baseSpec().display,
+          axes: {
+            ...baseSpec().display.axes,
+            y: { label: 'GCN per mL', scale: 'linear', unit: 'copies/mL' },
+          },
+        },
+      }),
+      COLUMNS,
+      rows,
+    )
+
+    expect(chart.series[0]?.points.map((p) => p.x)).toEqual([7, 0])
+  })
+
   it('draws one strip group per category chosen for X', () => {
     const spec = baseSpec({
       type: 'strip',

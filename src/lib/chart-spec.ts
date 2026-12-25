@@ -1889,6 +1889,27 @@ export interface MaterialisedChart {
   }>
 }
 
+/**
+ * A line joins its points left to right. Rows can arrive in any order (a
+ * re-read, a late correction), and a line drawn in row order doubles back on
+ * itself, so a time course is joined in x order. A connected scatter is a path
+ * on purpose and keeps the order the rows are in.
+ */
+const JOINED_IN_X_ORDER: ReadonlySet<ChartType> = new Set([
+  'line',
+  'scatter_line',
+])
+
+function inXOrder(points: FrozenChartPoint[]): FrozenChartPoint[] {
+  // A point with no x has no place on the line, so it stays where it was.
+  if (points.some((point) => point.x === null)) return points
+
+  return points
+    .map((point, index) => ({ point, index }))
+    .sort((a, b) => (a.point.x ?? 0) - (b.point.x ?? 0) || a.index - b.index)
+    .map(({ point }) => point)
+}
+
 export function materialiseChart<Row>(
   spec: ChartSpec,
   columns: ChartColumn[],
@@ -2134,7 +2155,7 @@ export function materialiseChart<Row>(
       identifier: key,
       label,
       color,
-      points,
+      points: xCol && JOINED_IN_X_ORDER.has(type) ? inXOrder(points) : points,
       visible: configured?.visible,
     }
   })

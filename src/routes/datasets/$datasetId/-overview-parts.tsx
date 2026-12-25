@@ -31,6 +31,9 @@ import { t } from '#/copy'
 const PREVIEW_ROWS = 10
 const PREVIEW_COLUMNS = 6
 
+/** Blank columns named beside the row count; more than this are counted. */
+const NAMED_COLUMNS = 3
+
 interface PreviewField {
   field_id: string
   key: string
@@ -75,7 +78,44 @@ function useDatasetPreview(datasetId: string) {
     enabled: Boolean(schemaVersion.data),
   })
 
-  return { page, fields }
+  const rows = page.data?.rows ?? []
+  const all = fields.data ?? []
+  const blank = new Set(all.filter((field) => !hasValues(rows, [field])))
+  const filled = all.filter((field) => !blank.has(field))
+
+  return {
+    page,
+    rows,
+    columns: (filled.length ? filled : all).slice(0, PREVIEW_COLUMNS),
+    // Named beside the row count, so a column left out is never a surprise.
+    blank: filled.length ? [...blank] : [],
+    planned:
+      rows.length > 0 &&
+      all.length > 0 &&
+      filled.length === 0 &&
+      (page.data?.totalCount ?? 0) <= rows.length,
+  }
+}
+
+function rowCountLine(
+  shown: number,
+  total: number,
+  blank: readonly PreviewField[],
+): string {
+  if (blank.length === 0)
+    return t('data.datasetOverview.firstRowsCount', { shown, total })
+
+  return blank.length > NAMED_COLUMNS
+    ? t('data.datasetOverview.firstRowsBlankMany', {
+        shown,
+        total,
+        count: blank.length,
+      })
+    : t('data.datasetOverview.firstRowsBlank', {
+        shown,
+        total,
+        columns: blank.map((field) => field.label).join(', '),
+      })
 }
 
 function readsLeft(logicalType: string): boolean {
@@ -90,15 +130,17 @@ function hasValues(
     columns.some((f) => {
       const value = row.values[f.field_id]
 
-      return value !== null && value !== undefined && value !== ''
+      return Array.isArray(value)
+        ? value.length > 0
+        : value !== null && value !== undefined && value !== ''
     }),
   )
 }
 
 export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
-  const { page, fields } = useDatasetPreview(dataset.uuid)
-  const rows = page.data?.rows ?? []
-  const columns = (fields.data ?? []).slice(0, PREVIEW_COLUMNS)
+  const { page, rows, columns, blank, planned } = useDatasetPreview(
+    dataset.uuid,
+  )
 
   const linkIds = linkedRecordIds(
     rows.flatMap((row) =>
@@ -120,7 +162,7 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
   )
 
   // Planned rows with nothing filled in yet are one line, not a table of dashes.
-  if (rows.length && columns.length && !hasValues(rows, columns))
+  if (planned)
     return (
       <Section title={t('data.datasetOverview.firstRows')}>
         <Muted>
@@ -133,12 +175,7 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
     <Section
       title={t('data.datasetOverview.firstRows')}
       count={
-        rows.length
-          ? t('data.datasetOverview.firstRowsCount', {
-              shown: rows.length,
-              total: dataset.rows,
-            })
-          : undefined
+        rows.length ? rowCountLine(rows.length, dataset.rows, blank) : undefined
       }
     >
       {rows.length && columns.length ? (

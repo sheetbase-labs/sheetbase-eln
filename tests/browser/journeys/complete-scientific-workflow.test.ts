@@ -613,9 +613,13 @@ test('an imported plate analysis remains reconstructable after independent revie
 
       await expect(submit).toBeVisible({ timeout: 5_000 })
     }).toPass({ timeout: 45_000 })
-    await submit
-      .getByRole('checkbox', { name: new RegExp(reviewer.name) })
-      .check()
+    // The box is on once the automatic choice has landed; before that a
+    // click would be turned back off by it.
+    const reviewerBox = submit.getByRole('checkbox', {
+      name: new RegExp(reviewer.name),
+    })
+    await expect(reviewerBox).toBeEnabled()
+    await reviewerBox.check()
     await submit.getByRole('button', { name: 'Submit', exact: true }).click()
 
     await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/, {

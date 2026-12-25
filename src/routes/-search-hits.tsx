@@ -18,7 +18,7 @@ export function MeaningSection({
 }) {
   return (
     <section
-      className="mb-6 flex flex-col gap-2"
+      className="mt-6 flex flex-col gap-2 last:mb-6"
       aria-label={t('projects.searchMeaning.heading')}
       data-testid="search-by-meaning"
     >
@@ -62,7 +62,7 @@ export function PluginsSection({
 }) {
   return (
     <section
-      className="mt-6 mb-6 flex flex-col gap-2"
+      className="mt-6 flex flex-col gap-2 last:mb-6"
       aria-label={t('plugins.search.heading')}
       data-testid="search-by-plugins"
     >

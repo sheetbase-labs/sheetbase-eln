@@ -77,7 +77,6 @@ export function SearchResultsSection({
         query={query}
         q={q}
         projectNames={projectNames}
-        showMeaning={meaning.showMeaning}
       />
 
       <LoadMore
@@ -191,28 +190,24 @@ function SearchWordResults({
   query,
   q,
   projectNames,
-  showMeaning,
 }: {
   results: SearchResult[]
   query: ResultsQuery
   q: string
   projectNames: ReadonlyMap<string, string> | undefined
-  showMeaning: boolean
 }) {
   if (!results.length && !query.isLoading) return null
 
+  const height = results.length * 33 + 52
+
   return (
     <div
-      // The set height is the table's. Phone rows are taller, so there the
-      // list takes the room it needs and the sections below start after it.
-      className={
-        showMeaning ? 'shrink-0 max-md:h-auto! md:mb-4' : 'min-h-0 flex-1'
-      }
+      // The table takes the room the sections below it leave, up to its own
+      // length. Phone rows are taller, so there the list takes what it needs.
+      className="max-md:max-h-none! max-md:min-h-0! max-md:flex-none md:flex-1"
       style={
-        showMeaning
-          ? {
-              height: Math.min(results.length * 33 + 52, 420),
-            }
+        results.length > 0
+          ? { minHeight: Math.min(height, 420), maxHeight: height }
           : undefined
       }
     >

@@ -74,6 +74,20 @@ describe('RegistryGrid groups', () => {
     expect(heads).toContain('Name')
   })
 
+  it('names a group when its first columns are hidden', () => {
+    render(
+      <RegistryGrid
+        label="Rows"
+        rows={grouped}
+        columns={columns.filter((column) => column.id !== 'name')}
+        getRowId={(row) => row.id}
+        groupedBy="kind"
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /Cells/ })).toBeTruthy()
+  })
+
   it('selects only the rows on screen, never those in a folded group', async () => {
     const setMany = vi.fn()
 

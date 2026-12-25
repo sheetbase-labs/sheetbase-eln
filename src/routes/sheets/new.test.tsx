@@ -67,59 +67,44 @@ describe('/sheets/new search', () => {
     expect(validate({ project: '', returnTo: '//evil.example' })).toEqual({})
   })
 
-  it('starts a local sheet by focusing and scrolling only its own form', async () => {
+  it('makes the start part of the form and names its one button by it', async () => {
     // SAFETY: the page reads only the workspace id from its route context;
-
     vi.spyOn(Route, 'useRouteContext').mockReturnValue({
       context: { workspace: { id: 'w1' } },
     } as ReturnType<typeof Route.useRouteContext>)
     vi.spyOn(Route, 'useSearch').mockReturnValue({})
+    vi.spyOn(notebookDataClient, 'list').mockResolvedValue([])
     const NewSheet = Route.options.component!
 
-    const first = renderInRouter(
+    const { container } = renderInRouter(
       <QueryClientProvider client={new QueryClient()}>
         <NewSheet />
       </QueryClientProvider>,
     )
 
-    const second = renderInRouter(
-      <QueryClientProvider client={new QueryClient()}>
-        <NewSheet />
-      </QueryClientProvider>,
-    )
+    const page = within(container)
 
-    const firstName = await within(
-      first.container,
-    ).findByRole<HTMLInputElement>('textbox', {
+    const name = await page.findByRole<HTMLInputElement>('textbox', {
       name: 'Name',
     })
 
-    const secondName = await within(second.container).findByRole('textbox', {
-      name: 'Name',
-    })
+    fireEvent.change(name, { target: { value: 'Keep this draft' } })
+    expect(
+      page.getByRole('button', { name: 'Create blank sheet' }),
+    ).toBeTruthy()
+    expect(page.queryByText('Dataset')).toBeNull()
 
-    const firstScroll = vi.fn()
-    const secondScroll = vi.fn()
-    firstName.closest('div')!.scrollIntoView = firstScroll
-    secondName.closest('div')!.scrollIntoView = secondScroll
-    fireEvent.change(firstName, { target: { value: 'Keep this draft' } })
-    fireEvent.click(
-      within(second.container).getByRole('button', { name: /Paste a table/ }),
-    )
-    expect(document.activeElement).toBe(secondName)
-    expect(secondScroll).toHaveBeenCalledTimes(1)
-    expect(firstScroll).not.toHaveBeenCalled()
-    expect(firstName.value).toBe('Keep this draft')
+    fireEvent.click(page.getByRole('radio', { name: /Paste a table/ }))
     expect(
-      within(second.container).getByRole('button', {
-        name: 'Create sheet and paste',
-      }),
+      page.getByRole('button', { name: 'Create sheet and paste' }),
     ).toBeTruthy()
+
+    fireEvent.click(page.getByRole('radio', { name: /From a dataset/ }))
+    expect(page.getByText('Dataset')).toBeTruthy()
     expect(
-      within(first.container).getByRole('button', {
-        name: 'Create blank sheet',
-      }),
-    ).toBeTruthy()
+      page.getByRole('button', { name: 'Open dataset in a new sheet' }),
+    ).toHaveProperty('disabled', true)
+    expect(name.value).toBe('Keep this draft')
   })
 
   it('does not offer Create until the experiment it opened from has been read', async () => {

@@ -3052,13 +3052,8 @@ export const notebook = {
   },
   sheetsNew: {
     title: 'From a dataset',
-    body: 'Pick a dataset to see its columns in a sheet. They stay read-only and come from the dataset.',
-    fromATemplateTitle: 'From a template',
     pasteATableTitle: 'Paste a table',
-    body3:
-      'Paste cells or read a CSV into a new sheet. Values stay local until you add a column to a dataset.',
     blankSheetTitle: 'Blank sheet',
-    body4: 'Start with local columns only, then add them to a dataset.',
     sheetCreated: 'Sheet created',
     description: 'It’s in {identifier}’s notebook.',
     itBelongsToIdentifierDescription:
@@ -3069,42 +3064,29 @@ export const notebook = {
     couldNotCreateThe: 'Couldn’t create the sheet',
     theDatabaseRefusedItDescription: 'The database refused it.',
     newSheetTitle: 'New sheet',
-    combineDatasetColumnsAnd:
-      'Combine dataset columns and local working data in a sheet.',
-    startingFromWhereYouTitle: 'Starting from where you were',
-    inNotebook: 'In notebook',
-    showingDataset: 'Showing dataset',
-    inProject: 'In project',
-    thisSheetIsEmptyTitle: 'This sheet is empty',
-    aWorkingSheetIsDescription:
-      'A working sheet is for trying things. Bring in data you want to look at, then add local columns to explore it.',
     aSignedNotebookTakes:
       'A signed notebook takes no new blocks. Amend it first, or create the sheet in the project instead.',
     identifierIsSignedTitle: '{identifier} is signed.',
     checkYourWorkspaceAccess:
       'Check your workspace access and connection. No sheet has been created.',
     sheetCompatibilityCouldNotTitle: 'Sheet compatibility couldn’t be checked',
-    madeFromColumnsTitle: 'The sheet shows the dataset’s columns',
-    madeFromColumns:
-      'No saved sheet layout fits this dataset, so Sheetbase makes one from its columns. Every column and row is there to open.',
     label: 'Sheet layout',
     hint: 'Decides which of the dataset’s columns the sheet shows.',
     projectLabel: 'Project',
     nameLabel: 'Name',
-    pasteATableInto: 'Paste a table into it once it exists',
-    ariaLabel: 'Paste a table into it',
     openDatasetInA: 'Open dataset in a new sheet',
     createSheetAndPaste: 'Create sheet and paste',
     createBlankSheet: 'Create blank sheet',
     theDatabaseRefusedTo:
       'The database refused to create or resolve this sheet.',
     sheetCouldNotBeTitle: 'Sheet couldn’t be opened',
-    sheetsKeepLocalChanges:
-      'Sheets keep local changes separate from the source dataset. Sheets added to a notebook are frozen as evidence on submission.',
     untitledSheet: 'Untitled sheet',
-    thisProject: 'this project',
-    body2:
-      'Pick a notebook template, then choose Use template to start a notebook with its sheets and fields.',
+    startWith: 'Start with',
+    blankBody: 'Your own columns and rows.',
+    pasteBody: 'Cells from Excel, or a CSV file.',
+    datasetBody: 'Its columns, read-only, beside your own.',
+    datasetLabel: 'Dataset',
+    goesIntoNotebook: 'It goes into the notebook of',
   },
   notebookPage: {
     noEditAccess:

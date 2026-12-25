@@ -4,6 +4,7 @@ import {
   useIndependentReviewRequired,
 } from '#/lib/independent-review'
 import { Outlet, getRouteApi } from '@tanstack/react-router'
+import { useProjectEditable } from '#/lib/use-project-editable'
 import { useInstantRow } from '#/lib/instant'
 import { experimentEntity } from './-experiment-instant'
 import { customFinish } from '#/lib/record-workflows'
@@ -60,12 +61,28 @@ import {
 
 const Route = getRouteApi('/experiments/$expId')
 
+// The role allows it and the project is open to this person: an archived
+// project refuses every write, so none is offered.
+function useCanWriteExperiment(
+  role: Parameters<typeof hasCapability>[0],
+  projectId: string | null | undefined,
+): boolean {
+  const projectEditable = useProjectEditable(projectId)
+
+  return hasCapability(role, 'record.create') && projectEditable
+}
+
 export function ExperimentLayout() {
   const { expId } = Route.useParams()
   const { context } = Route.useRouteContext()
 
-  const canWrite = hasCapability(context.workspace?.role, 'record.create')
   const record = useExperimentRecord(expId)
+
+  const canWrite = useCanWriteExperiment(
+    context.workspace?.role,
+    record.data?.project_id,
+  )
+
   const links = useExperimentLinks(expId)
   const seriesHead = useIsSeriesHead(expId)
   const partsQuery = useRecordParts(expId)

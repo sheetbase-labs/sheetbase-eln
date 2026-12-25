@@ -97,7 +97,7 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
       withdrawals.length === 0 &&
       !measurements.data?.length &&
       !created &&
-      !derived.data?.length ? (
+      derived.data.length === 0 ? (
         <Muted>{t('library.samples.summary.nothingYet')}</Muted>
       ) : null}
     </div>

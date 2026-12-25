@@ -201,8 +201,6 @@ function ActivityEntryLine({
 function ActivityRunRow({ run }: { run: ActivityRun }) {
   const [first] = run.entries
 
-  if (!first) return null
-
   if (run.entries.length === 1)
     return (
       <li data-record-activity-entry>

@@ -115,8 +115,8 @@ describe('SCI-002 protocol and procedure blocks', () => {
     )
 
     expect(screen.getByText('RNA extraction')).toBeTruthy()
-    expect(screen.getByText(/PRO-042 · revision revision/)).toBeTruthy()
-    expect(screen.getByText('Version 3.2')).toBeTruthy()
+    expect(screen.getByText('PRO-042 · Version 3.2')).toBeTruthy()
+    expect(screen.queryByText(/revision-/)).toBeNull()
     expect(screen.getByText('Approved')).toBeTruthy()
     expect(await screen.findByText('Protocol archived')).toBeTruthy()
     expect(screen.queryByRole('button')).toBeNull()

@@ -4,7 +4,7 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 // SAFETY: plain JavaScript modules shared with the editor and commit hooks.
-import { scan } from '../../scripts/check-ui.mjs'
+import { pluginScreens, scan } from '../../scripts/check-ui.mjs'
 import { INDEX, RULES, findings } from '../../scripts/lib/ui-rules.mjs'
 
 /**
@@ -37,9 +37,10 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-const found: Partial<Record<string, Partial<Record<string, number[]>>>> = scan(
-  walk(join(ROOT, 'src')),
-)
+const found: Partial<Record<string, Partial<Record<string, number[]>>>> = scan([
+  ...walk(join(ROOT, 'src')),
+  ...pluginScreens(),
+])
 
 const exceptions = readJson<Reasons>('src/lib/ui-exceptions.json')
 const baseline = readJson<Counts>('src/lib/ui-baseline.json')

@@ -137,6 +137,7 @@ export function RecordLinks({
 
 function activityLine(entry: ActivityEntry, count = 1): string {
   const what = entry.target ? `${entry.title} · ${entry.target}` : entry.title
+
   const times =
     count > 1 ? ` ${t('notebook.recordPage.activityTimes', { count })}` : ''
 

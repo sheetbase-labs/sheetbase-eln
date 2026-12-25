@@ -36,7 +36,7 @@ export function ProjectElnMenuItems({
           { description: t('backgroundTasks.toast.startedBody') },
         )
       })
-      .catch((error: unknown) =>
+      .catch((error) =>
         toast.error(
           error instanceof Error
             ? error.message

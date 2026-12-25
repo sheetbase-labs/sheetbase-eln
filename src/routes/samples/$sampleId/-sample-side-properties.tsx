@@ -17,6 +17,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { t } from '#/copy'
 
+import { useAddedFieldsEditable } from '#/components/models/added-fields'
 import { useSampleFieldsEdit } from './-sample-fields-edit'
 import {
   samplePropertyItems,
@@ -41,8 +42,8 @@ export function SampleSideProperties({
   project: { id: string; title: string } | null
   onEdit?: () => void
 }) {
-  const { setOpen: setFieldsOpen, editable: fieldsEditable } =
-    useSampleFieldsEdit()
+  const { setOpen: setFieldsOpen } = useSampleFieldsEdit()
+  const fieldsEditable = useAddedFieldsEditable('sample', sample.id)
 
   const events = useQuery({
     queryKey: sampleEventsQueryKey(sample.id),

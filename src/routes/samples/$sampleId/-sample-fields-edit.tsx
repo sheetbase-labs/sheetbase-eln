@@ -3,8 +3,6 @@ import { createContext, useContext, useMemo, useState } from 'react'
 interface SampleFieldsEdit {
   open: boolean
   setOpen: (open: boolean) => void
-  editable: boolean
-  setEditable: (editable: boolean) => void
 }
 
 const SampleFieldsEditContext = createContext<SampleFieldsEdit | null>(null)
@@ -19,12 +17,8 @@ export function SampleFieldsEditProvider({
   children: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
-  const [editable, setEditable] = useState(false)
 
-  const value = useMemo(
-    () => ({ open, setOpen, editable, setEditable }),
-    [open, editable],
-  )
+  const value = useMemo(() => ({ open, setOpen }), [open])
 
   return (
     <SampleFieldsEditContext.Provider value={value}>

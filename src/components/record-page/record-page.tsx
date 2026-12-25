@@ -183,16 +183,7 @@ function RecordPageBody({
           )
         }
         notice={stateLine}
-        tabs={
-          aboveTabs ? (
-            <div className="flex flex-col gap-1.5">
-              {aboveTabs}
-              {tabs ? <Tabs {...withoutZeroCounts(tabs)} /> : null}
-            </div>
-          ) : tabs ? (
-            <Tabs {...withoutZeroCounts(tabs)} />
-          ) : undefined
-        }
+        tabs={headerTabs(aboveTabs, tabs)}
       />
       <div className="flex min-h-0 flex-1">
         <div
@@ -219,6 +210,22 @@ function RecordPageBody({
         ) : null}
       </div>
       {overlays}
+    </div>
+  )
+}
+
+function headerTabs(
+  aboveTabs: React.ReactNode,
+  tabs: TabsProps | undefined,
+): React.ReactNode {
+  const row = tabs ? <Tabs {...withoutZeroCounts(tabs)} /> : undefined
+
+  if (!aboveTabs) return row
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {aboveTabs}
+      {row}
     </div>
   )
 }

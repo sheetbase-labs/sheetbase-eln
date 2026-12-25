@@ -210,7 +210,6 @@ function AnalysisHome() {
         header: t('data.analysisList.name'),
         size: 240,
         accessorFn: (a) => a.name,
-        meta: { cellClassName: 'font-medium' },
         cell: ({ row }) => (
           <RowLink row={row.original} onOpen={openAnalysis}>
             {row.original.name}

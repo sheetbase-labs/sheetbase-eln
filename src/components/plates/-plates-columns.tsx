@@ -71,9 +71,7 @@ export function usePlateRunColumns(
         size: 240,
         accessorFn: (r) => r.name,
         cell: ({ row }) => (
-          <span className="truncate font-medium text-fg">
-            {row.original.name}
-          </span>
+          <span className="truncate text-fg">{row.original.name}</span>
         ),
       },
       {
@@ -168,9 +166,7 @@ export function usePlateWorklistColumns(): RegistryColumn<PlateWorklistRow>[] {
         size: 240,
         accessorFn: (w) => w.name,
         cell: ({ row }) => (
-          <span className="truncate font-medium text-fg">
-            {row.original.name}
-          </span>
+          <span className="truncate text-fg">{row.original.name}</span>
         ),
       },
       {

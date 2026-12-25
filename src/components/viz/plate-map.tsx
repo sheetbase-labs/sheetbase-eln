@@ -238,7 +238,7 @@ export function PlateMap({
 
   const legendEntries = roleLegend ?? bands
 
-  const wellSize = compact ? 'min-w-5' : 'min-w-6'
+  const wellSize = compact ? 'min-w-5' : 'min-w-5 sm:min-w-6'
   const labelSize = compact ? 'w-5' : 'w-6'
   const gap = compact ? 'gap-0.5' : 'gap-1'
 
@@ -282,7 +282,9 @@ export function PlateMap({
         role="grid"
         aria-label={ariaLabel}
         className="inline-block"
-        style={{ minWidth: compact ? '18rem' : '24rem' }}
+        // A phone narrower than the usual width shows smaller wells, so a
+        // 96-well plate keeps its last column (often controls) on screen.
+        style={{ minWidth: compact ? '18rem' : 'min(24rem, 100%)' }}
         onKeyDown={handleKeyDown}
       >
         {/* Column header row */}

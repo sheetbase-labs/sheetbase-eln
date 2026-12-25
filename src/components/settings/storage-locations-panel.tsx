@@ -193,6 +193,9 @@ export function StorageLocationsPanel({
           ) : null}
         </div>
         <OutOfRangeNotice tree={data} onSelect={setSelectedId} />
+        {!selected && sites.length > 0 ? (
+          <Muted>{t('settings.storageLocationsPanel.pickSiteRoom')}</Muted>
+        ) : null}
         {sites.length === 0 ? (
           <EmptyState
             icon="box"
@@ -252,11 +255,11 @@ export function StorageLocationsPanel({
           />
         ) : null}
       </SettingsBody>
-      <aside
-        aria-label={t('settings.storageLocationsPanel.locationDetailsAria')}
-        className="shrink-0 border-t border-border bg-surface p-4 lg:w-[320px] lg:border-l lg:border-t-0"
-      >
-        {selected ? (
+      {selected ? (
+        <aside
+          aria-label={t('settings.storageLocationsPanel.locationDetailsAria')}
+          className="shrink-0 border-t border-border bg-surface p-4 lg:w-[320px] lg:border-l lg:border-t-0"
+        >
           <LocationDetails
             key={selected.id}
             node={selected}
@@ -267,10 +270,8 @@ export function StorageLocationsPanel({
             onAdd={(level) => setAdding({ level, parent: selected })}
             onChanged={refresh}
           />
-        ) : (
-          <Muted>{t('settings.storageLocationsPanel.pickSiteRoom')}</Muted>
-        )}
-      </aside>
+        </aside>
+      ) : null}
       {adding ? (
         <AddLocationDialog
           level={adding.level}

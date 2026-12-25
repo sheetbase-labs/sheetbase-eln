@@ -33,7 +33,7 @@ export function AddStepMenu({
       >
         {t('data.stepList.addStep')}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[252px]">
+      <DropdownMenuContent align="start" className="min-w-[252px]">
         {ADD_GROUPS.map((group) => (
           <DropdownMenuGroup key={group.label}>
             <DropdownMenuLabel className="pt-[7px]">

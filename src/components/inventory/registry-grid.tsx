@@ -888,8 +888,8 @@ export function RegistryGrid<T extends RowData>({
         footer={
           phone ? null : (
             <HiddenColumns
-              empty={autoHidden.map((id) => ({ id, label: labelOf(id) }))}
-              fit={[...dropped].map((id) => ({ id, label: labelOf(id) }))}
+              empty={namedColumns(autoHidden, labelOf)}
+              fit={namedColumns([...dropped], labelOf)}
               onShowEmpty={showEmpty}
               onShowFit={showFit}
             />
@@ -1025,6 +1025,18 @@ function RegistryTable<T extends RowData>({
  * the same on every row). Said once, under the table, with a way back.
  */
 type HiddenColumn = { id: string; label: string }
+
+/** A column with no header, such as row actions, has no name to offer. */
+function namedColumns(
+  ids: string[],
+  labelOf: (id: string) => string,
+): HiddenColumn[] {
+  return ids.flatMap((id) => {
+    const label = labelOf(id)
+
+    return label.trim() === '' ? [] : [{ id, label }]
+  })
+}
 
 function HiddenColumns({
   empty,

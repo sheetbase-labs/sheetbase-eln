@@ -252,13 +252,9 @@ export function ViewControls({
           >
             {t('common.actions.filter')}
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-[220px]">
+          <DropdownMenuContent className="min-w-[220px]">
             {filters.map((f) => (
-              <DropdownMenuItem
-                key={f}
-                className="pl-[30px]"
-                onClick={() => onFilter(f)}
-              >
+              <DropdownMenuItem key={f} onClick={() => onFilter(f)}>
                 {f}…
               </DropdownMenuItem>
             ))}
@@ -294,13 +290,12 @@ export function FieldsButton({
       >
         {t('library.inventory.list.fields')}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[200px]">
+      <DropdownMenuContent align="end" className="min-w-[200px]">
         {fields.map((f) => (
           <DropdownMenuItem
             key={f}
             closeOnClick={false}
             icon={hiddenSet.has(f) ? undefined : 'check'}
-            className={hiddenSet.has(f) ? 'pl-[30px]' : ''}
             onClick={() => onToggle(f)}
           >
             {f}

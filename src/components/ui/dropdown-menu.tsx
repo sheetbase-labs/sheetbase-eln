@@ -1,3 +1,4 @@
+import { Children, isValidElement } from 'react'
 import { Menu as MenuPrimitive } from '@base-ui/react/menu'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
@@ -6,6 +7,10 @@ import { useFloatingBoundary } from '#/lib/visible-area'
 
 export const DropdownMenu = MenuPrimitive.Root
 export const DropdownMenuTrigger = MenuPrimitive.Trigger
+
+/** Once one item has an icon or a tick, the items without one line up with it. */
+const ALIGN_WITH_ICONS =
+  '[&:has([data-menu-icon])_[data-slot=dropdown-menu-item]:not(:has([data-menu-icon]))]:pl-[30px]'
 
 export function DropdownMenuContent({
   className,
@@ -22,7 +27,8 @@ export function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            'flex max-h-(--available-height) min-w-[200px] flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay outline-none origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out data-ending-style:scale-[.97] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[.97] data-starting-style:opacity-0',
+            'flex max-h-(--available-height) min-w-[200px] max-w-[min(360px,var(--available-width))] flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-overlay outline-none origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out data-ending-style:scale-[.97] data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-[.97] data-starting-style:opacity-0',
+            ALIGN_WITH_ICONS,
             className,
           )}
           {...props}
@@ -45,7 +51,7 @@ function MenuPositioner(props: MenuPrimitive.Positioner.Props) {
 }
 
 const itemCls =
-  'flex h-[30px] w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 text-body text-fg no-underline outline-none hover:no-underline data-highlighted:bg-surface-hover data-highlighted:text-fg data-disabled:cursor-default data-disabled:text-fg-faint [&_svg]:text-fg-muted'
+  'flex h-[30px] w-full shrink-0 cursor-pointer select-none items-center gap-2 rounded-sm px-2 text-body text-fg no-underline max-md:h-10 outline-none hover:no-underline data-highlighted:bg-surface-hover data-highlighted:text-fg data-disabled:cursor-default data-disabled:text-fg-faint [&_svg]:text-fg-muted'
 
 type ItemExtras = { icon?: IconName; hint?: React.ReactNode; danger?: boolean }
 
@@ -54,10 +60,19 @@ function ItemInner({
   hint,
   children,
 }: ItemExtras & { children?: React.ReactNode }) {
+  const text = !Children.toArray(children).some((child) =>
+    isValidElement(child),
+  )
+
   return (
     <>
-      {icon ? <Icon name={icon} size={14} /> : null}
-      <span className="flex min-w-0 flex-1 items-center gap-2 truncate [&_svg]:shrink-0">
+      {icon ? <Icon name={icon} size={14} data-menu-icon="" /> : null}
+      <span
+        className={cn(
+          'min-w-0 flex-1 truncate',
+          !text && 'flex items-center gap-2 [&_svg]:shrink-0',
+        )}
+      >
         {children}
       </span>
       {hint ? (

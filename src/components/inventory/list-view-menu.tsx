@@ -83,7 +83,7 @@ export function ListViewMenu<T extends RowData>({
           />
         }
       />
-      <DropdownMenuContent align="end" className="w-[220px]">
+      <DropdownMenuContent align="end" className="min-w-[220px]">
         {hideable.length > 0 && view ? (
           <>
             <DropdownMenuGroup>
@@ -99,7 +99,6 @@ export function ListViewMenu<T extends RowData>({
                     key={column.id}
                     closeOnClick={false}
                     icon={on ? 'check' : undefined}
-                    className={on ? '' : 'pl-[30px]'}
                     onClick={() => column.toggleVisibility(!on)}
                   >
                     {getColumnHeaderLabel(column)}
@@ -111,10 +110,7 @@ export function ListViewMenu<T extends RowData>({
                   </DropdownMenuItem>
                 )
               })}
-              <DropdownMenuItem
-                className="pl-[30px]"
-                onClick={() => view.reset()}
-              >
+              <DropdownMenuItem onClick={() => view.reset()}>
                 {t('library.listView.reset')}
               </DropdownMenuItem>
             </DropdownMenuGroup>

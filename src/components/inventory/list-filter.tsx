@@ -19,6 +19,7 @@ import { activeFilter } from '#/lib/list-filter'
 import { withoutPills } from '#/lib/quick-filter'
 import { ListQuickFilters } from './list-quick-filters'
 import type { QuickPill } from './list-quick-filters'
+import { Skeleton } from '#/components/ui/skeleton'
 import { Toolbar } from '#/components/ui/toolbar'
 
 const FilterBuilder = lazy(() =>
@@ -113,7 +114,7 @@ export function ListFilterButton({
             />
           </div>
         ) : null}
-        <Suspense fallback={null}>
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
           <FilterBuilder
             variant="inline"
             node={filter.tree ?? start}

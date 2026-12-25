@@ -445,7 +445,7 @@ function RoleMenu({
       >
         {t('projects.projectMembers.menu.trigger')}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[240px]">
+      <DropdownMenuContent align="end" className="min-w-[240px]">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             {t('projects.projectMembers.menu.heading')}
@@ -454,7 +454,6 @@ function RoleMenu({
             <DropdownMenuItem
               key={level.value}
               icon={accessLevel === level.value ? 'check' : undefined}
-              className={accessLevel === level.value ? '' : 'pl-[30px]'}
               onClick={() => onRole(level.value)}
             >
               {t(`projects.projectMembers.access.${level.value}`)}

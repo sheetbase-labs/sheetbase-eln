@@ -43,7 +43,7 @@ function Calendar({
         ),
         range_end: 'day-range-end',
         selected:
-          'rounded-md bg-primary text-primary-foreground [&>button]:text-primary-foreground [&>button]:hover:bg-transparent hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground',
+          'rounded-md bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary-hover [&>button]:hover:text-primary-foreground',
         today: 'bg-accent text-accent-foreground',
         outside: 'day-outside text-muted-foreground opacity-50',
         disabled: 'text-muted-foreground opacity-50',

@@ -196,7 +196,7 @@ function StatusRow({
               />
             }
           />
-          <DropdownMenuContent align="end" className="w-[220px]">
+          <DropdownMenuContent align="end" className="min-w-[220px]">
             <DropdownMenuItem
               icon="arrowUp"
               disabled={first}

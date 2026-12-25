@@ -2915,6 +2915,7 @@ export const library = {
       scanLabel: 'Scan',
       registerFromList: 'Paste a list or file',
       registerSample: 'Register sample',
+      enterAnAmountOfZero: 'Enter an amount of zero or more.',
       noPermission:
         'Only members who can edit a project can register samples in it.',
       registerFailed: 'Couldn’t register the sample.',

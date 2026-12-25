@@ -1331,15 +1331,16 @@ function WeekGrid({
                                 x < today && 'opacity-70',
                               )}
                             >
-                              <span className="num block truncate text-caption text-fg-muted">
+                              <span className="num block text-caption text-fg-muted">
                                 {b.start}–{b.end}
-                                {' · '}
-                                {b.mine
-                                  ? t('projects.schedulePage.you')
-                                  : b.who}
                               </span>
                               <span className="line-clamp-2 break-words font-medium">
                                 {b.title}
+                              </span>
+                              <span className="block truncate text-caption text-fg-muted">
+                                {b.mine
+                                  ? t('projects.schedulePage.you')
+                                  : b.who}
                               </span>
                             </Button>
                           </li>

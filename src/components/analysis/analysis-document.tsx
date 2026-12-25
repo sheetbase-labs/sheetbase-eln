@@ -202,7 +202,7 @@ export function ChartStack({
           >
             <div className="mb-1 flex items-center justify-between gap-2">
               <SectionHeading level="small">
-                {i + 1} · {chartTitle(spec)}
+                {single ? chartTitle(spec) : `${i + 1} · ${chartTitle(spec)}`}
               </SectionHeading>
             </div>
             <ChartRenderer
@@ -214,6 +214,7 @@ export function ChartStack({
               loading={loading}
               plotHeight={320}
               fillPlot={single}
+              className="rounded-none border-0 bg-transparent shadow-none"
               showTableAlternative={false}
             />
           </Card>
@@ -251,10 +252,14 @@ export function ChartSettings({
 
   return (
     <InspectorSection
-      title={t('data.analysisDocument.chart', {
-        value: selected + 1,
-        value2: chartTitle(spec),
-      })}
+      title={
+        charts.length === 1
+          ? chartTitle(spec)
+          : t('data.analysisDocument.chart', {
+              value: selected + 1,
+              value2: chartTitle(spec),
+            })
+      }
     >
       <div className="flex flex-col gap-2">
         <Field

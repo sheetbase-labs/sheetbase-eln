@@ -699,3 +699,27 @@ test.describe('phone sweep', () => {
     expect(problems).toEqual([])
   })
 })
+
+test('a model’s records follow Group on a phone, and a row opens its record', async ({
+  page,
+}) => {
+  await signIn(page)
+  await emulatePhone(page)
+  await page.goto('/models/aav_vector')
+  await waitForHydration(page)
+
+  const list = page.getByRole('list', { name: /AAV vector/ })
+
+  await expect(list.locator('[data-phone-row]')).toHaveCount(5)
+  await page.getByRole('button', { name: /^Group/ }).click()
+  await page.getByRole('menuitem', { name: 'Serotype' }).click()
+  await page.keyboard.press('Escape')
+  await expect(
+    list
+      .getByRole('listitem')
+      .filter({ hasNot: page.locator('[data-phone-row]') }),
+  ).toHaveCount(3)
+
+  await list.getByText('AAV9-CMV-EGFP').click()
+  await expect(page).toHaveURL(/\/records\//)
+})

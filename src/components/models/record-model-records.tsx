@@ -1,7 +1,7 @@
 import { ModelFieldValueText } from '#/components/models/person-names'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
@@ -9,9 +9,10 @@ import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { useOpenRow } from '#/components/workspace/workspace-navigation'
 import { useBulkSelection } from '#/components/inventory/bulk-selection'
 import { useListView } from '#/lib/list-views'
-import { ListToolbar, MobileList } from '#/components/inventory/list'
+import { ListToolbar } from '#/components/inventory/list'
 import { useColumnFilter } from '#/components/inventory/column-filter'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import { pickerStatus } from '#/components/record-picker/record-picker-data'
@@ -129,6 +130,12 @@ function useRecordList(modelKey: string) {
     ready: !fieldsQuery.isLoading && !recordsQuery.isLoading,
   })
 
+  const openRecord = useOpenRow<RecordModelRecord>(
+    useNavigate(),
+    (record) => `/records/${record.id}`,
+    (record) => record.title,
+  )
+
   const columns = useMemo<RegistryColumn<RecordModelRecord>[]>(() => {
     const base: RegistryColumn<RecordModelRecord>[] = [
       {
@@ -226,7 +233,7 @@ function useRecordList(modelKey: string) {
       ...judgedColumns,
       ...plugin.columns,
     ]
-  }, [fields, modelKey, judged, verdictByRecord, plugin])
+  }, [fields, judged, verdictByRecord, plugin, openRecord])
 
   const { filter, rows: visible } = useColumnFilter(columns, searched, records)
   const arrange = useListArrange({ rows: visible, columns, view })
@@ -268,6 +275,7 @@ function useRecordList(modelKey: string) {
     setQ,
     filter,
     arrange,
+    openRecord,
     results,
     setResults,
     judged,
@@ -338,10 +346,9 @@ function RecordListToolbar({
               />
             }
           >
-            {t('common.actions.new')}
+            <span className="md:hidden">{t('common.actions.new')}</span>
             <span className="max-md:hidden">
-              {' '}
-              {model.data?.name ?? 'record'}
+              {t('common.actions.new')} {model.data?.name ?? 'record'}
             </span>
           </Button>
         </>
@@ -381,13 +388,15 @@ function RecordModelRecordList({
     return <ModelNotFound modelKey={modelKey} />
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-4 md:px-6">
-      <PluginActionBar
-        actions={plugin.actions}
-        selected={selected}
-        fields={fields}
-        runner={plugin.runner}
-      />
+    <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 pb-4 md:px-6">
+      <div className="pt-3 empty:hidden">
+        <PluginActionBar
+          actions={plugin.actions}
+          selected={selected}
+          fields={fields}
+          runner={plugin.runner}
+        />
+      </div>
       {plugin.runner.dialog}
       <div className="-mx-4 md:-mx-6">
         <RecordListToolbar
@@ -481,7 +490,7 @@ function RecordModelTable({
     visible,
     bulk,
     arrange,
-    fields,
+    openRecord,
     plugin,
     columns,
     loading,
@@ -490,7 +499,7 @@ function RecordModelTable({
   return (
     <>
       {visible.length === 0 ? (
-        <p className="m-0 text-label text-fg-muted" role="status">
+        <p className="m-0 py-4 text-label text-fg-muted" role="status">
           {loading
             ? t('library.models.recordModelRecords.loadingRecords')
             : q || list.filter.tree !== undefined || results
@@ -498,57 +507,24 @@ function RecordModelTable({
               : t('library.models.recordModelRecords.noRecordsYet')}
         </p>
       ) : (
-        <>
-          <div className="-mx-4 max-md:hidden md:-mx-6">
-            <RegistryGrid
-              label={t('library.models.shared.nameRecords', {
-                name:
-                  model.data?.name ??
-                  t('library.models.recordModelRecords.model'),
-              })}
-              {...arrange.grid}
-              columns={columns}
-              getRowId={(record) => record.id}
-              rowLabel={(record) => record.identifier}
-              selectable={false}
-              bulk={plugin.actions.length > 0 ? bulk : undefined}
-              exportName={`${model.data?.key ?? modelKey}-records`}
-            />
-          </div>
-          <div className="-mx-4">
-            <MobileList
-              label={t('library.models.shared.nameRecords', {
-                name:
-                  model.data?.name ??
-                  t('library.models.recordModelRecords.model'),
-              })}
-              items={visible.map((record) => {
-                const mapped = pickerStatus(record.status)
-
-                return {
-                  key: record.id,
-                  id: record.identifier,
-                  title: record.title,
-                  sub: fields
-                    .slice(0, 2)
-                    .map((field) =>
-                      displayModelFieldValue(
-                        field,
-                        recordFieldValue(record, field.fieldName),
-                      ),
-                    )
-                    .filter(Boolean)
-                    .join(' · '),
-                  status: <Status tone={mapped.tone}>{mapped.label}</Status>,
-                  link: {
-                    to: '/records/$recordId',
-                    params: { recordId: record.id },
-                  },
-                }
-              })}
-            />
-          </div>
-        </>
+        <div className="-mx-4 md:-mx-6">
+          <RegistryGrid
+            label={t('library.models.shared.nameRecords', {
+              name:
+                model.data?.name ??
+                t('library.models.recordModelRecords.model'),
+            })}
+            {...arrange.grid}
+            phoneRows
+            onRowClick={openRecord}
+            columns={columns}
+            getRowId={(record) => record.id}
+            rowLabel={(record) => record.identifier}
+            selectable={false}
+            bulk={plugin.actions.length > 0 ? bulk : undefined}
+            exportName={`${model.data?.key ?? modelKey}-records`}
+          />
+        </div>
       )}
     </>
   )

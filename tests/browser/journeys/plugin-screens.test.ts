@@ -3,7 +3,17 @@ import { expect, test } from 'playwright/test'
 import { open, signIn } from './helpers'
 
 test.setTimeout(120_000)
-test.use({ viewport: { width: 1280, height: 900 } })
+// A real 2x screen: the browser itself runs at 2x (emulating it makes a
+// sandboxed frame report half its width, which no person's browser does).
+test.use({
+  viewport: null,
+  launchOptions: {
+    ...(process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : {}),
+    args: ['--force-device-scale-factor=2', '--window-size=1280,900'],
+  },
+})
 
 test.beforeEach(async ({ page }) => {
   await signIn(page)
@@ -20,6 +30,12 @@ test('PLUG-03 the SAR page loads, a select shades a measurement, and a compound 
   const registry = frame.getByLabel('Registry')
 
   await expect(registry).toBeVisible()
+
+  // The frame draws at the width it is given, however sharp the screen is.
+  const box = await page.locator('iframe').boundingBox()
+  const inner = await frame.locator('body').evaluate(() => innerWidth)
+
+  expect(inner).toBe(Math.round(box?.width ?? 0))
   await expect(registry).toHaveValue('compound')
 
   // The table is the app's own, below the screen.

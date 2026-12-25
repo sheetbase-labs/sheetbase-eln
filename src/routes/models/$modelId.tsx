@@ -15,6 +15,7 @@ import {
 
 import type { Crumb } from '#/components/ui/breadcrumb'
 import { PageHeader } from '#/components/ui/layout'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Tabs } from '#/components/ui/tabs'
 import { Status } from '#/components/ui/status'
@@ -184,9 +185,11 @@ function DatasetModelLayout({
             },
           ]}
           title={
-            definition.isLoading
-              ? t('library.models.overview.loadingModel')
-              : t('library.models.overview.modelNotFound')
+            definition.isLoading ? (
+              <TitleLoading label={t('library.models.overview.loadingModel')} />
+            ) : (
+              t('library.models.overview.modelNotFound')
+            )
           }
         />
         {definition.isLoading ? null : (

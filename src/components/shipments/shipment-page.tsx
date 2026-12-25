@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { RecordPage } from '#/components/record-page/record-page'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
 import { Button } from '#/components/ui/button'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { PageHeader } from '#/components/ui/layout'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
@@ -77,9 +78,11 @@ export function ShipmentPage({
         <PageHeader
           trail={[{ label: t('shipments.title'), link: { to: '/shipments' } }]}
           title={
-            shipment.isLoading
-              ? t('shipments.page.loading')
-              : t('shipments.page.notFound')
+            shipment.isLoading ? (
+              <TitleLoading label={t('shipments.page.loading')} />
+            ) : (
+              t('shipments.page.notFound')
+            )
           }
         />
         <RecordUnavailable

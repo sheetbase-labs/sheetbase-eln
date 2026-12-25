@@ -3,6 +3,7 @@ import { createFileRoute, Navigate } from '@tanstack/react-router'
 import { t } from '#/copy'
 import { usePipelineIdForRun } from '#/components/pipelines/pipelines-data'
 import { PageHeader } from '#/components/ui/layout'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 
 export const Route = createFileRoute('/pipelines/runs/$runId')({
@@ -33,11 +34,13 @@ function RunRedirect() {
           },
         ]}
         title={
-          pipelineId.isLoading
-            ? t('data.pipelineRunRedirect.loadingRun')
-            : pipelineId.isError
-              ? t('data.pipelineRunRedirect.runUnavailable')
-              : t('data.pipelineRunRedirect.runFound')
+          pipelineId.isLoading ? (
+            <TitleLoading label={t('data.pipelineRunRedirect.loadingRun')} />
+          ) : pipelineId.isError ? (
+            t('data.pipelineRunRedirect.runUnavailable')
+          ) : (
+            t('data.pipelineRunRedirect.runFound')
+          )
         }
       />
       <RecordUnavailable

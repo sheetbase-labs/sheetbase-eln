@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Icon } from '#/components/icons'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
+import { TitleLoading } from '#/components/ui/title-loading'
 import {
   Dialog,
   DialogBody,
@@ -341,9 +342,13 @@ export function RecordModelEdit({
             },
           ]}
           title={
-            model.isLoading
-              ? t('library.models.recordModelEdit.loadingModel')
-              : t('library.models.recordModelEdit.modelNotFound2')
+            model.isLoading ? (
+              <TitleLoading
+                label={t('library.models.recordModelEdit.loadingModel')}
+              />
+            ) : (
+              t('library.models.recordModelEdit.modelNotFound2')
+            )
           }
         />
       </div>

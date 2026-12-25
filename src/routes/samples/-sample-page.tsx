@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { Button } from '#/components/ui/button'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { useRecentViewTracking } from '#/lib/recents'
 import { PageHeader, InspectorSection } from '#/components/ui/layout'
@@ -1054,9 +1055,11 @@ export function SampleLayout({
             },
           ]}
           title={
-            query.isLoading
-              ? t('library.samples.record.loadingSample')
-              : t('library.samples.record.sampleNotFound')
+            query.isLoading ? (
+              <TitleLoading label={t('library.samples.record.loadingSample')} />
+            ) : (
+              t('library.samples.record.sampleNotFound')
+            )
           }
         />
         <RecordUnavailable

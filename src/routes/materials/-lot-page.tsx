@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { PageHeader } from '#/components/ui/layout'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { useMaterialSafety } from '#/components/materials/material-safety'
 import { toMaterialListRow } from '#/components/materials/materials-data'
 import { MakeSolutionDialog } from '#/components/materials/make-solution-dialog'
@@ -90,9 +91,11 @@ export function LotPage({
             },
           ]}
           title={
-            lot.isLoading
-              ? t('library.materials.lot.loadingLot')
-              : t('library.materials.lot.lotNotFound')
+            lot.isLoading ? (
+              <TitleLoading label={t('library.materials.lot.loadingLot')} />
+            ) : (
+              t('library.materials.lot.lotNotFound')
+            )
           }
         />
         <RecordUnavailable

@@ -16,7 +16,7 @@ import {
 export const objectLinkClass =
   'text-link underline decoration-dotted decoration-from-font underline-offset-[3px] hover:decoration-solid'
 
-const ID_SHAPE = /^[A-Z]{1,6}-?\d[\w-]*$/
+const RECORD_ID = /^[A-Z]{1,6}-?\d[\w-]*$/
 
 export function ObjectLink({
   kind,
@@ -40,8 +40,11 @@ export function ObjectLink({
   const workspace = useWorkspaceNavigation()
   const to = ref ? objectPath(kind, ref) : null
   const label = children ?? identifier ?? id ?? ''
+
   const isMono =
-    mono ?? (children == null || ID_SHAPE.test(String(label).trim()))
+    mono ??
+    (children == null ||
+      RECORD_ID.test(z.string().safeParse(label).data?.trim() ?? ''))
 
   if (!to) {
     return <span className={cn(isMono && 'mono', className)}>{label}</span>

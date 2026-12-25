@@ -110,6 +110,7 @@ export function DotGlyph({
 }) {
   const colour = GLYPH_COLOUR[tone]
   const inner = r - 0.8
+
   const fill =
     tone === 'ok' ||
     tone === 'bad' ||
@@ -120,7 +121,9 @@ export function DotGlyph({
       : tone === 'progress' || tone === 'review'
         ? 'pie'
         : 'none'
+
   const sweep = tone === 'review' ? 0.75 : 0.5
+
   const angle = sweep * Math.PI * 2
   const x = cx + inner * Math.sin(angle)
   const y = cy - inner * Math.cos(angle)

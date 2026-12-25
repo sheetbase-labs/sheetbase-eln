@@ -211,7 +211,7 @@ test('SHP-PAGE-01 a shipment has its own page: open it from the list, send it, e
   ).toBeVisible()
   expect((await shipmentWith(counterparty))?.status).toBe('in_transit')
 
-  // Edit it: the carrier changes and the Details tab shows it.
+  // Edit it: the carrier changes in the side panel.
   await page.getByRole('button', { name: 'More shipment actions' }).click()
   await page.getByRole('menuitem', { name: 'Edit' }).click()
   const edit = page.getByRole('dialog', { name: `Edit ${reference}` })
@@ -221,8 +221,11 @@ test('SHP-PAGE-01 a shipment has its own page: open it from the list, send it, e
   await expect
     .poll(async () => (await shipmentWith(counterparty))?.carrier)
     .toBe('Changed Courier')
-  await page.getByRole('tab', { name: 'Details' }).click()
-  await expect(page.getByText('Changed Courier').first()).toBeVisible()
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Shipment details' })
+      .getByText('Changed Courier'),
+  ).toBeVisible()
 
   // Receive it with the vial missing: the manifest records what did not arrive.
   await page.getByRole('button', { name: 'Receive', exact: true }).click()
@@ -244,7 +247,6 @@ test('SHP-PAGE-01 a shipment has its own page: open it from the list, send it, e
   await expect(
     page.getByRole('button', { name: 'Receive', exact: true }),
   ).toHaveCount(0)
-  await page.getByRole('tab', { name: /^Manifest/ }).click()
   await expect(page.getByText('Not arrived')).toBeVisible()
 
   // The same page opens straight from its address, and from search.

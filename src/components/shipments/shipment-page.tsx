@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { RecordPage } from '#/components/record-page/record-page'
+import { RecordSide } from '#/components/record-page/record-side-panel'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
 import { Button } from '#/components/ui/button'
 import { TitleLoading } from '#/components/ui/title-loading'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
-import { PageHeader } from '#/components/ui/layout'
+import { PageHeader, Section } from '#/components/ui/layout'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { t } from '#/copy'
 import { now as appNow } from '#/lib/clock'
@@ -32,7 +33,11 @@ import { ShipmentFacts, ShipmentManifest } from './shipment-detail-parts'
 import { isLate, shipmentStatusLabel } from './shipments-shared'
 import { toneOf } from '#/lib/status-tone'
 
-type Tab = 'manifest' | 'details'
+function lateWording(shipment: ShipmentRow) {
+  if (shipment.direction === 'inbound') return 'inbound'
+
+  return shipment.status === 'draft' ? 'notSent' : 'outbound'
+}
 
 function stateLineFor(shipment: ShipmentRow, today: string) {
   if (shipment.status === 'cancelled') {
@@ -50,7 +55,9 @@ function stateLineFor(shipment: ShipmentRow, today: string) {
   if (isLate(shipment, today) && shipment.expected_on) {
     return (
       <RecordStateLine tone="warn">
-        {t('shipments.page.late', { date: formatDate(shipment.expected_on) })}
+        {t(`shipments.page.late.${lateWording(shipment)}`, {
+          date: formatDate(shipment.expected_on),
+        })}
       </RecordStateLine>
     )
   }
@@ -105,7 +112,6 @@ function LoadedShipmentPage({
   shipment: ShipmentRow
   canWrite: boolean
 }) {
-  const [tab, setTab] = useState<Tab>('manifest')
   const [receiving, setReceiving] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -182,21 +188,8 @@ function LoadedShipmentPage({
         ) : null
       }
       stateLine={stateLineFor(shipment, today)}
-      tabs={{
-        mode: 'state',
-        label: t('shipments.page.sections'),
-        value: tab,
-        onValueChange: (next) =>
-          setTab(next === 'details' ? 'details' : 'manifest'),
-        items: [
-          {
-            key: 'manifest',
-            label: t('shipments.detail.manifest'),
-            count: items.data?.length,
-          },
-          { key: 'details', label: t('shipments.page.details') },
-        ],
-      }}
+      sideLabel={t('shipments.page.details')}
+      side={<RecordSide properties={<ShipmentFacts shipment={shipment} />} />}
       overlays={
         <>
           <ReceiveShipmentDialog
@@ -222,7 +215,10 @@ function LoadedShipmentPage({
         </>
       }
     >
-      {tab === 'manifest' ? (
+      <Section
+        title={t('shipments.detail.manifest')}
+        count={items.data?.length || undefined}
+      >
         <ShipmentManifest
           items={items.data ?? []}
           loading={items.isPending}
@@ -232,9 +228,7 @@ function LoadedShipmentPage({
           onArrived={() => undefined}
           onNote={() => undefined}
         />
-      ) : (
-        <ShipmentFacts shipment={shipment} />
-      )}
+      </Section>
     </RecordPage>
   )
 }

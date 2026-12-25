@@ -89,6 +89,13 @@ test('CORE-05 the notebook is a section beside Overview, Samples and Results on 
 }) => {
   const projectPath = await createProject(page, uniqueName('Journey project'))
   const expId = await createExperiment(page, projectPath, uniqueName('Frame'))
+
+  // The person who just made it is its owner, named from the first screen.
+  const meta = page.locator('[data-record-page] [data-page-meta]')
+
+  await expect(meta).toContainText('Owner')
+  await expect(meta).not.toContainText('Unknown user')
+
   for (const name of ['Summary', 'Samples', 'Data', 'History']) {
     await section(page, name).click()
     await expect(page).toHaveURL(new RegExp(`/experiments/${expId}/`))

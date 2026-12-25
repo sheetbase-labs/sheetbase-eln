@@ -342,7 +342,7 @@ function PartsSection({
         ) : row.original.status === 'now' ? (
           <Status tone="progress">{t('notebook.parts.stateNow')}</Status>
         ) : (
-          <Status tone="none">{t('notebook.parts.stateLater')}</Status>
+          <Status tone="draft">{t('notebook.parts.stateLater')}</Status>
         ),
     },
     {
@@ -669,7 +669,7 @@ function renderProtocolSection({
             {t('projects.overview.protocol.inProgress')}
           </Status>
         ) : (
-          <Status tone="none">
+          <Status tone="draft">
             {t('projects.overview.protocol.notStarted')}
           </Status>
         ),

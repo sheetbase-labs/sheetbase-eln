@@ -3,18 +3,27 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { buttonVariants } from '#/components/ui/button'
 import { t } from '#/copy'
 import { PageHeader } from '#/components/ui/layout'
+import { DotGlyph } from '#/components/ui/status'
+import type { Tone } from '#/components/ui/status'
 import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/help/records')({
   component: RecordsArticle,
 })
 
-const lifecycle = [
+const lifecycle: {
+  x: number
+  y: number
+  width: number
+  tone: Tone
+  label: string
+  detail: string
+}[] = [
   {
     x: 10,
     y: 40,
     width: 160,
-    tone: 'var(--color-neutral-dot)',
+    tone: 'draft',
     label: t('settings.help.records.draft'),
     detail: t('settings.help.records.onlySee'),
   },
@@ -22,7 +31,7 @@ const lifecycle = [
     x: 230,
     y: 40,
     width: 170,
-    tone: 'var(--color-link)',
+    tone: 'progress',
     label: t('settings.help.records.progress'),
     detail: t('settings.help.records.teamEditAutosaves'),
   },
@@ -30,7 +39,7 @@ const lifecycle = [
     x: 460,
     y: 40,
     width: 170,
-    tone: 'var(--color-review)',
+    tone: 'review',
     label: t('settings.help.records.review'),
     detail: t('settings.help.records.lockedAuthor'),
   },
@@ -38,7 +47,7 @@ const lifecycle = [
     x: 700,
     y: 40,
     width: 250,
-    tone: 'var(--color-success)',
+    tone: 'ok',
     label: t('settings.help.records.approvedSigned'),
     detail: t('settings.help.records.lockedPdfHash'),
   },
@@ -46,7 +55,7 @@ const lifecycle = [
     x: 460,
     y: 200,
     width: 170,
-    tone: 'var(--color-warning)',
+    tone: 'warn',
     label: t('settings.help.records.returned'),
     detail: t('settings.help.records.commentsResolve'),
   },
@@ -54,7 +63,7 @@ const lifecycle = [
     x: 700,
     y: 200,
     width: 250,
-    tone: 'var(--color-link)',
+    tone: 'progress',
     label: t('settings.help.records.amendmentVersion2'),
     detail: t('settings.help.records.copyReasonNew'),
   },
@@ -140,7 +149,7 @@ function StateDiagram() {
             fill="var(--color-surface)"
             stroke="var(--color-border-strong)"
           />
-          <circle cx={x + 16} cy={y + 21} r="4" fill={tone} />
+          <DotGlyph tone={tone} cx={x + 16} cy={y + 21} />
           <text
             x={x + 28}
             y={y + 25}

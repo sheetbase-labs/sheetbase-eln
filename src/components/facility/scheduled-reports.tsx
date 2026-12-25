@@ -642,7 +642,7 @@ export function ScheduledReportsPanel({
           {row.original.active ? (
             formatDate(row.original.nextRunAt, { time: true })
           ) : (
-            <Status tone="none">{t('spend.schedule.paused')}</Status>
+            <Status tone="warn">{t('spend.schedule.paused')}</Status>
           )}
           <span className="text-label text-fg-muted">
             {resultLabel(row.original)}

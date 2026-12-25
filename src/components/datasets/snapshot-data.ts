@@ -62,7 +62,7 @@ export function describeSnapshotRetention(
     case 'active':
       return {
         label: 'Active',
-        tone: 'stored',
+        tone: 'progress',
         detail: 'The dataset is active; no removal is scheduled.',
         policy,
       }

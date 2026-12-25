@@ -11,7 +11,9 @@ export function statusTone(status: RequestStatus, kind?: string): Tone {
 
   switch (status) {
     case 'requested':
-      return 'warn'
+      return 'review'
+    case 'declined':
+      return 'stored'
     case 'accepted':
       return 'progress'
     case 'completed':

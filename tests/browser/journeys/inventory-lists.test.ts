@@ -278,33 +278,27 @@ test('INV-07 Incidents: Open, Closed and All tabs add up, and the button says wh
   await expect(page).toHaveURL(/\/records\/[0-9a-f-]{36}/)
 })
 
-test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was clicked', async ({
+test('INV-02b Samples: with a sort, a Ctrl-click ticks the row that was clicked', async ({
   page,
 }) => {
   // The table puts rows in its own order, which can differ from the order
   // they were read in; a tick once landed on the row at the same position in
-  // the read order instead. The sort is saved after signing in, which clears
-  // what earlier journeys left for this person.
-  await withAdminDb(async (db) => {
-    await db.query(
-      `insert into api.list_views(user_id, list_key, sorting)
-       values ($1, 'samples', '[{"id":"name","desc":false}]')
-       on conflict (user_id, list_key) do update set sorting = excluded.sorting`,
-      [DESIGN_USER],
-    )
-  })
-
+  // the read order instead. The sort is chosen on the page: a sort saved
+  // through the database is overwritten by other journeys' pages, which save
+  // this person's list view as they idle.
   try {
     await open(page, '/samples')
     await rowsLoaded(page)
     // Rows that show a sample; the table also holds spacer rows that don't.
     const samples = page.getByRole('row').filter({ hasText: /SMP-\d+/ })
 
-    // The saved order has arrived once the rows stop moving.
+    await page.getByRole('button', { name: /^Sort/ }).first().click()
+    await page.getByRole('menuitem', { name: 'Name', exact: true }).click()
+
+    // Sorted once the first name is on top; the seeded "A-100 filtrate"
+    // samples come before every name other journeys give theirs.
+    await expect(samples.first()).toContainText(/A-\d+ filtrate/)
     await expect(samples.nth(2)).toBeVisible()
-    await expect
-      .poll(async () => samples.first().innerText(), { intervals: [500] })
-      .toBe(await samples.first().innerText())
 
     const id = (await samples.nth(1).innerText()).match(/SMP-\d+/)?.[0]
 

@@ -6,6 +6,7 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SampleLabelCard } from '#/components/samples/sample-label-card'
 import { Button } from '#/components/ui/button'
+import { SettingsDetail } from '#/components/settings/settings-detail'
 import { CheckRow, SettingsBody } from '#/components/settings/settings-page'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
@@ -193,9 +194,9 @@ export function LabelTemplatesPanel({
           </TableBox>
         )}
       </SettingsBody>
-      <aside
-        aria-label={t('settings.labelTemplatesPanel.templateDetailsAria')}
-        className="shrink-0 border-t border-border bg-surface p-4 lg:w-[340px] lg:border-l lg:border-t-0"
+      <SettingsDetail
+        label={t('settings.labelTemplatesPanel.templateDetailsAria')}
+        onClose={() => setEditing(null)}
       >
         {editing && (editing === 'new' || current) ? (
           <TemplateForm
@@ -211,10 +212,8 @@ export function LabelTemplatesPanel({
             onArchived={refresh}
             onCancel={() => setEditing(null)}
           />
-        ) : (
-          <Muted>{t('settings.labelTemplatesPanel.pickTemplateSee')}</Muted>
-        )}
-      </aside>
+        ) : null}
+      </SettingsDetail>
     </div>
   )
 }

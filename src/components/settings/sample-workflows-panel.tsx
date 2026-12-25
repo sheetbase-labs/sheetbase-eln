@@ -14,6 +14,8 @@ import { Muted, Section, SectionLayout } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
+import { isPhoneNow } from '#/lib/use-phone'
+import { SettingsDetail } from '#/components/settings/settings-detail'
 import { SettingsBody, CheckRow } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
@@ -268,8 +270,9 @@ function EditorBody({
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState<WorkflowDraft>(initial)
 
-  const [selectedKey, setSelectedKey] = useState<string | null>(
-    initial.stages[0]?.key ?? null,
+  // On a phone the step opens over the list, so none is open to start with.
+  const [selectedKey, setSelectedKey] = useState<string | null>(() =>
+    isPhoneNow() ? null : (initial.stages[0]?.key ?? null),
   )
 
   const sampleTypes = useQuery({
@@ -475,9 +478,9 @@ function EditorBody({
           onMove={move}
         />
       </SettingsBody>
-      <aside
-        aria-label={t('settings.sampleWorkflows.stepDetails')}
-        className="shrink-0 border-t border-border bg-surface p-4 lg:w-[360px] lg:border-l lg:border-t-0"
+      <SettingsDetail
+        label={t('settings.sampleWorkflows.stepDetails')}
+        onClose={() => setSelectedKey(null)}
       >
         {selected ? (
           <StageEditor
@@ -491,10 +494,8 @@ function EditorBody({
             onChange={(changes) => patchStage(selected.key, changes)}
             onRemove={() => removeStage(selected.key)}
           />
-        ) : (
-          <Muted>{t('settings.sampleWorkflows.pickStep')}</Muted>
-        )}
-      </aside>
+        ) : null}
+      </SettingsDetail>
     </div>
   )
 }

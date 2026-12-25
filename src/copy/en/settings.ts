@@ -2569,8 +2569,6 @@ export const settings = {
     default: 'Default',
     use: 'In use',
     templateDetailsAria: 'Template details',
-    pickTemplateSee:
-      'Pick a template to see how its label looks, or add a new one.',
     templateSaved: 'Template saved',
     templateAdded: 'Template added',
     templateArchived: 'Template archived',
@@ -2724,8 +2722,6 @@ export const settings = {
     firstStepName: 'Received',
     lastStepName: 'Done',
     days: { one: '{count} day', other: '{count} days' },
-    pickStep:
-      'Pick a step to set what it needs and what happens when a sample arrives.',
     stepDetails: 'Step details',
     stepName: 'Step name',
     turnaroundDays: 'Turnaround in days',
@@ -2833,7 +2829,6 @@ export const settings = {
     addType: 'Add a sample type',
     editTitle: 'Checks for {type}',
     typeHint: 'Samples of other types use “Every sample type”.',
-    pickRow: 'Pick a sample type to see its checks.',
     check: 'Check',
     result: 'Result',
     count: 'How many',
@@ -3055,7 +3050,6 @@ export const settings = {
     emptyDescription:
       'The built-in units cover mass, volume, concentration and more.',
     detailsAria: 'Unit details',
-    pick: 'Pick a unit to edit it, or add a new one.',
     symbol: 'Symbol',
     kind: 'Kind',
     factor: 'Factor',
@@ -3088,7 +3082,6 @@ export const settings = {
     emptyDescription:
       'Make a list once, and every field that needs those choices can use it.',
     detailsAria: 'List details',
-    pick: 'Pick a list to see its terms, or make a new one.',
     name: 'Name',
     namePlaceholder: 'Species',
     key: 'Key',

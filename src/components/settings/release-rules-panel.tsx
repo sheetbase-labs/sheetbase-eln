@@ -20,6 +20,7 @@ import { Muted, Section, SectionLayout } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
 import { TableBox } from '#/components/ui/table'
+import { SettingsDetail } from '#/components/settings/settings-detail'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { createDataClient } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
@@ -202,9 +203,9 @@ export function ReleaseRulesPanel({
           />
         </TableBox>
       </SettingsBody>
-      <aside
-        aria-label={t('settings.releaseRules.title')}
-        className="shrink-0 border-t border-border bg-surface p-4 lg:w-[380px] lg:border-l lg:border-t-0"
+      <SettingsDetail
+        label={t('settings.releaseRules.title')}
+        onClose={() => setSelected(null)}
       >
         {active ? (
           <RuleEditor
@@ -216,10 +217,8 @@ export function ReleaseRulesPanel({
             client={client}
             onChanged={refresh}
           />
-        ) : (
-          <Muted>{t('settings.releaseRules.pickRow')}</Muted>
-        )}
-      </aside>
+        ) : null}
+      </SettingsDetail>
       {adding ? (
         <AddTypeDialog
           client={client}

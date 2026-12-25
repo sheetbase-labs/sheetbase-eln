@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { SettingsDetail } from '#/components/settings/settings-detail'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { ListForm, TermForm } from '#/components/settings/term-list-forms'
 import { Notice } from '#/components/ui/alert'
@@ -156,6 +157,7 @@ function DetailPane({
   editing,
   canManage,
   client,
+  onClose,
   onDone,
   onSavedList,
 }: {
@@ -165,6 +167,7 @@ function DetailPane({
   editing: Editing
   canManage: boolean
   client: DataClient
+  onClose: () => void
   onDone: () => void
   onSavedList: (key: string) => void
 }) {
@@ -174,9 +177,9 @@ function DetailPane({
       : null
 
   return (
-    <aside
-      aria-label={t('settings.termListsPanel.detailsAria')}
-      className="shrink-0 border-t border-border bg-surface p-4 lg:w-[360px] lg:border-l lg:border-t-0"
+    <SettingsDetail
+      label={t('settings.termListsPanel.detailsAria')}
+      onClose={onClose}
     >
       {editing?.kind === 'list' ? (
         <ListForm
@@ -198,10 +201,8 @@ function DetailPane({
           onSaved={onDone}
           onCancel={onDone}
         />
-      ) : (
-        <Muted>{t('settings.termListsPanel.pick')}</Muted>
-      )}
-    </aside>
+      ) : null}
+    </SettingsDetail>
   )
 }
 
@@ -298,6 +299,7 @@ export function TermListsPanel({
         editing={editing}
         canManage={canManage}
         client={client}
+        onClose={() => setEditing(null)}
         onDone={() => {
           void refresh()
           setEditing(null)

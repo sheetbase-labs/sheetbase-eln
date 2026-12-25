@@ -133,7 +133,7 @@ export function SearchToolbar({
           ) : null}
           <Button
             size="sm"
-            variant={builderOpen ? 'secondary' : 'quiet'}
+            variant="quiet"
             icon={builderOpen ? 'chevronDown' : 'filter'}
             aria-expanded={builderOpen}
             aria-controls="search-filter-builder"

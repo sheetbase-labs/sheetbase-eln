@@ -52,6 +52,49 @@ describe('RevisionDiffReview', () => {
     ).toBeNull()
   })
 
+  it('reads an added or removed block as content and keeps every stored value to hand', () => {
+    const block = {
+      id: 'note',
+      type: 'rich_text',
+      order: 90,
+      payload: {
+        doc: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Filter blinded at 60 L/m²' }],
+            },
+          ],
+        },
+      },
+    }
+
+    const without = revisionFixture()
+    const withNote = revisionFixture()
+    withNote.blocks = [...withNote.blocks, block]
+
+    for (const [before, after, side, missing] of [
+      [without, withNote, 'After', 'Before'],
+      [withNote, without, 'Before', 'After'],
+    ] as const) {
+      const { container, unmount } = render(
+        <RevisionDiffReview before={before} after={after} />,
+      )
+
+      expect(screen.getByText('Filter blinded at 60 L/m²')).toBeTruthy()
+      expect(screen.getByText(side)).toBeTruthy()
+      expect(screen.queryByText(missing)).toBeNull()
+      expect(container.textContent).not.toContain('"payload"')
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Every stored value' }),
+      )
+      expect(container.textContent).toContain('"payload"')
+      unmount()
+    }
+  })
+
   it('labels every change kind in text and supports change-type filtering', () => {
     render(
       <RevisionDiffReview

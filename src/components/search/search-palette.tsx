@@ -3,7 +3,7 @@ import { usePlatform } from '#/lib/use-platform'
 import { formatShortcut } from '#/lib/shortcuts'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 
-import { Button } from '#/components/ui/button'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Chip } from '#/components/ui/chip'
 import {
   Command,
@@ -41,7 +41,6 @@ import type { SearchResult, SearchResultGroup } from '#/lib/search'
 import { rich, t } from '#/copy'
 import { Field } from '#/components/ui/input'
 import { Badge } from '#/components/ui/badge'
-import { Notice } from '#/components/ui/alert'
 
 const MAX_PER_GROUP = 3
 
@@ -525,22 +524,14 @@ export function SearchPalette(
             {t('projects.searchPalette.hints.beside')}
           </span>
           <span className="max-md:hidden">
-            <Kbd>{formatShortcut('alt+shift+enter', platform)}</Kbd>{' '}
-            {t('projects.searchPalette.hints.below')}
-          </span>
-          <span className="max-md:hidden">
             <Kbd>{formatShortcut('mod+enter', platform)}</Kbd>{' '}
             {t('projects.searchPalette.hints.newTab')}
-          </span>
-          <span className="max-md:hidden">
-            <Kbd>{t('projects.searchPalette.hints.keyEsc')}</Kbd>{' '}
-            {t('projects.searchPalette.hints.close')}
           </span>
           {items.length > 0 ? (
             <button
               type="button"
               onClick={() => seeAll()}
-              className="ml-auto cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-link hover:underline"
+              className="ml-auto shrink-0 cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-link hover:underline"
             >
               {seeAllLabel}
             </button>
@@ -573,22 +564,11 @@ function PaletteFeedback({
 
   if (error)
     return (
-      <div className="px-5 py-7">
-        <Notice
-          tone="bad"
-          title={t('projects.searchPalette.error.title')}
-          action={
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => runSearch(q.trim(), scope, archived, typed)}
-            >
-              {t('common.actions.tryAgain')}
-            </Button>
-          }
-        >
-          {t('projects.searchPalette.error.body')}
-        </Notice>
+      <div className="px-5">
+        <ListLoadError
+          list={t('common.lists.searchResults')}
+          onRetry={() => runSearch(q.trim(), scope, archived, typed)}
+        />
       </div>
     )
 

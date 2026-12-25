@@ -9,6 +9,9 @@ export interface StatColumn<T> {
 
   value: (row: T) => string | number
 
+  /** Draws the value another way; it still sorts and copies as `value`. */
+  cell?: (row: T) => React.ReactNode
+
   text?: boolean
 
   strong?: boolean
@@ -51,7 +54,8 @@ export function StatGrid<T>({
       ? undefined
       : { headerClassName: 'text-right', cellClassName: 'text-right' },
     cell: ({ row }) => {
-      const shown = column.value(row.original.row)
+      const shown =
+        column.cell?.(row.original.row) ?? column.value(row.original.row)
 
       const tone = column.tone?.(row.original.row)
 

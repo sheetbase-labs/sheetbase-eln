@@ -136,6 +136,7 @@ export function MaterialsHeader({
                       variant="secondary"
                       icon="more"
                       label={t('common.actions.more')}
+                      data-list-menu
                     />
                   }
                 />

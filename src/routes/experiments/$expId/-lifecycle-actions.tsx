@@ -80,6 +80,10 @@ import {
   useIsSeriesHead,
   useSeriesMembership,
 } from '#/lib/experiment-series'
+import {
+  AddAliasDialog,
+  AddAliasMenuItem,
+} from '#/components/record-page/record-aliases'
 import { FollowMenuItem } from '#/components/record-page/record-page'
 import { isCustomStatus, statusIsIn } from '#/lib/workflow-words'
 import { cn } from '#/lib/utils'
@@ -112,6 +116,7 @@ type DialogKind =
   | 'delete'
   | 'share'
   | 'dissolve'
+  | 'name'
   | null
 
 function errorText(cause: unknown): string {
@@ -961,6 +966,7 @@ function LifecycleManageItems({
           : t('projects.favouriteToggle.add')}
       </DropdownMenuItem>
       <FollowMenuItem kind="record" objectId={recordId} />
+      <AddAliasMenuItem icon="tag" onOpen={() => onDialog('name')} />
       <RecordActionItems actions={items('manage')} />
       {author && !locked && !membership.inSeries && !seriesHead.isHead ? (
         <DropdownMenuItem
@@ -1065,6 +1071,12 @@ function LifecycleDialogs({
           recordId={e.id}
         />
       ) : null}
+
+      <AddAliasDialog
+        recordId={e.id}
+        open={dialog === 'name'}
+        onOpenChange={(open) => (open ? null : onClose())}
+      />
 
       {dialog === 'template' ? (
         <SaveAsTemplateDialog

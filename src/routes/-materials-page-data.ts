@@ -195,6 +195,7 @@ function useMovement(
   operation: keyof typeof MOVEMENT_FAILED,
   draft: (lot: Reagent, input: MovementInput) => void,
   onFailed?: (input: MovementInput) => void,
+  onSaved?: () => void,
 ) {
   return useInstantSave(reagentEntity, {
     key: (input: MovementInput) => input.id,
@@ -211,6 +212,7 @@ function useMovement(
     describeError: (error) =>
       describeMovementError(error, MOVEMENT_FAILED[operation]),
     onFailed: (_error, input) => onFailed?.(input),
+    onSaved: () => onSaved?.(),
   })
 }
 
@@ -253,6 +255,7 @@ export function useMaterialLotActions({
     'receive',
     (lot, input) => reagentGuess.receive(lot, input.quantity ?? 0),
     (input) => reopenReceive(input),
+    () => toast(t('library.materials.page.lotReceived')),
   )
 
   const replacement = useMutation({

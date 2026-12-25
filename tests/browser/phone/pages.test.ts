@@ -224,7 +224,9 @@ async function oneRowProblems(page: Page): Promise<string[]> {
           c.getBoundingClientRect().height > 0,
       )
       const tops = items.map((c) => Math.round(c.offsetTop))
-      if (new Set(tops.map((t) => Math.round(t / 4))).size > 1)
+      // Items of different heights centre on one line a few pixels apart; a
+      // second row is a whole line below.
+      if (Math.max(...tops) - Math.min(...tops) > 8)
         out.push(`"${name}" wraps onto ${new Set(tops).size} rows`)
       const current = rail.querySelector<HTMLElement>(
         ':scope > [aria-current="page"], :scope > [data-active]',

@@ -116,16 +116,14 @@ export function PhoneRows<T extends RowData>({
                 {slots.id ? (
                   <span className="mono shrink-0">{cellOf(row, slots.id)}</span>
                 ) : null}
-                {rowFacts(row, slots.facts).map((fact, index, shown) => (
+                {rowFacts(row, slots.facts).map((fact, index) => (
                   <span
                     key={fact}
-                    // The ID stays whole; the facts share what is left and each
-                    // ends in an ellipsis when it is cut.
+                    // The ID and short facts (a kind, a status) stay whole; the long
+                    // ones share what is left and end in an ellipsis when cut.
                     className={cn(
                       'flex items-center gap-1.5',
-                      index > 0 &&
-                        index === shown.length - 1 &&
-                        isShort(factOf.parse(row.getValue(fact)))
+                      isShort(factOf.parse(row.getValue(fact)))
                         ? 'shrink-0'
                         : 'min-w-0',
                     )}

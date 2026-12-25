@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { RecordBulkBar } from '#/components/inventory/record-bulk-bar'
+import { ArchiveDialog } from '#/components/inventory/record-bulk-dialogs'
 import type { BulkSelection } from '#/components/inventory/bulk-selection'
 import { screenQueryClient } from './screen-stories'
 
@@ -51,6 +52,18 @@ export const ViewerOnly: Story = {
       selection={selection(['a'])}
       canWrite={false}
       onChanged={() => {}}
+    />
+  ),
+}
+
+export const ArchiveConfirmation: Story = {
+  render: () => (
+    <ArchiveDialog
+      open
+      onOpenChange={() => {}}
+      count={3}
+      run={() => Promise.resolve({ doneIds: [], done: [], failed: [] })}
+      onDone={() => {}}
     />
   ),
 }

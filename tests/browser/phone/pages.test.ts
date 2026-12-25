@@ -723,3 +723,41 @@ test('a model’s records follow Group on a phone, and a row opens its record', 
   await list.getByText('AAV9-CMV-EGFP').click()
   await expect(page).toHaveURL(/\/records\//)
 })
+
+test('search results on a phone end before Close in meaning starts', async ({
+  page,
+}) => {
+  const setMeaning = (enabled: boolean) =>
+    withAdminDb((db) =>
+      db.query(
+        `UPDATE api.workspace_settings
+            SET semantic_search_enabled = $1, embeddings_profile = $2`,
+        [enabled, enabled ? 'test' : null],
+      ),
+    )
+
+  await setMeaning(true)
+
+  try {
+    await signIn(page)
+    await emulatePhone(page)
+    await page.goto('/search?q=AAV')
+    await waitForHydration(page)
+
+    const rows = page
+      .getByRole('list', { name: 'Search results' })
+      .getByRole('listitem')
+
+    const meaning = page.getByTestId('search-by-meaning')
+
+    await expect(meaning).toBeVisible()
+    await expect.poll(() => rows.count()).toBeGreaterThan(8)
+
+    const last = await rows.last().boundingBox()
+    const next = await meaning.boundingBox()
+
+    expect(last!.y + last!.height).toBeLessThanOrEqual(next!.y)
+  } finally {
+    await setMeaning(false)
+  }
+})

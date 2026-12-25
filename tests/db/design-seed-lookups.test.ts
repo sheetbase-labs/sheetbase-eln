@@ -469,3 +469,36 @@ it('creates the five original project milestones through their authority and reu
     await database.$client.end()
   }
 }, 180_000)
+
+it('gives new projects numbers after the seeded ones', async () => {
+  const { migrator, asRole } = await prepareTestDatabase()
+  const database = drizzle(migratorUrl(), { schema })
+  const actor = await asRole('authenticator')
+  try {
+    const upTo = designSteps.findIndex(
+      (step) => step.name === 'design projects',
+    )
+
+    const details = designSteps.filter(
+      (step) => step.name === 'design project details',
+    )
+
+    for (const step of [...designSteps.slice(0, upTo + 1), ...details])
+      await step.run(database)
+    await actor.query('set role authenticated')
+    await setActorJwt(
+      actor,
+      DESIGN_USER_IDS.gareth,
+      DESIGN_WORKSPACE_IDS.processDevelopment,
+    )
+    const created = await actor.query<{ display_id: string }>(
+      "select display_id from api.create_project('A new project')",
+    )
+
+    expect(created.rows[0].display_id).toBe('PRJ-0218')
+  } finally {
+    await actor.end()
+    await migrator.end()
+    await database.$client.end()
+  }
+}, 180_000)

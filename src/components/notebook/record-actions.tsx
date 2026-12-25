@@ -53,7 +53,7 @@ interface RecordActionsValue {
   /** Another main button is in the header, so a phone has no room for Submit. */
   submitInPhoneMenu: boolean
 
-  reviewing: boolean
+  underReview: boolean
 }
 
 const RecordActionsContext = createContext<RecordActionsValue | null>(null)
@@ -62,12 +62,12 @@ export function RecordActionsProvider({
   children,
   submitVariant = 'primary',
   submitInPhoneMenu = false,
-  reviewing = false,
+  underReview = false,
 }: {
   children: ReactNode
   submitVariant?: 'primary' | 'secondary'
   submitInPhoneMenu?: boolean
-  reviewing?: boolean
+  underReview?: boolean
 }) {
   const [actions, setActions] = useState<readonly RecordAction[]>([])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -83,9 +83,9 @@ export function RecordActionsProvider({
       setHosted,
       submitVariant,
       submitInPhoneMenu,
-      reviewing,
+      underReview,
     }),
-    [actions, slot, hosted, submitVariant, submitInPhoneMenu, reviewing],
+    [actions, slot, hosted, submitVariant, submitInPhoneMenu, underReview],
   )
 
   return (
@@ -138,8 +138,9 @@ export function RecordMainActionsSlot() {
   return <span ref={setSlot} className="contents" data-record-main-actions />
 }
 
-export function useRecordReviewing(): boolean {
-  return useContext(RecordActionsContext)?.reviewing ?? false
+/** The page's own line already says the notebook is read-only for a review. */
+export function useRecordUnderReview(): boolean {
+  return useContext(RecordActionsContext)?.underReview ?? false
 }
 
 export function useRecordSubmitVariant(): 'primary' | 'secondary' {

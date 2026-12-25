@@ -1,3 +1,4 @@
+import { useRecordUnderReview } from './record-actions'
 import { usePluginBlockMenu } from '#/components/extensions/plugin-places'
 import { t } from '#/copy'
 import {
@@ -657,8 +658,15 @@ function useNotebookDocument({
 
   const isSigned = record.lockedAt !== null
 
+  const underReview = useRecordUnderReview()
+
+  // While it is under review the page's own line says why it is read-only.
   const viewerActions =
-    isReadOnly && record.archivedAt === null && !isSigned && !partLocked
+    isReadOnly &&
+    !underReview &&
+    record.archivedAt === null &&
+    !isSigned &&
+    !partLocked
 
   const hasQueryClient = React.useContext(QueryClientContext) !== undefined
 

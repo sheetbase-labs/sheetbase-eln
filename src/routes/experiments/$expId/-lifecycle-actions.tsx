@@ -253,8 +253,6 @@ export function ExperimentLifecycleActions({
       </MainActionsPlace>
       <LifecycleMenu
         experiment={e}
-        nextStep={nextStep}
-        reviewRevisionId={reviewRevisionId}
         items={items}
         author={author}
         isActive={isActive}
@@ -281,13 +279,6 @@ export function ExperimentLifecycleActions({
         }
         submitPending={startAndSubmit.isPending}
         onBookInstrument={() => void navigate(bookInstrumentLink(e.id))}
-        onRequestChanges={() =>
-          void navigate({
-            to: '/review/$revisionId',
-            params: { revisionId: reviewRevisionId ?? '' },
-            search: { decide: 'request_changes' },
-          })
-        }
       />
       <LifecycleDialogs
         experiment={e}
@@ -708,10 +699,7 @@ function LifecycleHeaderButtons({
   const decideLink = (decide: 'approve' | 'request_changes') => (
     <Button
       variant={decide === 'approve' ? 'primary' : 'secondary'}
-      className={cn(
-        decide === 'request_changes' && 'max-md:hidden',
-        onReviewPage && 'xl:hidden',
-      )}
+      className={cn(onReviewPage && 'xl:hidden')}
       nativeButton={false}
       render={
         <Link
@@ -826,8 +814,6 @@ function ShortOnPhone({ short, full }: { short: string; full: string }) {
 
 function LifecycleMenu({
   experiment,
-  nextStep,
-  reviewRevisionId: reviewReviewId,
   items,
   author,
   isActive,
@@ -841,11 +827,8 @@ function LifecycleMenu({
   onSubmit,
   submitPending,
   onBookInstrument,
-  onRequestChanges,
 }: {
   experiment: ExperimentRow
-  nextStep: NextStep
-  reviewRevisionId?: string
   items: (group: 'do' | 'share' | 'manage') => RecordAction[]
   author: boolean
   isActive: boolean
@@ -863,7 +846,6 @@ function LifecycleMenu({
   onSubmit?: () => void
   submitPending: boolean
   onBookInstrument: () => void
-  onRequestChanges: () => void
 }) {
   const e = experiment
 
@@ -885,15 +867,6 @@ function LifecycleMenu({
           <DropdownMenuLabel>
             {t('projects.lifecycle.menu.do')}
           </DropdownMenuLabel>
-          {nextStep.reviewing && reviewReviewId ? (
-            <DropdownMenuItem
-              icon="edit"
-              className="md:hidden"
-              onClick={onRequestChanges}
-            >
-              {t('projects.lifecycle.requestChanges')}
-            </DropdownMenuItem>
-          ) : null}
           {onSubmit ? (
             <DropdownMenuItem
               icon="check"

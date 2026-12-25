@@ -144,18 +144,6 @@ export function ExperimentLayout() {
   // A rename in the title field shows in the pane title at once.
   const shownTitle = useShownTitle(titleOfRow(e))
 
-  // The viewer's own name is known at once, so a record they just made shows
-  // them as owner before the server's name lookup answers.
-  const { userLabel } = useUserNames(
-    [e?.created_by_user_id, e?.reviewer_user_id].filter((id): id is string =>
-      Boolean(id),
-    ),
-    { id: context.user.id, name: context.user.name },
-  )
-
-  const { regulated } = useRegulatedLab(e?.workspace_id)
-  const workflow = useRecordWorkflow('experiment')
-
   const review = useQuery({
     queryKey: notebookQueryKeys.review(expId),
     queryFn: () => fetchNotebookReviewContext(notebookDataClient, expId),
@@ -163,6 +151,23 @@ export function ExperimentLayout() {
       'in_review',
     ]),
   })
+
+  const submission = review.data?.submission ?? null
+
+  // The viewer's own name is known at once, so a record they just made shows
+  // them as owner before the server's name lookup answers.
+  const { userLabel } = useUserNames(
+    [
+      e?.created_by_user_id,
+      e?.reviewer_user_id,
+      submission?.submitted_by_user_id,
+      ...(submission?.assigned_reviewer_user_ids ?? []),
+    ].filter((id): id is string => Boolean(id)),
+    { id: context.user.id, name: context.user.name },
+  )
+
+  const { regulated } = useRegulatedLab(e?.workspace_id)
+  const workflow = useRecordWorkflow('experiment')
 
   const userId = context.user.id
 
@@ -173,9 +178,7 @@ export function ExperimentLayout() {
 
   const assigned =
     e?.reviewer_user_id === userId ||
-    Boolean(
-      review.data?.submission?.assigned_reviewer_user_ids.includes(userId),
-    )
+    Boolean(submission?.assigned_reviewer_user_ids.includes(userId))
 
   const nextStep = experimentNextStep({
     status: e?.status ?? '',
@@ -223,17 +226,19 @@ export function ExperimentLayout() {
 
   const reviewerName = e.reviewer_user_id ? userLabel(e.reviewer_user_id) : null
 
-  const waitingNames = (
-    review.data?.submission?.assigned_reviewer_user_ids ?? []
-  )
+  const waitingNames = (submission?.assigned_reviewer_user_ids ?? [])
     .filter((id) => id !== userId)
     .map((id) => userLabel(id))
 
   const needsSomeoneElse = submissionNeedingSomeoneElse({
-    submission: review.data?.submission ?? null,
+    submission,
     regulated: independentReview.regulated,
     authorId: e.created_by_user_id,
   })
+
+  const inReview = statusIsIn('experiment', e.status, 'in_review', [
+    'in_review',
+  ])
 
   const runningDay = experimentRunningDay({
     status: e.status,
@@ -258,7 +263,7 @@ export function ExperimentLayout() {
       pages={tabs.items.slice(1)}
     >
       <RecordActionsProvider
-        reviewing={nextStep.reviewing}
+        underReview={nextStep.reviewing || inReview}
         submitVariant={actions.submitVariant}
         submitInPhoneMenu={actions.submitInPhoneMenu}
       >
@@ -310,12 +315,13 @@ export function ExperimentLayout() {
           stateLine={
             <ExperimentStateLine
               reviewing={nextStep.reviewing}
-              inReview={statusIsIn('experiment', e.status, 'in_review', [
-                'in_review',
-              ])}
-              ownerName={userLabel(e.created_by_user_id)}
+              inReview={inReview}
               isAuthor={e.created_by_user_id === userId}
-              submittedAt={review.data?.submission?.submitted_at}
+              submission={submission}
+              submitterName={
+                submission ? userLabel(submission.submitted_by_user_id) : ''
+              }
+              isSubmitter={submission?.submitted_by_user_id === userId}
               revisionId={reviewRevisionId}
               waitingNames={waitingNames}
               needsSomeoneElse={needsSomeoneElse}

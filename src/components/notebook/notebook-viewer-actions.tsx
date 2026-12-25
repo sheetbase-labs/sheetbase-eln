@@ -1,5 +1,4 @@
 import { t } from '#/copy'
-import { useRecordReviewing } from '#/components/notebook/record-actions'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import * as React from 'react'
 
@@ -164,7 +163,6 @@ export function NotebookViewerActions({
   editingPane,
   onEditHere,
 }: NotebookViewerActionsProps) {
-  const reviewing = useRecordReviewing()
   const [requestOpen, setRequestOpen] = React.useState(false)
   const [requested, setRequested] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
@@ -215,11 +213,9 @@ export function NotebookViewerActions({
       className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-surface-muted/40 text-caption"
     >
       <span className="text-fg-muted">
-        {reviewing
-          ? t('notebook.notebookViewerActions.readingForReview')
-          : referenceCopy
-            ? referenceCopyMessage(editingPane)
-            : t('notebook.notebookViewerActions.youHaveViewAccess')}
+        {referenceCopy
+          ? referenceCopyMessage(editingPane)
+          : t('notebook.notebookViewerActions.youHaveViewAccess')}
       </span>
       {requested ? (
         <span className="font-medium text-fg">
@@ -257,7 +253,7 @@ export function NotebookViewerActions({
             {t('notebook.notebookViewerActions.comment')}
           </Button>
         ) : null}
-        {referenceCopy && !reviewing ? (
+        {referenceCopy ? (
           <Button
             type="button"
             size="sm"
@@ -267,7 +263,7 @@ export function NotebookViewerActions({
             {t('notebook.notebookViewerActions.editHere')}
           </Button>
         ) : null}
-        {!referenceCopy && !reviewing && projectId && !requested ? (
+        {!referenceCopy && projectId && !requested ? (
           <Button
             type="button"
             size="sm"

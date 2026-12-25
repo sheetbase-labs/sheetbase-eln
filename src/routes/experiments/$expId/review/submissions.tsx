@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 
 import { EmptyState } from '#/components/ui/empty-state'
 import { TableBox } from '#/components/ui/table'
@@ -51,13 +52,29 @@ function Submissions() {
       ),
   })
 
-  const rows = submissions.data ?? []
+  const submitted = useMemo(() => submissions.data ?? [], [submissions.data])
 
-  const { userLabel } = useUserNames(
-    rows.flatMap((row) => [
-      row.submitted_by_user_id,
-      ...row.assigned_reviewer_user_ids,
-    ]),
+  const people = useMemo(
+    () =>
+      submitted.flatMap((row) => [
+        row.submitted_by_user_id,
+        ...row.assigned_reviewer_user_ids,
+      ]),
+    [submitted],
+  )
+
+  const { userLabel } = useUserNames(people)
+
+  // The table remembers each row's values, so the names travel with the rows
+  // and show once they are known.
+  const rows = useMemo(
+    () =>
+      submitted.map((row) => ({
+        ...row,
+        by: userLabel(row.submitted_by_user_id),
+        reviewers: row.assigned_reviewer_user_ids.map(userLabel).join(', '),
+      })),
+    [submitted, userLabel],
   )
 
   const columns: RegistryColumn<(typeof rows)[number]>[] = [
@@ -78,16 +95,13 @@ function Submissions() {
     {
       id: 'by',
       header: SUBMISSION_COLUMNS[1],
-      accessorFn: (row) => userLabel(row.submitted_by_user_id),
+      accessorFn: (row) => row.by,
     },
     {
       id: 'reviewers',
       header: SUBMISSION_COLUMNS[2],
       enableSorting: false,
-      cell: ({ row }) =>
-        row.original.assigned_reviewer_user_ids
-          .map((id) => userLabel(id))
-          .join(', ') || '—',
+      accessorFn: (row) => row.reviewers || '—',
     },
     {
       id: 'state',

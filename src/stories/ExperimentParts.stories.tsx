@@ -5,7 +5,6 @@ import { expect, screen, userEvent } from 'storybook/test'
 
 import { SavedTrails } from '#/components/audit/saved-trails'
 import { ResultsWorkspace } from '#/components/experiments/results-workspace'
-import { ReviewerBand } from '#/components/experiments/reviewer-band'
 import { SubmitLabel } from '#/components/experiments/submit-label'
 import { SaveAsTemplateDialog } from '#/components/experiments/save-as-template-dialog'
 import { Button } from '#/components/ui/button'
@@ -15,6 +14,7 @@ import type { CanonicalDatasetSource } from '#/lib/chart-data'
 import { CHART_SPEC_VERSION } from '#/lib/chart-spec'
 import type { ChartSpec } from '#/lib/chart-spec'
 import { screenQueryClient, screenRoutes, withApiReads } from './screen-stories'
+import { ExperimentStateLine } from '#/routes/experiments/-experiment-header'
 import type { ReadSeed } from './screen-stories'
 
 const EXP_ID = '0198d970-e266-4000-8000-000000000e01'
@@ -55,10 +55,14 @@ const seeded = (data: ReadSeed[]) => screenQueryClient({ data })
 
 export const WaitingForYourReview: Story = {
   render: () => (
-    <ReviewerBand
-      ownerName="Gareth P."
-      submittedAt="2026-11-04T16:46:00Z"
-      revisionId="0198d970-e266-4000-8000-000000000e02"
+    <ExperimentStateLine
+      reviewing
+      inReview
+      isAuthor={false}
+      submission={{ submitted_at: '2026-11-04T16:46:00Z' }}
+      submitterName="Gareth P."
+      isSubmitter={false}
+      waitingNames={[]}
     />
   ),
   decorators: [inside(seeded([]), 960)],

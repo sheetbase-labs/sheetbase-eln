@@ -1,3 +1,6 @@
+import { cn } from '#/lib/utils'
+import { Textarea } from '#/components/ui/textarea'
+import { CreateDialogContent, CreateForm } from '#/components/ui/create-dialog'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -6,14 +9,7 @@ import { useRecordModelProjects } from '#/components/models/models-data'
 import { RecordPickerDialog } from '#/components/record-picker/record-picker'
 import { Button } from '#/components/ui/button'
 import { DateField } from '#/components/ui/date-field'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
@@ -76,10 +72,10 @@ export function NewShipmentDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(760px,calc(100vw-32px))]">
+      <CreateDialogContent size="lg">
         <DialogHeader title={t('shipments.form.title')} />
         {open ? <NewShipmentForm onClose={() => onOpenChange(false)} /> : null}
-      </DialogContent>
+      </CreateDialogContent>
     </Dialog>
   )
 }
@@ -211,6 +207,15 @@ function useShipmentFields(editing?: {
   }
 }
 
+// On a phone each line is a small block of its own boxes, not a table row.
+const PHONE_LINE =
+  'max-md:grid max-md:grid-cols-[1fr_1fr_auto] max-md:gap-2 max-md:border-b max-md:border-border-subtle max-md:p-3 max-md:last:border-b-0'
+
+const PHONE_CELL = 'max-md:h-auto max-md:border-0 max-md:p-0 max-md:first:pl-0'
+
+// The column heads name the boxes on a desktop.
+const LINE_INPUT = 'md:placeholder:text-transparent'
+
 function ManifestEditor({
   lines,
   setLines,
@@ -240,8 +245,11 @@ function ManifestEditor({
         </Button>
       </div>
       <TableBox>
-        <Table aria-label={t('shipments.form.manifest')}>
-          <TableHeader>
+        <Table
+          aria-label={t('shipments.form.manifest')}
+          className="max-md:block"
+        >
+          <TableHeader className="max-md:hidden">
             <TableRow>
               <TableHead>{t('shipments.form.lineName')}</TableHead>
               <TableHead className="w-24">
@@ -254,10 +262,14 @@ function ManifestEditor({
               <TableHead className="w-20" />
             </TableRow>
           </TableHeader>
-          <TableBody empty={t('shipments.form.emptyManifest')} colSpan={5}>
+          <TableBody
+            className="max-md:block"
+            empty={t('shipments.form.emptyManifest')}
+            colSpan={5}
+          >
             {lines.map((line) => (
-              <TableRow key={line.key}>
-                <TableCell>
+              <TableRow key={line.key} className={PHONE_LINE}>
+                <TableCell className={cn(PHONE_CELL, 'max-md:col-span-2')}>
                   {line.record_id ? (
                     <span className="flex items-baseline gap-2">
                       <span className="mono text-fg-muted">
@@ -268,6 +280,8 @@ function ManifestEditor({
                   ) : (
                     <Input
                       aria-label={t('shipments.form.lineName')}
+                      placeholder={t('shipments.form.lineName')}
+                      className={LINE_INPUT}
                       value={line.title}
                       onChange={(e) =>
                         updateLine(line.key, { title: e.target.value })
@@ -275,9 +289,11 @@ function ManifestEditor({
                     />
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell className={PHONE_CELL}>
                   <Input
                     aria-label={t('shipments.form.lineQuantity')}
+                    placeholder={t('shipments.form.lineQuantity')}
+                    className={LINE_INPUT}
                     inputMode="decimal"
                     value={line.quantity}
                     onChange={(e) =>
@@ -285,25 +301,39 @@ function ManifestEditor({
                     }
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell className={PHONE_CELL}>
                   <Input
                     aria-label={t('shipments.form.lineUnit')}
+                    placeholder={t('shipments.form.lineUnit')}
+                    className={LINE_INPUT}
                     value={line.unit}
                     onChange={(e) =>
                       updateLine(line.key, { unit: e.target.value })
                     }
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell
+                  className={cn(
+                    PHONE_CELL,
+                    'max-md:col-span-3 max-md:row-start-3',
+                  )}
+                >
                   <Input
                     aria-label={t('shipments.form.lineNote')}
+                    placeholder={t('shipments.form.lineNote')}
+                    className={LINE_INPUT}
                     value={line.note}
                     onChange={(e) =>
                       updateLine(line.key, { note: e.target.value })
                     }
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell
+                  className={cn(
+                    PHONE_CELL,
+                    'max-md:col-start-3 max-md:row-start-1',
+                  )}
+                >
                   <Button
                     size="sm"
                     variant="quiet"
@@ -320,62 +350,6 @@ function ManifestEditor({
         </Table>
       </TableBox>
     </div>
-  )
-}
-
-function ShipmentFormFooter({
-  editing,
-  onBack,
-  saving,
-  canSend,
-  outbound,
-  submit,
-}: {
-  editing: boolean
-  onBack?: () => void
-  saving: boolean
-  canSend: boolean
-  outbound: boolean
-  submit: (send: boolean) => void
-}) {
-  return (
-    <DialogFooter>
-      {editing ? (
-        <Button variant="quiet" onClick={onBack}>
-          {t('shipments.form.cancel')}
-        </Button>
-      ) : (
-        <DialogClose render={<Button variant="quiet" />}>
-          {t('shipments.form.cancel')}
-        </DialogClose>
-      )}
-      {editing ? (
-        <Button
-          variant="primary"
-          disabled={saving}
-          onClick={() => submit(false)}
-        >
-          {saving
-            ? t('shipments.form.saving')
-            : t('shipments.form.saveChanges')}
-        </Button>
-      ) : (
-        <>
-          <Button disabled={saving} onClick={() => submit(false)}>
-            {saving ? t('shipments.form.saving') : t('shipments.form.save')}
-          </Button>
-          <Button
-            variant="primary"
-            disabled={saving || !canSend}
-            onClick={() => submit(true)}
-          >
-            {outbound
-              ? t('shipments.form.saveAndSend')
-              : t('shipments.form.saveAndExpect')}
-          </Button>
-        </>
-      )}
-    </DialogFooter>
   )
 }
 
@@ -414,6 +388,7 @@ function NewShipmentForm({
 
   const [picking, setPicking] = useState(false)
   const [interacted, setInteracted] = useState(false)
+  const [noLines, setNoLines] = useState(false)
 
   const counterpartyError = counterparty.trim()
     ? null
@@ -434,116 +409,132 @@ function NewShipmentForm({
   function submit(send: boolean) {
     setInteracted(true)
 
-    if (counterpartyError || save.isPending) return
+    setNoLines(send && lines.length === 0)
+
+    if (counterpartyError || save.isPending || (send && lines.length === 0))
+      return
     save.mutate(send)
   }
 
   return (
     <>
-      <DialogBody>
-        <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <Field label={t('shipments.form.direction')}>
-              <Select
-                value={direction}
-                disabled={Boolean(shipment)}
-                onChange={(e) => setDirection(directionOf(e.target.value))}
-              >
-                <option value="outbound">
-                  {t('shipments.directions.outbound')}
-                </option>
-                <option value="inbound">
-                  {t('shipments.directions.inbound')}
-                </option>
-              </Select>
-            </Field>
-            <Field
-              label={
-                direction === 'inbound'
-                  ? t('shipments.form.counterpartyInbound')
-                  : t('shipments.form.counterparty')
-              }
-              hint={t('shipments.form.counterpartyHint')}
-              error={interacted ? counterpartyError : null}
-              required
+      <CreateForm
+        submitLabel={
+          shipment
+            ? t('shipments.form.saveChanges')
+            : direction === 'outbound'
+              ? t('shipments.form.saveAndSend')
+              : t('shipments.form.saveAndExpect')
+        }
+        pendingLabel={t('shipments.form.saving')}
+        pending={save.isPending}
+        onCancel={shipment ? onBack : undefined}
+        error={noLines ? t('shipments.form.linesRequired') : null}
+        onSubmit={() => submit(!shipment)}
+        secondary={
+          shipment ? null : (
+            <Button
+              type="button"
+              disabled={save.isPending}
+              onClick={() => submit(false)}
             >
-              <Input
-                value={counterparty}
-                maxLength={200}
-                onChange={(e) => {
-                  setCounterparty(e.target.value)
-                  setInteracted(true)
-                }}
-              />
-            </Field>
-            <Field label={t('shipments.form.carrier')}>
-              <Input
-                value={carrier}
-                onChange={(e) => setCarrier(e.target.value)}
-              />
-            </Field>
-            <Field label={t('shipments.form.tracking')}>
-              <Input
-                value={tracking}
-                onChange={(e) => setTracking(e.target.value)}
-              />
-            </Field>
-            <div className="flex flex-col gap-1 text-label">
-              <span className="font-medium text-fg">
-                {t('shipments.form.expected')}
-              </span>
-              <DateField
-                value={expectedOn}
-                onChange={setExpectedOn}
-                label={t('shipments.form.expected')}
-                placeholder={t('shipments.form.pickDate')}
-              />
-            </div>
-            {projects.length > 0 && !shipment ? (
-              <Field label={t('shipments.form.project')}>
-                <SearchableSelect
-                  noun="project"
-                  value={projectId}
-                  onValueChange={(value) => setProjectId(value)}
-                >
-                  <option value="">{t('shipments.form.noProject')}</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
-                </SearchableSelect>
-              </Field>
-            ) : null}
-          </div>
-          <Field label={t('shipments.form.notes')}>
+              {t('shipments.form.save')}
+            </Button>
+          )
+        }
+      >
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <Field
+            label={
+              direction === 'inbound'
+                ? t('shipments.form.counterpartyInbound')
+                : t('shipments.form.counterparty')
+            }
+            hint={t('shipments.form.counterpartyHint')}
+            error={interacted ? counterpartyError : null}
+            required
+          >
             <Input
-              value={notes}
-              maxLength={2000}
-              onChange={(e) => setNotes(e.target.value)}
+              value={counterparty}
+              maxLength={200}
+              autoFocus
+              onChange={(e) => setCounterparty(e.target.value)}
             />
           </Field>
-          {manifestOpen ? (
-            <ManifestEditor
-              lines={lines}
-              setLines={setLines}
-              onPick={() => setPicking(true)}
+          <Field label={t('shipments.form.direction')}>
+            <Select
+              value={direction}
+              disabled={Boolean(shipment)}
+              onChange={(e) => setDirection(directionOf(e.target.value))}
+            >
+              <option value="outbound">
+                {t('shipments.directions.outbound')}
+              </option>
+              <option value="inbound">
+                {t('shipments.directions.inbound')}
+              </option>
+            </Select>
+          </Field>
+          <Field label={t('shipments.form.carrier')}>
+            <Input
+              value={carrier}
+              onChange={(e) => setCarrier(e.target.value)}
             />
-          ) : (
-            <p className="m-0 text-label text-fg-muted">
-              {t('shipments.form.manifestFixed')}
-            </p>
-          )}
+          </Field>
+          <Field label={t('shipments.form.tracking')}>
+            <Input
+              value={tracking}
+              onChange={(e) => setTracking(e.target.value)}
+            />
+          </Field>
+          <div className="flex flex-col gap-1 text-label">
+            <span className="font-medium text-fg">
+              {t('shipments.form.expected')}
+            </span>
+            <DateField
+              value={expectedOn}
+              onChange={setExpectedOn}
+              label={t('shipments.form.expected')}
+              placeholder={t('shipments.form.pickDate')}
+            />
+          </div>
+          {projects.length > 0 && !shipment ? (
+            <Field label={t('shipments.form.project')}>
+              <SearchableSelect
+                noun="project"
+                value={projectId}
+                onValueChange={(value) => setProjectId(value)}
+              >
+                <option value="">{t('shipments.form.noProject')}</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </SearchableSelect>
+            </Field>
+          ) : null}
         </div>
-      </DialogBody>
-      <ShipmentFormFooter
-        editing={Boolean(shipment)}
-        onBack={onBack}
-        saving={save.isPending}
-        canSend={lines.length > 0}
-        outbound={direction === 'outbound'}
-        submit={submit}
-      />
+        <Field label={t('shipments.form.notes')}>
+          <Textarea
+            rows={3}
+            value={notes}
+            maxLength={2000}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </Field>
+        {manifestOpen ? (
+          <ManifestEditor
+            lines={lines}
+            setLines={setLines}
+            onPick={() => setPicking(true)}
+          />
+        ) : (
+          <p className="m-0 text-label text-fg-muted">
+            {t('shipments.form.manifestFixed')}
+          </p>
+        )}
+      </CreateForm>
       <RecordPickerDialog
         open={picking}
         onOpenChange={setPicking}

@@ -1,3 +1,5 @@
+import { TimeField } from '#/components/ui/time-field'
+import { CreateDialog } from '#/components/ui/create-dialog'
 import { cn } from '#/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -10,14 +12,6 @@ import { useAutoOpenDialog } from '#/components/shell/page-create'
 import { Field, Input } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
 import { ObjectLink, objectLinkClass } from '#/components/ui/object-link'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { RepeatFields } from '#/components/recurring/repeat-fields'
 import { fetchTrainingGaps } from '#/lib/booking-rules'
@@ -169,14 +163,14 @@ export function BookDialog({
     }
   }, [open])
 
+  const [tried, setTried] = useState(false)
+
   const submit = async () => {
     if (!workspaceId) return
 
-    if (!resourceId || !title.trim()) {
-      setError(t('projects.bookDialog.errors.missing'))
+    setTried(true)
 
-      return
-    }
+    if (!resourceId || !title.trim() || !date || !start || !end) return
 
     setBusy(true)
     setError(null)
@@ -228,6 +222,7 @@ export function BookDialog({
 
         onRepeated?.(made)
         setOpen(false)
+        setTried(false)
         setTitle('')
         setResourceId('')
 
@@ -248,6 +243,7 @@ export function BookDialog({
 
       onBooked(booking)
       setOpen(false)
+      setTried(false)
       setTitle('')
       setResourceId('')
       setUnticked(new Set())
@@ -268,108 +264,130 @@ export function BookDialog({
   }
 
   return (
-    <Dialog
+    <CreateDialog
       open={open}
       onOpenChange={(next) => {
         changeOpen(next)
 
         if (!next) onCancel?.()
       }}
-    >
-      {trigger ? (
-        <Button
-          size="sm"
-          className="ml-2 max-md:ml-0 max-md:w-full"
-          onClick={() => changeOpen(true)}
-        >
-          {t('projects.bookInstrument.label')}
-        </Button>
-      ) : null}
-      <DialogContent className="w-[min(480px,calc(100vw-32px))]">
-        <DialogHeader title={t('projects.bookDialog.title')} />
-        <DialogBody>
-          <InstrumentField
-            instruments={instruments}
-            resourceId={resourceId}
-            onChange={setResourceId}
-          />
-          <Field label={t('projects.bookDialog.what')} required>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
-          </Field>
-          {experiment ? (
-            <div className="flex flex-col gap-1 text-label">
-              <span className="font-medium text-fg">
-                {t('projects.bookDialog.forExperiment')}
-              </span>
-              <span className="text-body">
-                <ObjectLink
-                  kind="experiment"
-                  id={experiment.id}
-                  identifier={experiment.identifier}
-                />{' '}
-                {experiment.title}
-              </span>
-            </div>
-          ) : null}
-          <SampleChoices
-            sampleOptions={sampleOptions}
-            unticked={unticked}
-            onToggle={toggleSample}
-          />
-          <TimingFields
-            date={date}
-            start={start}
-            end={end}
-            onDate={setDate}
-            onStart={setStart}
-            onEnd={setEnd}
-          />
-          {experiment ? null : (
-            <RepeatFields value={repeat} onChange={setRepeat} firstDay={date} />
-          )}
-          {/* The wall clock the person types is read in one zone; name it so
-              10:00 cannot be misread as their own clock. */}
-          <p role="note" className="m-0 text-label text-fg-muted">
-            {timeZone
-              ? t('projects.bookDialog.zoneNamed', { zone: timeZone })
-              : t('projects.bookDialog.zone')}
-            {repeat.frequency === 'none' ? null : (
-              <> {t('projects.recurring.booking.note')}</>
-            )}
-          </p>
-          {error ? (
-            <p role="alert" className="m-0 text-label text-danger-text">
-              {error}
-            </p>
-          ) : null}
-          {refusal ? <BookingRefusal {...refusal} /> : null}
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button variant="primary" disabled={busy} onClick={submit}>
-            {busy
-              ? t('projects.bookDialog.booking')
-              : t('projects.bookDialog.book')}
+      trigger={
+        trigger ? (
+          <Button
+            size="sm"
+            className="ml-2 max-md:ml-0 max-md:w-full"
+            onClick={() => changeOpen(true)}
+          >
+            {t('projects.bookInstrument.label')}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ) : null
+      }
+      title={t('projects.bookDialog.title')}
+      submitLabel={t('projects.bookDialog.book')}
+      pendingLabel={t('projects.bookDialog.booking')}
+      pending={busy}
+      error={error}
+      onSubmit={() => void submit()}
+    >
+      <TitleField title={title} tried={tried} onChange={setTitle} />
+      <InstrumentField
+        instruments={instruments}
+        resourceId={resourceId}
+        tried={tried}
+        onChange={setResourceId}
+      />
+      {experiment ? (
+        <div className="flex flex-col gap-1 text-label">
+          <span className="font-medium text-fg">
+            {t('projects.bookDialog.forExperiment')}
+          </span>
+          <span className="text-body">
+            <ObjectLink
+              kind="experiment"
+              id={experiment.id}
+              identifier={experiment.identifier}
+            />{' '}
+            {experiment.title}
+          </span>
+        </div>
+      ) : null}
+      <SampleChoices
+        sampleOptions={sampleOptions}
+        unticked={unticked}
+        onToggle={toggleSample}
+      />
+      <TimingFields
+        date={date}
+        start={start}
+        end={end}
+        tried={tried}
+        onDate={setDate}
+        onStart={setStart}
+        onEnd={setEnd}
+      />
+      {experiment ? null : (
+        <RepeatFields value={repeat} onChange={setRepeat} firstDay={date} />
+      )}
+      {/* The wall clock the person types is read in one zone; name it so
+              10:00 cannot be misread as their own clock. */}
+      <p role="note" className="m-0 text-label text-fg-muted">
+        {timeZone
+          ? t('projects.bookDialog.zoneNamed', { zone: timeZone })
+          : t('projects.bookDialog.zone')}
+        {repeat.frequency === 'none' ? null : (
+          <> {t('projects.recurring.booking.note')}</>
+        )}
+      </p>
+      {refusal ? <BookingRefusal {...refusal} /> : null}
+    </CreateDialog>
+  )
+}
+
+function TitleField({
+  title,
+  tried,
+  onChange,
+}: {
+  title: string
+  tried: boolean
+  onChange: (title: string) => void
+}) {
+  return (
+    <Field
+      label={t('projects.bookDialog.what')}
+      required
+      error={
+        tried && !title.trim() ? t('projects.bookDialog.errors.what') : null
+      }
+    >
+      <Input
+        autoFocus
+        value={title}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </Field>
   )
 }
 
 function InstrumentField({
   instruments,
   resourceId,
+  tried,
   onChange,
 }: {
   instruments: ScheduleInstrument[]
   resourceId: string
+  tried: boolean
   onChange: (id: string) => void
 }) {
   return (
-    <Field label={t('projects.bookDialog.instrument')} required>
+    <Field
+      label={t('projects.bookDialog.instrument')}
+      required
+      error={
+        tried && !resourceId ? t('projects.bookDialog.errors.instrument') : null
+      }
+    >
       <PickerSelect
         noun="instrument"
         value={resourceId}
@@ -429,6 +447,7 @@ function TimingFields({
   date,
   start,
   end,
+  tried,
   onDate,
   onStart,
   onEnd,
@@ -436,13 +455,20 @@ function TimingFields({
   date: string
   start: string
   end: string
+  tried: boolean
   onDate: (date: string) => void
   onStart: (start: string) => void
   onEnd: (end: string) => void
 }) {
   return (
     <>
-      <Field label={t('projects.bookDialog.date')} required>
+      <Field
+        label={t('projects.bookDialog.date')}
+        required
+        error={
+          tried && !date ? t('projects.bookDialog.errors.when') : undefined
+        }
+      >
         <DateField
           value={date || undefined}
           onChange={(day) => onDate(day ?? '')}
@@ -451,18 +477,30 @@ function TimingFields({
         />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label={t('projects.bookDialog.from')} required>
-          <Input
-            type="time"
+        <Field
+          label={t('projects.bookDialog.from')}
+          required
+          error={
+            tried && !start ? t('projects.bookDialog.errors.when') : undefined
+          }
+        >
+          <TimeField
             value={start}
-            onChange={(e) => onStart(e.target.value)}
+            onChange={onStart}
+            label={t('projects.bookDialog.from')}
           />
         </Field>
-        <Field label={t('projects.bookDialog.to')} required>
-          <Input
-            type="time"
+        <Field
+          label={t('projects.bookDialog.to')}
+          required
+          error={
+            tried && !end ? t('projects.bookDialog.errors.when') : undefined
+          }
+        >
+          <TimeField
             value={end}
-            onChange={(e) => onEnd(e.target.value)}
+            onChange={onEnd}
+            label={t('projects.bookDialog.to')}
           />
         </Field>
       </div>

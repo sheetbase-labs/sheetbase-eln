@@ -1,3 +1,4 @@
+import { CreateDialogContent, CreateForm } from '#/components/ui/create-dialog'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useState } from 'react'
 
@@ -86,11 +87,11 @@ export function RegisterLotForm({
   ]
 
   return (
-    <form
-      id="register-lot-form"
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault()
+    <CreateForm
+      submitLabel={t('library.materials.page.addMaterial')}
+      pendingLabel={t('library.materials.page.registering')}
+      pending={busy}
+      onSubmit={() => {
         const n = Number(quantity)
         const next: Record<string, string> = {}
 
@@ -149,7 +150,19 @@ export function RegisterLotForm({
           }
         }}
       />
-      <Field label={t('library.materials.page.project')} error={errors.project}>
+      <Field
+        label={t('library.materials.page.material')}
+        required
+        error={errors.title}
+      >
+        <Input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          disabled={busy}
+          autoFocus
+        />
+      </Field>
+      <Field label={t('library.materials.page.project')}>
         <SearchableSelect
           noun="project"
           value={projectId}
@@ -163,18 +176,6 @@ export function RegisterLotForm({
             </option>
           ))}
         </SearchableSelect>
-      </Field>
-      <Field
-        label={t('library.materials.page.material')}
-        required
-        error={errors.title}
-      >
-        <Input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          disabled={busy}
-          autoFocus
-        />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('library.materials.page.supplier')}>
@@ -233,7 +234,7 @@ export function RegisterLotForm({
         />
       </Field>
       <AddedFieldsFormSection draft={addedFields} showErrors={tried} />
-    </form>
+    </CreateForm>
   )
 }
 
@@ -362,71 +363,6 @@ export function ReplacementForm({
   )
 }
 
-export function ReceiveForm({
-  busy,
-  onSubmit,
-  initial,
-}: {
-  busy: boolean
-  onSubmit: (input: { quantity: number; reason?: string }) => void
-  // What was typed before a refused save, to try again.
-  initial?: { quantity?: number; reason?: string }
-}): React.ReactElement {
-  const [quantity, setQuantity] = useState(
-    initial?.quantity ? String(initial.quantity) : '',
-  )
-
-  const [reason, setReason] = useState(initial?.reason ?? '')
-  const [quantityError, setQuantityError] = useState<string | null>(null)
-
-  return (
-    <form
-      id="receive-lot-form"
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const n = Number(quantity)
-
-        if (quantity.trim() === '' || !Number.isFinite(n) || n <= 0) {
-          setQuantityError(
-            t('library.materials.page.enterTheQuantityReceivedGreater'),
-          )
-
-          return
-        }
-
-        setQuantityError(null)
-        onSubmit({ quantity: n, reason: reason || undefined })
-      }}
-    >
-      <Field
-        label={t('library.materials.page.quantity')}
-        required
-        error={quantityError}
-      >
-        <Input
-          type="number"
-          value={quantity}
-          aria-invalid={quantityError !== null}
-          onChange={(e) => {
-            setQuantity(e.target.value)
-            setQuantityError(null)
-          }}
-          autoFocus
-          disabled={busy}
-        />
-      </Field>
-      <Field label={t('library.materials.page.reason')}>
-        <Textarea
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          disabled={busy}
-        />
-      </Field>
-    </form>
-  )
-}
-
 function NewMaterialDialog({
   open,
   onOpenChange,
@@ -442,34 +378,17 @@ function NewMaterialDialog({
 }): React.ReactElement {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
+      <CreateDialogContent>
         <DialogHeader
           title={t('library.materials.page.newMaterialTitle')}
           description={t('library.materials.page.newMaterialHint')}
         />
-        <DialogBody>
-          <RegisterLotForm
-            busy={busy}
-            projects={projects}
-            onSubmit={onRegister}
-          />
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            type="submit"
-            form="register-lot-form"
-            disabled={busy}
-          >
-            {busy
-              ? t('library.materials.page.registering')
-              : t('library.materials.page.addMaterial')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+        <RegisterLotForm
+          busy={busy}
+          projects={projects}
+          onSubmit={onRegister}
+        />
+      </CreateDialogContent>
     </Dialog>
   )
 }
@@ -531,56 +450,84 @@ function ReceiveLotContent({
   const [choice, setChoice] = useState(initialLot)
   const lot = lots.find((row) => row.uuid === choice)
 
+  const [quantity, setQuantity] = useState(
+    draft?.quantity ? String(draft.quantity) : '',
+  )
+
+  const [reason, setReason] = useState(draft?.reason ?? '')
+  const [tried, setTried] = useState(false)
+  const amount = Number(quantity)
+
+  const quantityError =
+    quantity.trim() === '' || !Number.isFinite(amount) || amount <= 0
+      ? t('library.materials.page.enterTheQuantityReceivedGreater')
+      : undefined
+
   return (
     <>
       <DialogHeader
         title={t('library.materials.page.receiveLotTitle')}
         description={t('library.materials.page.receiveLotHint')}
       />
-      <DialogBody>
-        <div className="flex flex-col gap-4">
-          <Field label={t('library.materials.page.whichMaterial')}>
-            <SearchableSelect
-              noun="lot"
-              value={choice}
-              onValueChange={setChoice}
-              placeholder={t('library.materials.page.choose')}
-            >
-              {lots.map((row) => (
-                <option key={row.uuid} value={row.uuid}>
-                  {t('library.materials.page.lotChoice', {
-                    id: row.id,
-                    name: row.name,
-                    lot: row.lot,
-                  })}
-                </option>
-              ))}
-            </SearchableSelect>
-          </Field>
-          {lot ? (
-            <ReceiveForm
-              busy={busy}
-              initial={draft}
-              onSubmit={(input) => onReceive({ lot, ...input })}
-            />
-          ) : null}
-        </div>
-      </DialogBody>
-      <DialogFooter>
-        <DialogClose render={<Button />}>
-          {t('common.actions.cancel')}
-        </DialogClose>
-        <Button
-          variant="primary"
-          type="submit"
-          form="receive-lot-form"
-          disabled={busy || !lot}
+      <CreateForm
+        submitLabel={t('library.materials.page.receive')}
+        pendingLabel={t('library.materials.page.receiving')}
+        pending={busy}
+        onSubmit={() => {
+          setTried(true)
+
+          if (lot && !quantityError)
+            onReceive({ lot, quantity: amount, reason: reason || undefined })
+        }}
+      >
+        <Field
+          label={t('library.materials.page.whichMaterial')}
+          required
+          error={
+            tried && !lot
+              ? t('library.materials.page.chooseAMaterial')
+              : undefined
+          }
         >
-          {busy
-            ? t('library.materials.page.receiving')
-            : t('library.materials.page.receive')}
-        </Button>
-      </DialogFooter>
+          <SearchableSelect
+            noun="lot"
+            value={choice}
+            onValueChange={setChoice}
+            placeholder={t('library.materials.page.choose')}
+          >
+            {lots.map((row) => (
+              <option key={row.uuid} value={row.uuid}>
+                {t('library.materials.page.lotChoice', {
+                  id: row.id,
+                  name: row.name,
+                  lot: row.lot,
+                })}
+              </option>
+            ))}
+          </SearchableSelect>
+        </Field>
+        <Field
+          label={t('library.materials.page.quantity')}
+          required
+          error={tried ? quantityError : undefined}
+        >
+          <Input
+            type="number"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            autoFocus={initialLot !== ''}
+            disabled={busy}
+          />
+        </Field>
+        <Field label={t('library.materials.page.reason')}>
+          <Textarea
+            grow
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            disabled={busy}
+          />
+        </Field>
+      </CreateForm>
     </>
   )
 }

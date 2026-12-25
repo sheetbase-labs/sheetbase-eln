@@ -11,7 +11,7 @@ export const calendarFeed = {
   },
   instrument: 'Instrument',
   name: 'Name in your calendar',
-  nameHint: 'Optional. It helps you tell your links apart.',
+  nameHint: 'It helps you tell your links apart.',
   create: 'Make link',
   creating: 'Making…',
   couldNotCreate: 'The link couldn’t be made.',

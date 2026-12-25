@@ -1,3 +1,4 @@
+import { CreateDialog } from '#/components/ui/create-dialog'
 import {
   CreateTrigger,
   useAutoOpenDialog,
@@ -8,14 +9,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
@@ -93,7 +86,7 @@ export function NewReportDialog({
   })
 
   return (
-    <Dialog
+    <CreateDialog
       open={shown}
       onOpenChange={(next) => {
         setOpen(next)
@@ -104,97 +97,80 @@ export function NewReportDialog({
           setTouched(false)
         }
       }}
-    >
-      <CreateTrigger show={trigger}>
-        {t('projects.reports.new.action')}
-      </CreateTrigger>
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('projects.reports.new.title')}
-          description={t('projects.reports.new.body')}
-        />
-        <DialogBody>
-          {projects.isError ? (
-            <Notice
-              tone="bad"
-              title={t('projects.reports.new.projectsFailed')}
-              action={
-                <Button size="sm" onClick={projects.refetch}>
-                  {t('common.actions.tryAgain')}
-                </Button>
-              }
-            >
-              {t('projects.reports.new.projectsFailedBody')}
-            </Notice>
-          ) : null}
-          <Field
-            label={t('projects.reports.new.project')}
-            required
-            error={
-              touched && !effectiveProjectId
-                ? t('projects.reports.new.projectError')
-                : undefined
-            }
-            hint={
-              !projects.isLoading && projects.usable.length === 0
-                ? t('projects.reports.new.noProjects')
-                : undefined
-            }
-          >
-            <PickerSelect
-              noun="project"
-              value={effectiveProjectId}
-              onChange={(id) => setProjectId(id)}
-              disabled={
-                Boolean(fixedProjectId) ||
-                projects.isLoading ||
-                projects.usable.length === 0
-              }
-              options={projects.usable.map((p) => projectOption(p))}
-            />
-          </Field>
-          <Field
-            label={t('projects.reports.new.titleField')}
-            required
-            error={titleError}
-          >
-            <Input
-              autoFocus
-              value={title}
-              placeholder={t('projects.reports.new.titlePlaceholder')}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </Field>
-          <Field
-            label={t('projects.reports.new.subtitleField')}
-            hint={t('projects.reports.new.subtitleHint')}
-          >
-            <Input
-              value={subtitle}
-              onChange={(e) => setSubtitle(e.target.value)}
-            />
-          </Field>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={create.isPending}
-            onClick={() => {
-              setTouched(true)
+      trigger={
+        <CreateTrigger show={trigger}>
+          {t('projects.reports.new.action')}
+        </CreateTrigger>
+      }
+      title={t('projects.reports.new.title')}
+      description={t('projects.reports.new.body')}
+      submitLabel={t('projects.reports.new.submit')}
+      pendingLabel={t('projects.reports.new.creating')}
+      pending={create.isPending}
+      onSubmit={() => {
+        setTouched(true)
 
-              if (title.trim().length < 3 || !effectiveProjectId) return
-              create.mutate()
-            }}
-          >
-            {create.isPending
-              ? t('projects.reports.new.creating')
-              : t('projects.reports.new.submit')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        if (title.trim().length < 3 || !effectiveProjectId) return
+        create.mutate()
+      }}
+    >
+      {projects.isError ? (
+        <Notice
+          tone="bad"
+          title={t('projects.reports.new.projectsFailed')}
+          action={
+            <Button size="sm" onClick={projects.refetch}>
+              {t('common.actions.tryAgain')}
+            </Button>
+          }
+        >
+          {t('projects.reports.new.projectsFailedBody')}
+        </Notice>
+      ) : null}
+      <Field
+        label={t('projects.reports.new.titleField')}
+        required
+        error={titleError}
+      >
+        <Input
+          autoFocus
+          value={title}
+          placeholder={t('projects.reports.new.titlePlaceholder')}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </Field>
+      <Field
+        label={t('projects.reports.new.project')}
+        required
+        error={
+          touched && !effectiveProjectId
+            ? t('projects.reports.new.projectError')
+            : undefined
+        }
+        hint={
+          !projects.isLoading && projects.usable.length === 0
+            ? t('projects.reports.new.noProjects')
+            : undefined
+        }
+      >
+        <PickerSelect
+          noun="project"
+          value={effectiveProjectId}
+          onChange={(id) => setProjectId(id)}
+          disabled={
+            Boolean(fixedProjectId) ||
+            projects.isLoading ||
+            projects.usable.length === 0
+          }
+          options={projects.usable.map((p) => projectOption(p))}
+        />
+      </Field>
+      <Field
+        label={t('projects.reports.new.subtitleField')}
+        hint={t('projects.reports.new.subtitleHint')}
+      >
+        <Input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
+      </Field>
+    </CreateDialog>
   )
 }

@@ -21,7 +21,7 @@ describe('SuggestEditComposer', () => {
     fireEvent.change(screen.getByLabelText('Replace with'), {
       target: { value: '10 min' },
     })
-    fireEvent.change(screen.getByLabelText('Why? Optional.'), {
+    fireEvent.change(screen.getByLabelText('Why?'), {
       target: { value: 'Matches the protocol.' },
     })
     fireEvent.click(add)

@@ -1851,7 +1851,6 @@ function LinkedRecordEditor({
               a.setDraft({ ...a.draft, label: e.target.value })
             }}
             onBlur={() => a.flush()}
-            placeholder={t('common.states.optional')}
           />
         </Field>
       </div>

@@ -718,6 +718,7 @@ export function AddedFieldInputs({
                   ) : null}
                 </span>
                 <ModelFieldInput
+                  grow
                   definition={field}
                   value={value}
                   showLabel={false}

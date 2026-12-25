@@ -1,15 +1,8 @@
+import { CreateDialogContent, CreateForm } from '#/components/ui/create-dialog'
 import { useState } from 'react'
 
 import { useRecordModelProjects } from '#/components/models/models-data'
-import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
+import { Dialog, DialogHeader } from '#/components/ui/dialog'
 import { t } from '#/copy'
 import type { PlateFormat } from '#/lib/plate-map'
 import type { PlateRunRow } from '#/lib/plate-runs'
@@ -50,7 +43,7 @@ export function NewRunDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(860px,calc(100vw-32px))]">
+      <CreateDialogContent size="xl">
         <DialogHeader title={t('plates.form.title')} />
         <NewRunBody
           open={open}
@@ -61,7 +54,7 @@ export function NewRunDialog({
           chooseStep={chooseStep}
           initialStep={stepBlockId}
         />
-      </DialogContent>
+      </CreateDialogContent>
     </Dialog>
   )
 }
@@ -167,103 +160,93 @@ function NewRunBody({
   }
 
   return (
-    <>
-      <DialogBody>
-        <div className="flex flex-col gap-3">
-          <RunFileSection
-            file={file}
-            candidateId={candidateId}
-            fileError={fileError}
-            onFile={readFile}
-            onCandidate={takeCandidate}
-          />
-          <RunDetailsFields
-            name={name}
-            nameError={interacted ? nameError : null}
-            onName={(value) => {
-              setName(value)
-              setInteracted(true)
-            }}
-            experimentId={experimentId}
-            experimentFixed={Boolean(fixedExperimentId)}
-            onExperiment={setPickedExperiment}
-            formatChoice={formatChoice}
-            onFormatChoice={setFormatChoice}
-            designs={assay.designs.map((d) => ({
-              id: d.id,
-              name: d.name,
-              engine: d.setup?.config.method ?? null,
-            }))}
-            designId={assay.designId}
-            onDesign={assay.onDesign}
-            projects={projects}
-            projectId={projectId}
-            onProject={setProjectId}
-          />
-          {runStep.wants ? (
-            <RunStepField
-              steps={runStep.steps}
-              value={runStep.step}
-              onChange={runStep.onPick}
-            />
-          ) : null}
-          {!layout.trim() && assay.method === 'screen' ? (
-            <ControlColumns
-              negative={assay.negative}
-              positive={assay.positive}
-              guessed={assay.guessed}
-              onNegative={assay.onNegative}
-              onPositive={assay.onPositive}
-            />
-          ) : null}
-          <AssaySetupSection choice={assay} hasLayout={layout.trim() !== ''} />
-          {experimentSamples.length > 0 ? (
-            <PlateMapFillSection
-              samples={experimentSamples}
-              method={assay.method}
-              dilution={assay.dilutionFactor}
-              format={format ?? '96_well'}
-              onFill={setLayout}
-            />
-          ) : null}
-          <PlatePreview
-            readCount={readCount}
-            controls={controls}
-            samples={samples}
-            format={format}
-            preview={preview}
-            wells={parsed.wells}
-            readout={parsed.readout}
-            skipped={skipped}
-            quantify={assay.method === 'quantify'}
-          />
-          <PlateTextFields
-            data={data}
-            onData={setData}
-            layout={layout}
-            onLayout={setLayout}
-            format={format}
-            noWellColumn={noWellColumn}
-            analyseNow={analyseNow}
-            onAnalyseNow={setAnalyseNow}
-            showNotebook={Boolean(experimentId) && !fixedExperimentId}
-            addToNotebook={addToNotebook}
-            onAddToNotebook={setAddToNotebook}
-          />
-        </div>
-      </DialogBody>
-      <DialogFooter>
-        <DialogClose render={<Button variant="quiet" />}>
-          {t('common.actions.cancel')}
-        </DialogClose>
-        <Button
-          variant="primary"
-          disabled={save.isPending || readCount === 0 || !format}
-          onClick={submit}
-        >
-          {t('plates.form.create')}
-        </Button>
-      </DialogFooter>
-    </>
+    <CreateForm
+      submitLabel={t('plates.form.create')}
+      pending={save.isPending}
+      error={
+        interacted && data.trim() === '' ? t('plates.form.dataRequired') : null
+      }
+      onSubmit={submit}
+    >
+      <RunFileSection
+        file={file}
+        candidateId={candidateId}
+        fileError={fileError}
+        onFile={readFile}
+        onCandidate={takeCandidate}
+      />
+      <RunDetailsFields
+        name={name}
+        nameError={interacted ? nameError : null}
+        onName={(value) => {
+          setName(value)
+        }}
+        experimentId={experimentId}
+        experimentFixed={Boolean(fixedExperimentId)}
+        onExperiment={setPickedExperiment}
+        formatChoice={formatChoice}
+        onFormatChoice={setFormatChoice}
+        designs={assay.designs.map((d) => ({
+          id: d.id,
+          name: d.name,
+          engine: d.setup?.config.method ?? null,
+        }))}
+        designId={assay.designId}
+        onDesign={assay.onDesign}
+        projects={projects}
+        projectId={projectId}
+        onProject={setProjectId}
+      />
+      {runStep.wants ? (
+        <RunStepField
+          steps={runStep.steps}
+          value={runStep.step}
+          onChange={runStep.onPick}
+        />
+      ) : null}
+      {!layout.trim() && assay.method === 'screen' ? (
+        <ControlColumns
+          negative={assay.negative}
+          positive={assay.positive}
+          guessed={assay.guessed}
+          onNegative={assay.onNegative}
+          onPositive={assay.onPositive}
+        />
+      ) : null}
+      <AssaySetupSection choice={assay} hasLayout={layout.trim() !== ''} />
+      {experimentSamples.length > 0 ? (
+        <PlateMapFillSection
+          samples={experimentSamples}
+          method={assay.method}
+          dilution={assay.dilutionFactor}
+          format={format ?? '96_well'}
+          onFill={setLayout}
+        />
+      ) : null}
+      <PlatePreview
+        readCount={readCount}
+        controls={controls}
+        samples={samples}
+        format={format}
+        preview={preview}
+        wells={parsed.wells}
+        readout={parsed.readout}
+        skipped={skipped}
+        quantify={assay.method === 'quantify'}
+      />
+      <PlateTextFields
+        data={data}
+        onData={setData}
+        layout={layout}
+        onLayout={setLayout}
+        format={format}
+        noWellColumn={noWellColumn}
+        analyseNow={analyseNow}
+        onAnalyseNow={setAnalyseNow}
+        showNotebook={Boolean(experimentId) && !fixedExperimentId}
+        addToNotebook={addToNotebook}
+        onAddToNotebook={setAddToNotebook}
+      />
+    </CreateForm>
   )
 }

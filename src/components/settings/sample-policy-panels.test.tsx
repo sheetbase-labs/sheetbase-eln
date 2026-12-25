@@ -121,7 +121,7 @@ it('keeps surviving automation inputs mounted and restores stage-specific drafts
   await user.click(screen.getByRole('button', { name: 'Add automation' }))
 
   const messages = screen.getAllByRole('textbox', {
-    name: 'Message (optional)',
+    name: 'Message',
   })
 
   await user.type(messages[0], 'First')
@@ -130,9 +130,7 @@ it('keeps surviving automation inputs mounted and restores stage-specific drafts
   expect(screen.getByDisplayValue('Survivor')).toBe(messages[1])
   await user.type(messages[1], ' edited')
   await user.click(screen.getByRole('row', { name: /^Done/ }))
-  expect(
-    screen.queryByRole('textbox', { name: 'Message (optional)' }),
-  ).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull()
   await user.click(screen.getByRole('row', { name: /^Received/ }))
   expect(screen.getByDisplayValue('Survivor edited')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Save' }))

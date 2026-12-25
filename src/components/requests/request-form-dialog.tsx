@@ -1,3 +1,5 @@
+import { Textarea } from '#/components/ui/textarea'
+import { CreateDialogContent, CreateForm } from '#/components/ui/create-dialog'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,15 +13,7 @@ import {
 } from '#/components/models/models-data'
 import { ModelFieldInput } from '#/components/scientific/model-field-input'
 import { isRecordFormulaField } from '#/lib/record-formula'
-import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
+import { Dialog, DialogHeader } from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -123,122 +117,103 @@ function RequestFormPanel({
   })
 
   return (
-    <DialogContent className="w-[min(560px,calc(100vw-32px))]">
+    <CreateDialogContent>
       <DialogHeader title={t('requests.form.title')} />
-      <DialogBody>
-        <form
-          id="request-form"
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setInteracted(true)
+      <CreateForm
+        submitLabel={t('requests.form.send')}
+        pendingLabel={t('requests.form.sending')}
+        pending={send.isPending}
+        onSubmit={() => {
+          setInteracted(true)
 
-            if (canSend && !send.isPending) send.mutate()
-          }}
+          if (canSend) send.mutate()
+        }}
+      >
+        <Field
+          label={t('requests.form.summary')}
+          hint={t('requests.form.summaryHint')}
+          error={interacted ? titleError : null}
+          required
         >
-          {forms.length > 1 ? (
-            <Field label={t('requests.form.which')}>
-              <SearchableSelect
-                noun="form"
-                value={modelKey}
-                onValueChange={(value) => setModelKey(value)}
-              >
-                {forms.map((f) => (
-                  <option key={f.model_key} value={f.model_key}>
-                    {f.name}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </Field>
-          ) : null}
-          {form?.intro ? (
-            <p className="m-0 text-body text-fg-muted">{form.intro}</p>
-          ) : null}
-          <Field
-            label={t('requests.form.summary')}
-            hint={t('requests.form.summaryHint')}
-            error={interacted ? titleError : null}
-            required
-          >
-            <Input
-              value={title}
-              maxLength={200}
-              onChange={(e) => {
-                setTitle(e.target.value)
-                setInteracted(true)
-              }}
-            />
+          <Input
+            autoFocus
+            value={title}
+            maxLength={200}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </Field>
+        {forms.length > 1 ? (
+          <Field label={t('requests.form.which')}>
+            <SearchableSelect
+              noun="form"
+              value={modelKey}
+              onValueChange={(value) => setModelKey(value)}
+            >
+              {forms.map((f) => (
+                <option key={f.model_key} value={f.model_key}>
+                  {f.name}
+                </option>
+              ))}
+            </SearchableSelect>
           </Field>
-          {fieldsQuery.isPending ? null : fields.length === 0 ? (
-            <p className="m-0 text-label text-fg-muted">
-              {t('requests.form.noFields')}
-            </p>
-          ) : (
-            fields.map((field) => (
-              <div key={field.id} className="flex flex-col gap-1">
-                <ModelFieldInput
-                  definition={field}
-                  value={
-                    values[field.fieldName] ??
-                    (field.logicalType === 'boolean' ? false : '')
-                  }
-                  onChange={(value) => {
-                    setValues((current) => ({
-                      ...current,
-                      [field.fieldName]: value,
-                    }))
-                    setInteracted(true)
-                  }}
-                />
-                {interacted && fieldErrors[field.fieldName] ? (
-                  <span role="alert" className="text-label text-danger-text">
-                    {modelFieldErrorMessage(fieldErrors[field.fieldName])}
-                  </span>
-                ) : null}
-              </div>
-            ))
-          )}
-          {projects.length > 0 ? (
-            <Field label={t('requests.form.project')}>
-              <SearchableSelect
-                noun="project"
-                value={projectId}
-                onValueChange={(value) => setProjectId(value)}
-              >
-                <option value="">{t('requests.form.noProject')}</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </SearchableSelect>
-            </Field>
-          ) : null}
-          <Field label={t('requests.form.note')}>
-            <Input
-              value={note}
-              maxLength={4000}
-              onChange={(e) => setNote(e.target.value)}
+        ) : null}
+        {form?.intro ? (
+          <p className="m-0 text-body text-fg-muted">{form.intro}</p>
+        ) : null}
+        {fieldsQuery.isPending ? null : fields.length === 0 ? (
+          <p className="m-0 text-label text-fg-muted">
+            {t('requests.form.noFields')}
+          </p>
+        ) : (
+          fields.map((field) => (
+            <ModelFieldInput
+              key={field.id}
+              grow
+              error={
+                interacted && fieldErrors[field.fieldName]
+                  ? modelFieldErrorMessage(fieldErrors[field.fieldName])
+                  : undefined
+              }
+              definition={field}
+              value={
+                values[field.fieldName] ??
+                (field.logicalType === 'boolean' ? false : '')
+              }
+              onChange={(value) =>
+                setValues((current) => ({
+                  ...current,
+                  [field.fieldName]: value,
+                }))
+              }
             />
+          ))
+        )}
+        {projects.length > 0 ? (
+          <Field label={t('requests.form.project')}>
+            <SearchableSelect
+              noun="project"
+              value={projectId}
+              onValueChange={(value) => setProjectId(value)}
+            >
+              <option value="">{t('requests.form.noProject')}</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </SearchableSelect>
           </Field>
-        </form>
-      </DialogBody>
-      <DialogFooter>
-        <DialogClose render={<Button variant="quiet" />}>
-          {t('requests.form.cancel')}
-        </DialogClose>
-        <Button
-          type="submit"
-          form="request-form"
-          variant="primary"
-          disabled={send.isPending || (interacted && !canSend)}
-        >
-          {send.isPending
-            ? t('requests.form.sending')
-            : t('requests.form.send')}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+        ) : null}
+        <Field label={t('requests.form.note')}>
+          <Textarea
+            rows={3}
+            value={note}
+            maxLength={4000}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </Field>
+      </CreateForm>
+    </CreateDialogContent>
   )
 }
 

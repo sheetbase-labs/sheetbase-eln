@@ -464,6 +464,7 @@ function AuditFilters({
       <span className="flex items-center gap-1.5 text-label text-fg-muted">
         {t('settings.audit.from')}
         <DateField
+          size="sm"
           label={t('settings.audit.from')}
           value={urlSearch.from}
           max={urlSearch.to}
@@ -473,6 +474,7 @@ function AuditFilters({
       <span className="flex items-center gap-1.5 text-label text-fg-muted">
         {t('settings.audit.to')}
         <DateField
+          size="sm"
           label={t('settings.audit.to')}
           value={urlSearch.to}
           min={urlSearch.from}

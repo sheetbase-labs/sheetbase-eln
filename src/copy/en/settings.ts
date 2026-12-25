@@ -550,7 +550,7 @@ export const settings = {
       sourceLakehouse: 'Source — lakehouse tables (read-only)',
       browseLakehouse:
         'Browse the catalog’s schemas and Iceberg tables, preview a table and import it. Units in column comments are read as the import’s source units. This connection is read-only: nothing is ever written back.',
-      snapshotLabel: 'Iceberg snapshot id (optional)',
+      snapshotLabel: 'Iceberg snapshot id',
       snapshotHint:
         'Leave empty for the table’s current data. A snapshot id reads the table as it was then.',
       browseTablesViews:
@@ -1239,7 +1239,7 @@ export const settings = {
     offsiteSecretKept: 'Saved. Type a new one to replace it.',
     offsiteSecretHint: 'Stored sealed; it is never shown again.',
     offsitePrefix: 'Folder',
-    offsitePrefixHint: 'Optional, such as lab-backups.',
+    offsitePrefixHint: 'Such as lab-backups.',
     offsitePathStyle: 'Path-style addressing',
     offsitePathStyleBody:
       'Leave on for MinIO, Garage and most self-hosted services; turn off for Amazon S3 virtual-hosted buckets.',
@@ -1492,7 +1492,7 @@ export const settings = {
       'A new name makes a new parser; the name of an existing one adds its next revision. A column mapping needs a test file linked to a dataset.',
     fileFormat: 'File format',
     columnsFileMust: 'Columns the file must have',
-    columnsPlaceholder: 'Optional, for example Sample, Reading',
+    columnsPlaceholder: 'For example Sample, Reading',
     commaSeparatedColumnHint:
       'Comma-separated column headings. A file without them isn’t read by this parser.',
     advanced: 'Advanced',
@@ -1573,7 +1573,6 @@ export const settings = {
     activeCredentials: 'No active credentials',
     fullSecretShownDescription:
       'The full secret is shown once. Choose only the scopes this token needs; scroll the list to review every group.',
-    expiresOptional: 'Expires (optional)',
     someScopesUsable:
       'Some scopes aren’t usable yet; tokens can still be issued with them.',
     personalOnly: 'Personal only',
@@ -2754,9 +2753,9 @@ export const settings = {
       owner: 'Whoever registered the sample',
       role: 'Everyone who is a {role}',
     },
-    messageOptional: 'Message (optional)',
+    messageOptional: 'Message',
     setTo: 'Set it to',
-    reasonOptional: 'Reason (optional)',
+    reasonOptional: 'Reason',
     fromTemplate: 'From protocol template',
     chooseTemplate: 'Choose a template',
     kinds: {
@@ -2844,7 +2843,7 @@ export const settings = {
     measurement: 'Measurement',
     lowest: 'Lowest',
     highest: 'Highest',
-    labelOptional: 'Shown as (optional)',
+    labelOptional: 'Shown as',
     addCheck: 'Add a check',
     removeCheck: 'Remove check',
     save: 'Save checks',

@@ -1,8 +1,8 @@
+import { TimeField } from '#/components/ui/time-field'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Checkbox } from '#/components/ui/checkbox'
-import { Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
 import { Tooltip } from '#/components/ui/tooltip'
 import { useAutoSave } from './use-autosave'
@@ -308,20 +308,18 @@ function NotificationTimingFields({
           <span className="text-fg-muted">
             {t('settings.notifications.holdEmailBetween')}
           </span>
-          <Input
-            type="time"
-            aria-label={t('settings.notifications.quietHoursStartAria')}
+          <TimeField
+            label={t('settings.notifications.quietHoursStartAria')}
             className="w-32"
             value={quietStart ?? ''}
-            onChange={(event) => onQuietStartChange(event.target.value || null)}
+            onChange={(time) => onQuietStartChange(time || null)}
           />
           <span className="text-fg-muted">and</span>
-          <Input
-            type="time"
-            aria-label={t('settings.notifications.quietHoursEndAria')}
+          <TimeField
+            label={t('settings.notifications.quietHoursEndAria')}
             className="w-32"
             value={quietEnd ?? ''}
-            onChange={(event) => onQuietEndChange(event.target.value || null)}
+            onChange={(time) => onQuietEndChange(time || null)}
           />
         </div>
       </Section>
@@ -334,12 +332,11 @@ function NotificationTimingFields({
           <span className="text-fg-muted">
             {t('settings.notifications.send')}
           </span>
-          <Input
-            type="time"
-            aria-label={t('settings.notifications.digestTimeAria')}
+          <TimeField
+            label={t('settings.notifications.digestTimeAria')}
             className="w-32"
             value={digestTime ?? ''}
-            onChange={(event) => onDigestTimeChange(event.target.value || null)}
+            onChange={(time) => onDigestTimeChange(time || null)}
           />
           <span className="text-fg-muted">
             {t('settings.notifications.everyDay', { zone })}

@@ -1,3 +1,4 @@
+import { CreateDialog } from '#/components/ui/create-dialog'
 import { useSectionListShown } from '#/lib/use-section-list-shown'
 import {
   CreateTrigger,
@@ -20,14 +21,6 @@ import { useOpenRow } from '#/components/workspace/workspace-navigation'
 import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { toast } from '#/components/ui/sonner'
 import {
@@ -609,9 +602,10 @@ function NewTemplateDialog({
   })
 
   const trimmedName = name.trim()
+  const [tried, setTried] = useState(false)
 
   return (
-    <Dialog
+    <CreateDialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
@@ -619,54 +613,48 @@ function NewTemplateDialog({
         if (!next) {
           setName('')
           setDescription('')
+          setTried(false)
         }
       }}
+      trigger={
+        <CreateTrigger show={trigger}>
+          {t('library.templates.list.newTemplate')}
+        </CreateTrigger>
+      }
+      title={t('library.templates.list.newTemplate')}
+      description={t('library.templates.list.aTemplateHoldsTheSections2')}
+      submitLabel={t('library.templates.list.createTemplate')}
+      pendingLabel={t('library.templates.list.creating')}
+      pending={create.isPending}
+      onSubmit={() => {
+        setTried(true)
+
+        if (trimmedName) create.mutate()
+      }}
     >
-      <CreateTrigger show={trigger}>
-        {t('library.templates.list.newTemplate')}
-      </CreateTrigger>
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('library.templates.list.newTemplate')}
-          description={t('library.templates.list.aTemplateHoldsTheSections2')}
+      <Field
+        label={t('library.templates.list.name')}
+        required
+        error={
+          tried && !trimmedName
+            ? t('library.templates.list.enterAName')
+            : undefined
+        }
+      >
+        <Input
+          autoFocus
+          value={name}
+          placeholder={t('library.templates.list.eGDepthFilterClarification')}
+          onChange={(e) => setName(e.target.value)}
         />
-        <DialogBody>
-          <Field label={t('library.templates.list.name')} required>
-            <Input
-              autoFocus
-              value={name}
-              placeholder={t(
-                'library.templates.list.eGDepthFilterClarification',
-              )}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Field>
-          <Field
-            label={t('library.templates.list.description')}
-            hint={t('common.states.optional')}
-          >
-            <Textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </Field>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={create.isPending || trimmedName.length === 0}
-            onClick={() => create.mutate()}
-          >
-            {create.isPending
-              ? t('library.templates.list.creating')
-              : t('library.templates.list.createTemplate')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </Field>
+      <Field label={t('library.templates.list.description')}>
+        <Textarea
+          rows={3}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </Field>
+    </CreateDialog>
   )
 }

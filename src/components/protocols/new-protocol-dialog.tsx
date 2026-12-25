@@ -1,3 +1,4 @@
+import { CreateDialog } from '#/components/ui/create-dialog'
 import {
   CreateTrigger,
   useAutoOpenDialog,
@@ -8,14 +9,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import { Field, Input } from '#/components/ui/input'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
@@ -111,7 +104,7 @@ export function NewProtocolDialog({
   })
 
   return (
-    <Dialog
+    <CreateDialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
@@ -121,98 +114,87 @@ export function NewProtocolDialog({
           setTouched(false)
         }
       }}
-    >
-      <CreateTrigger show={trigger}>
-        {t('library.protocols.newProtocolDialog.newProtocol')}
-      </CreateTrigger>
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('library.protocols.newProtocolDialog.newProtocol')}
-          description={t(
-            'library.protocols.newProtocolDialog.aProtocolStartsAsA',
-          )}
-        />
-        <DialogBody>
-          {projects.isError ? (
-            <Notice
-              tone="bad"
-              title={t(
-                'library.protocols.newProtocolDialog.couldNotLoadYourProjects',
-              )}
-              action={
-                <Button size="sm" onClick={projects.refetch}>
-                  {t('common.actions.tryAgain')}
-                </Button>
-              }
-            >
-              {t('library.protocols.newProtocolDialog.aProtocolLivesInA')}
-            </Notice>
-          ) : null}
-          <Field
-            label={t('library.protocols.newProtocolDialog.project')}
-            required
-            error={
-              touched && !effectiveProjectId
-                ? t('library.protocols.newProtocolDialog.chooseAProjectYouCan')
-                : undefined
-            }
-            hint={
-              !projects.isLoading && projects.usable.length === 0
-                ? t('library.protocols.newProtocolDialog.youCantEditAnyActive')
-                : undefined
-            }
-          >
-            <PickerSelect
-              noun="project"
-              value={effectiveProjectId}
-              onChange={(id) => setProjectId(id)}
-              disabled={projects.isLoading || projects.usable.length === 0}
-              placeholder={
-                projects.isLoading
-                  ? 'Loading projects…'
-                  : projects.usable.length === 0
-                    ? 'No project available'
-                    : undefined
-              }
-              options={projects.usable.map((p) => projectOption(p))}
-            />
-          </Field>
-          <Field
-            label={t('library.protocols.newProtocolDialog.title')}
-            required
-            error={titleError}
-          >
-            <Input
-              autoFocus
-              value={title}
-              placeholder={t(
-                'library.protocols.newProtocolDialog.eGDepthFilterClarification',
-              )}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </Field>
-          <AddedFieldsFormSection draft={addedFields} showErrors={touched} />
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={create.isPending || !effectiveProjectId}
-            onClick={() => {
-              setTouched(true)
+      trigger={
+        <CreateTrigger show={trigger}>
+          {t('library.protocols.newProtocolDialog.newProtocol')}
+        </CreateTrigger>
+      }
+      title={t('library.protocols.newProtocolDialog.newProtocol')}
+      description={t('library.protocols.newProtocolDialog.aProtocolStartsAsA')}
+      submitLabel={t('library.protocols.newProtocolDialog.createProtocol')}
+      pendingLabel={t('library.protocols.newProtocolDialog.creating')}
+      pending={create.isPending}
+      onSubmit={() => {
+        setTouched(true)
 
-              if (title.trim().length < 3 || !addedFields.valid) return
-              create.mutate()
-            }}
-          >
-            {create.isPending
-              ? t('library.protocols.newProtocolDialog.creating')
-              : t('library.protocols.newProtocolDialog.createProtocol')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        if (
+          title.trim().length < 3 ||
+          !effectiveProjectId ||
+          !addedFields.valid
+        )
+          return
+        create.mutate()
+      }}
+    >
+      {projects.isError ? (
+        <Notice
+          tone="bad"
+          title={t(
+            'library.protocols.newProtocolDialog.couldNotLoadYourProjects',
+          )}
+          action={
+            <Button size="sm" onClick={projects.refetch}>
+              {t('common.actions.tryAgain')}
+            </Button>
+          }
+        >
+          {t('library.protocols.newProtocolDialog.aProtocolLivesInA')}
+        </Notice>
+      ) : null}
+      <Field
+        label={t('library.protocols.newProtocolDialog.title')}
+        required
+        error={titleError}
+      >
+        <Input
+          autoFocus
+          value={title}
+          placeholder={t(
+            'library.protocols.newProtocolDialog.eGDepthFilterClarification',
+          )}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </Field>
+      <Field
+        label={t('library.protocols.newProtocolDialog.project')}
+        required
+        error={
+          touched && !effectiveProjectId
+            ? t('library.protocols.newProtocolDialog.chooseAProjectYouCan')
+            : undefined
+        }
+        hint={
+          !projects.isLoading && projects.usable.length === 0
+            ? t('library.protocols.newProtocolDialog.youCantEditAnyActive')
+            : undefined
+        }
+      >
+        <PickerSelect
+          noun="project"
+          value={effectiveProjectId}
+          onChange={(id) => setProjectId(id)}
+          disabled={projects.isLoading || projects.usable.length === 0}
+          placeholder={
+            projects.isLoading
+              ? 'Loading projects…'
+              : projects.usable.length === 0
+                ? 'No project available'
+                : undefined
+          }
+          options={projects.usable.map((p) => projectOption(p))}
+        />
+      </Field>
+      <AddedFieldsFormSection draft={addedFields} showErrors={touched} />
+    </CreateDialog>
   )
 }

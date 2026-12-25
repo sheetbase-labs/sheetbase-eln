@@ -1,3 +1,4 @@
+import { NewRecordDialog } from '#/components/models/record-model-new'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { toJsonObject } from '#/lib/json'
 import { MoveInImportMenu } from '#/components/move-in/move-in-entry'
@@ -294,6 +295,7 @@ function useRegistryNavigation(
   kind: string,
   registries: RegistryModel[],
   setChoosing: (choosing: boolean) => void,
+  setRegistering: (modelKey: string) => void,
 ) {
   const navigate = useNavigate()
 
@@ -308,10 +310,7 @@ function useRegistryNavigation(
       kind !== 'all' ? kind : registries.length === 1 ? registries[0].key : null
 
     if (only) {
-      void navigate({
-        to: '/models/$modelId/records/new',
-        params: { modelId: only },
-      })
+      setRegistering(only)
     } else {
       setChoosing(true)
     }
@@ -480,6 +479,7 @@ export function RegistryList({
   const [kind, setKind] = useState('all')
   const [q, setQ] = useState('')
   const [choosing, setChoosing] = useState(false)
+  const [registering, setRegistering] = useState<string | null>(null)
 
   const models = useQuery({
     queryKey: registryKeys.models,
@@ -605,6 +605,7 @@ export function RegistryList({
     kind,
     registries,
     setChoosing,
+    setRegistering,
   )
 
   const noRegistries = models.isSuccess && registries.length === 0
@@ -705,6 +706,13 @@ export function RegistryList({
         open={choosing}
         onOpenChange={setChoosing}
         registries={registries}
+        onChoose={setRegistering}
+      />
+      <NewRecordDialog
+        modelKey={registering}
+        onOpenChange={(next) => {
+          if (!next) setRegistering(null)
+        }}
       />
     </div>
   )
@@ -714,12 +722,13 @@ function ChooseRegistry({
   open,
   onOpenChange,
   registries,
+  onChoose,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   registries: RegistryModel[]
+  onChoose: (modelKey: string) => void
 }) {
-  const navigate = useNavigate()
   const [choice, setChoice] = useState('')
   const selected = choice || registries[0]?.key || ''
 
@@ -743,7 +752,7 @@ function ChooseRegistry({
           </Field>
         </DialogBody>
         <DialogFooter>
-          <DialogClose render={<Button variant="quiet" />}>
+          <DialogClose render={<Button />}>
             {t('registry.settings.cancel')}
           </DialogClose>
           <Button
@@ -751,10 +760,7 @@ function ChooseRegistry({
             disabled={!selected}
             onClick={() => {
               onOpenChange(false)
-              void navigate({
-                to: '/models/$modelId/records/new',
-                params: { modelId: selected },
-              })
+              onChoose(selected)
             }}
           >
             {t('registry.register')}

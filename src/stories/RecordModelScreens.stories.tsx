@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
-import { RecordModelNew } from '#/components/models/record-model-new'
+import { NewRecordDialog } from '#/components/models/record-model-new'
 import { RecordModelDetails } from '#/components/models/record-model-record'
 import { RecordModelRecords } from '#/components/models/record-model-records'
 import {
@@ -481,7 +481,9 @@ export const NewRecord: Story = {
   decorators: [
     provider([...listSeeds, ...projectSeeds(projects), ...rulesSeed([])]),
   ],
-  render: () => <RecordModelNew modelKey={MODEL_KEY} />,
+  render: () => (
+    <NewRecordDialog modelKey={MODEL_KEY} onOpenChange={() => {}} />
+  ),
 }
 
 export const NewRecordProjectPicker: Story = {
@@ -492,12 +494,16 @@ export const NewRecordProjectPicker: Story = {
       ...rulesSeed([]),
     ]),
   ],
-  render: () => <RecordModelNew modelKey={MODEL_KEY} />,
+  render: () => (
+    <NewRecordDialog modelKey={MODEL_KEY} onOpenChange={() => {}} />
+  ),
 }
 
 export const NewRecordNoProject: Story = {
   decorators: [provider([...listSeeds, ...projectSeeds([]), ...rulesSeed([])])],
-  render: () => <RecordModelNew modelKey={MODEL_KEY} />,
+  render: () => (
+    <NewRecordDialog modelKey={MODEL_KEY} onOpenChange={() => {}} />
+  ),
 }
 
 export const NewRecordNoFields: Story = {
@@ -510,12 +516,16 @@ export const NewRecordNoFields: Story = {
       ...rulesSeed([]),
     ]),
   ],
-  render: () => <RecordModelNew modelKey={MODEL_KEY} />,
+  render: () => (
+    <NewRecordDialog modelKey={MODEL_KEY} onOpenChange={() => {}} />
+  ),
 }
 
 export const NewRecordLoading: Story = {
   decorators: [provider([], [{ keys: newRecordReads, read: 'pending' }])],
-  render: () => <RecordModelNew modelKey={MODEL_KEY} />,
+  render: () => (
+    <NewRecordDialog modelKey={MODEL_KEY} onOpenChange={() => {}} />
+  ),
 }
 
 export const NewRecordModelNotVisible: Story = {
@@ -527,14 +537,18 @@ export const NewRecordModelNotVisible: Story = {
       ...rulesSeed([]),
     ]),
   ],
-  render: () => <RecordModelNew modelKey={MODEL_KEY} />,
+  render: () => (
+    <NewRecordDialog modelKey={MODEL_KEY} onOpenChange={() => {}} />
+  ),
 }
 
 export const NewRecordBlockedByRules: Story = {
   decorators: [
     provider([...listSeeds, ...projectSeeds(projects), ...rulesSeed(rules)]),
   ],
-  render: () => <RecordModelNew modelKey={MODEL_KEY} />,
+  render: () => (
+    <NewRecordDialog modelKey={MODEL_KEY} onOpenChange={() => {}} />
+  ),
 }
 
 export const Record: Story = {

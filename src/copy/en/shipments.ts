@@ -79,6 +79,7 @@ export const shipments = {
     cancel: 'Cancel',
     created: 'Shipment {reference} saved',
     couldNotSave: 'The shipment couldn’t be saved.',
+    linesRequired: 'Add what is in it first, or save it and add that later',
     counterpartyRequired: 'Say who it is going to or coming from.',
   },
   page: {

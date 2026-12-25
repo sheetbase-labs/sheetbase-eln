@@ -229,10 +229,7 @@ function DecisionForm({
             ))}
           </div>
         </div>
-        <Field
-          label={t('projects.expResults.note')}
-          hint={t('projects.expResults.optional')}
-        >
+        <Field label={t('projects.expResults.note')}>
           <Input value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </DialogBody>

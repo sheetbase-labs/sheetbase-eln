@@ -67,7 +67,8 @@ export interface RecordPageProps {
   moreLabel?: string
 
   stateLine?: React.ReactNode
-  tabs: TabsProps
+  /** Left out on a page with one view: a lone tab says nothing. */
+  tabs?: TabsProps
 
   side?: React.ReactNode
   sideLabel?: string
@@ -186,11 +187,11 @@ function RecordPageBody({
           aboveTabs ? (
             <div className="flex flex-col gap-1.5">
               {aboveTabs}
-              <Tabs {...withoutZeroCounts(tabs)} />
+              {tabs ? <Tabs {...withoutZeroCounts(tabs)} /> : null}
             </div>
-          ) : (
+          ) : tabs ? (
             <Tabs {...withoutZeroCounts(tabs)} />
-          )
+          ) : undefined
         }
       />
       <div className="flex min-h-0 flex-1">

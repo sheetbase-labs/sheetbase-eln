@@ -665,8 +665,9 @@ export const projects = {
     },
   },
   projectMilestones: {
-    atRiskRule:
-      'Late means the due date has passed. At risk means due within 14 days while a condition is still open or a milestone it depends on isn’t done.',
+    countRules:
+      'Done means its linked records are delivered. Late means the due date has passed. At risk means due within 14 days while a condition is still open or a milestone it depends on isn’t done.',
+    planActions: 'More plan actions',
     status: {
       done: 'Done',
       late: 'Late',
@@ -762,15 +763,12 @@ export const projects = {
       body: 'Milestones are what this project has promised. Each names the records that prove it’s done, so progress comes from delivered evidence.',
       add: 'Add a milestone',
     },
-    doneOf: '{done} of {total} done',
     addMilestone: 'Add milestone',
     nextClientDate: 'Next date {client} sees: {title}, {date} ({relative})',
     nothingShared: 'Nothing is shared with {client} yet',
     riskUnreadable:
       'Couldn’t read risk right now, so milestones show as unknown.',
     title: 'Milestones',
-    doneRule:
-      'A milestone only counts as done once its linked records are delivered.',
     details: '{title} details',
     internalMilestone: 'Internal milestone',
     markDone: 'Mark done',

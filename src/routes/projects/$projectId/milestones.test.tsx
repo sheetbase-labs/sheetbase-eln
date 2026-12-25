@@ -544,10 +544,7 @@ describe('project milestones plan', () => {
     expect(
       await screen.findByRole('tablist', { name: 'Timeline scale' }),
     ).toBeTruthy()
-    // The rule shows its first sentence; the rest sits behind the info button.
-    expect(
-      screen.getAllByText(/Late means the due date has passed\./).length,
-    ).toBeGreaterThan(0)
+    // What the counts mean sits behind the info button beside them.
     expect(screen.queryByText(/At risk means due within 14 days/)).toBeNull()
     expect(
       screen.getByText(/Next date CL-017 sees: TFF and polish defined/),

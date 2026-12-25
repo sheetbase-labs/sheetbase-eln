@@ -67,7 +67,7 @@ export function Stat({
       >
         {value}
         {detail ? (
-          <span className="block font-sans text-caption text-fg-muted">
+          <span className="block font-sans text-caption font-normal normal-nums text-fg-muted">
             {detail}
           </span>
         ) : null}

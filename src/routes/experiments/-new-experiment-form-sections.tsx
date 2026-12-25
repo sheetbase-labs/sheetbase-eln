@@ -201,10 +201,11 @@ export function StartOptionsSection({ form }: { form: Form }) {
 export function FormActionsSection({ form }: { form: Form }) {
   return (
     <>
-      <div className="flex gap-2">
+      <div className="flex gap-2 max-md:flex-row-reverse">
         <Button
           type="submit"
           variant="primary"
+          className="max-md:flex-1"
           disabled={
             form.create.isPending ||
             form.create.isSuccess ||
@@ -216,6 +217,7 @@ export function FormActionsSection({ form }: { form: Form }) {
         </Button>
         <Button
           nativeButton={false}
+          className="max-md:flex-1"
           render={<Link to={cancelTarget(form.search, '/experiments')} />}
         >
           {t('common.actions.cancel')}

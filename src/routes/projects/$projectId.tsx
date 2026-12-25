@@ -25,7 +25,6 @@ import {
   useProjectRecordCount,
 } from '#/components/projects/project-lists'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { pluginRecordIdentity } from '#/components/extensions/plugin-record-bag'
 import { useRecentViewTracking } from '#/lib/recents'
 import { signInRedirect } from '#/lib/sign-in-redirect'
@@ -103,7 +102,7 @@ function ProjectLayout() {
         title: project.title,
         status: project.status,
       })}
-      actions={<ProjectActions projectId={project.id} live={live} />}
+      favourite={{ kind: 'project', objectId: live ? project.id : null }}
       more={
         live ? (
           <ProjectElnMenuItems
@@ -134,20 +133,6 @@ function ProjectLayout() {
     >
       <Outlet />
     </RecordPage>
-  )
-}
-
-function ProjectActions({
-  projectId,
-  live,
-}: {
-  projectId: string
-  live: boolean
-}) {
-  return (
-    <>
-      <FavouriteToggle kind="project" objectId={live ? projectId : null} />
-    </>
   )
 }
 

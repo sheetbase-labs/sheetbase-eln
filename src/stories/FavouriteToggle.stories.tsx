@@ -1,7 +1,14 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
+import { FavouriteMenuItem } from '#/components/favourites/favourite-menu-item'
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
+import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { favouritesQueryKeys } from '#/lib/favourites'
 import { screenQueryClient, stubDataClient } from './screen-stories'
 
@@ -50,4 +57,19 @@ export const Favourited: Story = { decorators: [withFavourites(true)] }
 export const NoObject: Story = {
   args: { objectId: null },
   decorators: [withFavourites(false)],
+}
+
+/** Shown below 768 px only, where the button gives way to the menu. */
+export const InAPhoneMenu: Story = {
+  decorators: [withFavourites(false)],
+  render: ({ kind, objectId, client }) => (
+    <DropdownMenu defaultOpen>
+      <DropdownMenuTrigger
+        render={<Button icon="more" aria-label="More actions" />}
+      />
+      <DropdownMenuContent>
+        <FavouriteMenuItem kind={kind} objectId={objectId} client={client} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
 }

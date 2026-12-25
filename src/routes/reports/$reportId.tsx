@@ -229,6 +229,7 @@ function ReportPage() {
           onChangeStatus={(next) => changeStatus.mutate(next)}
         />
       }
+      favourite={{ kind: 'record', objectId: report.recordId }}
       more={<ReportMore onShare={() => setShareOpen(true)} />}
       detailsInPhoneMenu
       stateLine={

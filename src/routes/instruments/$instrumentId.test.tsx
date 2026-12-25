@@ -786,9 +786,12 @@ describe('J-INS-09 an automated instrument that is not delivering', () => {
 
     await screen.findByText('Method')
 
-    expect(
-      screen.queryByRole('button', { name: 'More instrument actions' }),
-    ).toBeNull()
+    // Only a phone has the menu then, for the bookmark.
+    const menu = screen.getByRole('button', { name: 'More instrument actions' })
+
+    expect(menu.className).toContain('md:hidden')
+    fireEvent.click(menu)
+    expect(await screen.findByRole('menuitem')).toBeDefined()
     expect(screen.queryByText('Upload')).toBeNull()
   })
 })

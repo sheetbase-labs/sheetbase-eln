@@ -197,6 +197,7 @@ export function ExperimentLayout() {
     <RecordActionsProvider
       reviewing={nextStep.reviewing}
       submitVariant={nextStep.primary === 'submit' ? 'primary' : 'secondary'}
+      submitInPhoneMenu={nextStep.primary !== 'submit'}
     >
       <RecordPage
         recordId={e.id}

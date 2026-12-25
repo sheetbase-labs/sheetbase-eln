@@ -18,7 +18,6 @@ import {
   FieldsPane,
 } from '#/components/analysis/analysis-document'
 import { exclusionCounts } from '#/components/analysis/analysis-exclusions'
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { toast } from '#/components/ui/sonner'
 import type { TabsProps } from '#/components/ui/tabs'
 import {
@@ -144,7 +143,6 @@ function AnalysisActions({
 
   return (
     <>
-      <FavouriteToggle kind="analysis_view" objectId={view.id} />
       <Button
         icon="play"
         onClick={() => {
@@ -811,6 +809,7 @@ function AnalysisView({ definitionsPending }: { definitionsPending: boolean }) {
           onSave={() => save.mutate()}
         />
       }
+      favourite={{ kind: 'analysis_view', objectId: view.id }}
       more={
         <AnalysisMore
           datasetId={datasetId ?? null}

@@ -114,7 +114,11 @@ function PipelineActions({
 
   return (
     <>
-      <FavouriteToggle kind="pipeline" objectId={definition.id} />
+      <FavouriteToggle
+        kind="pipeline"
+        objectId={definition.id}
+        className="max-md:hidden"
+      />
       <TryDraftButton editor={editor} changed={changed} />
       {changed ? (
         <PublishButton

@@ -1,3 +1,4 @@
+import { FavouriteMenuItem } from '#/components/favourites/favourite-menu-item'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -98,6 +99,7 @@ export function PipelineMenu({
           <DropdownMenuItem icon="play" disabled={!canRun} onClick={onRun}>
             {t('data.pipelineMenu.runNow')}
           </DropdownMenuItem>
+          <FavouriteMenuItem kind="pipeline" objectId={editor.pipelineId} />
           <DropdownMenuSeparator />
           <DropdownMenuItem
             icon="history"

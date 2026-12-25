@@ -6,7 +6,7 @@ const meta = {
   title: 'Collaboration/Comment button',
   component: CommentButton,
   tags: ['autodocs'],
-  args: { count: 3, label: 'Comments on block', onClick: () => {} },
+  args: { count: 3, label: 'Comments on this block', onClick: () => {} },
 } satisfies Meta<typeof CommentButton>
 
 export default meta

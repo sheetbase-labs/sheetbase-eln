@@ -6,10 +6,9 @@ import {
 } from '@tanstack/react-router'
 
 import { SharedListWorkspace } from '#/components/models/shared-list-workspace'
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { TitleLoading } from '#/components/ui/title-loading'
 import { PageHeader } from '#/components/ui/layout'
 import {
   useTemplate,
@@ -93,33 +92,22 @@ function TemplateLayout() {
 
   if (!item) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={[
-            {
-              label: t('library.templates.detail.templates'),
-              link: { to: '/templates' },
-            },
-          ]}
-          title={
-            template.isLoading ? (
-              <TitleLoading
-                label={t('library.templates.detail.loadingTemplate')}
-              />
-            ) : (
-              t('library.templates.detail.templateNotFound')
-            )
-          }
-        />
-        <RecordUnavailable
-          query={template}
-          what={t('settings.uiKit.recordUnavailable.template')}
-          back={{
-            to: '/templates',
-            label: t('settings.uiKit.recordUnavailable.backToTemplates'),
-          }}
-        />
-      </div>
+      <RecordUnavailablePage
+        trail={[
+          {
+            label: t('library.templates.detail.templates'),
+            link: { to: '/templates' },
+          },
+        ]}
+        loading={t('library.templates.detail.loadingTemplate')}
+        missing={t('library.templates.detail.templateNotFound')}
+        query={template}
+        what={t('settings.uiKit.recordUnavailable.template')}
+        back={{
+          to: '/templates',
+          label: t('settings.uiKit.recordUnavailable.backToTemplates'),
+        }}
+      />
     )
   }
 

@@ -46,5 +46,11 @@ export function useUserNames(
     [names],
   )
 
-  return useMemo(() => ({ names, userLabel }), [names, userLabel])
+  // While the names are on their way, a screen can wait instead of showing IDs.
+  const loading = query.isLoading
+
+  return useMemo(
+    () => ({ names, userLabel, loading }),
+    [names, userLabel, loading],
+  )
 }

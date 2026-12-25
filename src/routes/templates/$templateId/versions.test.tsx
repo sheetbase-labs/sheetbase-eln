@@ -197,6 +197,7 @@ function renderRoute() {
 beforeEach(() => {
   vi.spyOn(userNames, 'useUserNames').mockImplementation(() => ({
     names: {},
+    loading: false,
     userLabel: (id: string) => id,
   }))
   vi.spyOn(notebookTemplateDataClient, 'list').mockImplementation(client.list)

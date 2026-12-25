@@ -1,3 +1,4 @@
+import { Skeleton } from '#/components/ui/skeleton'
 import {
   independentReviewerCount,
   onlyTheAuthorReviews,
@@ -32,6 +33,7 @@ import { Notice } from '#/components/ui/alert'
 import {
   Dialog,
   DialogBody,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -207,6 +209,7 @@ function useNotebookSubmission({
     reviewersSettled,
     automaticReviewerKey,
     reviewerNames,
+    namesLoading,
     absences,
   } = useSubmissionCandidates({
     open,
@@ -498,6 +501,7 @@ function useNotebookSubmission({
     toggleReviewer,
     reviewersReady,
     reviewerNames,
+    namesLoading,
     absences,
     dueDate,
     setDueDate,
@@ -801,7 +805,7 @@ function useSubmissionCandidates({
         : []
   ).join(',')
 
-  const { names: reviewerNames } = useUserNames([
+  const { names: reviewerNames, loading: namesLoading } = useUserNames([
     ...shownReviewers.map((member) => member.userId),
     ...(absences.data ?? []).flatMap((absence) =>
       absence.delegateUserId ? [absence.delegateUserId] : [],
@@ -814,6 +818,7 @@ function useSubmissionCandidates({
     reviewersSettled,
     automaticReviewerKey,
     reviewerNames,
+    namesLoading: namesLoading || members.isLoading,
     absences,
   }
 }
@@ -856,6 +861,7 @@ export function SubmitNotebookDialog(
     toggleReviewer,
     reviewersReady,
     reviewerNames,
+    namesLoading,
     absences,
     dueDate,
     setDueDate,
@@ -938,20 +944,24 @@ export function SubmitNotebookDialog(
                 onCheckedChange={() => toggleReviewer(member.userId)}
                 title={
                   <span className="flex items-center gap-2">
-                    <Person
-                      userId={member.userId}
-                      name={reviewerOptionLabel(
-                        {
-                          ...member,
-                          role:
-                            new Map(Object.entries(WORKSPACE_ROLE_LABELS)).get(
-                              member.role,
-                            ) ?? member.role,
-                          name: reviewerNames[member.userId],
-                        },
-                        reviewerUserId,
-                      )}
-                    />
+                    {namesLoading ? (
+                      <Skeleton className="h-3.5 w-36" />
+                    ) : (
+                      <Person
+                        userId={member.userId}
+                        name={reviewerOptionLabel(
+                          {
+                            ...member,
+                            role:
+                              new Map(
+                                Object.entries(WORKSPACE_ROLE_LABELS),
+                              ).get(member.role) ?? member.role,
+                            name: reviewerNames[member.userId],
+                          },
+                          reviewerUserId,
+                        )}
+                      />
+                    )}
                     {(() => {
                       const away = absenceOf(absences.data ?? [], member.userId)
 
@@ -1056,6 +1066,9 @@ export function SubmitNotebookDialog(
           ) : null}
         </DialogBody>
         <DialogFooter>
+          <DialogClose render={<Button />}>
+            {t('common.actions.cancel')}
+          </DialogClose>
           <SubmissionSubmitButton
             submission={submission}
             workspaceId={workspaceId}

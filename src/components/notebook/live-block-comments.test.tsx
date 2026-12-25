@@ -62,7 +62,7 @@ describe('LiveBlockComments', () => {
     )
 
     const button = await screen.findByRole('button', {
-      name: 'Comments on block blk-1',
+      name: 'Comments on this block',
     })
 
     expect(await screen.findByText('1')).toBeTruthy()

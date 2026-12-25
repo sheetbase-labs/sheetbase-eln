@@ -75,7 +75,7 @@ export function LiveBlockComments({
         render={
           <CommentButton
             count={unresolved}
-            label={t('notebook.liveBlockComments.label', { blockId })}
+            label={t('notebook.liveBlockComments.label')}
             className={cn(
               'size-6 transition-opacity',
               unresolved === 0 &&

@@ -172,9 +172,7 @@ test('NB-BENCH-01 write, sheet, paste, copy, chart and submit from a draft', asy
   await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30_000 })
 })
 
-test('NB-BENCH-02 type results in by hand: name the columns, enter numbers, chart them', async ({
-  page,
-}) => {
+async function typeResultsAndChart(page: Page): Promise<void> {
   const founder = await createUser('Typing Tia')
   await createWorkspace(founder, 'Typing Labs', { setUp: true })
   await signInAs(page, founder)
@@ -242,4 +240,25 @@ test('NB-BENCH-02 type results in by hand: name the columns, enter numbers, char
     timeout: 30_000,
   })
   await expect(page.getByText(/Nothing to plot yet/)).toHaveCount(0)
+}
+
+test('NB-BENCH-02 type results in by hand: name the columns, enter numbers, chart them', async ({
+  page,
+}) => {
+  await typeResultsAndChart(page)
+})
+
+// The numbers just typed may still be saving when Chart is pressed; the chart
+// is still made from them, as a dot plot, not as an empty line chart.
+test('NB-BENCH-03 chart the numbers just typed while the sheet saves slowly', async ({
+  page,
+}) => {
+  await page.route(
+    '**/rpc/mutate_sheet_instance_local_state',
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2_500))
+      await route.continue()
+    },
+  )
+  await typeResultsAndChart(page)
 })

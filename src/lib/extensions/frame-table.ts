@@ -16,20 +16,36 @@ export interface FrameTableCell {
 
 /** The dots a plugin cell can show: the same ones the app's Status draws. */
 export const FRAME_STATUS_TONES = [
+  'draft',
   'progress',
   'review',
-  'ok',
   'warn',
+  'ok',
   'bad',
-  'draft',
   'stored',
   'none',
-  'unplaced',
   'analysis',
   'lab',
 ] as const
 
 export type FrameStatusTone = (typeof FRAME_STATUS_TONES)[number]
+
+/** Names plugins used before the status ladder; they still draw, as the dot that replaced them. */
+const OLD_TONES = { unplaced: 'warn' } as const satisfies Record<
+  string,
+  FrameStatusTone
+>
+
+const toneInput = z
+  .enum([...FRAME_STATUS_TONES, ...Object.keys(OLD_TONES)] as [
+    string,
+    ...string[],
+  ])
+  .transform((tone): FrameStatusTone => {
+    if (tone in OLD_TONES) return OLD_TONES[tone as keyof typeof OLD_TONES]
+
+    return FRAME_STATUS_TONES.find((t) => t === tone) ?? 'none'
+  })
 
 export interface FrameTable {
   columns: { key: string; label: string; align?: 'right' }[]
@@ -58,7 +74,7 @@ const cellInput = z
     status: z
       .object({
         label: z.string().transform((v) => v.slice(0, 80)),
-        tone: z.enum(FRAME_STATUS_TONES).catch('none'),
+        tone: toneInput.catch('none'),
       })
       .optional()
       .catch(undefined),

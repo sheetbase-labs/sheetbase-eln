@@ -57,7 +57,6 @@ export function SavedStatisticPage({
           }),
         },
       ]}
-      moreLabel={t('data.analysisPage.ariaAnalysisDetails')}
       more={
         <DropdownMenuItem
           icon="link"

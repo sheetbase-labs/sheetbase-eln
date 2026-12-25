@@ -308,3 +308,30 @@ test('Experiments: groups are named and quick filters are in reach on a laptop',
 
   expect(Math.abs((a?.y ?? 0) - (b?.y ?? 100))).toBeLessThan(6)
 })
+
+test('Materials: the date column says Expires and colours only what is close', async ({
+  page,
+}) => {
+  await open(page, '/materials')
+  await expect(
+    page.getByRole('columnheader', { name: 'Expires' }),
+  ).toBeVisible()
+
+  const dates = page.locator('tbody tr[data-row-id]')
+
+  await expect(dates.first()).toBeVisible()
+  // A lot months from its date is plain text, with no status dot.
+  await expect(
+    dates.filter({ hasNot: page.locator('[data-slot=status]') }).first(),
+  ).toBeVisible()
+})
+
+test('Saved searches: tabs say who can see them, like every other list', async ({
+  page,
+}) => {
+  await open(page, '/saved-searches')
+  await page.getByRole('tab', { name: /^Only you/ }).click()
+  await expect(
+    page.locator('tbody tr[data-row-id]').filter({ hasText: 'Everyone' }),
+  ).toHaveCount(0)
+})

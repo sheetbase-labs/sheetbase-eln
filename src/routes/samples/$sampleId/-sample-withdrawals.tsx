@@ -1,4 +1,3 @@
-
 import { Section } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
 import { TableBox } from '#/components/ui/table'

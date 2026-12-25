@@ -773,7 +773,9 @@ export function ReadingsSection({
     embedded ? (
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <SectionHeading>{title}</SectionHeading>
+          <SectionHeading as="h3" level="group">
+            {title}
+          </SectionHeading>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {action}
           </div>

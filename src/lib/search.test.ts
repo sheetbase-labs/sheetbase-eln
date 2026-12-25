@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import {
@@ -750,6 +750,44 @@ describe('executeSearch', () => {
 
     expect(results).toHaveLength(1)
     expect(results[0].identifier).toBe('EXP-2025-0001')
+  })
+
+  it('opens a comment on a record at that record', async () => {
+    const comment = '00000000-0000-4000-8000-000000000c01'
+    const record = '00000000-0000-4000-8000-0000000003b8'
+
+    const results = await executeSearch(
+      searchClient(() => [
+        wireRow({
+          result_type: 'comment',
+          record_id: comment,
+          deep_link: `/records/${record}`,
+        }),
+      ]),
+      { query: 'titre' },
+    )
+
+    expect(results.map((result) => result.deepLink)).toEqual([
+      `/records/${record}`,
+    ])
+  })
+
+  it('leaves out one unreadable row and keeps the rest', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const results = await executeSearch(
+      searchClient(() => [
+        wireRow({ result_type: 'comment', deep_link: '/search' }),
+        wireRow(),
+      ]),
+      { query: 'titre' },
+    )
+
+    expect(results.map((result) => result.identifier)).toEqual([
+      'EXP-2025-0001',
+    ])
+    expect(report).toHaveBeenCalledOnce()
+    report.mockRestore()
   })
 
   it('normalises a single-object RPC response into an array', async () => {

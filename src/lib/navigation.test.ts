@@ -90,6 +90,8 @@ describe('canonical navigation destinations', () => {
     for (const destination of [
       `/sheets/${owner}?commentId=${comment}`,
       `/review/${owner}?tab=comments&commentId=${comment}`,
+      `/review/${owner}`,
+      `/records/${owner}`,
     ]) {
       expect(searchResultDestination('comment', comment, destination)).toBe(
         destination,
@@ -108,6 +110,10 @@ describe('canonical navigation destinations', () => {
       `javascript:alert(1)`,
       `/records/${owner}?commentId=${comment}`,
       `/sheets/A1?commentId=${comment}`,
+      `/sheets/${owner}`,
+      `/records/EXP-0142`,
+      `/records/${owner}/history`,
+      `/search`,
       `/sheets/${owner}?commentId=${owner}`,
       `/sheets/${owner}?commentId=${comment}&projectId=${owner}`,
       `/review/${owner}?tab=diff&commentId=${comment}`,

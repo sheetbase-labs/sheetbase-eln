@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   describeInputs,
   describeSchedule,
+  describeScheduleBriefly,
   draftError,
   draftToSchedule,
   emptyDraft,
@@ -285,6 +286,20 @@ describe('describing a stored trigger', () => {
       ),
     ).toBe('Monthly on day 1 at 09:00 (Europe/London)')
     expect(describeSchedule('cron', { cron: 'nope' }, names)).toBe('—')
+  })
+
+  it('names only the dataset in a list, and keeps the sentence for the rest', () => {
+    const versioned = { eventType: 'dataset.versioned', datasetId: dataset }
+
+    expect(describeScheduleBriefly('event', versioned, names)).toBe(
+      names.get(dataset),
+    )
+    expect(describeScheduleBriefly('event', versioned, new Map())).toBe(
+      'A Dataset gets a new version · Dataset no longer readable',
+    )
+    expect(
+      describeScheduleBriefly('interval', { intervalMinutes: 1440 }, names),
+    ).toBe('Every day')
   })
 
   it('names what each input follows', () => {

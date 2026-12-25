@@ -76,6 +76,7 @@ import {
 } from '#/components/pipelines/pipelines-data'
 import { runScope } from '#/components/pipelines/starts/run-scope'
 import { useDatasetNameMap } from '#/components/pipelines/starts/starts-data'
+import { describeScheduleBriefly } from '#/lib/pipeline-schedule-form'
 import { scheduleSpecLabel } from '#/routes/pipelines/-schedule-labels'
 import { readStoredConfig } from '#/lib/pipelines/step-list'
 import { Icon } from '#/components/icons'
@@ -277,34 +278,38 @@ function pipelineColumns(
     },
     {
       id: 'startsOn',
-      size: 250,
+      size: 280,
       header: t('data.pipelinesList.startsOn'),
       enableSorting: false,
       cell: ({ row }) => {
         const own = list.starts.get(row.original.id) ?? []
 
-        const labels = own.map((s) =>
-          scheduleSpecLabel(s.kind, s.spec, list.datasetNames),
-        )
+        const first = own.at(0)
+
+        const label = first
+          ? describeScheduleBriefly(first.kind, first.spec, list.datasetNames)
+          : t('data.pipelinesList.manual')
+
+        const full = own
+          .map((s) => scheduleSpecLabel(s.kind, s.spec, list.datasetNames))
+          .join(' · ')
 
         return (
-          <span className="inline-flex items-center gap-1.5">
+          <span
+            className="flex min-w-0 items-center gap-1.5"
+            title={full || undefined}
+          >
             <Icon
               name={
-                own.length === 0
-                  ? 'play'
-                  : own[0]?.kind === 'event'
-                    ? 'database'
-                    : 'clock'
+                !first ? 'play' : first.kind === 'event' ? 'database' : 'clock'
               }
               size={12}
               className="shrink-0 text-fg-muted"
             />
-            <span className="max-w-[16rem] truncate" title={labels.join(' · ')}>
-              {labels.length
-                ? labels.join(' · ')
-                : t('data.pipelinesList.manual')}
-            </span>
+            <span className="truncate">{label}</span>
+            {own.length > 1 ? (
+              <span className="shrink-0 text-fg-muted">+{own.length - 1}</span>
+            ) : null}
           </span>
         )
       },

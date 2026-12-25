@@ -70,13 +70,6 @@ export function SavedStatisticPage({
           {t('common.actions.share')}
         </DropdownMenuItem>
       }
-      tabs={{
-        mode: 'state',
-        label: t('data.analysisDocument.analysisDetail'),
-        value: 'result',
-        onValueChange: () => undefined,
-        items: [{ key: 'result', label: t('data.analysisPage.resultTab') }],
-      }}
     >
       <AnalysisPanel
         standalone

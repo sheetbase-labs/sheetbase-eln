@@ -1590,7 +1590,6 @@ export const data = {
     stale: 'The draft changed while you were reading. Reload and ask again.',
   },
   pipelineRun: {
-    runTab: 'Run',
     answerRecordedRunStopped: 'Answer recorded — the run stopped',
     answerRecordedRunResuming:
       'Answer recorded — the run is resuming without the skipped step.',
@@ -2944,7 +2943,6 @@ export const data = {
     upDate: 'Up to date',
     savedVersion: 'Saved version',
     chartTab: 'Chart',
-    resultTab: 'Result',
     updated: 'Updated {slice}',
     reRun: 'Re-run',
     reRunningCurrentData: 'Re-running on the current data',

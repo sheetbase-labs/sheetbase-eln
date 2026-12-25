@@ -364,13 +364,6 @@ function RunRecordPage({ record }: { record: LoadedRunRecord }) {
         { label: t('data.pipelineRun.took'), value: runDuration(r) },
       ]}
       actions={<RunActions record={record} />}
-      tabs={{
-        mode: 'state',
-        label: t('data.pipelineRun.ariaRunDetails'),
-        value: 'run',
-        onValueChange: () => undefined,
-        items: [{ key: 'run', label: t('data.pipelineRun.runTab') }],
-      }}
       sideLabel={t('data.pipelineRun.ariaRunDetails')}
       side={<RunSide record={record} version={version?.version ?? null} />}
       overlays={record.launcher.dialog}

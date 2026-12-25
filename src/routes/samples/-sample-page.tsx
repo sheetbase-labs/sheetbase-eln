@@ -100,6 +100,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { downloadLineageCsv } from '#/routes/samples/-lineage-csv'
+import { SampleFieldsEditProvider } from '#/routes/samples/$sampleId/-sample-fields-edit'
 import { SampleSideProperties } from '#/routes/samples/$sampleId/-sample-side-properties'
 import { sampleFacts } from '#/routes/samples/-sample-facts'
 import {
@@ -1103,110 +1104,112 @@ function SampleRecordPage({
   })
 
   return (
-    <RecordPage
-      recordId={sample.id}
-      trail={[
-        {
-          label: t('library.samples.record.samples'),
-          link: { to: '/samples' },
-        },
-        { label: sample.identifier, mono: true },
-      ]}
-      title={sample.title}
-      identifier={sample.identifier}
-      status={{
-        tone: status.tone,
-        label:
-          status.tone === 'progress' && hasReading
-            ? t('library.samples.record.reserved')
-            : status.label,
-      }}
-      facts={sampleFacts(sample)}
-      actions={
-        <SampleActions
-          sample={sample}
-          flags={flags}
-          onDialog={setDialog}
-          client={page.client}
-        />
-      }
-      moreLabel={t('library.samples.record.moreSampleActions')}
-      more={
-        live ? (
-          <SampleMoreItems
-            page={page}
+    <SampleFieldsEditProvider>
+      <RecordPage
+        recordId={sample.id}
+        trail={[
+          {
+            label: t('library.samples.record.samples'),
+            link: { to: '/samples' },
+          },
+          { label: sample.identifier, mono: true },
+        ]}
+        title={sample.title}
+        identifier={sample.identifier}
+        status={{
+          tone: status.tone,
+          label:
+            status.tone === 'progress' && hasReading
+              ? t('library.samples.record.reserved')
+              : status.label,
+        }}
+        facts={sampleFacts(sample)}
+        actions={
+          <SampleActions
             sample={sample}
             flags={flags}
             onDialog={setDialog}
+            client={page.client}
           />
-        ) : null
-      }
-      stateLine={
-        state ? (
-          <RecordStateLine
-            tone={state.tone}
-            action={<SampleBannerAction page={page} flags={flags} />}
-          >
-            <span className="font-medium">{state.title}</span> {state.body}
-          </RecordStateLine>
-        ) : null
-      }
-      tabs={{
-        mode: 'url',
-        label: t('library.samples.record.sampleSections'),
-        items: [
-          {
-            label: t('library.samples.record.details'),
-            link: {
-              to: '/samples/$sampleId',
-              params,
-              activeOptions: { exact: true },
+        }
+        moreLabel={t('library.samples.record.moreSampleActions')}
+        more={
+          live ? (
+            <SampleMoreItems
+              page={page}
+              sample={sample}
+              flags={flags}
+              onDialog={setDialog}
+            />
+          ) : null
+        }
+        stateLine={
+          state ? (
+            <RecordStateLine
+              tone={state.tone}
+              action={<SampleBannerAction page={page} flags={flags} />}
+            >
+              <span className="font-medium">{state.title}</span> {state.body}
+            </RecordStateLine>
+          ) : null
+        }
+        tabs={{
+          mode: 'url',
+          label: t('library.samples.record.sampleSections'),
+          items: [
+            {
+              label: t('library.samples.record.details'),
+              link: {
+                to: '/samples/$sampleId',
+                params,
+                activeOptions: { exact: true },
+              },
             },
-          },
-          {
-            label: t('library.samples.record.lineage'),
-            count:
-              derivedSamples.data && parentCount.data != null
-                ? derivedSamples.data.length + parentCount.data
-                : undefined,
-            link: { to: '/samples/$sampleId/lineage', params },
-          },
-          {
-            label: t('library.samples.record.usage'),
-            count: usageCount,
-            link: { to: '/samples/$sampleId/usage', params },
-          },
-          {
-            label: t('library.samples.record.measurements'),
-            count: resultCount,
-            link: { to: '/samples/$sampleId/measurements', params },
-          },
-          {
-            label: t('library.samples.record.sequences'),
-            link: { to: '/samples/$sampleId/sequences', params },
-          },
-          {
-            label: t('library.samples.record.history'),
-            end: true,
-            link: { to: '/samples/$sampleId/history', params },
-          },
-        ],
-      }}
-      sideLabel={t('library.samples.record.sampleContext')}
-      side={<SampleSidePanel page={page} sample={sample} live={live} />}
-      overlays={<SampleDialogs page={page} sample={sample} />}
-      flush
-    >
-      <SampleActionsProvider
-        actions={{
-          openWithdraw: () => setDialog('withdraw'),
-          openReserve: () => setDialog('reserve'),
-          canWithdraw: withdrawable,
+            {
+              label: t('library.samples.record.lineage'),
+              count:
+                derivedSamples.data && parentCount.data != null
+                  ? derivedSamples.data.length + parentCount.data
+                  : undefined,
+              link: { to: '/samples/$sampleId/lineage', params },
+            },
+            {
+              label: t('library.samples.record.usage'),
+              count: usageCount,
+              link: { to: '/samples/$sampleId/usage', params },
+            },
+            {
+              label: t('library.samples.record.measurements'),
+              count: resultCount,
+              link: { to: '/samples/$sampleId/measurements', params },
+            },
+            {
+              label: t('library.samples.record.sequences'),
+              link: { to: '/samples/$sampleId/sequences', params },
+            },
+            {
+              label: t('library.samples.record.history'),
+              end: true,
+              link: { to: '/samples/$sampleId/history', params },
+            },
+          ],
         }}
+        sideLabel={t('library.samples.record.sampleContext')}
+        side={<SampleSidePanel page={page} sample={sample} live={live} />}
+        overlays={<SampleDialogs page={page} sample={sample} />}
+        flush
       >
-        <Outlet />
-      </SampleActionsProvider>
-    </RecordPage>
+        <SampleActionsProvider
+          actions={{
+            openWithdraw: () => setDialog('withdraw'),
+            openReserve: () => setDialog('reserve'),
+            canWithdraw: withdrawable,
+          }}
+        >
+          <Outlet />
+        </SampleActionsProvider>
+      </RecordPage>
+    </SampleFieldsEditProvider>
   )
 }
 

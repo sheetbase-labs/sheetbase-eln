@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -175,23 +175,54 @@ export function RecordBoard({
   return <LoadedBoard flow={workflow.data} {...props} />
 }
 
+interface Move {
+  to: string
+  /** The statuses the list may still show from before the move. */
+  from: readonly string[]
+  saving: boolean
+}
+
+const isWaiting = (move: Move | undefined, card: BoardCard): move is Move =>
+  move !== undefined && (move.saving || move.from.includes(card.status))
+
 function useBoardMoves({
   flow,
   kind,
+  cards,
   canWrite,
   own,
 }: {
   flow: RecordWorkflow
   kind: string
+  cards: readonly BoardCard[]
   canWrite: boolean
   own?: BoardMoves
 }) {
   const queryClient = useQueryClient()
-  const [moved, setMoved] = useState<ReadonlyMap<string, string>>(new Map())
+  const [moved, setMoved] = useState<ReadonlyMap<string, Move>>(new Map())
   const [guard, setGuard] = useState<Guard | null>(null)
   const [asking, setAsking] = useState<Asking | null>(null)
 
-  const statusOf = (card: BoardCard) => moved.get(card.id) ?? card.status
+  const statusOf = (card: BoardCard) => {
+    const move = moved.get(card.id)
+
+    return isWaiting(move, card) ? move.to : card.status
+  }
+
+  // A refresh can be cut short by the next one, so a move is over only once
+  // the list itself shows it. Ending it sooner puts the card back for a moment.
+  const landed = cards.filter(
+    (card) => moved.has(card.id) && !isWaiting(moved.get(card.id), card),
+  )
+
+  if (landed.length)
+    setMoved((prev) => {
+      const next = new Map(prev)
+
+      for (const card of landed) next.delete(card.id)
+
+      return next
+    })
 
   async function run(card: BoardCard, column: BoardColumn, why: string | null) {
     const start =
@@ -200,7 +231,34 @@ function useBoardMoves({
     const from = flow.statuses.find((s) => s.key === statusOf(card))
 
     setGuard(null)
-    setMoved((prev) => new Map(prev).set(card.id, column.status.key))
+    setMoved((prev) => {
+      const earlier = prev.get(card.id)
+
+      const before = [
+        card.status,
+        ...(earlier ? [earlier.to, ...earlier.from] : []),
+      ].filter((key) => key !== column.status.key)
+
+      return new Map(prev).set(card.id, {
+        to: column.status.key,
+        from: before,
+        saving: true,
+      })
+    })
+
+    const endMove = (saved: boolean) =>
+      setMoved((prev) => {
+        const move = prev.get(card.id)
+
+        if (move?.to !== column.status.key) return prev
+
+        const next = new Map(prev)
+
+        if (saved) next.set(card.id, { ...move, saving: false })
+        else next.delete(card.id)
+
+        return next
+      })
 
     try {
       if (own) await own.move(card, column, why)
@@ -243,21 +301,15 @@ function useBoardMoves({
 
       if (own)
         await queryClient.invalidateQueries({ queryKey: requestKeys.all })
+
+      endMove(true)
     } catch (error) {
+      endMove(false)
       toast.error(
         error instanceof Error && error.message
           ? error.message
           : t('features.recordWorkflows.menu.moveFailed'),
       )
-    } finally {
-      setMoved((prev) => {
-        if (prev.get(card.id) !== column.status.key) return prev
-
-        const next = new Map(prev)
-        next.delete(card.id)
-
-        return next
-      })
     }
   }
 
@@ -281,12 +333,12 @@ function useBoardMoves({
   }
 
   return {
-    moved,
+    isSaving: (card: BoardCard) => moved.get(card.id)?.saving ?? false,
     guard,
     dismissGuard: () => setGuard(null),
     asking,
     cancelAsking: () => setAsking(null),
-    busy: moved.size > 0,
+    busy: [...moved.values()].some((move) => move.saving),
     statusOf,
     run,
     attempt,
@@ -309,8 +361,8 @@ function LoadedBoard({
   label,
 }: BoardProps & { flow: RecordWorkflow }) {
   const router = useNavigate()
-  const moves = useBoardMoves({ flow, kind, canWrite, own })
-  const { statusOf, moved, guard, asking } = moves
+  const moves = useBoardMoves({ flow, kind, cards, canWrite, own })
+  const { statusOf, isSaving, guard, asking } = moves
   const [dragging, setDragging] = useState<BoardCard | null>(null)
 
   const open = useOpenRow<BoardCard>(
@@ -329,15 +381,7 @@ function LoadedBoard({
 
   const linkKind = objectPath(kind, 'x') ? kind : 'record'
 
-  const groups = useMemo(
-    () =>
-      boardGroups(
-        flow,
-        kind,
-        cards.map((card) => moved.get(card.id) ?? card.status),
-      ),
-    [flow, kind, cards, moved],
-  )
+  const groups = boardGroups(flow, kind, cards.map(statusOf))
 
   function onDragStart(event: DragStartEvent) {
     moves.dismissGuard()
@@ -411,7 +455,7 @@ function LoadedBoard({
                       groups={groups}
                       currentStatus={statusOf(c)}
                       canMove={canWrite && !c.locked && !c.still}
-                      pending={moved.has(c.id)}
+                      pending={isSaving(c)}
                       onOpen={open}
                       onMove={(target) => moves.attempt(c, target)}
                     />

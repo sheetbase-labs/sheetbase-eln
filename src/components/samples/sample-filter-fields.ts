@@ -8,20 +8,23 @@ import {
   useRecordFilterFields,
 } from '#/components/inventory/list-filter-fields'
 import { t } from '#/copy'
+import { sampleStatus } from './samples-data'
 
+/** The words the Status column shows, in the order a sample goes through them. */
 const SAMPLE_STATUSES = [
-  'available',
-  'reserved',
-  'frozen',
-  'quarantined',
-  'expired',
-  'hold_exceeded',
-  'consumed',
-  'disposed',
-].map((value) => ({
-  value,
-  label: value.charAt(0).toUpperCase() + value.slice(1).replaceAll('_', ' '),
-}))
+  { value: 'not_placed', label: sampleStatus('available', null, null).label },
+  { value: 'stored', label: sampleStatus('available', null, 'A1').label },
+  { value: 'released', label: sampleStatus('available', 'released').label },
+  ...[
+    'reserved',
+    'frozen',
+    'quarantined',
+    'hold_exceeded',
+    'expired',
+    'consumed',
+    'disposed',
+  ].map((value) => ({ value, label: sampleStatus(value).label })),
+]
 
 export function useSampleFilterFields(): readonly SheetbaseField[] {
   const { project, owner } = useRecordFilterFields()

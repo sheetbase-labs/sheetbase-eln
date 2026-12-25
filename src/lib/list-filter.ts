@@ -88,6 +88,9 @@ export interface PostgrestColumn {
   column: string
 
   kind?: 'text' | 'exact' | 'number' | 'date' | 'boolean'
+
+  /** Choices that no single stored value stands for, each with its own test. */
+  derived?: Readonly<Record<string, string>>
 }
 
 export type PostgrestColumns = Readonly<
@@ -126,6 +129,7 @@ function condition(
   const textEntry = z.string().safeParse(entry)
   let column: string
   let kind: PostgrestColumn['kind'] = 'text'
+  let derived: PostgrestColumn['derived']
 
   if (textEntry.success) {
     column = textEntry.data
@@ -134,6 +138,7 @@ function condition(
       .object({
         column: z.string(),
         kind: z.enum(['text', 'exact', 'number', 'date', 'boolean']).optional(),
+        derived: z.record(z.string(), z.string()).optional(),
       })
       .safeParse(entry)
 
@@ -141,10 +146,14 @@ function condition(
 
     column = columnEntry.data.column
     kind = columnEntry.data.kind ?? 'text'
+    derived = columnEntry.data.derived
   }
 
   const value = node.value
   const text = String(listValues(value)[0] ?? '')
+
+  const is = (item: FilterCell) =>
+    derived?.[String(item)] ? `and(${derived[String(item)]})` : undefined
 
   switch (node.operator) {
     case 'isNull':
@@ -152,10 +161,14 @@ function condition(
     case 'notNull':
       return `${column}.not.is.null`
     case 'eq':
+      if (is(text)) return is(text)
+
       return kind === 'text'
         ? `${column}.ilike.${quote(pattern(text))}`
         : `${column}.eq.${quote(text)}`
     case 'neq':
+      if (is(text)) return `not.${is(text)}`
+
       return kind === 'text'
         ? `${column}.not.ilike.${quote(pattern(text))}`
         : `${column}.neq.${quote(text)}`
@@ -173,9 +186,14 @@ function condition(
     case 'in': {
       const items = listValues(value)
 
-      return items.length
-        ? `${column}.in.(${items.map(quote).join(',')})`
-        : undefined
+      if (items.length === 0) return undefined
+
+      if (items.some(is))
+        return `or(${items
+          .map((item) => is(item) ?? `${column}.eq.${quote(item)}`)
+          .join(',')})`
+
+      return `${column}.in.(${items.map(quote).join(',')})`
     }
 
     case 'between': {

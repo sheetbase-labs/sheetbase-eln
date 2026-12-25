@@ -3,6 +3,12 @@ import { createElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 
+import {
+  andCondition,
+  emptyCondition,
+  emptyRoot,
+} from '@sheetbase-labs/sheetbase-shared'
+import { filterToPostgrest } from '#/lib/list-filter'
 import type { SampleRecord } from '#/lib/samples'
 import { toSampleRecord } from '#/lib/samples'
 
@@ -17,6 +23,7 @@ import {
   sampleOrder,
   toSampleListRow,
   useSampleTabCounts,
+  SAMPLE_FILTER_COLUMNS,
 } from './samples-data'
 
 afterEach(cleanup)
@@ -289,5 +296,36 @@ describe('storage locations', () => {
       '/api/db/rpc/sample_storage_locations?select=location',
       expect.objectContaining({ method: 'GET' }),
     )
+  })
+})
+
+describe('sample status filter', () => {
+  const by = (operator: 'eq' | 'neq' | 'in', value: string | string[]) =>
+    filterToPostgrest(
+      andCondition(emptyRoot(), {
+        ...emptyCondition('status'),
+        operator,
+        value,
+      }),
+      SAMPLE_FILTER_COLUMNS,
+    )
+
+  it('tells a stored sample from one that was never placed', () => {
+    expect(by('eq', 'stored')).toContain('storageLocation.not.is.null')
+    expect(by('eq', 'not_placed')).toContain('storageLocation.is.null')
+    expect(by('neq', 'stored')).toContain('not.and(status.eq.available')
+  })
+
+  it('mixes derived and stored statuses', () => {
+    expect(by('in', ['released', 'frozen'])).toMatch(
+      /or\(and\(status\.eq\.available.*\),status\.eq\."frozen"\)/,
+    )
+    expect(by('in', ['frozen', 'expired'])).toContain(
+      'status.in.("frozen","expired")',
+    )
+  })
+
+  it('keeps filters saved before the statuses were split', () => {
+    expect(by('eq', 'available')).toContain('status.eq."available"')
   })
 })

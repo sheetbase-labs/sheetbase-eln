@@ -1,3 +1,4 @@
+import { NewRecordDialog } from '#/components/models/record-model-new'
 import { usePageCreate } from '#/components/shell/page-create'
 
 import { useRowFilter } from '#/components/inventory/row-filter'
@@ -93,6 +94,7 @@ export function IncidentLog({
   const [tab, setTab] = useState<IncidentTab>('open')
   const [q, setQ] = useState('')
   const [choosing, setChoosing] = useState(false)
+  const [reporting, setReporting] = useState<string | null>(null)
 
   const models = useQuery({
     queryKey: qualityKeys.incidentModels,
@@ -243,10 +245,7 @@ export function IncidentLog({
     const only = logs.length === 1 ? logs[0].key : null
 
     if (only) {
-      void navigate({
-        to: '/models/$modelId/records/new',
-        params: { modelId: only },
-      })
+      setReporting(only)
     } else {
       setChoosing(true)
     }
@@ -327,7 +326,18 @@ export function IncidentLog({
           </div>
         ) : null}
       </div>
-      <ChooseLog open={choosing} onOpenChange={setChoosing} logs={logs} />
+      <ChooseLog
+        open={choosing}
+        onOpenChange={setChoosing}
+        logs={logs}
+        onChoose={setReporting}
+      />
+      <NewRecordDialog
+        modelKey={reporting}
+        onOpenChange={(next) => {
+          if (!next) setReporting(null)
+        }}
+      />
     </div>
   )
 }
@@ -496,12 +506,13 @@ function ChooseLog({
   open,
   onOpenChange,
   logs,
+  onChoose,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   logs: IncidentModel[]
+  onChoose: (modelKey: string) => void
 }) {
-  const navigate = useNavigate()
   const [choice, setChoice] = useState('')
   const selected = choice || logs[0]?.key || ''
 
@@ -522,7 +533,7 @@ function ChooseLog({
           </Field>
         </DialogBody>
         <DialogFooter>
-          <DialogClose render={<Button variant="quiet" />}>
+          <DialogClose render={<Button />}>
             {t('quality.limits.cancel')}
           </DialogClose>
           <Button
@@ -530,10 +541,7 @@ function ChooseLog({
             disabled={!selected}
             onClick={() => {
               onOpenChange(false)
-              void navigate({
-                to: '/models/$modelId/records/new',
-                params: { modelId: selected },
-              })
+              onChoose(selected)
             }}
           >
             {t('quality.incidents.report')}

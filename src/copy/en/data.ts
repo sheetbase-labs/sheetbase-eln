@@ -1331,7 +1331,6 @@ export const data = {
     on: 'On',
     dayMonth: 'On day of the month',
     at: 'At',
-    n24HourTime: '24-hour time',
     cronExpression: 'Cron expression',
     minuteHourDayMonth:
       'Minute, hour, day of month, month, day of week. For example 0 9 * * 1-5 is 09:00 on weekdays.',
@@ -2455,9 +2454,9 @@ export const data = {
     curveExpDecay: 'Exponential decay',
     curveExpGrowth: 'Exponential growth',
     curveDoseAxisLinear: 'x',
-    curveLabel: 'Name each row (optional)',
+    curveLabel: 'Name each row',
     ariaCurveLabel: 'Row name column',
-    curveGroup: 'One curve per (optional)',
+    curveGroup: 'One curve per',
     ariaCurveGroup: 'Curve grouping column',
     curveHint:
       'Rows with a dose are the standards the curve is fitted to. Rows with a response but no dose are read back through the curve as unknowns.',
@@ -2521,7 +2520,7 @@ export const data = {
     deleting: 'Deleting…',
     measuredValue: 'Measured value',
     ariaMeasuredValueColumn: 'Measured value column',
-    groupOptional: 'Group by (optional)',
+    groupOptional: 'Group by',
     ariaGroupColumn: 'Group by column',
     oneGroup: '(one group)',
     outcomeY: 'Outcome (y)',
@@ -2535,7 +2534,7 @@ export const data = {
     log: 'log₁₀',
     xTransform: 'x transform',
     ariaPredictorTransform: 'Predictor transform',
-    groupFitsOptional: 'Group fits by (optional)',
+    groupFitsOptional: 'Group fits by',
     ariaRegressionGroupingColumn: 'Regression grouping column',
     oneFit: '(one fit)',
     methodsTextCopied: 'Methods text copied',
@@ -3246,8 +3245,7 @@ export const data = {
     outRange: 'Out of range',
     note: 'Note',
     photo: 'Photo',
-    optionalAttachedSampleEvidence:
-      'Optional. Attached to the sample as evidence.',
+    optionalAttachedSampleEvidence: 'Attached to the sample as evidence.',
     attachPhotoFromSample:
       'Attach a photo from the sample page; this sample has no project.',
     saveReading: 'Save reading',

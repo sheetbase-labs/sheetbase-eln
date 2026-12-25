@@ -10,6 +10,9 @@ import { Icon } from '#/components/icons'
 import { uploadProjectFile } from '#/lib/file-attach'
 import { FILE_MODEL_KEY } from '#/lib/file-field'
 import { Checkbox } from '#/components/ui/checkbox'
+import { DateField } from '#/components/ui/date-field'
+import { DateTimeField, TimeField } from '#/components/ui/time-field'
+import { Textarea } from '#/components/ui/textarea'
 import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import {
@@ -46,23 +49,14 @@ import type { SheetRecordSearchHit } from '#/lib/sheet-record-search'
 import { isReferenceTargetAllowed } from '#/lib/model-relationships'
 import type { ModelRelationshipRule } from '#/lib/model-relationships'
 
-export function ModelFieldInput({
-  definition,
-  value,
-  onChange,
-  showLabel = true,
-  searchReferenceRecords,
-  resolveReferenceSnapshot,
-  sourceModelKey,
-  relationshipRules,
-  placeholder,
-  pluginInput,
-  projectId,
-}: {
+interface ModelFieldInputProps {
   definition: ModelFieldDefinition
   value: string | boolean
   onChange: (value: string | boolean) => void
   showLabel?: boolean
+
+  /** A text answer may run to a paragraph: the box gets taller as it does. */
+  grow?: boolean
 
   pluginInput?: PluginFieldInputSource
 
@@ -79,7 +73,42 @@ export function ModelFieldInput({
   relationshipRules?: ModelRelationshipRule[]
 
   projectId?: string | null
-}) {
+}
+
+/** The input for one field of a model, with what is wrong with it underneath. */
+export function ModelFieldInput({
+  error,
+  ...props
+}: ModelFieldInputProps & { error?: string }) {
+  if (!error) return <ModelFieldControl {...props} />
+
+  return (
+    <div
+      data-invalid=""
+      className="flex flex-col gap-1 [&_:is(input,textarea)]:border-danger"
+    >
+      <ModelFieldControl {...props} />
+      <span role="alert" className="text-label text-danger-text">
+        {error}
+      </span>
+    </div>
+  )
+}
+
+function ModelFieldControl({
+  definition,
+  value,
+  onChange,
+  showLabel = true,
+  searchReferenceRecords,
+  resolveReferenceSnapshot,
+  sourceModelKey,
+  relationshipRules,
+  placeholder,
+  pluginInput,
+  projectId,
+  grow,
+}: ModelFieldInputProps) {
   if (pluginInput)
     return (
       <PluginFieldInput
@@ -166,6 +195,7 @@ export function ModelFieldInput({
       onChange={onChange}
       showLabel={showLabel}
       placeholder={placeholder ?? box.placeholder}
+      grow={grow && field.logicalType === 'text'}
     />
   )
 }
@@ -250,13 +280,16 @@ function CategorySelectField({
       className={showLabel ? undefined : 'gap-0'}
     >
       <Select
-        className="h-8 text-caption"
         value={String(value)}
         onChange={(event) => onChange(event.target.value)}
         aria-label={definition.label}
       >
         {definition.nullable ? (
           <option value="">{t('notebook.modelFieldInput.notSet')}</option>
+        ) : value === '' ? (
+          <option value="" disabled>
+            {t('notebook.modelFieldInput.choose')}
+          </option>
         ) : null}
         {selectableFieldOptions(field, value).map((option) => (
           <option key={option.id} value={option.key}>
@@ -282,12 +315,13 @@ function PersonField({
   const people = usePeopleOptions(true)
 
   return (
-    <div className="text-caption text-fg-muted">
-      {showLabel ? definition.label : null}
-      {showLabel && !definition.nullable ? ' *' : ''}
+    <Field
+      label={showLabel ? definition.label : null}
+      required={showLabel && !definition.nullable}
+      className={showLabel ? undefined : 'gap-0'}
+    >
       <PickerSelect
         noun="person"
-        className={showLabel ? 'mt-1' : undefined}
         aria-label={definition.label}
         placeholder={t('library.models.builtInModelFields.personPlaceholder')}
         value={String(value)}
@@ -297,7 +331,7 @@ function PersonField({
         }
         options={people.map((person) => personOption(person.id, person.label))}
       />
-    </div>
+    </Field>
   )
 }
 
@@ -308,6 +342,7 @@ function TextField({
   onChange,
   showLabel,
   placeholder,
+  grow,
 }: {
   definition: ModelFieldDefinition
   presentation: {
@@ -318,6 +353,7 @@ function TextField({
   onChange: (value: string | boolean) => void
   showLabel: boolean
   placeholder?: string
+  grow?: boolean
 }) {
   return (
     <Field
@@ -325,20 +361,80 @@ function TextField({
       required={showLabel && !definition.nullable}
       className={showLabel ? undefined : 'gap-0'}
     >
-      <Input
-        className="h-8 text-caption"
-        type={presentation.inputType ?? 'text'}
+      <TextFieldBox
+        label={definition.label}
+        inputType={presentation.inputType ?? 'text'}
         step={presentation.step}
         value={String(value)}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={definition.label}
+        onChange={onChange}
         placeholder={placeholder}
         required={!definition.nullable}
+        grow={grow}
       />
       {showLabel && definition.description ? (
         <span className="block text-micro">{definition.description}</span>
       ) : null}
     </Field>
+  )
+}
+
+function TextFieldBox({
+  label,
+  inputType,
+  step,
+  value,
+  onChange,
+  placeholder,
+  required,
+  grow,
+}: {
+  label: string
+  inputType: Exclude<TextInputType, null>
+  step?: '1' | 'any'
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  required: boolean
+  grow?: boolean
+}) {
+  if (inputType === 'date')
+    return (
+      <DateField
+        value={value || undefined}
+        label={label}
+        placeholder={t('common.actions.pickDate')}
+        onChange={(day) => onChange(day ?? '')}
+      />
+    )
+
+  if (inputType === 'time')
+    return <TimeField value={value} label={label} onChange={onChange} />
+
+  if (inputType === 'datetime-local')
+    return <DateTimeField value={value} label={label} onChange={onChange} />
+
+  if (grow)
+    return (
+      <Textarea
+        grow
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label={label}
+        placeholder={placeholder}
+        required={required}
+      />
+    )
+
+  return (
+    <Input
+      type={inputType}
+      step={step}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      aria-label={label}
+      placeholder={placeholder}
+      required={required}
+    />
   )
 }
 
@@ -648,9 +744,9 @@ function ReferenceRow({
   onSelect: (id: string, option: PickerOption | null) => void
 }) {
   return (
-    <div className="text-caption text-fg-muted">
+    <div className="text-label text-fg-muted">
       {showLabel ? (
-        <span className="font-medium">
+        <span className="font-medium text-fg">
           {label}
           {!nullable ? ' *' : ''}
         </span>

@@ -849,10 +849,7 @@ function ReadingMeasurementFields({
       />
 
       {noteField ? (
-        <Field
-          label={t('data.newReading.note')}
-          hint={t('common.states.optional')}
-        >
+        <Field label={t('data.newReading.note')}>
           <Input value={note} onChange={(e) => onNoteChange(e.target.value)} />
         </Field>
       ) : null}

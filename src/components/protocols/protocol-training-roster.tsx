@@ -310,10 +310,7 @@ function AssignDialog({
               ))}
             </SearchableSelect>
           </Field>
-          <Field
-            label={t('library.protocols.trainingRoster.dueField')}
-            hint={t('library.protocols.trainingRoster.dueHint')}
-          >
+          <Field label={t('library.protocols.trainingRoster.dueField')}>
             <DateField
               value={dueOn || undefined}
               onChange={(day) => setDueOn(day ?? '')}

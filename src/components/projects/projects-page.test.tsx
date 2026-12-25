@@ -437,7 +437,7 @@ describe('ProjectsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Top bar New' }))
 
     expect(screen.getByRole('dialog')).toBeTruthy()
-    expect(screen.getByLabelText('Name')).toBeTruthy()
+    expect(screen.getByLabelText(/^Name/)).toBeTruthy()
     expect(setSearch).toHaveBeenCalledWith({ new: true })
   })
 

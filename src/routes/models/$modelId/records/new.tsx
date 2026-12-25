@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { RecordModelNew } from '#/components/models/record-model-new'
+import { NewRecordDialog } from '#/components/models/record-model-new'
+import { RecordModelRecords } from '#/components/models/record-model-records'
 
 export const Route = createFileRoute('/models/$modelId/records/new')({
   // A material is made on its own page, not in the model's record form.
@@ -13,6 +14,23 @@ export const Route = createFileRoute('/models/$modelId/records/new')({
 
 function ModelRecordNew() {
   const { modelId } = Route.useParams()
+  const { context } = Route.useRouteContext()
+  const navigate = Route.useNavigate()
 
-  return <RecordModelNew modelKey={modelId} />
+  return (
+    <>
+      <RecordModelRecords modelKey={modelId} role={context.workspace?.role} />
+      <NewRecordDialog
+        modelKey={modelId}
+        onOpenChange={(open) => {
+          if (!open)
+            void navigate({
+              to: '/models/$modelId/records',
+              params: { modelId },
+              replace: true,
+            })
+        }}
+      />
+    </>
+  )
 }

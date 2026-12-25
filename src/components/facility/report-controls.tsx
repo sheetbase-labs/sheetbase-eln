@@ -105,6 +105,7 @@ export function PeriodPicker({ state }: { state: ReportRangeState }) {
           <span className="flex items-center gap-1 text-label text-fg-muted">
             {t('spend.controls.from')}
             <DateField
+              size="sm"
               value={state.from || undefined}
               onChange={(day) => state.setFrom(day ?? '')}
               label={t('spend.controls.from')}
@@ -115,6 +116,7 @@ export function PeriodPicker({ state }: { state: ReportRangeState }) {
           <span className="flex items-center gap-1 text-label text-fg-muted">
             {t('spend.controls.to')}
             <DateField
+              size="sm"
               value={state.to || undefined}
               onChange={(day) => state.setTo(day ?? '')}
               label={t('spend.controls.to')}

@@ -450,9 +450,11 @@ describe('BookDialog', () => {
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Book' }))
 
-    expect((await screen.findByRole('alert')).textContent).toMatch(
-      /choose an instrument/i,
-    )
+    const problems = await screen.findAllByRole('alert')
+    expect(problems.map((problem) => problem.textContent)).toEqual([
+      'Say what it is for',
+      'Choose an instrument or room',
+    ])
     expect(rpc).not.toHaveBeenCalled()
   })
   it('carries the experiment and the ticked samples onto the booking', async () => {

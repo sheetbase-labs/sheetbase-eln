@@ -1,3 +1,4 @@
+import { CreateDialog } from '#/components/ui/create-dialog'
 import {
   CreateTrigger,
   useAutoOpenDialog,
@@ -9,21 +10,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { t } from '#/copy'
-import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
 import { Choice } from '#/components/ui/choice'
 import { RadioGroup } from '#/components/ui/radio-group'
-import { Notice } from '#/components/ui/alert'
 import { Select } from '#/components/ui/select'
 import { toast } from '#/components/ui/sonner'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import {
   INTAKE_METHODS,
   createInstrument,
@@ -198,7 +189,7 @@ export function RegisterInstrument({
   })
 
   return (
-    <Dialog
+    <CreateDialog
       open={open}
       onOpenChange={(o) => {
         setOpen(o)
@@ -209,145 +200,119 @@ export function RegisterInstrument({
           setServerError(null)
         }
       }}
+      trigger={
+        <CreateTrigger show={trigger}>
+          {t('library.instruments.list.registerInstrument')}
+        </CreateTrigger>
+      }
+      title={t('library.instruments.list.registerInstrument')}
+      description={registerInstrumentDescription(f.method)}
+      submitLabel={t('library.instruments.list.registerInstrument')}
+      pendingLabel={t('library.instruments.list.registering')}
+      pending={create.isPending}
+      error={serverError && !serverError.field ? serverError.message : null}
+      onSubmit={() => {
+        setTried(true)
+
+        if (Object.values(errors).some(Boolean) || !addedFields.valid) return
+        create.mutate()
+      }}
     >
-      <CreateTrigger show={trigger}>
-        {t('library.instruments.list.registerInstrument')}
-      </CreateTrigger>
-      <DialogContent className="w-[min(560px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('library.instruments.list.registerInstrument')}
-          description={registerInstrumentDescription(f.method)}
+      <Field
+        label={t('library.instruments.list.name')}
+        required
+        error={err('name')}
+      >
+        <Input
+          autoFocus
+          value={f.name}
+          aria-invalid={err('name') ? true : undefined}
+          onChange={(e) => setF({ ...f, name: e.target.value })}
+          placeholder={t('library.instruments.list.eGOsmometerOs02')}
         />
-        <DialogBody>
-          {serverError && !serverError.field ? (
-            <Notice tone="bad" title={serverError.message} />
-          ) : null}
-          <Field
-            label={t('library.instruments.list.name')}
-            required
-            error={err('name')}
+      </Field>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label={t('library.instruments.list.type')} required>
+          <Select
+            value={f.type}
+            onChange={(e) => setF({ ...f, type: e.target.value })}
           >
-            <Input
-              autoFocus
-              value={f.name}
-              aria-invalid={err('name') ? true : undefined}
-              onChange={(e) => setF({ ...f, name: e.target.value })}
-              placeholder={t('library.instruments.list.eGOsmometerOs02')}
-            />
-          </Field>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={t('library.instruments.list.type')} required>
-              <Select
-                value={f.type}
-                onChange={(e) => setF({ ...f, type: e.target.value })}
-              >
-                {(types.length
-                  ? types
-                  : ['qpcr', 'sequencer', 'spectrophotometer', 'other']
-                ).map((item) => (
-                  <option key={item} value={item}>
-                    {instrumentTypeLabel(item)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field
-              label={t('library.instruments.list.make')}
-              hint={t('common.states.optional')}
-            >
-              <Input
-                value={f.make}
-                onChange={(e) => setF({ ...f, make: e.target.value })}
-              />
-            </Field>
-            <Field
-              label={t('library.instruments.list.model')}
-              required
-              error={err('model')}
-            >
-              <Input
-                value={f.model}
-                aria-invalid={err('model') ? true : undefined}
-                onChange={(e) => setF({ ...f, model: e.target.value })}
-              />
-            </Field>
-            <Field
-              label={t('library.instruments.list.serialNumber')}
-              required
-              error={err('serial')}
-            >
-              <Input
-                className="mono"
-                value={f.serial}
-                aria-invalid={err('serial') ? true : undefined}
-                onChange={(e) => {
-                  setF({ ...f, serial: e.target.value })
-                  setServerError(null)
-                }}
-              />
-            </Field>
-          </div>
-          <Field
-            label={t('library.instruments.list.location')}
-            required
-            error={err('location')}
-          >
-            <Input
-              value={f.location}
-              aria-invalid={err('location') ? true : undefined}
-              onChange={(e) => setF({ ...f, location: e.target.value })}
-              placeholder={t('library.instruments.list.eGLab2Bench')}
-            />
-          </Field>
-          <RadioGroup
-            aria-label={t('library.instruments.list.howDataGetsIn')}
-            value={f.method}
-            onValueChange={(chosen) => {
-              const named = z.string().safeParse(chosen)
-
-              const method = named.success
-                ? intakeMethodOf(named.data)
-                : undefined
-
-              if (method) setF({ ...f, method })
-            }}
-          >
-            <span className="text-label font-medium text-fg">
-              {t('library.instruments.list.howDataGetsIn')}
-            </span>
-            {INTAKE_METHODS.map((method) => (
-              <Choice
-                key={method.value}
-                value={method.value}
-                title={method.title}
-              >
-                {method.consequence}
-              </Choice>
+            {(types.length
+              ? types
+              : ['qpcr', 'sequencer', 'spectrophotometer', 'other']
+            ).map((item) => (
+              <option key={item} value={item}>
+                {instrumentTypeLabel(item)}
+              </option>
             ))}
-          </RadioGroup>
-          <AddedFieldsFormSection draft={addedFields} showErrors={tried} />
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={create.isPending}
-            onClick={() => {
-              setTried(true)
-
-              if (Object.values(errors).some(Boolean) || !addedFields.valid)
-                return
-              create.mutate()
+          </Select>
+        </Field>
+        <Field label={t('library.instruments.list.make')}>
+          <Input
+            value={f.make}
+            onChange={(e) => setF({ ...f, make: e.target.value })}
+          />
+        </Field>
+        <Field
+          label={t('library.instruments.list.model')}
+          required
+          error={err('model')}
+        >
+          <Input
+            value={f.model}
+            aria-invalid={err('model') ? true : undefined}
+            onChange={(e) => setF({ ...f, model: e.target.value })}
+          />
+        </Field>
+        <Field
+          label={t('library.instruments.list.serialNumber')}
+          required
+          error={err('serial')}
+        >
+          <Input
+            className="mono"
+            value={f.serial}
+            aria-invalid={err('serial') ? true : undefined}
+            onChange={(e) => {
+              setF({ ...f, serial: e.target.value })
+              setServerError(null)
             }}
-          >
-            {create.isPending
-              ? t('library.instruments.list.registering')
-              : t('library.instruments.list.registerInstrument')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          />
+        </Field>
+      </div>
+      <Field
+        label={t('library.instruments.list.location')}
+        required
+        error={err('location')}
+      >
+        <Input
+          value={f.location}
+          aria-invalid={err('location') ? true : undefined}
+          onChange={(e) => setF({ ...f, location: e.target.value })}
+          placeholder={t('library.instruments.list.eGLab2Bench')}
+        />
+      </Field>
+      <RadioGroup
+        aria-label={t('library.instruments.list.howDataGetsIn')}
+        value={f.method}
+        onValueChange={(chosen) => {
+          const named = z.string().safeParse(chosen)
+
+          const method = named.success ? intakeMethodOf(named.data) : undefined
+
+          if (method) setF({ ...f, method })
+        }}
+      >
+        <span className="text-label font-medium text-fg">
+          {t('library.instruments.list.howDataGetsIn')}
+        </span>
+        {INTAKE_METHODS.map((method) => (
+          <Choice key={method.value} value={method.value} title={method.title}>
+            {method.consequence}
+          </Choice>
+        ))}
+      </RadioGroup>
+      <AddedFieldsFormSection draft={addedFields} showErrors={tried} />
+    </CreateDialog>
   )
 }

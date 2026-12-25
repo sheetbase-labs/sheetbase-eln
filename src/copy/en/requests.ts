@@ -58,7 +58,6 @@ export const requests = {
     note: 'Anything else the team should know',
     send: 'Send request',
     sending: 'Sending…',
-    cancel: 'Cancel',
     sent: 'Request {identifier} sent',
     couldNotSend: 'The request couldn’t be sent.',
     nameRequired: 'Say in a few words what you need.',

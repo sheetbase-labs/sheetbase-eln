@@ -288,7 +288,7 @@ function SetDialog({
               onChange={(e) => setF({ ...f, key: e.target.value })}
             />
           </Field>
-          <Field label={words('description')} hint={words('optional')}>
+          <Field label={words('description')}>
             <Input
               value={f.description}
               onChange={(e) => setF({ ...f, description: e.target.value })}

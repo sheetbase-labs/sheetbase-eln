@@ -346,7 +346,7 @@ describe('receive lot dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Receive lot' }))
     const dialog = await screen.findByRole('dialog', { name: 'Receive lot' })
 
-    expect(within(dialog).queryByLabelText(/^Material \*/)).toBeNull()
+    expect(within(dialog).queryByLabelText(/^Supplier/)).toBeNull()
     expect(within(dialog).getByLabelText(/Quantity/)).toBeTruthy()
     expect(within(dialog).queryByText('A new lot')).toBeNull()
   })

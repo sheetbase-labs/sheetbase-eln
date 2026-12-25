@@ -1,12 +1,20 @@
+import { midSentence } from '#/lib/sentence-case'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { EmptyState } from '#/components/ui/empty-state'
+import { Skeleton } from '#/components/ui/skeleton'
+import { CreateDialogContent, CreateForm } from '#/components/ui/create-dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogFooter,
+  DialogHeader,
+} from '#/components/ui/dialog'
 import { Notice } from '#/components/ui/alert'
 import { Input, Field } from '#/components/ui/input'
-import { Section } from '#/components/ui/layout'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
 import { ModelFieldInput } from '#/components/scientific/model-field-input'
@@ -40,7 +48,7 @@ import {
 import type { RecordModelRecord } from './models-data'
 import { useModelTypes, useTypeFields } from './model-subtype-data'
 import { setModelType, typeRoot } from '#/lib/model-subtypes'
-import { rich, t } from '#/copy'
+import { t } from '#/copy'
 import {
   createRegistryEntry,
   findDuplicates,
@@ -132,7 +140,7 @@ function projectIsSettled(isRegistry: boolean, project: string): boolean {
   return isRegistry || project !== ''
 }
 
-function useNewRecord(modelKey: string) {
+function useNewRecord(modelKey: string, onCreated: () => void) {
   const navigate = useNavigate()
 
   const {
@@ -242,6 +250,7 @@ function useNewRecord(modelKey: string) {
     rootKey,
     rootFieldKeys,
     navigate,
+    onCreated,
     duplicates,
   })
 
@@ -262,6 +271,7 @@ function useNewRecord(modelKey: string) {
           number: match.identifier,
         }),
       )
+      onCreated()
       await navigate({
         to: '/records/$recordId',
         params: { recordId: lot.id },
@@ -290,6 +300,7 @@ function useNewRecord(modelKey: string) {
     interacted,
     setInteracted,
     titleError,
+    ruleBusy,
     matches,
     acknowledged,
     setAcknowledged,
@@ -471,6 +482,7 @@ type Submission = {
   rootKey: string
   rootFieldKeys: Set<string>
   navigate: ReturnType<typeof useNavigate>
+  onCreated: () => void
   duplicates: ReturnType<typeof useRegistryDuplicates>['duplicates']
 }
 
@@ -491,11 +503,10 @@ function recordSubmission({
   rootKey,
   rootFieldKeys,
   navigate,
+  onCreated,
   duplicates,
 }: Submission) {
-  return async function submit(event: React.FormEvent) {
-    event.preventDefault()
-
+  return async function submit() {
     if (!canSubmit || !model) return
     setSubmitting(true)
     setSubmitError(null)
@@ -537,6 +548,7 @@ function recordSubmission({
           modelKey,
           customFields,
         )
+      onCreated()
       await navigate({
         to: '/records/$recordId',
         params: { recordId: created.id },
@@ -562,108 +574,106 @@ function recordSubmission({
 
 type NewRecord = ReturnType<typeof useNewRecord>
 
-export function RecordModelNew({ modelKey }: { modelKey: string }) {
-  const form = useNewRecord(modelKey)
+/** The form for a new record of any model, over the list it was opened from. */
+export function NewRecordDialog({
+  modelKey,
+  onOpenChange,
+}: {
+  /** The model to make one of, or null while the dialog is shut. */
+  modelKey: string | null
+  onOpenChange: (open: boolean) => void
+}) {
+  return (
+    <Dialog open={modelKey !== null} onOpenChange={onOpenChange}>
+      {modelKey ? (
+        <CreateDialogContent>
+          <NewRecordForm
+            key={modelKey}
+            modelKey={modelKey}
+            onCreated={() => onOpenChange(false)}
+          />
+        </CreateDialogContent>
+      ) : null}
+    </Dialog>
+  )
+}
 
-  const {
-    model,
-    submit,
-    loading,
-    fields,
-    validation,
-    submitError,
-    canSubmit,
-    submitting,
-    parentKey,
-    idPreview,
-  } = form
+function NewRecordForm({
+  modelKey,
+  onCreated,
+}: {
+  modelKey: string
+  onCreated: () => void
+}) {
+  const form = useNewRecord(modelKey, onCreated)
+  const { model, loading, fields, interacted, matches, acknowledged } = form
 
-  if (!model.isLoading && !model.data) {
+  const name = model.data
+    ? midSentence(model.data.name)
+    : t('library.models.recordModelNew.record')
+
+  if (!model.isLoading && !model.data)
     return (
-      <div className="px-4 py-6 md:px-6">
-        <EmptyState
-          icon="table"
+      <>
+        <DialogHeader
           title={t('library.models.recordModelNew.modelNotFound')}
-          description={t(
-            'library.models.recordModelNew.noWorkspaceRecordModelWith',
-            { modelKey },
-          )}
-          action={
-            <Button
-              variant="primary"
-              nativeButton={false}
-              render={<Link to="/models" />}
-            >
-              {t('library.models.recordModelNew.backToModels')}
-            </Button>
-          }
         />
-      </div>
+        <DialogBody>
+          <p className="m-0 text-body text-fg-muted">
+            {t('library.models.recordModelNew.noWorkspaceRecordModelWith', {
+              modelKey,
+            })}
+          </p>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button />}>
+            {t('common.actions.close')}
+          </DialogClose>
+        </DialogFooter>
+      </>
     )
-  }
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-4 md:px-6"
-    >
-      <Section
-        title={t('library.models.recordModelNew.new', {
-          name: model.data?.name ?? 'record',
-        })}
+    <>
+      <DialogHeader
+        title={t('library.models.recordModelNew.new', { name })}
+        description={
+          model.data && !form.parentKey
+            ? t('library.models.recordModelNew.idOnSave', {
+                idPreview: form.idPreview,
+              })
+            : undefined
+        }
+      />
+      <CreateForm
+        submitLabel={t('library.models.recordModelNew.create', { name })}
+        pendingLabel={t('library.models.recordModelNew.creating')}
+        pending={form.submitting}
+        blocked={loading || form.ruleBusy}
+        error={
+          form.submitError ??
+          (interacted && matches.length > 0 && !acknowledged
+            ? t('registry.duplicate.refused')
+            : null)
+        }
+        onSubmit={() => {
+          form.setInteracted(true)
+          void form.submit()
+        }}
       >
         {loading ? (
-          <p className="text-label text-fg-muted">
-            {t('library.models.recordModelNew.loadingFields')}
-          </p>
-        ) : fields.length === 0 ? (
-          <p className="text-label text-fg-muted">
-            {t('library.models.recordModelNew.thisModelHasNoActive')}
-          </p>
+          <Skeleton className="h-48 w-full" />
         ) : (
           <NewRecordFields form={form} />
         )}
-
-        <NewRecordRules validation={validation} />
-
-        {submitError ? (
-          <p role="alert" className="m-0 text-label text-danger-text">
-            {submitError}
+        {!loading && fields.length === 0 ? (
+          <p className="m-0 text-label text-fg-muted">
+            {t('library.models.recordModelNew.thisModelHasNoActive')}
           </p>
         ) : null}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" disabled={!canSubmit}>
-            {submitting
-              ? t('library.models.recordModelNew.creating')
-              : t('library.models.recordModelNew.create', {
-                  name: model.data?.name ?? 'record',
-                })}
-          </Button>
-          <Button
-            variant="quiet"
-            nativeButton={false}
-            render={
-              <Link
-                to="/models/$modelId/records"
-                params={{ modelId: modelKey }}
-              />
-            }
-          >
-            {t('common.actions.cancel')}
-          </Button>
-          <span className="flex-1" />
-          {parentKey ? null : (
-            <span className="text-label text-fg-muted">
-              {rich('library.models.recordModelNew.idOnSave', {
-                idPreview,
-                span: (text) => <span className="mono">{text}</span>,
-              })}
-            </span>
-          )}
-        </div>
-      </Section>
-    </form>
+        <NewRecordRules validation={form.validation} showBlocks={interacted} />
+      </CreateForm>
+    </>
   )
 }
 
@@ -673,7 +683,6 @@ function NewRecordFields({ form }: { form: NewRecord }) {
     title,
     setTitle,
     interacted,
-    setInteracted,
     titleError,
     matches,
     acknowledged,
@@ -699,22 +708,17 @@ function NewRecordFields({ form }: { form: NewRecord }) {
 
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <Field label={t('library.models.recordModelNew.name')}>
+      <Field
+        label={t('library.models.recordModelNew.name')}
+        required
+        error={interacted ? titleError : null}
+        className="md:col-span-2"
+      >
         <Input
-          className="h-8 text-caption"
+          autoFocus
           value={title}
-          onChange={(event) => {
-            setTitle(event.target.value)
-            setInteracted(true)
-          }}
-          aria-label={t('library.models.recordModelNew.name2')}
-          required
+          onChange={(event) => setTitle(event.target.value)}
         />
-        {interacted && titleError ? (
-          <span role="alert" className="block text-danger-text">
-            {titleError}
-          </span>
-        ) : null}
       </Field>
 
       {matches.length > 0 ? (
@@ -757,37 +761,35 @@ function NewRecordFields({ form }: { form: NewRecord }) {
 
       {isRegistry ? (
         projects.length > 0 ? (
-          <Field label={t('library.models.recordModelNew.projectOptional')}>
+          <Field
+            label={t('library.models.recordModelNew.project')}
+            className="md:col-span-2"
+          >
             <PickerSelect
               noun="project"
-              className="h-8 text-caption"
               value={selectedProject}
               onChange={(id) => setProjectId(id)}
-              aria-label={t('library.models.recordModelNew.project2')}
+              aria-label={t('library.models.recordModelNew.project')}
               clearLabel={t('library.models.recordModelNew.noProject')}
               options={projects.map((project) => projectOption(project))}
             />
           </Field>
         ) : null
       ) : projects.length > 1 ? (
-        <Field label={t('library.models.recordModelNew.project')}>
+        <Field
+          label={t('library.models.recordModelNew.project')}
+          required
+          className="md:col-span-2"
+        >
           <PickerSelect
             noun="project"
-            className="h-8 text-caption"
             value={selectedProject}
             onChange={(id) => setProjectId(id)}
-            aria-label={t('library.models.recordModelNew.project2')}
+            aria-label={t('library.models.recordModelNew.project')}
             options={projects.map((project) => projectOption(project))}
           />
         </Field>
-      ) : projects.length === 1 ? (
-        <div className="text-caption text-fg-muted">
-          {rich('library.models.recordModelNew.project3', {
-            title: projects[0].title,
-            p: (text) => <p className="mt-1 mb-0 text-body text-fg">{text}</p>,
-          })}
-        </div>
-      ) : (
+      ) : projects.length === 1 ? null : (
         <div className="md:col-span-2">
           <Notice
             tone="warn"
@@ -808,29 +810,32 @@ function NewRecordFields({ form }: { form: NewRecord }) {
       )}
 
       {shownFields.map((field) => (
-        <div key={field.id} className="flex flex-col gap-1">
+        <div
+          key={field.id}
+          className={field.logicalType === 'text' ? 'md:col-span-2' : undefined}
+        >
           <ModelFieldInput
+            grow
             definition={field}
             projectId={selectedProject || null}
             placeholder={pluginPlaceholders[field.fieldName]}
             pluginInput={pluginInputs[field.fieldName]}
+            error={
+              interacted && fieldErrors[field.fieldName]
+                ? modelFieldErrorMessage(fieldErrors[field.fieldName])
+                : undefined
+            }
             value={
               values[field.fieldName] ??
               (field.logicalType === 'boolean' ? false : '')
             }
-            onChange={(value) => {
+            onChange={(value) =>
               setValues((current) => ({
                 ...current,
                 [field.fieldName]: value,
               }))
-              setInteracted(true)
-            }}
+            }
           />
-          {interacted && fieldErrors[field.fieldName] ? (
-            <span role="alert" className="text-micro text-danger-text">
-              {modelFieldErrorMessage(fieldErrors[field.fieldName])}
-            </span>
-          ) : null}
         </div>
       ))}
     </div>
@@ -839,12 +844,19 @@ function NewRecordFields({ form }: { form: NewRecord }) {
 
 function NewRecordRules({
   validation,
+  showBlocks,
 }: {
   validation: NewRecord['validation']
+  showBlocks: boolean
 }) {
-  return validation.blocks.length || validation.warnings.length ? (
+  const shown = [
+    ...(showBlocks ? validation.blocks : []),
+    ...validation.warnings,
+  ]
+
+  return shown.length ? (
     <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
-      {[...validation.blocks, ...validation.warnings].map((match) => (
+      {shown.map((match) => (
         <li
           key={match.ruleId}
           className={

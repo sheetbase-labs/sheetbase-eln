@@ -171,7 +171,7 @@ describe('projects route', () => {
     const router = renderRoute()
 
     await user.click(await screen.findByRole('button', { name: 'New project' }))
-    await user.type(await screen.findByLabelText('Name'), 'QA2 probe')
+    await user.type(await screen.findByLabelText(/^Name/), 'QA2 probe')
     await user.click(screen.getByRole('button', { name: 'Create project' }))
 
     expect(await screen.findByText('Project “QA2 probe” created')).toBeTruthy()

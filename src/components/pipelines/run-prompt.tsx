@@ -1,3 +1,5 @@
+import { DateField } from '#/components/ui/date-field'
+import { DateTimeField } from '#/components/ui/time-field'
 import { rich, t } from '#/copy'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
 import { useMemo, useState } from 'react'
@@ -236,14 +238,6 @@ function ProposalGrid({ schema }: { schema: PromptFormSchema }) {
   )
 }
 
-function inputTypeOf(type: PromptField['type']) {
-  if (type === 'integer' || type === 'decimal') return 'number'
-
-  if (type === 'date') return 'date'
-
-  return type === 'timestamp' ? 'datetime-local' : 'text'
-}
-
 function PromptFieldInput({
   field,
   value,
@@ -253,15 +247,6 @@ function PromptFieldInput({
   value: string | boolean | undefined
   onChange: (value: string | boolean) => void
 }) {
-  const label = (
-    <span>
-      {field.label}
-      {field.required ? (
-        <span className="text-fg-muted"> {t('data.runPrompt.required')}</span>
-      ) : null}
-    </span>
-  )
-
   if (field.type === 'boolean') {
     return (
       <ChoiceCheckbox
@@ -277,7 +262,7 @@ function PromptFieldInput({
 
   if (field.type === 'text' && field.options.length) {
     return (
-      <Field label={label}>
+      <Field label={field.label} required={field.required}>
         <Select
           aria-label={field.label}
           value={String(value ?? '')}
@@ -295,14 +280,47 @@ function PromptFieldInput({
   }
 
   return (
-    <Field label={label} required={field.required}>
-      <Input
-        aria-label={field.label}
-        type={inputTypeOf(field.type)}
-        step={field.type === 'decimal' ? 'any' : undefined}
-        value={String(value ?? '')}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <PromptTextInput
+      field={field}
+      text={String(value ?? '')}
+      onChange={onChange}
+    />
+  )
+}
+
+function PromptTextInput({
+  field,
+  text,
+  onChange,
+}: {
+  field: PromptField
+  text: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <Field label={field.label} required={field.required}>
+      {field.type === 'date' ? (
+        <DateField
+          value={text || undefined}
+          label={field.label}
+          placeholder={t('common.actions.pickDate')}
+          onChange={(day) => onChange(day ?? '')}
+        />
+      ) : field.type === 'timestamp' ? (
+        <DateTimeField value={text} label={field.label} onChange={onChange} />
+      ) : (
+        <Input
+          aria-label={field.label}
+          type={
+            field.type === 'integer' || field.type === 'decimal'
+              ? 'number'
+              : 'text'
+          }
+          step={field.type === 'decimal' ? 'any' : undefined}
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
     </Field>
   )
 }

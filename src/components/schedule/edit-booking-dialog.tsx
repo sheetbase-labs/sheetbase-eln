@@ -1,3 +1,4 @@
+import { TimeField } from '#/components/ui/time-field'
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -171,17 +172,17 @@ export function EditBookingDialog({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('projects.bookDialog.from')} required>
-              <Input
-                type="time"
+              <TimeField
                 value={start}
-                onChange={(e) => setStart(e.target.value)}
+                onChange={setStart}
+                label={t('projects.bookDialog.from')}
               />
             </Field>
             <Field label={t('projects.bookDialog.to')} required>
-              <Input
-                type="time"
+              <TimeField
                 value={end}
-                onChange={(e) => setEnd(e.target.value)}
+                onChange={setEnd}
+                label={t('projects.bookDialog.to')}
               />
             </Field>
           </div>

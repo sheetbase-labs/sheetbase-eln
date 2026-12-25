@@ -3,6 +3,7 @@ import { WorkflowStatusControl } from '#/components/record-page/workflow-status-
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
 import { Button } from '#/components/ui/button'
+import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { EmptyState } from '#/components/ui/empty-state'
 import { PageHeader } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
@@ -39,7 +40,6 @@ export function ReportActions({
   generating,
   canGenerate,
   changing,
-  onShare,
   onGenerate,
   onChangeStatus,
 }: {
@@ -48,7 +48,6 @@ export function ReportActions({
   generating: boolean
   canGenerate: boolean
   changing: boolean
-  onShare: () => void
   onGenerate: () => void
   onChangeStatus: (status: ReportStatus) => void
 }) {
@@ -57,9 +56,6 @@ export function ReportActions({
   return (
     <>
       <FavouriteToggle kind="record" objectId={report.recordId} />
-      <Button icon="share" onClick={onShare}>
-        {t('projects.reports.builder.shareWithClient')}
-      </Button>
       {report.lockedAt === null && !ownWorkflow
         ? // SAFETY: a built-in report holds one of the built-in statuses; a lab's own workflow takes the other branch.
           nextStatuses(report.status as ReportStatus).map((next) => (
@@ -89,6 +85,15 @@ export function ReportActions({
           : t('projects.reports.builder.generate')}
       </Button>
     </>
+  )
+}
+
+/** Rarer actions, kept out of the header's button row. */
+export function ReportMore({ onShare }: { onShare: () => void }) {
+  return (
+    <DropdownMenuItem icon="share" onClick={onShare}>
+      {t('projects.reports.builder.shareWithClient')}
+    </DropdownMenuItem>
   )
 }
 

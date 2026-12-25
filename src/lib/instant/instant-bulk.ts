@@ -117,6 +117,19 @@ export function createInstantBulk<T extends object>(
                 refusedKeys.add(key)
                 throw new Error(why)
               }
+
+              // The server did it, so the confirmed row says so too. The
+              // fetched list may no longer hold the row (an archived one
+              // leaves it), and the old row must not come back when the
+              // guess goes.
+              const base = store.confirmed(key) ?? seen.get(key)
+
+              if (base) {
+                const next = structuredClone(base)
+
+                options.apply(next, key)
+                store.ingest([next])
+              }
             },
           })
 

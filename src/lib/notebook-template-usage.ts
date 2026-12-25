@@ -1,5 +1,3 @@
-import type { NotebookTemplateVersion } from './notebook-template-data'
-
 export type TemplateUseStatus = 'signed' | 'in-review' | 'in-progress'
 
 export interface TemplateUsageRecord {
@@ -60,33 +58,6 @@ export function countTemplateUse<
   }
 
   return counts
-}
-
-export interface TemplateInUseMatrixRow extends TemplateUseCounts {
-  version: NotebookTemplateVersion
-}
-
-export function buildInUseMatrix(
-  records: TemplateUsageRecord[],
-  versions: NotebookTemplateVersion[],
-): TemplateInUseMatrixRow[] {
-  const byVersion = new Map<string, TemplateUsageRecord[]>()
-
-  for (const record of records) {
-    const key = record.source_notebook_template_version_id
-
-    if (!key) continue
-    const bucket = byVersion.get(key) ?? []
-    bucket.push(record)
-    byVersion.set(key, bucket)
-  }
-
-  return [...versions]
-    .sort((a, b) => b.version - a.version)
-    .map((version) => ({
-      version,
-      ...countTemplateUse(byVersion.get(version.id) ?? []),
-    }))
 }
 
 export interface InUseStaleness {

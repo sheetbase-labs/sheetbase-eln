@@ -7,10 +7,7 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
-import type { Tone } from '#/components/ui/status'
 import { Select } from '#/components/ui/select'
-import { Inspector, InspectorSection, Muted } from '#/components/ui/layout'
-import { TableBox } from '#/components/ui/table'
 import {
   RegistryGrid,
   rightAligned,
@@ -18,17 +15,10 @@ import {
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useUserNames } from '#/lib/user-names'
 import {
-  buildInUseMatrix,
-  countTemplateUse,
   filterInUseRecords,
   inUseStaleness,
-  templateUseStatus,
 } from '#/lib/notebook-template-usage'
-import type {
-  TemplateInUseMatrixRow,
-  TemplateUsageRecord,
-  TemplateUseCounts,
-} from '#/lib/notebook-template-usage'
+import type { TemplateUsageRecord } from '#/lib/notebook-template-usage'
 import {
   publishedTemplateVersion,
   useTemplateMadeCount,
@@ -38,9 +28,12 @@ import {
 } from '#/components/templates/templates-data'
 import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
 import { formatDate } from '#/lib/format-date'
+import { statusTone, statusWord } from '#/lib/status-words'
 import { t } from '#/copy'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { Field } from '#/components/ui/input'
+
+import { VersionStatus } from './-version-status'
 
 interface InUseSearch {
   version?: string
@@ -58,31 +51,6 @@ export const Route = createFileRoute('/templates/$templateId/in-use')({
   validateSearch: (search): InUseSearch => inUseSearchSchema.parse(search),
   component: TemplateInUse,
 })
-
-interface RecordStatus {
-  tone: Tone
-  label: string
-}
-
-function recordStatus(record: TemplateUsageRecord): RecordStatus {
-  switch (templateUseStatus(record)) {
-    case 'signed':
-      return { tone: 'ok', label: t('library.templates.inUse.signed') }
-    case 'in-review':
-      return { tone: 'review', label: t('library.templates.inUse.inReview') }
-    default: {
-      const key = record.status.toLowerCase()
-
-      if (key.includes('draft'))
-        return { tone: 'draft', label: t('library.templates.inUse.draft') }
-
-      return {
-        tone: 'progress',
-        label: record.status || t('library.templates.inUse.inProgress'),
-      }
-    }
-  }
-}
 
 function updateCell(
   record: TemplateUsageRecord,
@@ -134,7 +102,7 @@ function inUseRecordColumns({
     {
       id: 'record',
       header: t('library.templates.inUse.record'),
-      meta: { headerClassName: 'pl-3!', cellClassName: 'pl-3!' },
+      meta: { grow: true, headerClassName: 'pl-3!', cellClassName: 'pl-3!' },
       cell: ({ row }) => (
         <>
           <Link
@@ -144,7 +112,7 @@ function inUseRecordColumns({
           >
             {row.original.identifier}
           </Link>
-          <span className="block text-label text-fg-muted">
+          <span className="block truncate text-label text-fg-muted">
             {row.original.title}
           </span>
         </>
@@ -172,9 +140,13 @@ function inUseRecordColumns({
       id: 'status',
       header: t('library.templates.inUse.status'),
       cell: ({ row }) => {
-        const status = recordStatus(row.original)
+        const status = row.original.locked_at ? 'signed' : row.original.status
 
-        return <Status tone={status.tone}>{status.label}</Status>
+        return (
+          <Status tone={statusTone(status, 'experiment')}>
+            {statusWord(status, 'experiment')}
+          </Status>
+        )
       },
     },
     {
@@ -192,57 +164,6 @@ function inUseRecordColumns({
         cellClassName: 'pr-3! text-right',
       },
       cell: ({ row }) => updateCell(row.original, version, current),
-    },
-  ]
-}
-
-function inUseMatrixColumns(
-  currentId: string | undefined,
-): RegistryColumn<ReturnType<typeof buildInUseMatrix>[number]>[] {
-  const right = () =>
-    rightAligned<ReturnType<typeof buildInUseMatrix>[number]>().meta
-
-  return [
-    {
-      id: 'version',
-      header: t('library.templates.inUse.version'),
-      meta: { headerClassName: 'pl-3!', cellClassName: 'pl-3!' },
-      cell: ({ row }) => (
-        <>
-          v{row.original.version.version}
-          {row.original.version.id === currentId ? (
-            <span className="ml-1.5 text-label text-fg-muted">current</span>
-          ) : null}
-        </>
-      ),
-    },
-    {
-      id: 'inProgress',
-      header: t('library.templates.inUse.inProgress'),
-      meta: right(),
-      cell: ({ row }) => row.original.inProgress,
-    },
-    {
-      id: 'inReview',
-      header: t('library.templates.inUse.inReview'),
-      meta: right(),
-      cell: ({ row }) => row.original.inReview,
-    },
-    {
-      id: 'signed',
-      header: t('library.templates.inUse.signed'),
-      meta: right(),
-      cell: ({ row }) => row.original.signed,
-    },
-    {
-      id: 'total',
-      header: t('library.templates.inUse.total'),
-      meta: {
-        ...right(),
-        headerClassName: 'pr-3! text-right',
-        cellClassName: 'pr-3! text-right font-medium',
-      },
-      cell: ({ row }) => row.original.total,
     },
   ]
 }
@@ -441,11 +362,11 @@ function InUseGroups({
         >
           <SectionHeading className="mb-1 flex items-center gap-2">
             v{version.version}
-            <Status tone={version.id === current?.id ? 'ok' : 'none'}>
-              {version.id === current?.id
-                ? t('library.templates.inUse.current')
-                : t('library.templates.inUse.published')}
-            </Status>
+            <VersionStatus
+              version={version}
+              currentId={current?.id}
+              inUse={records.length > 0}
+            />
             <span className="num text-label font-normal text-fg-muted">
               {t('library.templates.inUse.records', {
                 count: records.length,
@@ -471,54 +392,6 @@ function InUseGroups({
         </section>
       ))}
     </div>
-  )
-}
-
-function InUseInspector({
-  matrix,
-  totals,
-  currentId,
-  templateId,
-}: {
-  matrix: TemplateInUseMatrixRow[]
-  totals: TemplateUseCounts
-  currentId: string | undefined
-  templateId: string
-}) {
-  return (
-    <Inspector label={t('library.templates.inUse.inUseDetails')} width={320}>
-      <InspectorSection title={t('library.templates.inUse.recordsByVersion')}>
-        <TableBox>
-          <RegistryGrid
-            label={t('library.templates.inUse.recordsByVersion')}
-            rows={matrix}
-            columns={inUseMatrixColumns(currentId)}
-            getRowId={(row) => row.version.id}
-            selectable={false}
-          />
-        </TableBox>
-        <Muted className="mt-2">
-          {t('library.templates.inUse.recordsInTotalSignedIn', {
-            count: totals.total,
-            signed: totals.signed,
-            inReview: totals.inReview,
-          })}
-        </Muted>
-      </InspectorSection>
-      <InspectorSection title={t('library.templates.inUse.whatUpdatingDoes')}>
-        <Muted>{t('library.templates.inUse.signedRecordsNeverChangeIn')}</Muted>
-      </InspectorSection>
-      <InspectorSection title={t('library.templates.inUse.retiringAVersion')}>
-        <Muted>{t('library.templates.inUse.aVersionCanOnlyBe')}</Muted>
-        <Link
-          to="/templates/$templateId/versions"
-          params={{ templateId }}
-          className="text-label"
-        >
-          {t('library.templates.inUse.openVersions')}
-        </Link>
-      </InspectorSection>
-    </Inspector>
   )
 }
 
@@ -595,8 +468,6 @@ function TemplateInUse() {
       .filter((group) => group.records.length)
   }, [filtered, list])
 
-  const matrix = useMemo(() => buildInUseMatrix(rows, list), [rows, list])
-  const totals = useMemo(() => countTemplateUse(rows), [rows])
   const staleness = inUseStaleness(rows, current?.id)
   const filtersActive = Boolean(versionFilter || projectFilter)
 
@@ -652,46 +523,38 @@ function TemplateInUse() {
   }
 
   return (
-    <div className="flex min-w-0 flex-1">
-      <div className="min-w-0 flex-1 overflow-auto px-4 py-4 md:px-6">
-        <InUseNotices
-          restrictedView={restrictedView}
-          unlistedCount={unlistedCount}
-          unlistedNotice={unlistedNotice}
-          rowCount={rows.length}
-          behind={staleness.behind}
-          updatable={staleness.updatable}
-          stays={staleness.stays}
-          currentVersion={current?.version}
-          versionFilterIsStale={versionFilterIsStale}
-          onClearFilters={clearFilters}
-        />
-        <InUseFilters
-          versions={list}
-          projects={projects.data}
-          projectIds={projectIds}
-          versionFilter={versionFilter}
-          projectFilter={projectFilter}
-          filtersActive={filtersActive}
-          filteredCount={filtered.length}
-          rowCount={rows.length}
-          onVersion={(value) => updateSearch({ version: value })}
-          onProject={(value) => updateSearch({ project: value })}
-          onClear={clearFilters}
-        />
-        <InUseGroups
-          groups={groups}
-          current={current}
-          projects={projects.data}
-          userLabel={names.userLabel}
-          onClear={clearFilters}
-        />
-      </div>
-      <InUseInspector
-        matrix={matrix}
-        totals={totals}
-        currentId={current?.id}
-        templateId={templateId}
+    <div className="min-w-0 flex-1 overflow-auto px-4 py-4 md:px-6">
+      <InUseNotices
+        restrictedView={restrictedView}
+        unlistedCount={unlistedCount}
+        unlistedNotice={unlistedNotice}
+        rowCount={rows.length}
+        behind={staleness.behind}
+        updatable={staleness.updatable}
+        stays={staleness.stays}
+        currentVersion={current?.version}
+        versionFilterIsStale={versionFilterIsStale}
+        onClearFilters={clearFilters}
+      />
+      <InUseFilters
+        versions={list}
+        projects={projects.data}
+        projectIds={projectIds}
+        versionFilter={versionFilter}
+        projectFilter={projectFilter}
+        filtersActive={filtersActive}
+        filteredCount={filtered.length}
+        rowCount={rows.length}
+        onVersion={(value) => updateSearch({ version: value })}
+        onProject={(value) => updateSearch({ project: value })}
+        onClear={clearFilters}
+      />
+      <InUseGroups
+        groups={groups}
+        current={current}
+        projects={projects.data}
+        userLabel={names.userLabel}
+        onClear={clearFilters}
       />
     </div>
   )

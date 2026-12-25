@@ -69,7 +69,7 @@ export function PageHeader({
           content. They wrap to the next line only when the meta is long. */}
       <div
         className={cn(
-          'grid items-center gap-x-2 gap-y-1.5',
+          'group/hd grid items-center gap-x-2 gap-y-1.5',
           gridClassName(compact),
         )}
       >
@@ -105,7 +105,7 @@ const PAGE_TITLE_TAGS = { 1: 'h1', 2: 'h2', 3: 'h3' } as const
 
 function gridClassName(compact: boolean): string {
   return compact
-    ? 'grid-cols-[minmax(10rem,1fr)_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-1'
+    ? 'grid-cols-[minmax(10rem,1fr)_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-1 max-md:[&:has([data-page-actions]>:nth-child(3))]:flex max-md:[&:has([data-page-actions]>:nth-child(3))]:flex-wrap'
     : 'grid-cols-[minmax(10rem,1fr)_auto] max-md:flex max-md:flex-wrap max-md:gap-x-3.5 max-md:gap-y-1'
 }
 
@@ -138,7 +138,7 @@ function PageHeaderTitle({
     <Title
       data-pane-title={paneTitle}
       className={cn(
-        'col-start-1 row-start-1 min-w-0 text-title max-md:text-section max-md:leading-6',
+        'col-start-1 row-start-1 min-w-0 text-title max-md:text-section max-md:leading-6 max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:basis-full',
         wrap ? 'line-clamp-2 text-balance break-words' : 'md:truncate',
         titleClassName(compact && !wrap, hasMeta),
       )}
@@ -184,7 +184,7 @@ function HeaderActions({
         compact
           ? // Three or more buttons squeeze the title to a couple of letters, so
             // on a phone they drop to a line of their own under it.
-            'max-md:flex-nowrap max-md:items-center max-md:[&:has(>:nth-child(3))]:col-span-2 max-md:[&:has(>:nth-child(3))]:col-start-1 max-md:[&:has(>:nth-child(3))]:row-start-2'
+            'max-md:flex-nowrap max-md:items-center max-md:[&:has(>:nth-child(3))]:order-2 max-md:[&:has(>:nth-child(3))]:ml-auto'
           : 'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-fit max-md:[&>[data-variant=primary]]:flex-[1_0_auto]',
       )}
     >
@@ -218,6 +218,11 @@ function HeaderMeta({
         // instead of clipping at the edge.
         'max-md:[&:not(:has(*))]:whitespace-normal',
         compact && 'max-md:group-data-[collapsed]/header:hidden',
+        // Beside three or more actions the meta takes what is left of the line
+        // and drops its last items first; it wraps above them only when even
+        // the ID and status do not fit.
+        compact &&
+          'max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:order-1 max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:w-auto max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:min-w-[9rem] max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:flex-1',
       )}
     >
       {children}

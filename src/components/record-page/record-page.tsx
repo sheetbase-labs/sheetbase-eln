@@ -303,6 +303,16 @@ function RecordActions({
   return (
     <>
       {actions}
+      {onDetails ? (
+        <Button
+          variant="secondary"
+          icon="info"
+          className="md:hidden"
+          aria-label={detailsLabel}
+          title={detailsLabel}
+          onClick={onDetails}
+        />
+      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -331,7 +341,11 @@ function RecordActions({
         />
         <DropdownMenuContent align="end" className="min-w-[200px]">
           {onDetails && asideHidden ? (
-            <DropdownMenuItem icon="info" onClick={onDetails}>
+            <DropdownMenuItem
+              icon="info"
+              className="max-md:hidden"
+              onClick={onDetails}
+            >
               {detailsLabel}
             </DropdownMenuItem>
           ) : null}

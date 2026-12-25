@@ -17,8 +17,19 @@ export function Checkbox({
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator>
-        <Icon name="check" size={12} strokeWidth={2} />
+      <CheckboxPrimitive.Indicator className="group/indicator">
+        <Icon
+          name="check"
+          size={12}
+          strokeWidth={2}
+          className="group-data-indeterminate/indicator:hidden"
+        />
+        <Icon
+          name="minus"
+          size={12}
+          strokeWidth={2}
+          className="hidden group-data-indeterminate/indicator:block"
+        />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

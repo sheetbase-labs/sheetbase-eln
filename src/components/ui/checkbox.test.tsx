@@ -43,6 +43,21 @@ describe('Checkbox', () => {
     expect(onCheckedChange).toHaveBeenLastCalledWith(false, expect.anything())
   })
 
+  it('tells part ticked from ticked', () => {
+    const { rerender } = render(
+      <Checkbox checked={false} indeterminate aria-label="All" />,
+    )
+
+    const box = screen.getByRole('checkbox')
+
+    expect(box.getAttribute('aria-checked')).toBe('mixed')
+    const part = box.innerHTML
+
+    rerender(<Checkbox checked aria-label="All" />)
+    expect(box.getAttribute('aria-checked')).toBe('true')
+    expect(box.innerHTML).not.toBe(part)
+  })
+
   it('toggles with the keyboard when it has focus', async () => {
     const user = userEvent.setup()
     const onCheckedChange = vi.fn()

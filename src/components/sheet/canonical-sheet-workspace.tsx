@@ -250,21 +250,6 @@ export type SheetCellStateResolver = (cell: {
   columnId: string
 }) => SheetbaseCellState | undefined
 
-// The same list while its items are the same, so a grid fed from it is not
-// handed new rows each time something unrelated changes.
-function useStableList<T>(list: readonly T[], identify: (item: T) => string) {
-  const signature = list.map(identify).join('\u0001')
-  const kept = useRef(list)
-  const last = useRef(signature)
-
-  if (last.current !== signature) {
-    last.current = signature
-    kept.current = list
-  }
-
-  return kept.current
-}
-
 export function CanonicalSheetWorkspace({
   instanceId,
   projectId,
@@ -1655,29 +1640,27 @@ function useCanonicalWorkspaceSession({
   // the person retries or changes it. This is only what the grid draws: the
   // value is not in the sheet's data, so no calculation, chart or export sees
   // it. A refused new row is drawn after the saved rows.
-  const failed = useStableList(
-    writeMarks.pending.filter((w) => w.state === 'failed'),
-    (w) => `${w.key}\u0000${w.after}`,
-  )
-
   const { shownKeys, sheetRows } = useMemo(() => {
     const keys = [...matrix.rowKeys]
+    const place = new Map(keys.map((key, index) => [key, index]))
+    const columnAt = new Map(matrix.columns.map((c, index) => [c.id, index]))
 
     const rows = matrix.rowKeys.map((_rowKey, index) => [
       ...(matrix.data[index] ?? []),
     ])
 
-    for (const write of [...failed].reverse()) {
-      const column = matrix.columns.findIndex((c) => c.id === write.columnId)
+    for (const write of [...writeMarks.failed].reverse()) {
+      const column = columnAt.get(write.columnId) ?? -1
 
       if (column < 0) continue
 
-      let at = keys.indexOf(write.rowKey)
+      let at = place.get(write.rowKey) ?? -1
 
       if (at < 0) {
         keys.push(write.rowKey)
         rows.push(matrix.columns.map(() => null))
         at = keys.length - 1
+        place.set(write.rowKey, at)
       }
 
       rows[at][column] = write.after
@@ -1690,7 +1673,7 @@ function useCanonicalWorkspaceSession({
         cells: rows[index],
       })),
     }
-  }, [matrix, failed])
+  }, [matrix, writeMarks.failed])
 
   const sheetChanges = useSheetChanges({
     instanceId: instance.id,

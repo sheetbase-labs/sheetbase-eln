@@ -219,15 +219,14 @@ function deriveRunView(
   const curve: SampleCurve | undefined =
     curves.find((c) => c.key === pick.selectedCurve) ?? curves.at(0)
 
-  // The plate map is always there; the analysis tabs follow once it has run.
-  const shown: DetailTab = !analysis
-    ? 'plate'
-    : analysis.quantify &&
-        pick.tab !== 'plate' &&
-        pick.tab !== 'standards' &&
-        pick.tab !== 'qc'
-      ? 'results'
-      : pick.tab
+  // The plate map and the results share the first tab; standard curve,
+  // curves and quality follow once the plate has been analysed.
+  const own: DetailTab[] = analysis?.quantify
+    ? ['standards', 'qc']
+    : ['curves', 'qc']
+
+  const shown: DetailTab =
+    analysis && own.includes(pick.tab) ? pick.tab : 'plate'
 
   return { samples, sampleColumns, curves, curve, shown }
 }
@@ -363,7 +362,12 @@ export function RunDetail({
           if (next) setTab(next)
         },
         items: [
-          { key: 'plate', label: t('plates.run.tabs.plate') },
+          {
+            key: 'plate',
+            label: analysis
+              ? t('plates.run.tabs.plateResults')
+              : t('plates.run.tabs.plate'),
+          },
           ...(analysis ? runTabItems(analysis, curves.length) : []),
         ],
       }}
@@ -390,25 +394,33 @@ export function RunDetail({
           run={data}
           analysis={analysis}
           tab={shown}
-          samples={samples}
           curves={curves}
           curve={curve}
-          sampleColumns={sampleColumns}
           curveColumns={curveColumns}
-          onlyHits={onlyHits}
-          onOnlyHitsChange={setOnlyHits}
           onSelectCurve={setSelectedCurve}
-          canWrite={canWrite}
-          onPickHits={() => setWorklist(true)}
         />
       ) : (
-        <PlatePanel
-          run={data}
-          map={map}
-          analysed={analysed}
-          view={view}
-          onChangeView={setView}
-        />
+        <>
+          <PlatePanel
+            run={data}
+            map={map}
+            analysed={analysed}
+            view={view}
+            onChangeView={setView}
+          />
+          {analysis ? (
+            <RunResults
+              run={data}
+              analysis={analysis}
+              samples={samples}
+              sampleColumns={sampleColumns}
+              onlyHits={onlyHits}
+              onOnlyHitsChange={setOnlyHits}
+              canWrite={canWrite}
+              onPickHits={() => setWorklist(true)}
+            />
+          ) : null}
+        </>
       )}
     </RecordPage>
   )
@@ -644,11 +656,6 @@ function runTabItems(analysis: PlateAnalysis, curveCount: number) {
   if (quantify)
     return [
       {
-        key: 'results',
-        label: t('features.plateRuns.quantify.tabs.results'),
-        count: quantify.samples.length,
-      },
-      {
         key: 'standards',
         label: t('features.plateRuns.quantify.tabs.standards'),
       },
@@ -656,11 +663,6 @@ function runTabItems(analysis: PlateAnalysis, curveCount: number) {
     ]
 
   return [
-    {
-      key: 'hits',
-      label: t('plates.run.tabs.hits'),
-      count: analysis.samples.length,
-    },
     {
       key: 'curves',
       label: t('plates.run.tabs.curves'),
@@ -680,47 +682,35 @@ function publishAction(
   ) : undefined
 }
 
-function RunTabs({
+function RunResults({
   run,
   analysis,
-  tab,
   samples,
-  curves,
-  curve,
   sampleColumns,
-  curveColumns,
   onlyHits,
   onOnlyHitsChange,
-  onSelectCurve,
   canWrite,
   onPickHits,
 }: {
   run: PlateRunRow
   analysis: PlateAnalysis
-  tab: DetailTab
   samples: SampleGroupResult[]
-  curves: SampleCurve[]
-  curve: SampleCurve | undefined
   sampleColumns: RegistryColumn<SampleGroupResult>[]
-  curveColumns: RegistryColumn<SampleCurve>[]
   onlyHits: boolean
   onOnlyHitsChange: (onlyHits: boolean) => void
-  onSelectCurve: (key: string) => void
   canWrite: boolean
   onPickHits: () => void
 }) {
   const quantify = analysis.quantify ?? null
 
   return (
-    <div className="flex min-w-0 flex-col">
-      {quantify && tab !== 'standards' && tab !== 'qc' ? (
+    <div className="flex min-w-0 flex-col border-t border-border">
+      {quantify ? (
         <QuantifyResultsTab
           result={quantify}
           action={publishAction(run.id, quantify, canWrite)}
         />
-      ) : quantify && tab === 'standards' ? (
-        <StandardCurveTab result={quantify} />
-      ) : tab === 'hits' ? (
+      ) : (
         <HitsTab
           analysis={analysis}
           samples={samples}
@@ -730,6 +720,34 @@ function RunTabs({
           canWrite={canWrite}
           onPickHits={onPickHits}
         />
+      )}
+    </div>
+  )
+}
+
+function RunTabs({
+  run,
+  analysis,
+  tab,
+  curves,
+  curve,
+  curveColumns,
+  onSelectCurve,
+}: {
+  run: PlateRunRow
+  analysis: PlateAnalysis
+  tab: DetailTab
+  curves: SampleCurve[]
+  curve: SampleCurve | undefined
+  curveColumns: RegistryColumn<SampleCurve>[]
+  onSelectCurve: (key: string) => void
+}) {
+  const quantify = analysis.quantify ?? null
+
+  return (
+    <div className="flex min-w-0 flex-col">
+      {quantify && tab === 'standards' ? (
+        <StandardCurveTab result={quantify} />
       ) : tab === 'curves' ? (
         <CurvesTab
           analysis={analysis}

@@ -152,14 +152,10 @@ describe('saved searches page', () => {
   it('narrows the list by words and by who can see it', async () => {
     mount()
     await screen.findByText('Ana’s plates')
-    fireEvent.change(screen.getByLabelText('Show'), {
-      target: { value: 'mine' },
-    })
+    fireEvent.click(screen.getByRole('tab', { name: /^Only you/ }))
     expect(screen.queryByText('Ana’s plates')).toBeNull()
     expect(screen.getByText('Buffers')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Show'), {
-      target: { value: 'all' },
-    })
+    fireEvent.click(screen.getByRole('tab', { name: /^All/ }))
     fireEvent.change(screen.getByLabelText('Filter saved searches'), {
       target: { value: 'plate' },
     })

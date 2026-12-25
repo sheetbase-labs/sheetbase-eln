@@ -8,9 +8,8 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useSavedSearches } from '#/components/search/use-saved-searches'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Select } from '#/components/ui/select'
-import { now } from '#/lib/clock'
-import { formatListDate } from '#/lib/list-date'
+import { Tabs } from '#/components/ui/tabs'
+import { formatDate } from '#/lib/format-date'
 import { savedQueryToSearch } from '#/lib/search'
 import type { SavedQuery } from '#/lib/search'
 import { signInRedirect } from '#/lib/sign-in-redirect'
@@ -40,6 +39,20 @@ type Who = (typeof WHO_OPTIONS)[number]
 
 function parseWho(value: string): Who {
   return WHO_OPTIONS.find((option) => option === value) ?? 'all'
+}
+
+function isFor(search: SavedQuery, who: Who): boolean {
+  return (
+    who === 'all' || (who === 'shared') === (search.visibility === 'workspace')
+  )
+}
+
+function whoLabel(who: Who): string {
+  if (who === 'all') return t('projects.savedSearches.whoAll')
+
+  return who === 'shared'
+    ? t('projects.savedSearches.whoShared')
+    : t('projects.savedSearches.whoMine')
 }
 
 function SavedSearchesPage() {
@@ -74,8 +87,7 @@ function SavedSearchesPage() {
 
     return saved.filter(
       (s) =>
-        (who === 'all' ||
-          (who === 'shared') === (s.visibility === 'workspace')) &&
+        isFor(s, who) &&
         (!needle ||
           s.name.toLowerCase().includes(needle) ||
           s.query.toLowerCase().includes(needle)),
@@ -101,9 +113,7 @@ function SavedSearchesPage() {
         accessorFn: (r) => r.name,
         meta: { grow: true },
         cell: ({ row }) => (
-          <span className="truncate font-medium text-fg">
-            {row.original.name}
-          </span>
+          <span className="truncate text-fg">{row.original.name}</span>
         ),
       },
       {
@@ -155,10 +165,7 @@ function SavedSearchesPage() {
         cell: ({ row }) => (
           <span className="text-fg-muted">
             {row.original.lastUsed
-              ? formatListDate(
-                  new Date(row.original.lastUsed).toISOString(),
-                  now(),
-                )
+              ? formatDate(new Date(row.original.lastUsed).toISOString())
               : '—'}
           </span>
         ),
@@ -171,15 +178,15 @@ function SavedSearchesPage() {
         meta: { headerClassName: 'text-right', cellClassName: 'text-right' },
         cell: ({ row }) => (
           <span className="text-fg-muted">
-            {formatListDate(new Date(row.original.ts).toISOString(), now())}
+            {formatDate(new Date(row.original.ts).toISOString())}
           </span>
         ),
       },
       {
         id: 'actions',
         header: '',
-        size: 48,
-        meta: { headerClassName: 'w-10', cellClassName: 'w-10 text-right' },
+        size: 76,
+        meta: { cellClassName: 'text-right' },
         cell: ({ row }) => {
           const s = row.original
 
@@ -215,27 +222,32 @@ function SavedSearchesPage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <ListHeader title={t('projects.savedSearches.title')} />
+      <ListHeader
+        title={t('projects.savedSearches.title')}
+        tabs={
+          <Tabs
+            mode="state"
+            variant="strip"
+            label={t('projects.savedSearches.whoLabel')}
+            value={who}
+            onValueChange={(value) => setWho(parseWho(value))}
+            items={WHO_OPTIONS.map((key) => ({
+              key,
+              label: whoLabel(key),
+              count: list.isPending
+                ? undefined
+                : saved.filter((s) => isFor(s, key)).length,
+            }))}
+          />
+        }
+      />
       <ListToolbar
         q={q}
         onSearch={setQ}
         placeholder={t('projects.savedSearches.filterPlaceholder')}
         label={t('projects.savedSearches.filterLabel')}
         arrange={arrange}
-      >
-        <Select
-          className="max-md:max-w-[9rem]"
-          aria-label={t('projects.savedSearches.whoLabel')}
-          value={who}
-          onChange={(e) => setWho(parseWho(e.target.value))}
-        >
-          <option value="all">{t('projects.savedSearches.whoAll')}</option>
-          <option value="shared">
-            {t('projects.savedSearches.whoShared')}
-          </option>
-          <option value="mine">{t('projects.savedSearches.whoMine')}</option>
-        </Select>
-      </ListToolbar>
+      />
       {failureText ? (
         <p
           role="alert"

@@ -6,6 +6,7 @@ import type {
   PipelineRunStatus,
 } from './types'
 import { t } from '#/copy'
+import { humaniseStepName } from './step-title'
 
 export type RunStepState =
   'done' | 'failed' | 'waiting' | 'running' | 'not_started'
@@ -27,12 +28,6 @@ const NOTE: Record<RunStepState, string> = {
   waiting: t('data.runSteps.waitingPerson'),
   running: t('data.runSteps.running'),
   not_started: t('data.runSteps.notStarted'),
-}
-
-function humanise(name: string): string {
-  const words = name.replace(/_/g, ' ')
-
-  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 const KIND_LABEL: Record<PipelineStepKind, string> = {
@@ -112,7 +107,7 @@ export function runSteps(
     return {
       index: position + 1,
       name: step.name,
-      label: humanise(step.name),
+      label: humaniseStepName(step.name),
       kind: step.kind,
       state: stepState,
       note: tail ? `${step.kind} · ${tail}` : step.kind,

@@ -1,6 +1,9 @@
 import { createFileRoute, redirect, useSearch } from '@tanstack/react-router'
 
+import { useState } from 'react'
+
 import { t } from '#/copy'
+import { usePageAi } from '#/lib/use-page-ai'
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { AiPipelineBox } from '#/components/pipelines/ai-pipeline-box'
@@ -65,7 +68,7 @@ function PipelineSteps() {
 function StandardSteps() {
   const editor = usePipelineEditor()
 
-  if (!editor.config || !editor.aiContext) return null
+  if (!editor.config) return null
 
   if (editor.advanced)
     return (
@@ -79,7 +82,21 @@ function StandardSteps() {
       </div>
     )
 
+  return <StepsEditor initiallyDescribing={editor.config.steps.length === 0} />
+}
+
+function StepsEditor({
+  initiallyDescribing,
+}: {
+  /** Writing a first pipeline starts with the box; one with steps is read first. */
+  initiallyDescribing: boolean
+}) {
+  const editor = usePipelineEditor()
+  const ai = usePageAi()
+  const [describing, setDescribing] = useState(initiallyDescribing)
   const view = editor.aiContext
+
+  if (!view) return null
 
   return (
     <div className="pb-scope flex min-w-0 flex-1 flex-col gap-2 px-4 py-4 sm:px-6">
@@ -96,6 +113,17 @@ function StandardSteps() {
               })
             : null}
         </span>
+        {ai.live ? (
+          <Button
+            variant="quiet"
+            size="sm"
+            icon="spark"
+            aria-expanded={describing}
+            onClick={() => setDescribing((shown) => !shown)}
+          >
+            {t('data.pipelineAi.describeChange')}
+          </Button>
+        ) : null}
         {/* Nothing to save until something has changed. */}
         {editor.dirty ? (
           <Button
@@ -115,17 +143,19 @@ function StandardSteps() {
         </Notice>
       ) : null}
 
-      <AiPipelineBox
-        current={{
-          description: view.description,
-          inputs: view.inputs,
-          parameters: view.parameters,
-          statement: view.transform.statement,
-          language: view.transform.language,
-          steps: view.steps ?? [],
-        }}
-        onApply={editor.applyAiDraft}
-      />
+      {describing ? (
+        <AiPipelineBox
+          current={{
+            description: view.description,
+            inputs: view.inputs,
+            parameters: view.parameters,
+            statement: view.transform.statement,
+            language: view.transform.language,
+            steps: view.steps ?? [],
+          }}
+          onApply={editor.applyAiDraft}
+        />
+      ) : null}
 
       <StepList />
     </div>

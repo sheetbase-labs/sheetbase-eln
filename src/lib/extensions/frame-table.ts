@@ -31,21 +31,14 @@ export const FRAME_STATUS_TONES = [
 export type FrameStatusTone = (typeof FRAME_STATUS_TONES)[number]
 
 /** Names plugins used before the status ladder; they still draw, as the dot that replaced them. */
-const OLD_TONES = { unplaced: 'warn' } as const satisfies Record<
-  string,
-  FrameStatusTone
->
+const OLD_TONES: Partial<Record<string, FrameStatusTone>> = { unplaced: 'warn' }
 
 const toneInput = z
-  .enum([...FRAME_STATUS_TONES, ...Object.keys(OLD_TONES)] as [
-    string,
-    ...string[],
-  ])
-  .transform((tone): FrameStatusTone => {
-    if (tone in OLD_TONES) return OLD_TONES[tone as keyof typeof OLD_TONES]
-
-    return FRAME_STATUS_TONES.find((t) => t === tone) ?? 'none'
-  })
+  .string()
+  .transform(
+    (tone): FrameStatusTone =>
+      OLD_TONES[tone] ?? FRAME_STATUS_TONES.find((t) => t === tone) ?? 'none',
+  )
 
 export interface FrameTable {
   columns: { key: string; label: string; align?: 'right' }[]

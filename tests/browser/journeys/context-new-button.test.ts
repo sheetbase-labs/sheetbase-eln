@@ -162,3 +162,46 @@ test('the New button works from a record page of a kind with a list', async ({
   await expect(page.getByRole('dialog', { name: 'New pipeline' })).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('a page with nothing of its own to create offers the whole New menu', async ({
+  page,
+}) => {
+  await open(page, '/inbox')
+  await waitForHydration(page)
+  await expect(primary(page)).toHaveAttribute('aria-label', 'New')
+  await primary(page).click()
+  await page.getByRole('menuitem', { name: 'Project', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible()
+})
+
+/** Units and lists open their form beside the list; the others open a dialog. */
+const SETTINGS: readonly [
+  path: string,
+  label: string,
+  opens: 'complementary' | 'dialog',
+][] = [
+  ['/settings/lab/units', 'New unit', 'complementary'],
+  ['/settings/lab/term-lists', 'New list', 'complementary'],
+  ['/settings/workspace/clients', 'New client', 'dialog'],
+  ['/settings/workspace/plugins', 'Add a plugin', 'dialog'],
+]
+
+test('a settings page adds from the New button, and gives it back on leaving', async ({
+  page,
+}) => {
+  for (const [path, label, opens] of SETTINGS) {
+    await open(page, path)
+    await waitForHydration(page)
+    await expect(primary(page), path).toHaveAttribute('aria-label', label)
+    await expect(page.getByRole('button', { name: label })).toHaveCount(1)
+    await primary(page).click()
+    await expect(
+      page.getByRole(opens).getByRole('heading').first(),
+      path,
+    ).toBeVisible()
+  }
+
+  await open(page, '/settings/workspace/general')
+  await waitForHydration(page)
+  await expect(primary(page)).toHaveAttribute('aria-label', 'New')
+})

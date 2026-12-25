@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { t } from '#/copy'
 import { useState } from 'react'
@@ -282,13 +283,10 @@ function Access() {
         border={false}
         actions={
           manageableProjects.length ? (
-            <Button
-              variant="primary"
-              icon="plus"
-              onClick={() => setDialog({ kind: 'add' })}
-            >
-              {t('settings.access.addRule')}
-            </Button>
+            <SettingsAdd
+              label={t('settings.access.addRule')}
+              onAdd={() => setDialog({ kind: 'add' })}
+            />
           ) : projects.isPending || permissions.isPending ? null : (
             <Muted>{t('settings.access.onlyProjectManager')}</Muted>
           )

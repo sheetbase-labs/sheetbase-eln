@@ -26,6 +26,7 @@ export type PrimaryKind =
   | 'importData'
   | 'chat'
   | 'invite'
+  | 'setting'
   | 'menu'
 
 /** What the shared record page at `/records/<id>` is showing. */
@@ -84,6 +85,8 @@ const RECORD_KIND = new Map<string, PrimaryKind>([
 ])
 
 /**
+ * `settingsAdd` is what the open settings page adds, in its own words.
+ *
  * `record` is the record open at `/records/<id>`: the shared record page
  * carries no kind in its address, so the shell reads it and passes it in.
  *
@@ -93,6 +96,7 @@ const RECORD_KIND = new Map<string, PrimaryKind>([
 export function primaryCreate(
   pathname: string,
   record?: OpenRecord | null,
+  settingsAdd?: string,
 ): PrimaryCreate {
   const [segment, id, inner] = pathname.split('/').filter(Boolean)
   const search = createMenuSearch(pathname)
@@ -102,6 +106,15 @@ export function primaryCreate(
 
   if (segment === 'settings' && id === 'workspace' && inner === 'members')
     return withEmphasis(describe('invite', search), 'primary')
+
+  if (segment === 'settings' && settingsAdd)
+    return {
+      kind: 'setting',
+      label: settingsAdd,
+      icon: 'plus',
+      to: pathname,
+      emphasis: 'primary',
+    }
 
   // A record of a model (an antibody, a construct...) is not the model
   // screen: "+" there registers another record of the same model.
@@ -327,6 +340,7 @@ function describe(
         icon: 'squarePen',
         to: '/agent',
       }
+    case 'setting':
     case 'menu':
       return {
         kind,

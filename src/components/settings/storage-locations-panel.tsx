@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { useMemo, useRef, useState } from 'react'
 import { useInstantSetting } from '#/components/settings/use-instant-setting'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -151,12 +152,10 @@ export function StorageLocationsPanel({
       <SettingsBody className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-3">
           {canManage ? (
-            <Button
-              icon="plus"
-              onClick={() => setAdding({ level: 'site', parent: null })}
-            >
-              {t('settings.storageLocationsPanel.newSite')}
-            </Button>
+            <SettingsAdd
+              label={t('settings.storageLocationsPanel.newSite')}
+              onAdd={() => setAdding({ level: 'site', parent: null })}
+            />
           ) : null}
           {canManage ? (
             <ManageUnitTypes
@@ -201,17 +200,6 @@ export function StorageLocationsPanel({
             description={t(
               'settings.storageLocationsPanel.addSiteThenDescription',
             )}
-            action={
-              canManage ? (
-                <Button
-                  variant="primary"
-                  icon="plus"
-                  onClick={() => setAdding({ level: 'site', parent: null })}
-                >
-                  {t('settings.storageLocationsPanel.newSite')}
-                </Button>
-              ) : undefined
-            }
           />
         ) : (
           <div

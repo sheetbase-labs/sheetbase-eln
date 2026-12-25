@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { useLeaveGuard } from '#/components/settings/use-leave-guard'
@@ -175,11 +176,10 @@ function WorkflowList({
   return (
     <SettingsBody>
       {canManage ? (
-        <div>
-          <Button icon="plus" onClick={() => onOpen('new')}>
-            {t('settings.sampleWorkflows.newWorkflow')}
-          </Button>
-        </div>
+        <SettingsAdd
+          label={t('settings.sampleWorkflows.newWorkflow')}
+          onAdd={() => onOpen('new')}
+        />
       ) : (
         <Notice>{t('settings.sampleWorkflows.viewOnly')}</Notice>
       )}

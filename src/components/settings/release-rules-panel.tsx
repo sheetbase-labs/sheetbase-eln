@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { useAutoSave } from '#/components/settings/use-autosave'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { useState } from 'react'
@@ -184,11 +185,10 @@ export function ReleaseRulesPanel({
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <SettingsBody className="min-w-0 flex-1">
         {canManage ? (
-          <div>
-            <Button icon="plus" onClick={() => setAdding(true)}>
-              {t('settings.releaseRules.addType')}
-            </Button>
-          </div>
+          <SettingsAdd
+            label={t('settings.releaseRules.addType')}
+            onAdd={() => setAdding(true)}
+          />
         ) : (
           <Notice>{t('settings.releaseRules.viewOnly')}</Notice>
         )}

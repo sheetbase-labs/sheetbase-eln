@@ -1,3 +1,4 @@
+import { SettingsAdd } from '#/components/shell/page-create'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -253,14 +254,10 @@ export function TermListsPanel({
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <SettingsBody className="min-w-0 flex-1">
         {canManage ? (
-          <div>
-            <Button
-              icon="plus"
-              onClick={() => setEditing({ kind: 'list', id: 'new' })}
-            >
-              {t('settings.termListsPanel.newList')}
-            </Button>
-          </div>
+          <SettingsAdd
+            label={t('settings.termListsPanel.newList')}
+            onAdd={() => setEditing({ kind: 'list', id: 'new' })}
+          />
         ) : null}
         {all.length === 0 ? (
           <EmptyState

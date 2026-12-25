@@ -81,6 +81,7 @@ import {
   PageCreateProvider,
   useHasPageCreate,
   useRunPageCreate,
+  useSettingsAddLabel,
 } from './page-create'
 import { useWorkspaceRecordModel } from '#/components/models/models-data'
 import {
@@ -1011,7 +1012,12 @@ function NewMenu({
   })
 
   const search = createMenuSearch(pathname)
-  const primary = primaryCreate(pathname, useOpenRecord(pathname))
+
+  const primary = primaryCreate(
+    pathname,
+    useOpenRecord(pathname),
+    useSettingsAddLabel(),
+  )
 
   const href = useRouterState({ select: (state) => state.location.href })
   const previousHref = useRef(href)

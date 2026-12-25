@@ -239,21 +239,23 @@
     '.sb-dot.sb-half{background:conic-gradient(currentColor 0 50%,transparent 0)}' +
     '.sb-dot.sb-three{background:conic-gradient(currentColor 0 75%,transparent 0)}' +
     '.sb-dot.sb-dashed{border-style:dashed}' +
+    '.sb-dot.sb-dotted{border-style:dotted}' +
     '.sb-link{color:var(--sb-link,var(--sb-primary));text-decoration:none;cursor:pointer;background:none;border:0;padding:0;font:inherit}' +
     '.sb-link:hover{text-decoration:underline}' +
     '.sb-link.sb-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}'
 
   // tone -> [colour token, shape]. The same dots the app's Status draws.
   var DOTS = {
+    draft: ['--sb-neutral-dot', ''],
     progress: ['--sb-link', 'sb-half'],
     review: ['--sb-review', 'sb-three'],
-    ok: ['--sb-success', 'sb-solid'],
     warn: ['--sb-warning', 'sb-dashed'],
+    ok: ['--sb-success', 'sb-solid'],
     bad: ['--sb-danger', 'sb-solid'],
-    draft: ['--sb-neutral-dot', ''],
-    stored: ['--sb-muted', ''],
-    none: ['--sb-neutral-dot', ''],
-    unplaced: ['--sb-muted', 'sb-dashed'],
+    stored: ['--sb-muted', 'sb-solid'],
+    none: ['--sb-neutral-dot', 'sb-dotted'],
+    // Used before the status ladder; draws as the dot that replaced it.
+    unplaced: ['--sb-warning', 'sb-dashed'],
     analysis: ['--sb-analysis', 'sb-solid'],
     lab: ['--sb-lab', 'sb-solid'],
   }

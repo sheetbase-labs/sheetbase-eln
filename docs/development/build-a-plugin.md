@@ -369,8 +369,9 @@ What a screen can use, besides the browser itself, is the global `sheetbase`:
   `href` makes it a link inside Sheetbase, `shade` (0 to 1) tints it for a trend
   down a column, and `sort` is what the column sorts by when that is not the text.
   A cell can also be `status: { label, tone }` (the app's status dot; tone is
-  `progress`, `review`, `ok`, `warn`, `bad`, `draft`, `stored`, `none`,
-  `unplaced`, `analysis` or `lab`) or `link: { kind, id }` (the app's record
+  `draft` (not started), `progress` (active), `review` (waiting), `warn`
+  (needs attention), `ok` (done), `bad` (problem), `stored` (ended), `none`,
+  `analysis` or `lab`; the old `unplaced` still draws, as `warn`) or `link: { kind, id }` (the app's record
   link, with its peek). Do not draw your own grid in a screen.
 
 The rest of a screen uses the kit, `sheetbase.ui`, so it looks like the app in

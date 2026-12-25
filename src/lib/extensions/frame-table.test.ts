@@ -202,4 +202,18 @@ describe('the table a plugin screen asks for', () => {
     expect(checked?.rows[1].cells.a.status?.tone).toBe('none')
     expect(checked?.rows[2].cells.a.link).toBeUndefined()
   })
+
+  it('still draws the status names used before the ladder', () => {
+    const checked = checkFrameTable({
+      columns: [{ key: 'a', label: 'A' }],
+      rows: [
+        {
+          id: 'r',
+          cells: { a: { status: { label: 'Loose', tone: 'unplaced' } } },
+        },
+      ],
+    })
+
+    expect(checked?.rows[0].cells.a.status?.tone).toBe('warn')
+  })
 })

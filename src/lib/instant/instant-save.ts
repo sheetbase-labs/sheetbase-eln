@@ -257,6 +257,7 @@ export function useInstantRows<T extends object>(
       const held = shown?.get(getKey(row))
 
       if (!held) return row
+
       if (store.busy(getKey(row))) return held
 
       return entity.config.version(row) > entity.config.version(held)

@@ -15,6 +15,7 @@ import { MoveToFolderDialog } from '#/components/folders/move-to-folder-dialog'
 import { PublishDialog } from '#/components/plugins/publish-dialog'
 import type { PublisherItem } from '#/components/plugins/publish-dialog'
 import { PageHeader } from '#/components/ui/layout'
+import { TitleLoading } from '#/components/ui/title-loading'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import { Button } from '#/components/ui/button'
 import type { TabsProps } from '#/components/ui/tabs'
@@ -631,11 +632,13 @@ function DatasetUnavailable({
               ]
         }
         title={
-          summaries.isLoading
-            ? t('data.datasetPage.loadingDataset')
-            : summaries.isError
-              ? t('data.datasetPage.datasetCouldLoaded')
-              : t('data.datasetPage.datasetFound')
+          summaries.isLoading ? (
+            <TitleLoading label={t('data.datasetPage.loadingDataset')} />
+          ) : summaries.isError ? (
+            t('data.datasetPage.datasetCouldLoaded')
+          ) : (
+            t('data.datasetPage.datasetFound')
+          )
         }
       />
       <RecordUnavailable

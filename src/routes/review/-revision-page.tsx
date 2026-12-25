@@ -64,6 +64,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { Skeleton } from '#/components/ui/skeleton'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { personOption } from '#/components/record-picker/entity-options'
 import { Textarea } from '#/components/ui/textarea'
@@ -430,6 +431,7 @@ function ReviewWorkspace({
       <RouteShell>
         <div className="flex h-full min-w-0 flex-1 flex-col">
           <ReviewWorkspaceBar
+            loading={loading}
             record={record}
             authorName={authorName}
             round={round}
@@ -529,6 +531,7 @@ function ReviewWorkspaceBar({
   permission,
   isLocked,
   recordId,
+  loading,
 }: {
   record: {
     title?: string
@@ -551,14 +554,17 @@ function ReviewWorkspaceBar({
   permission: ReturnType<typeof deriveReviewActionPermission> | null
   isLocked: boolean
   recordId: string | null
+  loading: boolean
 }) {
   return (
     <>
       <ReviewBar
         title={
-          record
-            ? record.title || t('projects.revisionPage.header.untitled')
-            : ''
+          record || !loading ? (
+            record?.title || t('projects.revisionPage.header.untitled')
+          ) : (
+            <TitleLoading label={t('common.states.loading')} />
+          )
         }
         identifier={record?.identifier ?? null}
         authorName={authorName}

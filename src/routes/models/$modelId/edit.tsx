@@ -9,6 +9,7 @@ import {
   Muted,
   PageHeader,
 } from '#/components/ui/layout'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Button } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
@@ -548,9 +549,11 @@ function ModelEditorSession({ data }: { data: DatasetEditorContext }) {
             { label: t('library.models.edit.models'), link: { to: '/models' } },
           ]}
           title={
-            definition.isLoading
-              ? t('library.models.edit.loadingModel')
-              : t('library.models.edit.modelNotFound')
+            definition.isLoading ? (
+              <TitleLoading label={t('library.models.edit.loadingModel')} />
+            ) : (
+              t('library.models.edit.modelNotFound')
+            )
           }
         />
       </div>

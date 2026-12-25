@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { t } from '#/copy'
 import { Button } from '#/components/ui/button'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { Banner, Notice } from '#/components/ui/alert'
 import {
   ConfirmDialog,
@@ -254,11 +255,13 @@ function RunPage() {
             },
           ]}
           title={
-            run.isLoading
-              ? t('data.pipelineRun.loadingRun')
-              : run.isError
-                ? t('data.pipelineRun.runCouldLoaded')
-                : t('data.pipelineRun.runFound')
+            run.isLoading ? (
+              <TitleLoading label={t('data.pipelineRun.loadingRun')} />
+            ) : run.isError ? (
+              t('data.pipelineRun.runCouldLoaded')
+            ) : (
+              t('data.pipelineRun.runFound')
+            )
           }
         />
         <div className="px-4 py-4 md:px-6">

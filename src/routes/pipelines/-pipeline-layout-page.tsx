@@ -12,6 +12,7 @@ import { useMemo } from 'react'
 import { t } from '#/copy'
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { PageHeader } from '#/components/ui/layout'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { RecordPage } from '#/components/record-page/record-page'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
 import { PublishButton } from '#/components/pipelines/activity/publish-button'
@@ -343,11 +344,13 @@ function PipelineUnavailable({
           },
         ]}
         title={
-          definition.isLoading
-            ? t('data.pipelinePage.loadingPipeline')
-            : definition.isError
-              ? t('data.pipelinePage.pipelineCouldLoaded')
-              : t('data.pipelinePage.pipelineFound')
+          definition.isLoading ? (
+            <TitleLoading label={t('data.pipelinePage.loadingPipeline')} />
+          ) : definition.isError ? (
+            t('data.pipelinePage.pipelineCouldLoaded')
+          ) : (
+            t('data.pipelinePage.pipelineFound')
+          )
         }
       />
       <div className="px-4 py-4 md:px-6">

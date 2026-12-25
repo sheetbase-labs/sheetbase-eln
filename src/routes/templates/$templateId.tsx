@@ -9,6 +9,7 @@ import { SharedListWorkspace } from '#/components/models/shared-list-workspace'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
+import { TitleLoading } from '#/components/ui/title-loading'
 import { PageHeader } from '#/components/ui/layout'
 import {
   useTemplate,
@@ -101,9 +102,13 @@ function TemplateLayout() {
             },
           ]}
           title={
-            template.isLoading
-              ? t('library.templates.detail.loadingTemplate')
-              : t('library.templates.detail.templateNotFound')
+            template.isLoading ? (
+              <TitleLoading
+                label={t('library.templates.detail.loadingTemplate')}
+              />
+            ) : (
+              t('library.templates.detail.templateNotFound')
+            )
           }
         />
         <RecordUnavailable

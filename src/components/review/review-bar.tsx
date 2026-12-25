@@ -25,7 +25,7 @@ export function ReviewBar({
   draftCount,
   actions,
 }: {
-  title: string
+  title: ReactNode
   identifier: string | null
   authorName: string | null
   roundLabel: string | null
@@ -58,12 +58,14 @@ export function ReviewBar({
               render={<Link to="/inbox" role="link" />}
             >
               <Icon name="arrowLeft" size={14} aria-hidden />
-              {t('projects.reviewRoom.back')}
+              <span className="max-md:sr-only">
+                {t('projects.reviewRoom.back')}
+              </span>
             </Button>
             <span aria-hidden="true" className="h-5 w-px bg-border" />
           </>
         )}
-        <div className="min-w-0 flex-1 basis-60 max-md:basis-32">
+        <div className="min-w-0 flex-1 basis-32 md:basis-60">
           <h1 className="m-0 truncate text-body font-semibold text-fg">
             {title}
           </h1>

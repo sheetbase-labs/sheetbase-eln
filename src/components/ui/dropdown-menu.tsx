@@ -88,6 +88,28 @@ export function DropdownMenuItem({
   )
 }
 
+/** A menu line that switches one thing on or off. The menu stays open. */
+export function DropdownMenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: MenuPrimitive.CheckboxItem.Props) {
+  return (
+    <MenuPrimitive.CheckboxItem
+      data-slot="dropdown-menu-item"
+      className={cn(itemCls, className)}
+      {...props}
+    >
+      <span className="flex w-3.5 shrink-0">
+        <MenuPrimitive.CheckboxItemIndicator className="flex">
+          <Icon name="check" size={14} />
+        </MenuPrimitive.CheckboxItemIndicator>
+      </span>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+    </MenuPrimitive.CheckboxItem>
+  )
+}
+
 export function DropdownMenuLinkItem({
   className,
   icon,

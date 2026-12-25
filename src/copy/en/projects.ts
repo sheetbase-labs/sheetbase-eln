@@ -2769,6 +2769,7 @@ export const projects = {
     failed: 'Couldn’t turn that into filters. {message}',
   },
   searchFilter: {
+    filter: 'Filter',
     addFilter: 'Add filter',
     hideFilters: 'Hide filters',
     editFilters: 'Edit filters',

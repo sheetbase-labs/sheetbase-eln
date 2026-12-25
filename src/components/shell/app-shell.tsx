@@ -1767,59 +1767,63 @@ function SideNav({
       data-print-hide
       aria-label={t('settings.shell.appShell.mainAria')}
       className={cn(
-        'flex w-nav shrink-0 flex-col gap-px overflow-y-auto border-r border-border bg-surface p-2.5 md:p-2',
+        'flex w-nav shrink-0 flex-col border-r border-border bg-surface',
         className,
       )}
     >
-      {switcher}
-      {primaryItems.map((i) => (
-        <NavLink key={i.label} item={withCount(i)} />
-      ))}
-      {groups.map((g) => {
-        const isFolded = folded.has(g.key)
+      <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-2.5 md:p-2">
+        {switcher}
+        {primaryItems.map((i) => (
+          <NavLink key={i.label} item={withCount(i)} />
+        ))}
+        {groups.map((g) => {
+          const isFolded = folded.has(g.key)
 
-        const items = isFolded ? g.items.filter(isOpen) : g.items
+          const items = isFolded ? g.items.filter(isOpen) : g.items
 
-        return (
-          <div
-            key={g.key}
-            role="group"
-            aria-label={g.label}
-            className="contents"
-          >
-            <FoldHeading
-              label={g.label}
-              folded={isFolded}
-              onToggle={() => onToggleFold(g.key)}
-            />
-            {items.map((i) => (
-              <NavEntry
-                key={i.label}
-                item={withCount(i)}
-
-                pins={isFolded ? [] : pinsByPage(i.key)}
-                folded={folded.has(pinsFoldKey(i.key))}
-                onToggle={() => onToggleFold(pinsFoldKey(i.key))}
+          return (
+            <div
+              key={g.key}
+              role="group"
+              aria-label={g.label}
+              className="contents"
+            >
+              <FoldHeading
+                label={g.label}
+                folded={isFolded}
+                onToggle={() => onToggleFold(g.key)}
               />
-            ))}
-          </div>
-        )
-      })}
-      {/* Settings is not part of any group: a rule sets it apart. */}
-      <hr className="mx-2 my-2 h-px shrink-0 border-0 bg-border" />
-      <Link
-        to={settingsTo}
-        data-pane-link=""
-        onClick={openAnchorBesideOnAlt}
-        className="flex h-[30px] md:h-[26px] shrink-0 items-center gap-2 rounded-md px-2 text-body leading-[normal] text-fg no-underline hover:bg-surface-hover hover:text-fg hover:no-underline [&_svg]:text-fg-muted"
-        activeProps={{
-          className: 'bg-nav-selected font-medium hover:bg-nav-selected',
-          'aria-current': 'page',
-        }}
-      >
-        <Icon name="settings" size={16} />
-        {t('settings.shell.appShell.settingsAria')}
-      </Link>
+              {items.map((i) => (
+                <NavEntry
+                  key={i.label}
+                  item={withCount(i)}
+
+                  pins={isFolded ? [] : pinsByPage(i.key)}
+                  folded={folded.has(pinsFoldKey(i.key))}
+                  onToggle={() => onToggleFold(pinsFoldKey(i.key))}
+                />
+              ))}
+            </div>
+          )
+        })}
+      </div>
+      {/* Settings is not part of any group: it stays at the bottom, in reach
+          however long the list above grows. */}
+      <div className="flex shrink-0 flex-col border-t border-border px-2.5 py-2 md:px-2 md:py-1.5">
+        <Link
+          to={settingsTo}
+          data-pane-link=""
+          onClick={openAnchorBesideOnAlt}
+          className="flex h-[30px] md:h-[26px] shrink-0 items-center gap-2 rounded-md px-2 text-body leading-[normal] text-fg no-underline hover:bg-surface-hover hover:text-fg hover:no-underline [&_svg]:text-fg-muted"
+          activeProps={{
+            className: 'bg-nav-selected font-medium hover:bg-nav-selected',
+            'aria-current': 'page',
+          }}
+        >
+          <Icon name="settings" size={16} />
+          {t('settings.shell.appShell.settingsAria')}
+        </Link>
+      </div>
     </nav>
   )
 }

@@ -62,7 +62,7 @@ export const quality = {
     report: 'Report incident',
     reportChoose: 'Report in which log?',
     reportChooseLabel: 'Log',
-    searchPlaceholder: 'Search by number, title or details…',
+    searchPlaceholder: 'Search incidents',
     columns: {
       number: 'ID',
       title: 'Title',

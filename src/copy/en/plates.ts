@@ -3,7 +3,7 @@ export const plates = {
   paneLabel: 'Plates',
   newRun: 'New plate run',
   tableLabel: 'Plate runs',
-  searchPlaceholder: 'Search by number or name…',
+  searchPlaceholder: 'Search plates',
   loadError: 'The plate runs couldn’t be loaded.',
   readOnly: 'You can read plate runs here but not add them.',
   back: 'All plate runs',

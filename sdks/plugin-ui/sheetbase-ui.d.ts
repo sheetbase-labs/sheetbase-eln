@@ -47,7 +47,7 @@ interface TableCellSpec {
   /** The app's status dot and label. */
   status?: { label: string; tone: StatusTone }
   /** The app's link to a record (with its peek). `kind` is `record`, `sample`, `experiment`, `project`... */
-  link?: { kind: string; id: string; label?: string }
+  link?: { kind: string; id: string; label?: string; mono?: boolean }
 }
 
 /** The dots the app draws for a status. */

@@ -455,7 +455,7 @@ export function AppShell({
                 signOutRequest={signOutRequest}
               />
               {banner}
-              <InstallPrompt />
+              {isHomePage(pathname) ? <InstallPrompt /> : null}
               <ShellNavigation
                 data={data}
                 navOpen={navOpen}

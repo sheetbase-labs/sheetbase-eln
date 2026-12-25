@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { z } from 'zod'
 import type { FieldOption } from '@sheetbase-labs/sheetbase-shared'
@@ -44,19 +45,16 @@ async function choicesOf(
   return [found ?? { value: chosen, label: chosen }, ...first]
 }
 
-/**
- * One menu per everyday field (status, project, owner). A pick is an ordinary
- * filter rule, so it counts in the Filter button and can be edited there.
- */
-export function ListQuickFilters({
-  filter,
-  popover,
-}: {
-  filter: ListFilter
-  popover: FilterPopover
-}) {
-  const pills = quickFields(filter.fields).map((field) => {
-    const value = pillRule(filter.tree, field.id)?.value
+export interface QuickPill {
+  field: ChoiceField
+  chosen?: string
+  options: readonly FieldOption[]
+}
+
+/** The everyday fields (status, project, owner) this list can narrow by. */
+export function useQuickPills(filter: ListFilter | undefined): QuickPill[] {
+  const pills = quickFields(filter?.fields ?? []).map((field) => {
+    const value = pillRule(filter?.tree, field.id)?.value
 
     return { field, chosen: z.string().safeParse(value).data }
   })
@@ -70,23 +68,38 @@ export function ListQuickFilters({
   })
 
   // One choice narrows nothing, so its menu is left out.
-  const shown = pills.flatMap((pill, index) => {
+  return pills.flatMap((pill, index) => {
     const options = loaded.at(index)?.data
 
     return options && options.length < 2 && !pill.chosen
       ? []
       : [{ ...pill, options: options ?? [] }]
   })
+}
 
-  if (shown.length === 0) return null
-
+/**
+ * One menu per everyday field. A pick is an ordinary filter rule, so it
+ * counts in the Filter button and can be edited there.
+ */
+export function ListQuickFilters({
+  pills,
+  filter,
+  popover,
+  ref,
+}: {
+  pills: readonly QuickPill[]
+  filter: ListFilter
+  popover: FilterPopover
+  ref?: Ref<HTMLDivElement>
+}) {
   return (
     <div
+      ref={ref}
       role="group"
       aria-label={t('library.listFilter.quickLabel')}
-      className="flex flex-wrap items-center gap-1 border-b border-border px-4 py-1 max-md:hidden"
+      className="flex shrink-0 items-center gap-1 empty:hidden"
     >
-      {shown.map(({ field, chosen, options }) => (
+      {pills.map(({ field, chosen, options }) => (
         <FilterMenu
           key={field.id}
           label={field.label}

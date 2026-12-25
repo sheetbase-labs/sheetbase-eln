@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { use, useMemo, useState } from 'react'
 import { z } from 'zod'
 import type { Row, RowData } from '@tanstack/react-table'
 
 import { Icon } from '#/components/icons'
+import type { IconName } from '#/components/icons'
 import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
@@ -15,6 +16,7 @@ import { t } from '#/copy'
 import { useLocalListView } from '#/lib/list-views'
 import type { ListView } from '#/lib/list-views'
 import type { DataGridFeatures } from '#/components/reui/data-grid/data-grid'
+import { ToolbarTight } from './quick-filter-room'
 import { bandRow, compareCells } from './registry-grid-data'
 import type { RegistryColumn, RegistryRow } from './registry-grid-data'
 
@@ -357,6 +359,31 @@ function MenuItem({
   )
 }
 
+/** What a menu is set to always shows; its bare name gives way to an icon. */
+function ArrangeLabel({
+  icon,
+  label,
+  chosen,
+}: {
+  icon: IconName
+  label: string
+  chosen: string | undefined
+}) {
+  const small = use(ToolbarTight) && !chosen
+
+  return (
+    <>
+      <Icon name={icon} size={14} className={small ? undefined : 'md:hidden'} />
+      <span className={small ? 'sr-only' : 'max-md:sr-only'}>
+        {chosen ?? label}
+      </span>
+      {small ? null : (
+        <Icon name="chevronDown" size={10} className="max-md:hidden" />
+      )}
+    </>
+  )
+}
+
 export function SortMenu({
   options,
   value,
@@ -377,13 +404,11 @@ export function SortMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button {...PHONE_ICON_TRIGGER} />}>
-        <Icon name="arrowUpDown" size={14} className="md:hidden" />
-        <span className="max-md:sr-only">
-          {current
-            ? t('common.list.sortBy', { by: current.label })
-            : t('common.list.sort')}
-        </span>
-        <Icon name="chevronDown" size={10} className="max-md:hidden" />
+        <ArrangeLabel
+          icon="arrowUpDown"
+          label={t('common.list.sort')}
+          chosen={current && t('common.list.sortBy', { by: current.label })}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-[360px] w-[200px] overflow-auto">
         {listOrder ? (
@@ -433,13 +458,11 @@ export function GroupMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button {...PHONE_ICON_TRIGGER} />}>
-        <Icon name="layers" size={14} className="md:hidden" />
-        <span className="max-md:sr-only">
-          {current
-            ? t('common.list.groupBy', { by: current.label })
-            : t('common.list.group')}
-        </span>
-        <Icon name="chevronDown" size={10} className="max-md:hidden" />
+        <ArrangeLabel
+          icon="layers"
+          label={t('common.list.group')}
+          chosen={current && t('common.list.groupBy', { by: current.label })}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-[360px] w-[200px] overflow-auto">
         <MenuItem on={!current} onClick={() => onChange(undefined)}>

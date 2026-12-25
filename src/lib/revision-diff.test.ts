@@ -115,6 +115,81 @@ describe('diffRevisionEnvelopes', () => {
     })
   })
 
+  it('reads a Sheet stored as bare fields and as composed columns the same way', () => {
+    const field = {
+      fieldId: 'titre',
+      key: 'titre',
+      label: 'Genome titre',
+      logicalType: 'decimal',
+      quantity: { storageUnit: 'vg/mL' },
+    }
+
+    const sheet = {
+      blockId: 'sheet-block',
+      instanceId: 'sheet-instance',
+      instanceRevision: 1,
+      sourceDefinitionVersionId: null,
+      datasetBindings: [],
+    }
+
+    const composed = (titre: number, source: { kind: string }) => {
+      const envelope = revisionFixture()
+      envelope.sheetEvidence = [
+        {
+          ...sheet,
+          instanceState: {},
+          composedGrid: {
+            columns: [{ id: 'titre', label: field.label, field, source }],
+            rowKeys: ['row-1'],
+            rows: [[titre]],
+          },
+        },
+      ]
+
+      return envelope
+    }
+
+    const bare = revisionFixture()
+
+    bare.sheetEvidence = [
+      {
+        ...sheet,
+        instanceState: {
+          localFields: [field],
+          localValues: { 'row-1': { titre: 7.5 } },
+        },
+      },
+    ]
+
+    const same = diffRevisionEnvelopes(composed(7.5, { kind: 'local' }), bare)
+
+    expect(same.changes).toEqual([])
+
+    const edited = diffRevisionEnvelopes(bare, composed(6.1, { kind: 'local' }))
+    expect(edited.changes).toEqual([
+      expect.objectContaining({
+        label: 'Sheet — Row 1, Genome titre',
+        before: 7.5,
+        after: 6.1,
+        beforeUnit: 'vg/mL',
+        afterUnit: 'vg/mL',
+      }),
+    ])
+
+    // Where a column's values come from is still a change worth seeing.
+    const linked = diffRevisionEnvelopes(
+      bare,
+      composed(7.5, { kind: 'dataset' }),
+    )
+
+    expect(linked.changes).toEqual([
+      expect.objectContaining({
+        kind: 'added',
+        path: ['columns', 'titre', 'source'],
+      }),
+    ])
+  })
+
   it('compares frozen canonical Sheet cells by row key and field id, not display position', () => {
     const before = revisionFixture()
     before.scientificTables = []

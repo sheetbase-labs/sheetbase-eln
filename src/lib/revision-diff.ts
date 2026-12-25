@@ -1,3 +1,4 @@
+import { blockLabel } from './revision-block-label'
 import { z } from 'zod'
 
 import type { RecordedAnalysis } from './analysis-results-record'
@@ -518,7 +519,7 @@ function compareBlocks(
     const previous = beforeMap.get(id)
     const next = afterMap.get(id)
     const entity = next ?? previous!
-    const label = displayName(entity, `Block ${id}`)
+    const label = displayName(entity, blockLabel(entity))
 
     if (!previous || !next) {
       changes.push(
@@ -637,7 +638,30 @@ function compareBlocks(
 }
 
 function tableColumnName(column: RevisionEntity, id: string): string {
-  return displayName(column, `Column ${id}`)
+  const label = z.string().safeParse(column.label).data?.trim()
+
+  return label || displayName(column, `Column ${id}`)
+}
+
+/**
+ * One shape for a frozen Sheet column. An older submission stores the bare
+ * fields; a newer one wraps them in composed columns. Left as they are, two
+ * submissions of the same Sheet read as every column having changed.
+ */
+function sheetColumn(column: RevisionEntity, id: string): RevisionEntity {
+  const field = isEntity(column.field) ? column.field : {}
+  const { field: _wrapped, source, ...own } = { ...field, ...column }
+  const quantity = isEntity(own.quantity) ? own.quantity : {}
+  const read: RevisionEntity = { ...own, id, field_name: id }
+
+  // A column typed into the Sheet itself is the plain case; older fields say
+  // nothing about it.
+  if (source !== undefined && !(isEntity(source) && source.kind === 'local'))
+    read.source = source
+
+  if (quantity.storageUnit !== undefined) read.unit = quantity.storageUnit
+
+  return read
 }
 
 function tableColumnKey(column: RevisionEntity): string | null {
@@ -814,12 +838,18 @@ function compareTables(
         const beforeRow = beforeRowMap.get(rowId)
         const afterRow = afterRowMap.get(rowId)
 
+        // The row's place on the page; its stored id means nothing to a reader.
+        const rowNumber =
+          (afterRow
+            ? afterRows.indexOf(afterRow)
+            : beforeRows.indexOf(beforeRow!)) + 1
+
         if (!beforeRow || !afterRow) {
           tableChanges.push(
             makeChange({
               area: 'tables',
               identity: `${tableId}:${rowId}`,
-              label: `${label} — Row ${rowId}`,
+              label: `${label} — Row ${rowNumber}`,
               path: ['rows', rowId],
               kind: beforeRow ? 'removed' : 'added',
               tableId,
@@ -868,7 +898,7 @@ function compareTables(
           const change: Omit<RevisionChange, 'id'> = {
             area: 'tables',
             identity: `${tableId}:${rowId}:${columnId}`,
-            label: `${label} — Row ${rowId}, ${columnLabel}`,
+            label: `${label} — Row ${rowNumber}, ${columnLabel}`,
             path: ['rows', rowId, columnId],
             kind,
           }
@@ -949,16 +979,8 @@ function sheetTables(evidence: FrozenSheetEvidence[] = []): RevisionEntity[] {
 
         if (!columnId)
           throw new Error('Frozen Sheet column identity is missing')
-        const field = isEntity(column.field) ? column.field : column
-        const quantity = isEntity(field.quantity) ? field.quantity : {}
 
-        return {
-          ...field,
-          ...column,
-          id: columnId,
-          field_name: columnId,
-          unit: quantity.storageUnit,
-        }
+        return sheetColumn(column, columnId)
       })
 
       return {
@@ -995,11 +1017,9 @@ function sheetTables(evidence: FrozenSheetEvidence[] = []): RevisionEntity[] {
       name: 'Sheet',
       instanceId: sheet.instanceId,
       sourceDefinitionVersionId: sheet.sourceDefinitionVersionId,
-      columns: fields.map((field) => ({
-        ...field,
-        id: field.fieldId,
-        field_name: field.fieldId,
-      })),
+      columns: fields.map((field) =>
+        sheetColumn(field, z.string().catch('').parse(field.fieldId)),
+      ),
       rows: Object.entries(values).map(([rowKey, cells]) =>
         isEntity(cells) ? { ...cells, id: rowKey } : { id: rowKey },
       ),

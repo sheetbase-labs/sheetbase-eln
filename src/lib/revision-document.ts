@@ -1,5 +1,6 @@
 import { t } from '#/copy'
 import { z } from 'zod'
+import { blockLabel } from './revision-block-label'
 import { diffRevisionEnvelopes } from './revision-diff'
 import type {
   CanonicalRevisionEntity,
@@ -74,43 +75,10 @@ const AREA_SECTION_ORDER: DocumentAreaKey[] = [
   'files',
 ]
 
-const BLOCK_TYPE_LABELS = new Map<string, string>([
-  ['rich_text', t('projects.revisionDocument.text')],
-  ['heading', t('projects.revisionDocument.heading')],
-  ['note', t('projects.revisionDocument.note')],
-  ['callout', t('projects.revisionDocument.callout')],
-  ['checklist', t('projects.revisionDocument.checklist')],
-  ['metric', t('projects.revisionDocument.metric')],
-  ['table', t('projects.revisionDocument.table')],
-  ['sheet', t('projects.revisionDocument.sheet')],
-  ['chart', t('projects.revisionDocument.chart')],
-  ['analysis', t('projects.revisionDocument.analysis')],
-  ['pipeline_output', t('projects.revisionDocument.pipelineOutput')],
-  ['plate_map', t('projects.revisionDocument.plateMap')],
-  ['plate_run', t('features.plateRuns.block.label')],
-  ['structure', t('projects.revisionDocument.structure')],
-  ['reaction', t('projects.revisionDocument.reaction')],
-  ['code_cell', t('projects.revisionDocument.codeCell')],
-  ['sequence', t('projects.revisionDocument.sequence')],
-  ['file', t('projects.revisionDocument.file')],
-  ['linked_record', t('projects.revisionDocument.linkedRecord')],
-  ['protocol_reference', t('projects.revisionDocument.protocolReference')],
-  ['materials', t('projects.revisionDocument.materials')],
-  ['procedure_step', t('projects.revisionDocument.procedureStep')],
-])
-
-const canonicalEntity = z
-  .record(z.string(), z.unknown())
-  .refine((value) => !Array.isArray(value))
-
 const nonEmptyText = z
   .string()
   .transform((value) => value.trim())
   .refine((value) => value.length > 0)
-
-function isEntity(value: unknown): value is CanonicalRevisionEntity {
-  return canonicalEntity.safeParse(value).success
-}
 
 function asString<Value>(value: Value): string | null {
   const parsed = nonEmptyText.safeParse(value)
@@ -122,25 +90,6 @@ function numericField<Value>(value: Value): number | undefined {
   const parsed = z.number().safeParse(value)
 
   return parsed.success ? parsed.data : undefined
-}
-
-export function blockLabel(block: CanonicalRevisionEntity): string {
-  const payload = isEntity(block.payload) ? block.payload : null
-
-  const own =
-    asString(payload?.title) ??
-    asString(payload?.text) ??
-    asString(payload?.label) ??
-    asString(payload?.displayName) ??
-    asString(payload?.protocolTitle)
-
-  if (own) return own.length > 80 ? `${own.slice(0, 79)}…` : own
-  const type = asString(block.type) ?? 'block'
-
-  return (
-    BLOCK_TYPE_LABELS.get(type) ??
-    t('projects.revisionDocument.blockId', { id: String(block.id) })
-  )
 }
 
 function blockId(block: CanonicalRevisionEntity): string | null {
@@ -295,6 +244,9 @@ export function buildRevisionDocument(
   const tables: DocumentTableEntry[] = []
 
   for (const summary of diff.tableSummaries) {
+    // A Sheet's changes already sit under its own block.
+    if (blockIds.has(summary.tableId)) continue
+
     tables.push({
       tableId: summary.tableId,
       label: summary.label,

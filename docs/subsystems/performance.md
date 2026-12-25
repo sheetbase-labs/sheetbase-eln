@@ -515,7 +515,7 @@ Before the change a 3,000-row commit made another write wait 6.2 s.
 `BULK_EVENT_MAX_WAIT_MS`).
 
 The same 3,000-row limit (`IMPORT_ROW_LIMIT` in `src/lib/import-parse.ts`) applies to every
-way in: CSV, Excel, JSON, Parquet, pasted text and connectors. It is checked while the file is
+way in: CSV, Excel, JSON, Parquet, pasted text and connectors. It is checked by `readAndParse` when the file is
 read, before any row is saved, and a commit is one transaction, so a refused or failed import
 leaves nothing behind. Big tables stay in the lakehouse; people import only the rows they need.
 

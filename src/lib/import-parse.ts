@@ -5,13 +5,14 @@ import { z } from 'zod'
  * Parquet, connectors). An import is one request and one transaction, and its
  * change events are written together at the end, so another write waits about
  * 1 second at 3,000 rows and about 3 seconds at 5,000 (docs/subsystems/performance.md).
- * It is checked while reading the file, before any row is saved.
+ * `readAndParse` enforces it, before any row is saved. The readers below stay
+ * wider, because a lab move reads whole exports to plan them.
  */
 export const IMPORT_ROW_LIMIT = 3_000
 
 export const IMPORT_LIMITS = {
   bytes: 64 * 1024 * 1024,
-  rows: IMPORT_ROW_LIMIT,
+  rows: 100_000,
 } as const
 
 export type ImportFormat =

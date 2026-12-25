@@ -161,6 +161,9 @@ function TryDraftButton({
   return (
     <Button
       icon="play"
+      // Without its icon it leaves room for Publish, More and Details on the
+      // narrowest phone.
+      className="max-md:[&>svg]:hidden"
       disabled={editor.tryDraft.isPending || !editor.canSave || !editor.shown}
       onClick={editor.startTrial}
     >

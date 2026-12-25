@@ -369,6 +369,7 @@
   }
   api.ui = ui
   ;(function addKitStyles() {
+    if (typeof document.createElement !== 'function') return
     var style = document.createElement('style')
     style.id = 'sheetbase-kit'
     style.textContent = KIT_CSS

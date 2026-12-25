@@ -251,13 +251,13 @@ export function structureEditor(host: HTMLElement) {
   }
 
   function showPicked() {
-    // The library paints its toolbar on the next turn.
-    setTimeout(() => {
+    // The library paints its toolbar on the next frame, and asked for it first.
+    requestAnimationFrame(() => {
       const now = picked()
 
       for (const [at, button] of buttons)
         button.setAttribute('aria-pressed', String(at === now))
-    }, 30)
+    })
   }
 
   drawing!.addEventListener('keyup', showPicked)

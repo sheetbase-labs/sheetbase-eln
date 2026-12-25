@@ -133,6 +133,7 @@ export const plates = {
     wellTitle: '{well}: {value}',
     tabs: {
       plate: 'Plate',
+      plateResults: 'Plate and results',
       hits: 'Samples',
       curves: 'Potency',
       qc: 'Quality',

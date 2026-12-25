@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildInUseMatrix,
   countTemplateUse,
   filterInUseRecords,
   inUseStaleness,
@@ -75,57 +74,6 @@ describe('countTemplateUse', () => {
         record({ id: 'rec-3', locked_at: '2026-01-03' }),
       ]),
     ).toEqual({ total: 3, inProgress: 1, inReview: 1, signed: 1 })
-  })
-})
-
-describe('buildInUseMatrix', () => {
-  it('groups pinned records by version, newest first, including empty versions', () => {
-    const matrix = buildInUseMatrix(
-      [
-        record({ id: 'rec-1', source_notebook_template_version_id: 'v-1' }),
-        record({
-          id: 'rec-2',
-          source_notebook_template_version_id: 'v-1',
-          status: 'in_review',
-        }),
-        record({
-          id: 'rec-3',
-          source_notebook_template_version_id: 'v-1',
-          locked_at: '2026-01-03',
-        }),
-        record({
-          id: 'rec-4',
-          source_notebook_template_version_id: 'v-2',
-          status: 'in_review',
-        }),
-      ],
-      [version({ id: 'v-1', version: 1 }), version({ id: 'v-2', version: 2 })],
-    )
-
-    expect(matrix.map((row) => [row.version.version, row.total])).toEqual([
-      [2, 1],
-      [1, 3],
-    ])
-    expect(matrix[0]).toMatchObject({
-      inProgress: 0,
-      inReview: 1,
-      signed: 0,
-    })
-    expect(matrix[1]).toMatchObject({
-      inProgress: 1,
-      inReview: 1,
-      signed: 1,
-    })
-  })
-
-  it('ignores a pin that names no version in the list', () => {
-    const matrix = buildInUseMatrix(
-      [record({ source_notebook_template_version_id: 'v-other' })],
-      [version({ id: 'v-1', version: 1 })],
-    )
-
-    expect(matrix).toHaveLength(1)
-    expect(matrix[0].total).toBe(0)
   })
 })
 

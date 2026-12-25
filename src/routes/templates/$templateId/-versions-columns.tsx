@@ -8,6 +8,7 @@ import { rightAligned } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { t } from '#/copy'
 
+import { VersionStatus } from './-version-status'
 import { TAG_LABEL, TAG_TONE, formatClock } from './-versions-data'
 
 function ChangeValue({ value }: { value: string | undefined }) {
@@ -60,36 +61,6 @@ export function versionColumns(
   approvals: Map<string, ApprovalRequest[]>,
   changeText: Map<string, string>,
 ): RegistryColumn<NotebookTemplateVersion>[] {
-  const stateOf = (version: NotebookTemplateVersion) => {
-    if (version.lifecycle === 'draft')
-      return {
-        tone: 'draft' as const,
-        label: t('library.templates.versions.draft'),
-      }
-
-    if (version.lifecycle === 'retired')
-      return {
-        tone: 'stored' as const,
-        label: t('library.templates.versions.retired'),
-      }
-
-    if (version.id === currentId)
-      return {
-        tone: 'progress' as const,
-        label: t('library.templates.versions.current'),
-      }
-
-    return (records.get(version.id) ?? 0) > 0
-      ? {
-          tone: 'ok' as const,
-          label: t('library.templates.versions.publishedStillInUse'),
-        }
-      : {
-          tone: 'stored' as const,
-          label: t('library.templates.versions.published'),
-        }
-  }
-
   return [
     {
       id: 'version',
@@ -100,11 +71,13 @@ export function versionColumns(
     {
       id: 'status',
       header: t('library.templates.versions.status'),
-      cell: ({ row }) => {
-        const state = stateOf(row.original)
-
-        return <Status tone={state.tone}>{state.label}</Status>
-      },
+      cell: ({ row }) => (
+        <VersionStatus
+          version={row.original}
+          currentId={currentId}
+          inUse={(records.get(row.original.id) ?? 0) > 0}
+        />
+      ),
     },
     {
       id: 'published',
@@ -154,7 +127,7 @@ export function versionColumns(
     {
       id: 'change',
       header: t('library.templates.versions.change'),
-      meta: { cellClassName: 'max-w-[320px] whitespace-normal' },
+      meta: { grow: true, cellClassName: 'py-1.5! whitespace-normal' },
       cell: ({ row }) => changeText.get(row.original.id) ?? '',
     },
     {

@@ -215,37 +215,35 @@ async function renderRoute(search = '') {
 }
 
 describe('Template in-use', () => {
-  it('shows the records-by-version matrix for the populated state', async () => {
+  it('names each status in the words and colours the rest of the app uses', async () => {
     withRecords([
-      recordWire({ id: 'rec-1', identifier: 'EXP-1' }),
+      recordWire({ id: 'rec-1', identifier: 'EXP-1', status: 'on_hold' }),
       recordWire({
         id: 'rec-2',
         identifier: 'EXP-2',
         source_notebook_template_version_id: V1,
-        status: 'in_review',
+        status: 'approved',
+      }),
+      recordWire({
+        id: 'rec-3',
+        identifier: 'EXP-3',
+        source_notebook_template_version_id: V1,
+        locked_at: '2026-01-05T00:00:00.000Z',
       }),
     ])
     await renderRoute()
 
-    const matrix = await screen.findByRole('table', {
-      name: 'Records by version',
-    })
+    const current = await screen.findByRole('region', { name: 'Version 2' })
+    expect(within(current).getByText('Current')).toBeTruthy()
+    expect(within(current).getByText('On hold')).toBeTruthy()
 
-    const rows = within(matrix).getAllByRole('row')
-    expect(
-      within(rows[1])
-        .getAllByRole('cell')
-        .map((c) => c.textContent),
-    ).toEqual(['v2current', '1', '0', '0', '1'])
-    expect(
-      within(rows[2])
-        .getAllByRole('cell')
-        .map((c) => c.textContent),
-    ).toEqual(['v1', '0', '1', '0', '1'])
-    expect(await screen.findByText('EXP-1')).toBeTruthy()
-    expect(screen.getByText('EXP-2')).toBeTruthy()
+    const older = screen.getByRole('region', { name: 'Version 1' })
+    expect(within(older).getByText('Retired')).toBeTruthy()
+    expect(within(older).getByText('Approved')).toBeTruthy()
+    expect(within(older).getByText('Signed')).toBeTruthy()
 
-    expect(screen.getAllByText('Stability').length).toBeGreaterThan(0)
+    expect(screen.queryByText('on_hold')).toBeNull()
+    expect((await screen.findAllByText('Stability')).length).toBe(3)
   })
 
   it('shows the empty state when no record uses the template', async () => {
@@ -311,19 +309,8 @@ describe('Template in-use', () => {
     withRecords([...firstPage, ...lastPage], TEMPLATE_USERS_PAGE_SIZE + 1)
     await renderRoute()
 
-    const matrix = await screen.findByRole('table', {
-      name: 'Records by version',
-    })
-
-    const rows = within(matrix).getAllByRole('row')
-    expect(
-      within(rows[1])
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual(['v2current', '200', '1', '0', '201'])
-    expect(
-      screen.getByText('201 records in total · 0 signed · 1 in review.'),
-    ).toBeTruthy()
+    expect(await screen.findByText('201 records')).toBeTruthy()
+    expect(screen.getByText('201 of 201')).toBeTruthy()
   })
 
   it('banners the in-use set that is behind the current version', async () => {

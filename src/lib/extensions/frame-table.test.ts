@@ -175,4 +175,31 @@ describe('the table a plugin screen asks for', () => {
       ),
     ).toEqual(['two', 'ten'])
   })
+
+  it('keeps a status dot and a record link, and drops what is not one', () => {
+    const checked = checkFrameTable({
+      columns: [{ key: 'a', label: 'A' }],
+      rows: [
+        {
+          id: 'r1',
+          cells: {
+            a: {
+              status: { label: 'Released', tone: 'ok' },
+              link: { kind: 'record', id: 'abc', label: 'CPD-1' },
+            },
+          },
+        },
+        { id: 'r2', cells: { a: { status: { label: 'x', tone: 'sparkly' } } } },
+        { id: 'r3', cells: { a: { link: { kind: 5 } } } },
+      ],
+    })
+
+    expect(checked?.rows[0].cells.a.status).toEqual({
+      label: 'Released',
+      tone: 'ok',
+    })
+    expect(checked?.rows[0].cells.a.link?.id).toBe('abc')
+    expect(checked?.rows[1].cells.a.status?.tone).toBe('none')
+    expect(checked?.rows[2].cells.a.link).toBeUndefined()
+  })
 })

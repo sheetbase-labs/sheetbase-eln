@@ -1,3 +1,4 @@
+import { CreateDialog } from '#/components/ui/create-dialog'
 import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { factsLine } from '#/components/inventory/phone-facts'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
@@ -43,14 +44,6 @@ import {
 } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Field, Input } from '#/components/ui/input'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import { toast } from '#/components/ui/sonner'
 import {
   ListFooter,
@@ -1183,127 +1176,124 @@ function RegisterSampleDialog({
   ]
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-        <DialogHeader title={t('library.samples.list.registerSample')} />
-        <DialogBody>
-          <FillFromText
-            fields={fillFields}
-            onFill={(values) => {
-              if (values.name) setTitle(values.name)
+    <CreateDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('library.samples.list.registerSample')}
+      submitLabel={t('library.samples.list.registerSample')}
+      pendingLabel={t('library.samples.list.registering')}
+      pending={busy}
+      onSubmit={() => {
+        setTried(true)
 
-              if (values.type) setSampleType(values.type)
+        if (!title.trim() || !addedFields.valid || quantityProblem) return
+        onRegister({
+          projectId: projectId || null,
+          title: title.trim(),
+          sampleType: sampleType || undefined,
+          quantity: quantity || undefined,
+          quantityUnit,
+          place,
+          customFields: addedFields.rootPayload(),
+          typeKey: addedFields.typeKey,
+          typeFields: addedFields.payload(),
+        })
+      }}
+    >
+      <FillFromText
+        fields={fillFields}
+        onFill={(values) => {
+          if (values.name) setTitle(values.name)
 
-              if (values.quantity && Number.isFinite(Number(values.quantity)))
-                setQuantity(values.quantity)
+          if (values.type) setSampleType(values.type)
 
-              if (
-                values.unit &&
-                ['mL', 'µL', 'mg', 'µg', 'vial'].includes(values.unit)
-              )
-                setQuantityUnit(values.unit)
+          if (values.quantity && Number.isFinite(Number(values.quantity)))
+            setQuantity(values.quantity)
 
-              for (const [key, value] of Object.entries(values)) {
-                if (key.startsWith('field:'))
-                  addedFields.setValue(key.slice(6), value)
-              }
-            }}
+          if (
+            values.unit &&
+            ['mL', 'µL', 'mg', 'µg', 'vial'].includes(values.unit)
+          )
+            setQuantityUnit(values.unit)
+
+          for (const [key, value] of Object.entries(values)) {
+            if (key.startsWith('field:'))
+              addedFields.setValue(key.slice(6), value)
+          }
+        }}
+      />
+      <Field
+        label={t('library.samples.list.name')}
+        required
+        error={
+          tried && !title.trim()
+            ? t('library.samples.list.enterAName')
+            : undefined
+        }
+      >
+        <Input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          autoFocus
+        />
+      </Field>
+      <Field label={t('library.samples.list.project')}>
+        <PickerSelect
+          noun="project"
+          value={projectId}
+          onChange={(id) => setProjectId(id)}
+          options={projects.map((p) => projectOption(p))}
+          clearLabel={t('library.samples.list.noProject')}
+        />
+      </Field>
+      <Field label={t('library.samples.list.type')}>
+        <Input
+          value={sampleType}
+          onChange={(e) => setSampleType(e.target.value)}
+        />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field
+          label={t('library.samples.list.quantity')}
+          error={quantityProblem}
+        >
+          <Input
+            type="number"
+            min={0}
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
           />
-          <Field label={t('library.samples.list.project')}>
-            <PickerSelect
-              noun="project"
-              value={projectId}
-              onChange={(id) => setProjectId(id)}
-              options={projects.map((p) => projectOption(p))}
-              clearLabel={t('library.samples.list.noProject')}
-            />
-          </Field>
-          <Field label={t('library.samples.list.name')} required>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              autoFocus
-            />
-          </Field>
-          <Field label={t('library.samples.list.type')}>
-            <Input
-              value={sampleType}
-              onChange={(e) => setSampleType(e.target.value)}
-            />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field
-              label={t('library.samples.list.quantity')}
-              error={quantityProblem}
-            >
-              <Input
-                type="number"
-                min={0}
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-              />
-            </Field>
-            <Field label={t('library.samples.list.unit')}>
-              <Select
-                value={quantityUnit}
-                onChange={(e) => setQuantityUnit(e.target.value)}
-              >
-                {['mL', 'µL', 'mg', 'µg', 'vial'].map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          <div className="flex flex-col gap-1 text-label">
-            <span className="font-medium text-fg">
-              {t('library.samples.list.storageLocation')}
-            </span>
-            <PlaceField
-              value={place}
-              onChange={setPlace}
-              title={t('library.samples.placeField.pickerTitleNew')}
-              canManageStorage={canManageStorage}
-              textLocations={locations}
-            />
-          </div>
-          <AddedFieldsFormSection
-            draft={addedFields}
-            showErrors={tried}
-            projectId={projectId || null}
-          />
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={busy || !title.trim()}
-            onClick={() => {
-              setTried(true)
-
-              if (!addedFields.valid || quantityProblem) return
-              onRegister({
-                projectId: projectId || null,
-                title: title.trim(),
-                sampleType: sampleType || undefined,
-                quantity: quantity || undefined,
-                quantityUnit,
-                place,
-                customFields: addedFields.rootPayload(),
-                typeKey: addedFields.typeKey,
-                typeFields: addedFields.payload(),
-              })
-            }}
+        </Field>
+        <Field label={t('library.samples.list.unit')}>
+          <Select
+            value={quantityUnit}
+            onChange={(e) => setQuantityUnit(e.target.value)}
           >
-            {busy
-              ? t('library.samples.list.registering')
-              : t('library.samples.list.registerSample')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            {['mL', 'µL', 'mg', 'µg', 'vial'].map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <div className="flex flex-col gap-1 text-label">
+        <span className="font-medium text-fg">
+          {t('library.samples.list.storageLocation')}
+        </span>
+        <PlaceField
+          value={place}
+          onChange={setPlace}
+          title={t('library.samples.placeField.pickerTitleNew')}
+          canManageStorage={canManageStorage}
+          textLocations={locations}
+        />
+      </div>
+      <AddedFieldsFormSection
+        draft={addedFields}
+        showErrors={tried}
+        projectId={projectId || null}
+      />
+    </CreateDialog>
   )
 }

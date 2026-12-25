@@ -154,10 +154,7 @@ export function RecordCalibrationDialog({
                 {t('library.instruments.record.certificatesAreStoredInA')}
               </Muted>
             )}
-            <Field
-              label={t('library.instruments.record.notes')}
-              hint={t('library.instruments.record.optional')}
-            >
+            <Field label={t('library.instruments.record.notes')}>
               <Textarea
                 value={notes}
                 onChange={(e) => onNotes(e.target.value)}

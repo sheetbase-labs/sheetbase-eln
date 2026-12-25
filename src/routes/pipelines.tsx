@@ -1,3 +1,5 @@
+import { Textarea } from '#/components/ui/textarea'
+import { CreateDialog } from '#/components/ui/create-dialog'
 import { useSectionListShown } from '#/lib/use-section-list-shown'
 import {
   CreateTrigger,
@@ -26,15 +28,6 @@ import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
-import { Notice } from '#/components/ui/alert'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import {
   Inspector,
   InspectorSection,
@@ -982,7 +975,7 @@ function NewPipeline({
   })
 
   return (
-    <Dialog
+    <CreateDialog
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
@@ -995,112 +988,93 @@ function NewPipeline({
           setServerError(null)
         }
       }}
+      trigger={
+        <CreateTrigger show={trigger}>
+          {t('data.pipelinesList.newPipeline')}
+        </CreateTrigger>
+      }
+      title={t('data.pipelinesList.newPipeline')}
+      description={t('data.pipelinesList.namePipelineFirstNext')}
+      submitLabel={t('data.pipelinesList.createPipeline')}
+      pendingLabel={t('data.pipelinesList.creating')}
+      pending={create.isPending}
+      error={serverError}
+      onSubmit={() => {
+        setTried(true)
+
+        if (Object.values(errors).some(Boolean)) return
+        create.mutate()
+      }}
     >
-      <CreateTrigger show={trigger}>
-        {t('data.pipelinesList.newPipeline')}
-      </CreateTrigger>
-      <DialogContent className="w-[min(560px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('data.pipelinesList.newPipeline')}
-          description={t('data.pipelinesList.namePipelineFirstNext')}
+      <Field label={t('data.pipelinesList.name')} required error={nameError}>
+        <Input
+          autoFocus
+          value={f.name}
+          aria-invalid={nameError ? true : undefined}
+          onChange={(e) =>
+            setF({
+              ...f,
+              name: e.target.value,
+              key: keyTouched.current
+                ? f.key
+                : suggestPipelineKey(e.target.value),
+            })
+          }
+          placeholder={t('data.pipelinesList.placeholderEGPlateReader')}
         />
-        <DialogBody>
-          <Field label={t('data.pipelinesList.startFrom')}>
-            <Select
-              value={templateId}
-              onChange={(e) => {
-                const next = PIPELINE_TEMPLATES.find(
-                  (template) => template.id === e.target.value,
-                )
+      </Field>
+      <Field label={t('data.pipelinesList.startFrom')}>
+        <Select
+          value={templateId}
+          onChange={(e) => {
+            const next = PIPELINE_TEMPLATES.find(
+              (template) => template.id === e.target.value,
+            )
 
-                setTemplateId(next?.id ?? '')
+            setTemplateId(next?.id ?? '')
 
-                if (next && !f.name.trim())
-                  setF({
-                    ...f,
-                    name: next.pipelineName,
-                    key: keyTouched.current
-                      ? f.key
-                      : suggestPipelineKey(next.pipelineName),
-                  })
-              }}
-            >
-              <option value="">{t('data.pipelinesList.startBlank')}</option>
-              {PIPELINE_TEMPLATES.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field
-            label={t('data.pipelinesList.name')}
-            required
-            error={nameError}
-          >
-            <Input
-              autoFocus
-              value={f.name}
-              aria-invalid={nameError ? true : undefined}
-              onChange={(e) =>
-                setF({
-                  ...f,
-                  name: e.target.value,
-                  key: keyTouched.current
-                    ? f.key
-                    : suggestPipelineKey(e.target.value),
-                })
-              }
-              placeholder={t('data.pipelinesList.placeholderEGPlateReader')}
-            />
-          </Field>
-          <Field
-            label={t('data.pipelinesList.key')}
-            error={keyError}
-            hint={t('data.pipelinesList.suggestedFromNameCannot')}
-          >
-            <Input
-              className="mono"
-              value={f.key}
-              aria-invalid={keyError ? true : undefined}
-              onChange={(e) => {
-                setF({ ...f, key: e.target.value })
-                keyTouched.current = true
-                setServerError(null)
-              }}
-            />
-          </Field>
-          <Field
-            label={t('data.pipelinesList.description')}
-            hint={t('common.states.optional')}
-          >
-            <Input
-              value={f.description}
-              onChange={(e) => setF({ ...f, description: e.target.value })}
-            />
-          </Field>
-          {serverError ? <Notice tone="bad">{serverError}</Notice> : null}
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            disabled={create.isPending}
-            onClick={() => {
-              setTried(true)
-
-              if (Object.values(errors).some(Boolean)) return
-              create.mutate()
-            }}
-          >
-            {create.isPending
-              ? t('data.pipelinesList.creating')
-              : t('data.pipelinesList.createPipeline')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            if (next && !f.name.trim())
+              setF({
+                ...f,
+                name: next.pipelineName,
+                key: keyTouched.current
+                  ? f.key
+                  : suggestPipelineKey(next.pipelineName),
+              })
+          }}
+        >
+          <option value="">{t('data.pipelinesList.startBlank')}</option>
+          {PIPELINE_TEMPLATES.map((template) => (
+            <option key={template.id} value={template.id}>
+              {template.title}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field
+        label={t('data.pipelinesList.key')}
+        required
+        error={keyError}
+        hint={t('data.pipelinesList.suggestedFromNameCannot')}
+      >
+        <Input
+          className="mono"
+          value={f.key}
+          aria-invalid={keyError ? true : undefined}
+          onChange={(e) => {
+            setF({ ...f, key: e.target.value })
+            keyTouched.current = true
+            setServerError(null)
+          }}
+        />
+      </Field>
+      <Field label={t('data.pipelinesList.description')}>
+        <Textarea
+          rows={3}
+          value={f.description}
+          onChange={(e) => setF({ ...f, description: e.target.value })}
+        />
+      </Field>
+    </CreateDialog>
   )
 }

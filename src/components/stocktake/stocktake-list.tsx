@@ -1,3 +1,4 @@
+import { CreateDialog } from '#/components/ui/create-dialog'
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,14 +12,6 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from '#/components/ui/dialog'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
@@ -194,86 +187,59 @@ export function StartCountDialog({
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(480px,calc(100vw-32px))]">
-        <DialogHeader title={t('library.stocktake.startTitle')} />
-        <DialogBody>
-          <form
-            id="start-count-form"
-            className="flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
+    <CreateDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t('library.stocktake.startTitle')}
+      description={t('library.stocktake.startHelp')}
+      submitLabel={t('library.stocktake.start')}
+      pendingLabel={t('library.stocktake.starting')}
+      pending={start.isPending}
+      blocked={!canStart || (tree.isSuccess && options.length === 0)}
+      onSubmit={() => {
+        if (!choice) {
+          setError(t('library.stocktake.chooseAPlace'))
 
-              if (!choice) {
-                setError(t('library.stocktake.chooseAPlace'))
+          return
+        }
 
-                return
-              }
-
+        setError(null)
+        start.mutate()
+      }}
+    >
+      {tree.isSuccess && options.length === 0 ? (
+        <Notice tone="info" title={t('library.stocktake.noPlacesTitle')}>
+          {t('library.stocktake.noPlacesBody')}
+        </Notice>
+      ) : (
+        <Field label={t('library.stocktake.place')} required error={error}>
+          <Select
+            value={choice}
+            invalid={error !== null}
+            disabled={!canStart || tree.isPending || start.isPending}
+            onChange={(e) => {
+              setChoice(e.target.value)
               setError(null)
-              start.mutate()
             }}
           >
-            <p className="text-label text-fg-muted">
-              {t('library.stocktake.startHelp')}
-            </p>
-            {tree.isSuccess && options.length === 0 ? (
-              <Notice tone="info" title={t('library.stocktake.noPlacesTitle')}>
-                {t('library.stocktake.noPlacesBody')}
-              </Notice>
-            ) : (
-              <Field
-                label={t('library.stocktake.place')}
-                required
-                error={error}
-              >
-                <Select
-                  value={choice}
-                  invalid={error !== null}
-                  disabled={!canStart || tree.isPending || start.isPending}
-                  onChange={(e) => {
-                    setChoice(e.target.value)
-                    setError(null)
-                  }}
-                >
-                  <option value="">
-                    {t('library.stocktake.placePlaceholder')}
-                  </option>
-                  {options.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )}
-            <Field label={t('library.stocktake.note')}>
-              <Textarea
-                value={note}
-                placeholder={t('library.stocktake.notePlaceholder')}
-                onChange={(e) => setNote(e.target.value)}
-                disabled={start.isPending}
-              />
-            </Field>
-          </form>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose render={<Button />}>
-            {t('common.actions.cancel')}
-          </DialogClose>
-          <Button
-            variant="primary"
-            type="submit"
-            form="start-count-form"
-            disabled={!canStart || start.isPending || options.length === 0}
-          >
-            {start.isPending
-              ? t('library.stocktake.starting')
-              : t('library.stocktake.start')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <option value="">{t('library.stocktake.placePlaceholder')}</option>
+            {options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      <Field label={t('library.stocktake.note')}>
+        <Textarea
+          value={note}
+          placeholder={t('library.stocktake.notePlaceholder')}
+          onChange={(e) => setNote(e.target.value)}
+          disabled={start.isPending}
+        />
+      </Field>
+    </CreateDialog>
   )
 }
 

@@ -142,6 +142,7 @@ export function RecordModelEditDialog({
             {fields.map((field) => (
               <div key={field.id} className="flex flex-col gap-1">
                 <ModelFieldInput
+                  grow
                   definition={field}
                   projectId={projectId}
                   pluginInput={pluginInputs[field.fieldName]}

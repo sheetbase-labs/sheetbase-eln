@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelFieldDefinition } from '#/lib/model-fields'
 import { dropSharedReads } from '#/lib/data-client'
-import { RecordModelNew } from './record-model-new'
+import { NewRecordDialog } from './record-model-new'
 import { RecordModelEdit } from './record-model-edit'
 import type { RecordModelVersion } from '#/lib/record-model-versions'
 
@@ -184,7 +184,7 @@ async function renderForm(
             workspaceId={initialDraft.workspace_id}
           />
         ) : (
-          <RecordModelNew modelKey="cell_bank" />
+          <NewRecordDialog modelKey="cell_bank" onOpenChange={() => {}} />
         ),
     }),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -216,7 +216,7 @@ async function renderForm(
   }
 }
 
-describe('RecordModelNew — generated form', () => {
+describe('NewRecordDialog — generated form', () => {
   it('does not paint validation errors on a pristine form', async () => {
     await renderForm()
     expect(screen.queryAllByRole('alert')).toHaveLength(0)
@@ -224,45 +224,47 @@ describe('RecordModelNew — generated form', () => {
 
   it('accepts an embedded category option and enables Create', async () => {
     await renderForm()
-    fireEvent.change(screen.getByLabelText('Name'), {
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), {
       target: { value: 'QA3 validation probe' },
     })
     fireEvent.change(screen.getByLabelText('Cell line'), {
       target: { value: 'cho_k1' },
     })
-    fireEvent.change(screen.getByLabelText('Passage'), {
+    fireEvent.change(screen.getByLabelText(/^Passage/), {
       target: { value: '12' },
     })
     expect(screen.queryAllByRole('alert')).toHaveLength(0)
-    const create = screen.getByRole('button', { name: 'Create Cell bank' })
+    const create = screen.getByRole('button', { name: 'Create cell bank' })
     expect(create).toHaveProperty('disabled', false)
   })
 
   it('lets a registry entry be made without a project, and any other record not', async () => {
     await renderForm(undefined, undefined, true)
-    expect(screen.getByText('Project (optional)')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Name'), {
+    expect(screen.getByText('Project')).toBeTruthy()
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), {
       target: { value: 'Lab-wide line' },
     })
     fireEvent.change(screen.getByLabelText('Cell line'), {
       target: { value: 'cho_k1' },
     })
-    fireEvent.change(screen.getByLabelText('Passage'), {
+    fireEvent.change(screen.getByLabelText(/^Passage/), {
       target: { value: '12' },
     })
     expect(
-      screen.getByRole('button', { name: 'Create Cell bank' }),
+      screen.getByRole('button', { name: 'Create cell bank' }),
     ).toHaveProperty('disabled', false)
     cleanup()
     await renderForm()
-    expect(screen.queryByText('Project (optional)')).toBeNull()
+    expect(screen.queryByText('Project')).toBeNull()
   })
 
-  it('shows the outstanding errors once the person has interacted', async () => {
+  it('says what is missing on each field when Create is pressed too soon', async () => {
     await renderForm()
-    fireEvent.change(screen.getByLabelText('Name'), {
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), {
       target: { value: 'QA3 validation probe' },
     })
+    expect(screen.queryAllByRole('alert')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Create cell bank' }))
     const alerts = screen.getAllByRole('alert')
     expect(alerts).toHaveLength(2)
     expect(alerts.map((node) => node.textContent)).toEqual([
@@ -284,19 +286,19 @@ describe('RecordModelNew — generated form', () => {
         ? Promise.reject(new Error('Creation refused'))
         : original(input, init),
     )
-    fireEvent.change(screen.getByLabelText('Name'), {
+    fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), {
       target: { value: 'Bank' },
     })
     fireEvent.change(screen.getByLabelText('Cell line'), {
       target: { value: 'cho_k1' },
     })
-    fireEvent.change(screen.getByLabelText('Passage'), {
+    fireEvent.change(screen.getByLabelText(/^Passage/), {
       target: { value: '12' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Create Cell bank' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create cell bank' }))
     await screen.findByText('Creation refused')
     expect(
-      screen.getByRole('button', { name: 'Create Cell bank' }),
+      screen.getByRole('button', { name: 'Create cell bank' }),
     ).toHaveProperty('disabled', false)
   })
 })

@@ -173,10 +173,7 @@ export function MarkOutOfServiceDialog({
                 onChange={(e) => setReason(e.target.value)}
               />
             </Field>
-            <Field
-              label={t('library.instruments.outOfService.expectedBackOn')}
-              hint={t('library.instruments.outOfService.optional')}
-            >
+            <Field label={t('library.instruments.outOfService.expectedBackOn')}>
               <DateField
                 value={expected || undefined}
                 onChange={(day) => setExpected(day ?? '')}
@@ -376,10 +373,7 @@ function LogVisitDialog({
                 onChange={(e) => setSummary(e.target.value)}
               />
             </Field>
-            <Field
-              label={t('library.instruments.serviceLog.performedBy')}
-              hint={t('library.instruments.outOfService.optional')}
-            >
+            <Field label={t('library.instruments.serviceLog.performedBy')}>
               <Input
                 value={performedBy}
                 maxLength={200}
@@ -389,10 +383,7 @@ function LogVisitDialog({
                 onChange={(e) => setPerformedBy(e.target.value)}
               />
             </Field>
-            <Field
-              label={t('library.instruments.serviceLog.details')}
-              hint={t('library.instruments.outOfService.optional')}
-            >
+            <Field label={t('library.instruments.serviceLog.details')}>
               <Textarea
                 value={details}
                 maxLength={4000}

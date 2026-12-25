@@ -25,6 +25,7 @@ export const studies = {
   create: {
     title: 'New study',
     name: 'Title',
+    nameRequired: 'Enter a title',
     descriptionPlaceholder: 'What question does this study answer?',
     project: 'Home project',
     noProject: 'No home project',
@@ -33,7 +34,6 @@ export const studies = {
     submit: 'Create study',
     creating: 'Creating…',
     failed: 'Couldn’t create the study.',
-    cancel: 'Cancel',
   },
   panel: {
     starts: 'Starts',

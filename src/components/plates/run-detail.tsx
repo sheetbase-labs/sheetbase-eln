@@ -1123,20 +1123,14 @@ function SettingsDialog({
                 }}
               />
             </Field>
-            <Field
-              label={t('plates.settings.sbMin')}
-              hint={t('plates.settings.optional')}
-            >
+            <Field label={t('plates.settings.sbMin')}>
               <Input
                 inputMode="decimal"
                 value={sb}
                 onChange={(e) => setSb(e.target.value)}
               />
             </Field>
-            <Field
-              label={t('plates.settings.cvMax')}
-              hint={t('plates.settings.optional')}
-            >
+            <Field label={t('plates.settings.cvMax')}>
               <Input
                 inputMode="decimal"
                 value={cv}

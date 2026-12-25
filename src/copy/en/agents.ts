@@ -183,5 +183,5 @@ export const agentRequests = {
   loadError: 'Could not load the requests.',
   someone: 'An agent',
   withCredential: 'A service credential',
-  rejectReason: 'Why? (optional)',
+  rejectReason: 'Why?',
 } as const

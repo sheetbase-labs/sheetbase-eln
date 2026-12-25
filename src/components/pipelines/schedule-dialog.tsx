@@ -1,3 +1,4 @@
+import { TimeField } from '#/components/ui/time-field'
 import { toJsonObject } from '#/lib/json'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
@@ -488,13 +489,12 @@ function ScheduleTiming({
           <Field
             label={t('data.scheduleDialog.at')}
             required
-            hint={t('data.scheduleDialog.n24HourTime')}
+            error={invalid && !draft.time ? t('common.enterATime') : undefined}
           >
-            <Input
-              type="time"
+            <TimeField
               value={draft.time}
-              aria-invalid={invalid}
-              onChange={(e) => patch({ time: e.target.value })}
+              label={t('data.scheduleDialog.at')}
+              onChange={(time) => patch({ time })}
             />
           </Field>
         </div>

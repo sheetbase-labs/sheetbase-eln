@@ -278,10 +278,7 @@ export function NewSubtypeDialog({
                 }
               />
             </Field>
-            <Field
-              label={t('library.models.modelSubtypeUi.description')}
-              hint={t('common.states.optional')}
-            >
+            <Field label={t('library.models.modelSubtypeUi.description')}>
               <Textarea
                 rows={3}
                 value={description}

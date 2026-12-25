@@ -212,6 +212,8 @@ export const projects = {
       namePlaceholder: 'e.g. Lentivector stability study',
       newClient: 'New client…',
       newClientName: 'New client name',
+      nameRequired: 'Enter a name',
+      newClientRequired: 'Enter the client’s name',
       newClientPlaceholder: 'e.g. AAV Vector Partners',
       defaultReviewer: 'Default reviewer',
       defaultReviewerHint:
@@ -1577,7 +1579,8 @@ export const projects = {
   },
   bookDialog: {
     errors: {
-      missing: 'Choose an instrument and give the booking a title.',
+      what: 'Say what it is for',
+      instrument: 'Choose an instrument or room',
       zone: 'Couldn’t read the workspace time zone, so the booking wasn’t created. Try again.',
       when: 'Choose the date, a start time and an end time.',
       order: 'The end time must be after the start time.',
@@ -2576,7 +2579,7 @@ export const projects = {
         'Pick an experiment that already exists. It is not changed: it keeps its own owner, review and signature.',
       experiment: 'Experiment',
       plannedOn: 'Planned for',
-      plannedOnHint: 'Optional. The series counts its days from the earliest.',
+      plannedOnHint: 'The series counts its days from the earliest.',
       submit: 'Add to series',
     },
     plan: {
@@ -2714,7 +2717,6 @@ export const projects = {
     recorded: 'Decision recorded',
     recordFailed: 'Couldn’t record it',
     note: 'Note',
-    optional: 'Optional.',
   },
   resultsWorkspace: {
     addToNotebook: 'Add to notebook',
@@ -3141,10 +3143,10 @@ export const projects = {
     reviewerDefault:
       'The project’s default reviewer. Submit will offer this person.',
     reviewerHint:
-      'Who reviews the submitted notebook. Submit will offer this person. Optional.',
+      'Who reviews the submitted notebook. Submit will offer this person.',
     plannedEnd: 'Planned end',
     plannedEndPlaceholder: 'Pick a day',
-    plannedEndHint: 'When the experiment is expected to finish. Optional.',
+    plannedEndHint: 'When the experiment is expected to finish.',
     startFrom: 'Start from',
     outline: {
       step: 'Step',
@@ -3186,8 +3188,7 @@ export const projects = {
     acknowledgeError: 'Acknowledge the protocol version to start from it.',
     acknowledge: 'I have read this protocol version and will follow it',
     copyFrom: 'Copy materials from',
-    copyHint:
-      'Links the same samples and materials as an earlier experiment. Optional.',
+    copyHint: 'Links the same samples and materials as an earlier experiment.',
     creating: 'Creating…',
     createStart: 'Create and start',
     createDraft: 'Create draft',
@@ -3418,7 +3419,7 @@ export const projects = {
       suggestOn: 'Suggest an edit to {label}',
       replaceWith: 'Replace with',
       replaceHint: 'Edit the words as you would have them. Empty removes them.',
-      note: 'Why? Optional.',
+      note: 'Why?',
       add: 'Add to review',
       cancel: 'Cancel',
       suggestCell: 'Suggest edit to this cell',
@@ -3432,7 +3433,7 @@ export const projects = {
     rowComment: 'Comment on this row',
     requestWithThis: 'Request changes with this',
     sendBack: 'Send it back to {name}',
-    sendBackNote: 'Anything to add to your comments? Optional.',
+    sendBackNote: 'Anything to add to your comments?',
     goesWithIt: 'Goes with it',
     sendBackAction: 'Send back',
     rejectTitle: 'Reject this submission',
@@ -3610,7 +3611,7 @@ export const projects = {
         other:
           'Your {count} draft comments go to the author with this. They resolve them before submitting again.',
       },
-      approveNote: 'Add a note. Optional.',
+      approveNote: 'Add a note.',
       otherNote: 'Say why. The author sees it.',
       noteLabel: '{label} note',
       cancel: 'Cancel',
@@ -3976,7 +3977,7 @@ export const projects = {
       titlePlaceholder: 'Stability summary, batch 12',
       titleError: 'Give the report a title',
       subtitleField: 'Subtitle',
-      subtitleHint: 'Optional. Shown under the title.',
+      subtitleHint: 'Shown under the title.',
       creating: 'Creating…',
       submit: 'Create report',
       created: 'Report created',

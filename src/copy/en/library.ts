@@ -23,23 +23,25 @@ export const library = {
   scan: {
     cameraScanner: {
       thisDeviceCantUseThe:
-        'This device can’t use the camera. Type the ID below.',
+        'This device can’t use the camera. Type the ID instead.',
       thisBrowserCantReadLabels:
-        'This browser can’t read labels from the camera. Type the ID below.',
+        'This browser can’t read labels from the camera. Type the ID instead.',
       cameraAccessWasRefusedAllow:
-        'Camera access was refused. Allow it in the browser, or type the ID below.',
+        'Camera access was refused. Allow it in the browser, or type the ID instead.',
       noCameraWasFoundOn:
-        'No camera was found on this device. Type the ID below.',
+        'No camera was found on this device. Type the ID instead.',
       theCameraCouldntBeStarted:
-        'The camera couldn’t be started. Type the ID below.',
+        'The camera couldn’t be started. Type the ID instead.',
       qrCodes: 'QR codes',
       dataMatrix: 'Data Matrix',
       code128: 'Code 128',
       cameraOnPointItAt: 'Camera on. Point it at a label.',
       startingCamera: 'Starting camera…',
       startCamera: 'Start camera',
+      stopCamera: 'Stop camera',
+      scanOrTypeAnId: 'Scan or type an ID',
       fromTheCameraThisBrowser:
-        'From the camera this browser can read {readable} only. Type a {limited} ID below.',
+        'From the camera this browser can read {readable} only. Type a {limited} ID instead.',
       cantScanTypeTheId: 'Can’t scan? Type the ID',
       smp0001Exp0001Ins: 'SMP-0001, EXP-0001, INS-0001…',
       finding: 'Finding…',
@@ -103,7 +105,6 @@ export const library = {
       reason: 'What is wrong',
       reasonPlaceholder: 'e.g. Lamp failed, engineer visiting Thursday',
       expectedBackOn: 'Expected back',
-      optional: 'Optional',
       confirmDown: 'Mark out of service',
       marking: 'Marking…',
       upDialogTitle: 'Put {name} back in service',
@@ -111,7 +112,7 @@ export const library = {
         'People can book it again, and everyone with a booking on it is told.',
       workDone: 'What was done',
       workDonePlaceholder: 'e.g. Replaced the lamp and ran the check plate',
-      workDoneHint: 'Optional. Anything you write is added to the service log.',
+      workDoneHint: 'Anything you write is added to the service log.',
       confirmUp: 'Back in service',
       markedDown: '{name} is out of service',
       markedUp: '{name} is back in service',
@@ -302,7 +303,7 @@ export const library = {
       },
       sample: {
         label: 'Try it on a sample file',
-        hint: 'Optional. The file is only read here, nothing is saved.',
+        hint: 'The file is only read here, nothing is saved.',
         drop: 'Drop a sample file or choose one',
         readAs: {
           one: 'Read as {name}: {count} row',
@@ -607,12 +608,10 @@ export const library = {
         'The certificate is kept as a file record in this project.',
       certificate: 'Certificate: {displayName}',
       attachTheCalibrationCertificate: 'Attach the calibration certificate',
-      optionalButGxpUseNeeds:
-        'Optional, but GxP use needs the certificate on file.',
+      optionalButGxpUseNeeds: 'GxP use needs the certificate on file.',
       certificatesAreStoredInA:
         'Certificates are stored in a project, and you can’t see any yet. Ask a project owner to add you, then record the calibration with its certificate.',
       notes: 'Notes',
-      optional: 'Optional.',
       recording: 'Recording…',
       whoMayRunAndUntil: 'Who may run {name}, and until when',
       person: 'Person',
@@ -622,7 +621,7 @@ export const library = {
       theInstrumentsScopeIsLeave:
         'The instrument’s scope is “{scope}”. Leave blank to keep it.',
       optionalScopeOnTheInstrument:
-        'Optional scope on the instrument, such as “cell culture only”.',
+        'What it covers, such as “cell culture only”.',
       granting: 'Granting…',
       revokeTheQualification: 'Revoke the qualification?',
       until: '· until {valid_until}',
@@ -659,6 +658,7 @@ export const library = {
       newMaterialHint:
         'Add a reagent or consumable you hold, with its first lot.',
       receiveLotHint: 'Add stock to a material you already hold.',
+      chooseAMaterial: 'Choose a material',
       whichMaterial: 'Material',
       receiveLot: 'Receive stock',
       receiveLotTitle: 'Receive lot',
@@ -708,7 +708,7 @@ export const library = {
       quarantineThisLot: 'Quarantine this lot?',
       aQuarantinedLotIsHeld:
         'A quarantined lot is held aside and experiments can’t use it until it’s restored.',
-      whyIsThisLotHeld: 'Why is this lot held? (optional)…',
+      whyIsThisLotHeld: 'Why is this lot held?…',
       quarantining: 'Quarantining…',
       noProject: 'No project',
       enterTheMaterialName: 'Enter the material name.',
@@ -740,7 +740,7 @@ export const library = {
       quantityToOrder: 'Quantity to order',
       unit: 'Unit',
       note: 'Note',
-      notePlaceholder: 'Anything the buyer should know (optional)…',
+      notePlaceholder: 'Anything the buyer should know…',
       enterAQuantity: 'Enter a quantity greater than zero.',
       requesting: 'Requesting…',
       request: 'Request',
@@ -805,7 +805,7 @@ export const library = {
       cancel: 'Cancel order',
       cancelTitle: 'Cancel this order?',
       cancelHelp: 'The order stays in the list as cancelled.',
-      cancelReason: 'Why is it being cancelled? (optional)…',
+      cancelReason: 'Why is it being cancelled?…',
       keepOrder: 'Keep order',
       cancelling: 'Cancelling…',
       cancelled: 'Cancelled {reference}',
@@ -931,7 +931,7 @@ export const library = {
       quarantineThisLot: 'Quarantine this lot?',
       aQuarantinedLotIsHeld:
         '{identifier} · {title}. A quarantined lot is held aside and experiments can’t use it until it’s restored.',
-      whyIsThisLotHeld: 'Why is this lot held? (optional)…',
+      whyIsThisLotHeld: 'Why is this lot held?…',
       quarantining: 'Quarantining…',
       quarantine2: 'Quarantine',
       useFromThisLot: 'Use from this lot',
@@ -1058,15 +1058,15 @@ export const library = {
       name: 'Name',
       eGCellPassage: 'e.g. Cell passage',
       unit: 'Unit',
-      optionalEGMgMl: 'Optional, e.g. mg/mL or °C',
+      optionalEGMgMl: 'For example mg/mL or °C',
       onePerLine: 'One per line.',
       passFailRepeat: 'Pass\nFail\nRepeat',
       helpText: 'Help text',
       optionalShownUnderTheField:
-        'Optional. Shown under the field when someone fills it in.',
+        'Shown under the field when someone fills it in.',
       filledInOnExistingAnd:
         'Filled in on existing {plural} and new ones until someone changes it.',
-      optionalNewRecordsStartWith: 'Optional. New records start with it.',
+      optionalNewRecordsStartWith: 'New records start with it.',
       headingOnThePage: 'Heading on the page',
       fieldsWithTheSameHeading:
         'Fields with the same heading are grouped. Leave empty for “{name} details”.',
@@ -1203,11 +1203,11 @@ export const library = {
       approvalTrail: 'Approval trail',
       vStopsAwaitingApprovalAnd:
         'v{version} stops awaiting approval and returns to draft.',
-      reasonOptional: 'Reason (optional)',
+      reasonOptional: 'Reason',
       withdraw: 'Withdraw',
       theVersionCanThenBe:
         'The version can then be published. Your role and independence are checked again.',
-      noteOptional: 'Note (optional)',
+      noteOptional: 'Note',
       approve: 'Approve',
       returnV: 'Return v{version}',
       theSubmitterSeesYourReason:
@@ -1495,22 +1495,17 @@ export const library = {
         '{recordsOnVersion} of {recordsTotal} records are on v{version}. Records made before keep their own version until their owner updates them.',
     },
     recordModelNew: {
-      nameIsRequired: 'Name is required',
+      record: 'record',
+      nameIsRequired: 'Enter a name',
       couldNotCreateTheRecord: 'Couldn’t create the record.',
       modelNotFound: 'Model not found',
       noWorkspaceRecordModelWith:
         'There’s no model with the key “{modelKey}” in this workspace.',
-      backToModels: 'Back to models',
       new: 'New {name}',
-      loadingFields: 'Loading fields…',
       thisModelHasNoActive: 'This model has no active fields yet.',
-      name: 'Name *',
-      name2: 'Name',
-      project: 'Project *',
-      project2: 'Project',
-      projectOptional: 'Project (optional)',
+      name: 'Name',
+      project: 'Project',
       noProject: 'No project, shared across the lab',
-      project3: 'Project *<p>{title}</p>',
       aProjectIsRequired: 'A project is required',
       projects: 'Projects',
       everyRecordIsFiledUnder:
@@ -1519,7 +1514,7 @@ export const library = {
       rule: 'Rule: ',
       creating: 'Creating…',
       create: 'Create {name}',
-      idOnSave: 'ID <span>{idPreview}</span> on save',
+      idOnSave: 'It will be {idPreview}',
     },
     recordModelRecord: {
       calculated: 'Calculated',
@@ -1995,7 +1990,7 @@ export const library = {
       minimumLinks: 'Minimum links',
       maximumLinks: 'Maximum links',
       relationLabel: 'Relation label',
-      optionalDisplayName: 'Optional display name',
+      optionalDisplayName: 'Display name',
       noLimit: 'No limit',
       firstRelationLimitsLinks:
         'Once you add one, only the links listed here can be made.',
@@ -2334,9 +2329,8 @@ export const library = {
       personField: 'Person',
       personPlaceholder: 'Choose a person',
       dueField: 'Due by',
-      dueHint: 'Optional.',
       notesField: 'Note',
-      notesHint: 'Optional. Why this person needs training.',
+      notesHint: 'Why this person needs training.',
       submit: 'Assign',
       saving: 'Saving…',
       recordTitle: 'Record training for {name}',
@@ -2427,7 +2421,7 @@ export const library = {
       approveV: 'Approve v{version}',
       yourRoleAndIndependenceAre:
         'Your role and independence are checked again. The last approval makes this the effective version.',
-      noteOptional: 'Note (optional)',
+      noteOptional: 'Note',
       returnV: 'Return v{version}',
       theAuthorSeesYourReason:
         'The author sees your reason, edits the protocol and submits again.',
@@ -2435,7 +2429,7 @@ export const library = {
       returnForChanges: 'Return for changes',
       withdrawV: 'Withdraw v{version}',
       theVersionStopsWaitingFor: 'The version stops waiting for approval.',
-      reasonOptional: 'Reason (optional)',
+      reasonOptional: 'Reason',
       approvers:
         'Approvers: {first} first, then {then}. The author can’t approve their own version.',
       submitVForApproval: 'Submit v{version} for approval',
@@ -2641,7 +2635,7 @@ export const library = {
       orChooseACsvOr: 'Or choose a CSV or TSV file',
       locationForRowsWithoutOne: 'Location for rows without one',
       optionalPickAPlaceAlready:
-        'Optional. Pick a place already in use or type a new one.',
+        'Pick a place already in use or type a new one.',
       fixTheseLinesToContinue: 'Fix these lines to continue',
       line: 'Line {line}: {message}',
       someNamesRepeat: 'Some names repeat',
@@ -2868,8 +2862,8 @@ export const library = {
       into: 'Into',
       keepInThisSample: 'Keep in this sample',
       newContainerPrintLabel: 'New container, print label',
-      newContainerLabelOptional: 'New container label (optional)',
-      notesOptional: 'Notes (optional)',
+      newContainerLabelOptional: 'New container label',
+      notesOptional: 'Notes',
       availableNow: 'Available now',
       reserved: 'Reserved',
       remainingAfter: 'Remaining after',
@@ -2906,6 +2900,7 @@ export const library = {
       samples: 'Samples',
       scanLabel: 'Scan',
       registerFromList: 'Paste a list or file',
+      enterAName: 'Enter a name',
       registerSample: 'Register sample',
       enterAnAmountOfZero: 'Enter an amount of zero or more.',
       noPermission:
@@ -3007,9 +3002,9 @@ export const library = {
       archive: 'Archive…',
       recentHistory: 'Recent history',
       archive2: 'Archive {identifier}',
-      reasonOptional: 'Reason (optional)',
+      reasonOptional: 'Reason',
       restore: 'Restore {identifier}',
-      notesOptional: 'Notes (optional)',
+      notesOptional: 'Notes',
       release2: 'Release',
       notReleasedTheseReleaseChecks:
         'Not released. These release checks failed:',
@@ -3440,7 +3435,7 @@ export const library = {
       chooseAProjectYouCan:
         'Choose a project you can edit that isn’t archived.',
       title: 'Title',
-      optionalDefaultsToTheTemplate: 'Optional. Defaults to the template name.',
+      optionalDefaultsToTheTemplate: 'Defaults to the template name.',
       thisParameterNeedsAValue: 'This parameter needs a value to start.',
       yyyyMmDd: 'YYYY-MM-DD',
       starting: 'Starting…',
@@ -3490,6 +3485,7 @@ export const library = {
         'Add its sections and parameters, then save a version.',
       couldNotCreateTheTemplate: 'Couldn’t create the template.',
       newTemplate: 'New template',
+      enterAName: 'Enter a name',
       aTemplateHoldsTheSections2:
         'A template holds the sections and parameters a notebook is made from. Saving later makes a new version; notebooks already made keep the one they started on.',
       name: 'Name',
@@ -3945,7 +3941,7 @@ export const library = {
     },
     optionLabel: '{path} ({level})',
     note: 'Note',
-    notePlaceholder: 'Why you’re counting, if it helps (optional)…',
+    notePlaceholder: 'Why you’re counting, if it helps…',
     chooseAPlace: 'Choose a place to count.',
     start: 'Start counting',
     starting: 'Starting…',

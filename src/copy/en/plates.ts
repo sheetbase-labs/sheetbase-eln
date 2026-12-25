@@ -63,6 +63,7 @@ export const plates = {
   form: {
     title: 'New plate run',
     name: 'Name',
+    dataRequired: 'Add the readings first: drop a file, or paste them below',
     nameRequired: 'Give the plate a name.',
     format: 'Plate',
     formatHint: 'Taken from the pasted wells when you leave it on automatic.',
@@ -243,7 +244,6 @@ export const plates = {
     zPrimeFail: 'Fail below Z′ of',
     sbMin: 'Minimum signal to background',
     cvMax: 'Maximum control CV (%)',
-    optional: 'Leave empty to skip',
     curveModel: 'Curve',
     curveModels: {
       '4pl': '4-parameter logistic',

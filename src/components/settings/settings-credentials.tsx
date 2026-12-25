@@ -1,3 +1,4 @@
+import { DateTimeField } from '#/components/ui/time-field'
 import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
@@ -662,11 +663,12 @@ function CredentialCreateForm({
                   autoFocus
                 />
               </Field>
-              <Field label={t('settings.credentials.expiresOptional')}>
-                <Input
-                  type="datetime-local"
+              <Field label={t('settings.credentials.expires')}>
+                <DateTimeField
                   value={expiresAt}
-                  onChange={(event) => onExpiryChange(event.target.value)}
+                  label={t('settings.credentials.expires')}
+                  defaultTime="23:59"
+                  onChange={onExpiryChange}
                 />
               </Field>
             </div>

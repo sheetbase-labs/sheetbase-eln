@@ -209,6 +209,7 @@ None. Both the pure list and the live panel have stories.
 | Module                                                   | Why no story                                                                                                                                             |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/components/ui/brand-mark-spokes.ts`                 | SVG path data for the mark, not a component. `BrandMark.stories.tsx` renders the assembled mark and `Spinner` renders the spokes individually.           |
+| `src/components/ui/inspector-button.ts`                  | A context, not a component. `Inspector` reads it to hide its Details button while its page is behind another tab.                                        |
 | `src/components/ui/section-layout.ts`                    | A context, not a component. `Section` reads it to lay out settings pages in two columns; the Section stories render it.                                  |
 | `src/components/ui/phone-tabs.ts`                        | A context and a width estimate, not a component. `Tabs` reads them to tuck a list's views under More on a phone; the Tabs stories render it.             |
 | `src/components/audit/audit-icons.ts`                    | The icon vocabulary an audit row looks its icon up in; it renders no markup. `AuditTrail` stories exercise every event kind it resolves.                 |

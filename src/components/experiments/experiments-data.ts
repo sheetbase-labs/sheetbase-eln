@@ -89,10 +89,13 @@ interface ExperimentStatusMeta {
 }
 
 export function experimentStatusOptions(): { value: string; label: string }[] {
-  return [...effectiveStatuses()].map(([value, meta]) => ({
-    value,
-    label: meta.label,
-  }))
+  const statuses = effectiveStatuses()
+  const held = statuses.get('on_hold')?.label
+
+  // `paused` is the old key for On hold; the On hold choice finds both.
+  return [...statuses].flatMap(([value, { label }]) =>
+    value === 'paused' && label === held ? [] : [{ value, label }],
+  )
 }
 
 const TAB_FOR_CATEGORY = {
@@ -212,7 +215,11 @@ export interface ExperimentListScope {
 export const EXPERIMENT_FILTER_COLUMNS: PostgrestColumns = {
   identifier: 'identifier',
   title: 'title',
-  status: { column: 'status', kind: 'exact' },
+  status: {
+    column: 'status',
+    kind: 'exact',
+    derived: { on_hold: 'status.in.(on_hold,paused)' },
+  },
   project: { column: 'project_id', kind: 'exact' },
   owner: { column: 'created_by_user_id', kind: 'exact' },
   assignee: { column: 'assignee_user_id', kind: 'exact' },

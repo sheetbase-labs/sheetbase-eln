@@ -5,7 +5,11 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { DataClient } from '#/lib/data-client'
+import { filterToPostgrest } from '#/lib/list-filter'
+import { decodeFilter } from '#/lib/search-filter'
 import {
+  EXPERIMENT_FILTER_COLUMNS,
+  experimentStatusOptions,
   toExperimentListRow,
   useExperimentRecords,
   useExperimentTabCounts,
@@ -263,5 +267,21 @@ describe('useExperimentTabCounts', () => {
     expect(result.current.data?.all).toBe(2)
     expect(result.current.data?.mine).toBe(2)
     expect(result.current.data?.inprogress).toBe(0)
+  })
+})
+
+describe('experiment status filter', () => {
+  it('offers each status name once', () => {
+    const labels = experimentStatusOptions().map(({ label }) => label)
+
+    expect(new Set(labels).size).toBe(labels.length)
+  })
+
+  it('finds experiments held under the old key as On hold', () => {
+    const held = decodeFilter({ f: 'status', o: 'eq', v: 'on_hold' })
+
+    expect(filterToPostgrest(held, EXPERIMENT_FILTER_COLUMNS)).toContain(
+      'status.in.(on_hold,paused)',
+    )
   })
 })

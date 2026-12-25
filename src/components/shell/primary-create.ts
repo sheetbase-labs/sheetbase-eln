@@ -26,6 +26,14 @@ export type PrimaryKind =
   | 'importData'
   | 'chat'
   | 'invite'
+  | 'menu'
+
+/** What the shared record page at `/records/<id>` is showing. */
+export interface OpenRecord {
+  kind: string
+  /** Which list its model belongs to, for the kinds a lab makes itself. */
+  list?: 'registry' | 'incident'
+}
 
 export interface PrimaryCreate {
   kind: PrimaryKind
@@ -70,14 +78,21 @@ const SEGMENT_KIND = new Map<string, PrimaryKind>([
   ['datasets', 'importData'],
 ])
 
+const RECORD_KIND = new Map<string, PrimaryKind>([
+  ['experiment', 'experiment'],
+  ['study', 'study'],
+])
+
 /**
- * `registryKind` is the model key of the record open at `/records/<id>` when
- * that model is a registry: the shared record page carries no model in its
- * address, so the shell reads it from the record and passes it in.
+ * `record` is the record open at `/records/<id>`: the shared record page
+ * carries no kind in its address, so the shell reads it and passes it in.
+ *
+ * A page with nothing of its own to create gets `menu`: a plain New that opens
+ * the full list, instead of an experiment nobody asked for.
  */
 export function primaryCreate(
   pathname: string,
-  registryKind?: string | null,
+  record?: OpenRecord | null,
 ): PrimaryCreate {
   const [segment, id, inner] = pathname.split('/').filter(Boolean)
   const search = createMenuSearch(pathname)
@@ -97,12 +112,19 @@ export function primaryCreate(
     )
   }
 
-  if (segment === 'records' && id && registryKind) {
+  if (segment === 'records' && id && record?.list) {
     return withEmphasis(
       {
-        ...describe('registry', search),
-        to: `/models/${registryKind}/records/new`,
+        ...describe(record.list, search),
+        to: `/models/${record.kind}/records/new`,
       },
+      'quiet',
+    )
+  }
+
+  if (segment === 'records' && id) {
+    return withEmphasis(
+      describe(RECORD_KIND.get(record?.kind ?? '') ?? 'menu', search),
       'quiet',
     )
   }
@@ -115,7 +137,7 @@ export function primaryCreate(
     }
 
   const isList = !id || id === 'new'
-  let kind = SEGMENT_KIND.get(segment) ?? 'experiment'
+  let kind = segment ? (SEGMENT_KIND.get(segment) ?? 'menu') : 'experiment'
 
   if (segment === 'projects' && isList) kind = 'project'
 
@@ -304,6 +326,13 @@ function describe(
         label: t('settings.shell.appShell.newHere.chat'),
         icon: 'squarePen',
         to: '/agent',
+      }
+    case 'menu':
+      return {
+        kind,
+        label: t('settings.shell.appShell.newHere.menu'),
+        icon: 'plus',
+        to: '/',
       }
     case 'invite':
       return {

@@ -47,6 +47,13 @@ const KINDS = [
       AND deleted_at IS NULL ORDER BY identifier LIMIT 1`,
   },
   {
+    kind: 'draft report',
+    path: '/reports/',
+    lastPart: `SELECT id FROM api.records WHERE kind = 'report'
+      AND status = 'draft' AND deleted_at IS NULL
+      ORDER BY identifier LIMIT 1`,
+  },
+  {
     kind: 'report in review',
     path: '/reports/',
     lastPart: `SELECT id FROM api.records WHERE kind = 'report'

@@ -99,7 +99,7 @@ export function PipelineMenu({
             />
           }
         />
-        <DropdownMenuContent align="end" className="w-[240px]">
+        <DropdownMenuContent align="end" className="min-w-[240px]">
           <DropdownMenuItem icon="play" disabled={!canRun} onClick={onRun}>
             {t('data.pipelineMenu.runNow')}
           </DropdownMenuItem>

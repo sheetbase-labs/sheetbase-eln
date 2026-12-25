@@ -47,7 +47,7 @@ export function ProjectsToolbar({
             >
               {t('projects.projectsPage.fields')}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[200px]">
+            <DropdownMenuContent align="end" className="min-w-[200px]">
               <DropdownMenuGroup>
                 <DropdownMenuLabel>
                   {t('projects.projectsPage.showColumns')}
@@ -57,7 +57,6 @@ export function ProjectsToolbar({
                     key={k}
                     closeOnClick={false}
                     icon={hidden.has(k) ? undefined : 'check'}
-                    className={hidden.has(k) ? 'pl-[30px]' : ''}
                     onClick={() => {
                       const next = new Set(hidden)
 

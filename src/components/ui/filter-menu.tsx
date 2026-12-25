@@ -83,10 +83,9 @@ export function FilterMenu({
           className={cn(phoneIcon && 'max-md:hidden')}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="max-h-[360px] w-[220px] overflow-auto">
+      <DropdownMenuContent className="max-h-[360px] min-w-[220px] overflow-auto">
         <DropdownMenuItem
           icon={!current ? 'check' : undefined}
-          className={!current ? undefined : 'pl-[30px]'}
           onClick={() => onChange(undefined)}
         >
           {anyLabel.charAt(0).toUpperCase() + anyLabel.slice(1)}
@@ -95,14 +94,13 @@ export function FilterMenu({
           <DropdownMenuItem
             key={o.value}
             icon={o.value === value ? 'check' : undefined}
-            className={o.value === value ? undefined : 'pl-[30px]'}
             onClick={() => onChange(o.value)}
           >
             {o.label}
           </DropdownMenuItem>
         ))}
         {more ? (
-          <DropdownMenuItem className="pl-[30px]" onClick={more.onSelect}>
+          <DropdownMenuItem onClick={more.onSelect}>
             {more.label}
           </DropdownMenuItem>
         ) : null}

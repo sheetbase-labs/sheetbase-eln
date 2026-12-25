@@ -8,6 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '#/components/ui/popover'
+import { Skeleton } from '#/components/ui/skeleton'
 import { formatDate } from '#/lib/format-date'
 import { cn } from '#/lib/utils'
 
@@ -65,6 +66,7 @@ export function DateField({
             aria-label={label}
             onPointerEnter={() => void loadCalendar()}
             onFocus={() => void loadCalendar()}
+            onPointerDown={() => void loadCalendar()}
             className={cn(
               'min-w-[116px] justify-between gap-2 px-2 font-normal',
               size === 'sm'
@@ -83,10 +85,18 @@ export function DateField({
           className="text-fg-muted"
         />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto">
-        <Suspense fallback={<div className="h-[19rem] w-[16rem]" />}>
+      <PopoverContent
+        align="start"
+        className="w-auto"
+        aria-label={label}
+        initialFocus={false}
+      >
+        <Suspense
+          fallback={<Skeleton className="m-3 h-[17.5rem] w-[15.75rem]" />}
+        >
           <Calendar
             mode="single"
+            autoFocus
             selected={selected}
             defaultMonth={selected ?? latest ?? earliest}
             disabled={[

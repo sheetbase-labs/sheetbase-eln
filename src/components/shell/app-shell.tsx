@@ -865,7 +865,7 @@ function WorkspaceSwitcher({
           </svg>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[240px]">
+      <DropdownMenuContent align="start" className="min-w-[240px]">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             {t('settings.shell.appShell.workspaces')}
@@ -1023,7 +1023,7 @@ function NewMenu({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="w-[240px]"
+            className="min-w-[240px]"
 
             onDragStart={() => window.setTimeout(() => onOpenChange(false), 0)}
           >
@@ -1481,7 +1481,7 @@ function AccountMenu({
       >
         <Avatar initials={initials} userId={me.id || undefined} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[272px]">
+      <DropdownMenuContent align="end" className="min-w-[272px]">
         <div className="flex items-center gap-2.5 p-2">
           <Avatar initials={initials} userId={me.id || undefined} />
           <div className="text-label leading-[17px]">

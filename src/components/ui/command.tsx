@@ -468,7 +468,7 @@ export function CommandFooter({
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center gap-3.5 border-t border-border-subtle bg-surface-muted px-3.5 py-2 text-label text-fg-muted max-md:min-h-12 max-md:pb-[max(8px,env(safe-area-inset-bottom))]',
+        'flex shrink-0 items-center gap-3.5 border-t border-border-subtle bg-surface-muted px-3.5 py-2 text-label text-fg-muted max-md:min-h-12 max-md:pb-[max(8px,env(safe-area-inset-bottom))] [&>span]:whitespace-nowrap',
         className,
       )}
     >
@@ -495,17 +495,21 @@ export function CommandDialog({
   onOpenChange,
   title,
   className,
+  finalFocus,
   children,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
+  /** Where the keyboard goes once the dialog closes. */
+  finalFocus?: React.RefObject<HTMLElement | null>
   className?: string
   children: React.ReactNode
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        finalFocus={finalFocus}
         className={cn(
           'top-20 w-[min(560px,calc(100vw-32px))] transition-none',
           className,

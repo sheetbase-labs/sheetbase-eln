@@ -936,9 +936,6 @@ function CalloutEditor({
               <DropdownMenuItem
                 key={variant}
                 icon={variant === a.draft.variant ? 'check' : undefined}
-                className={
-                  variant === a.draft.variant ? undefined : 'pl-[30px]'
-                }
                 onClick={() => {
                   a.setTouched(true)
                   a.setDraft({ ...a.draft, variant })

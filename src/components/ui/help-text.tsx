@@ -23,6 +23,7 @@ export function HelpHint({ children }: { children: React.ReactNode }) {
       </PopoverTrigger>
       <PopoverContent
         align="start"
+        aria-label={t('common.helpText.more')}
         className="max-w-[320px] px-3 py-2 text-label text-fg"
       >
         {children}

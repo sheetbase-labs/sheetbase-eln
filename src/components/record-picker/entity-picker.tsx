@@ -1,5 +1,6 @@
 import { t } from '#/copy'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 
 import {
   Command,
@@ -660,6 +661,7 @@ function facetValues(options: PickerOption[], key: string) {
 export type EntityPickerDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  finalFocus?: RefObject<HTMLElement | null>
 
   title: string
 
@@ -687,6 +689,7 @@ export type EntityPickerDialogProps = {
 export function EntityPickerDialog({
   open,
   onOpenChange,
+  finalFocus,
   title,
   noun,
   options = NO_OPTIONS,
@@ -707,6 +710,7 @@ export function EntityPickerDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
+      finalFocus={finalFocus}
       className="top-[8vh] w-[min(720px,calc(100vw-32px))] max-h-[84vh]"
     >
       <div className="flex shrink-0 items-center border-b border-border-subtle px-3.5 pb-2 pt-3 max-md:pt-2">
@@ -755,7 +759,10 @@ function EntityPicker({
   confirmLabel,
   onPickMany,
   onCancel,
-}: Omit<EntityPickerDialogProps, 'open' | 'onOpenChange' | 'title'> & {
+}: Omit<
+  EntityPickerDialogProps,
+  'open' | 'onOpenChange' | 'finalFocus' | 'title'
+> & {
   onCancel?: () => void
 }) {
   const [q, setQ] = useState('')
@@ -907,9 +914,12 @@ function EntityPicker({
       className="min-h-0 flex-1"
     >
       <CommandInput
-        placeholder={t('notebook.entityPicker.searchNounSByPlaceholder', {
-          noun,
-        })}
+        placeholder={t(
+          search || pool.some((option) => option.identifier)
+            ? 'notebook.entityPicker.searchNounSByPlaceholder'
+            : 'notebook.entityPicker.searchNounSPlaceholder',
+          { noun },
+        )}
         aria-label={t('notebook.entityPicker.searchNounSAriaLabel', { noun })}
       />
       <PickerFilterBar
@@ -986,7 +996,7 @@ function ChosenMark({
 
 export type PickerSelectProps = Omit<
   EntityPickerDialogProps,
-  'open' | 'onOpenChange' | 'title' | 'onPick' | 'value'
+  'open' | 'onOpenChange' | 'finalFocus' | 'title' | 'onPick' | 'value'
 > & {
   value: string
   onChange: (id: string, option: PickerOption | null) => void
@@ -1020,6 +1030,7 @@ export function PickerSelect({
   ...picker
 }: PickerSelectProps) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
 
   const current =
     selected ??
@@ -1041,6 +1052,7 @@ export function PickerSelect({
   return (
     <>
       <button
+        ref={trigger}
         type="button"
         id={id}
         data-slot="picker-select"
@@ -1072,6 +1084,7 @@ export function PickerSelect({
         clearLabel={clearLabel}
         open={open}
         onOpenChange={setOpen}
+        finalFocus={trigger}
         title={
           title ??
           t('notebook.entityPicker.label', {
@@ -1126,6 +1139,7 @@ export function PickerMultiSelect({
   ...picker
 }: PickerMultiSelectProps) {
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
   const known = new Map<string, PickerOption>()
 
   for (const o of [...(picker.options ?? []), ...(selected ?? [])])
@@ -1167,6 +1181,7 @@ export function PickerMultiSelect({
           </Chip>
         ))}
         <button
+          ref={trigger}
           type="button"
           id={id}
           data-slot="picker-select"
@@ -1187,6 +1202,7 @@ export function PickerMultiSelect({
         {...picker}
         open={open}
         onOpenChange={setOpen}
+        finalFocus={trigger}
         title={title ?? t('notebook.entityPicker.title', { noun: picker.noun })}
         multiple
         values={values}

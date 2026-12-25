@@ -690,15 +690,15 @@
     text-decoration-color: currentColor;
   }
 }
-/* A list sets a record's ID as plain mono text, as the board does; the link and its peek stay,
-   and hovering draws the underline. */
-.workspace .registry-table a[data-record-link].mono,
-.workspace-page .registry-table a[data-record-link].mono {
+/* A list sets a record's ID and name as plain text, as the board does; the link and its peek
+   stay, and hovering draws the underline. */
+.workspace .registry-table a[data-record-link],
+.workspace-page .registry-table a[data-record-link] {
   text-decoration: none;
 }
 @media (hover: hover) {
-  .workspace .registry-table a[data-record-link].mono:hover,
-  .workspace-page .registry-table a[data-record-link].mono:hover {
+  .workspace .registry-table a[data-record-link]:hover,
+  .workspace-page .registry-table a[data-record-link]:hover {
     text-decoration: underline;
   }
 }

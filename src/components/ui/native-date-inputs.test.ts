@@ -17,11 +17,13 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-describe('dates', () => {
-  it('are picked with the shared DateField, never a native date input', () => {
+describe('dates and times', () => {
+  it('are picked with the shared DateField and TimeField, never the browser’s own', () => {
     const offenders = walk(join(ROOT, 'src'))
       .filter((file) =>
-        /type=["'{]+date["'}]+/.test(readFileSync(file, 'utf8')),
+        /type=["'{]+(date|time|datetime-local)["'}]+/.test(
+          readFileSync(file, 'utf8'),
+        ),
       )
       .map((file) => relative(ROOT, file))
 

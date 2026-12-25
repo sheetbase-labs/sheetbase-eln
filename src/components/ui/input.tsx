@@ -1,6 +1,7 @@
 import { HelpText } from './help-text'
 import { Input as InputPrimitive } from '@base-ui/react/input'
 import { cn } from '#/lib/utils'
+import { FieldInvalid, useFieldInvalid } from '#/lib/field-invalid'
 
 /**
  * `size="sm"` matches `Select size="sm"` and `Button size="sm"` for dense
@@ -11,8 +12,11 @@ export function Input({
   size = 'md',
   ...props
 }: Omit<InputPrimitive.Props, 'size'> & { size?: 'md' | 'sm' }) {
+  const invalid = useFieldInvalid()
+
   return (
     <InputPrimitive
+      aria-invalid={invalid}
       data-slot="input"
       data-size={size}
       className={cn(
@@ -41,7 +45,10 @@ export function Field({
   className?: string
 }) {
   return (
-    <label className={cn('flex flex-col gap-1 text-label', className)}>
+    <label
+      data-invalid={error ? '' : undefined}
+      className={cn('flex flex-col gap-1 text-label', className)}
+    >
       <span className="font-medium text-fg">
         {label}
         {required ? (
@@ -51,9 +58,11 @@ export function Field({
           </span>
         ) : null}
       </span>
-      {children}
+      <FieldInvalid value={Boolean(error)}>{children}</FieldInvalid>
       {error ? (
-        <span className="text-danger-text">{error}</span>
+        <span role="alert" className="text-danger-text">
+          {error}
+        </span>
       ) : hint ? (
         <span className="text-fg-muted">
           <HelpText>{hint}</HelpText>

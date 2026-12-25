@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 
 import { t } from '#/copy'
@@ -6,6 +8,7 @@ import { Button } from '#/components/ui/button'
 import { Input, Field } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import {
+  decodeChartRows,
   CARTESIAN_CHART_TYPES,
   CHART_TYPES,
   HEATMAP_AGGREGATES,
@@ -21,7 +24,12 @@ import {
 import { InspectorSection } from '#/components/ui/layout'
 import { ChartConfigGroup } from './chart-config-group'
 import type { ChartAnnotation, ChartSpec } from '#/lib/chart-spec'
-import type { CanonicalDatasetSource } from '#/lib/chart-data'
+import type { CanonicalDatasetSource, ResolvedDataset } from '#/lib/chart-data'
+import {
+  measurementSplit,
+  showMeasurement,
+  shownMeasurement,
+} from '#/lib/measurement-split'
 import { AuthoringProposal } from './authoring-proposal'
 import { changeAuthoringField, changeAuthoringType } from './authoring-spec'
 import { SectionHeading } from '#/components/ui/section-heading'
@@ -29,6 +37,8 @@ import { SectionHeading } from '#/components/ui/section-heading'
 export interface ChartConfiguratorProps {
   source: CanonicalDatasetSource
   spec: ChartSpec
+  /** Every row the chart can draw, to offer the measurements among them. */
+  rows?: ResolvedDataset['rows']
   onSpecChange: (spec: ChartSpec) => void
   idPrefix?: string
 }
@@ -67,6 +77,7 @@ function chartTypeLabel(type: ChartSpec['type']): string {
 export function ChartConfigurator({
   source,
   spec,
+  rows,
   onSpecChange,
   idPrefix = 'chart',
 }: ChartConfiguratorProps) {
@@ -106,6 +117,13 @@ export function ChartConfigurator({
         </div>
       </InspectorSection>
       <InspectorSection title={t('data.chartConfigurator.data')}>
+        <MeasurementField
+          source={source}
+          spec={spec}
+          rows={rows}
+          onSpecChange={onSpecChange}
+          idPrefix={idPrefix}
+        />
         <AuthoringBindings
           source={source}
           spec={spec}
@@ -241,6 +259,56 @@ function ChartTypeSelect({
           </optgroup>
         ))}
       </Select>
+    </Field>
+  )
+}
+
+/** Which measurement to draw, where one number column holds several. */
+function MeasurementField({
+  source,
+  spec,
+  rows,
+  onSpecChange,
+  idPrefix = 'chart',
+}: ChartConfiguratorProps) {
+  const valueId = spec.fields.y.fieldId
+
+  const split = useMemo(
+    () =>
+      rows
+        ? measurementSplit(source.columns, decodeChartRows(rows), valueId)
+        : null,
+    [source.columns, rows, valueId],
+  )
+
+  if (!split) return null
+
+  return (
+    <Field label={split.columnLabel} className="mb-3">
+      <SearchableSelect
+        noun="measurement"
+        id={`${idPrefix}-measurement`}
+        aria-label={split.columnLabel}
+        value={shownMeasurement(spec, split)?.value ?? ''}
+        onValueChange={(value) =>
+          onSpecChange(
+            showMeasurement(
+              spec,
+              split,
+              value || null,
+              source.columns.find((column) => column.id === valueId)?.label ??
+                '',
+            ),
+          )
+        }
+      >
+        <option value="">{t('data.chartConfigurator.allMeasurements')}</option>
+        {split.groups.map((group) => (
+          <option key={group.value} value={group.value}>
+            {group.unit ? `${group.value} (${group.unit})` : group.value}
+          </option>
+        ))}
+      </SearchableSelect>
     </Field>
   )
 }

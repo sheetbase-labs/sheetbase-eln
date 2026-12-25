@@ -29,10 +29,19 @@ const spec: ChartSpec = {
   },
 }
 
+const open = (...titles: string[]) => {
+  for (const title of titles)
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(`^${title}`) }),
+    )
+}
+
 describe('FigureControls', () => {
   it('writes an axis title, unit and range into the spec', () => {
     const onChange = vi.fn<(next: ChartSpec) => void>()
     render(<FigureControls spec={spec} onSpecChange={onChange} />)
+    expect(screen.queryByLabelText('Y-axis title')).toBeNull()
+    open('X axis', 'Y axis')
     fireEvent.change(screen.getByLabelText('Y-axis title'), {
       target: { value: 'OD600' },
     })
@@ -54,6 +63,7 @@ describe('FigureControls', () => {
       <FigureControls spec={spec} onSpecChange={onChange} />,
     )
 
+    open('Y axis', 'Legend', 'Caption')
     fireEvent.change(screen.getByLabelText('Legend position'), {
       target: { value: 'bottom' },
     })
@@ -91,6 +101,7 @@ describe('FigureControls', () => {
 
     render(<FigureControls spec={ranged} onSpecChange={onChange} />)
 
+    open('X axis', 'Y axis')
     expect(screen.getByLabelText('X minimum')).toHaveProperty('value', '0')
     expect(screen.getByLabelText('X maximum')).toHaveProperty('value', '1.5')
     expect(screen.getByLabelText('Y minimum')).toHaveProperty('value', '-2.25')

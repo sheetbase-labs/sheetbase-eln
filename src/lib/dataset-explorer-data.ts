@@ -25,6 +25,11 @@ import { CHART_SPEC_VERSION } from './chart-spec'
 import type { ChartSpec, ChartType } from './chart-spec'
 import type { RegistryFilterValue } from './registry'
 import {
+  measurementSplit,
+  openingMeasurement,
+  showMeasurement,
+} from './measurement-split'
+import {
   modelFieldUnitSchema,
   modelFieldValidationSchema,
 } from './model-fields'
@@ -669,6 +674,27 @@ export function groupingColumnFromRows(
   return null
 }
 
+// The text column that names each row, when there are few enough rows to name
+// them all along an axis. A linked record is stored as its id, so it can't.
+function labelColumnFromRows(
+  table: ScientificTableWire,
+  rows: readonly ScientificRowWire[],
+): ScientificColumnWire | null {
+  if (rows.length < 2 || rows.length > 12) return null
+
+  return (
+    table.columns.find((column) => {
+      if (column.logical_type !== 'text') return false
+
+      const values = rows.map(
+        (row) => row[column.id] ?? row[column.field_name] ?? null,
+      )
+
+      return !values.includes(null) && new Set(values).size === rows.length
+    }) ?? null
+  )
+}
+
 // Opens a one-number chart as a box per group, once a grouping is known.
 export function withGroupingColumn(
   spec: ChartSpec,
@@ -694,6 +720,69 @@ export function withGroupingColumn(
       },
     },
   }
+}
+
+/**
+ * The chart a one-number table opens on once its rows are known: one
+ * measurement where the column holds several, split by a grouping if there is
+ * one, else a box per group. Null when the rows suggest nothing better.
+ */
+export function openingChartFromRows(
+  spec: ChartSpec,
+  table: ScientificTableWire,
+  rows: readonly ScientificRowWire[],
+): ChartSpec | null {
+  const valueId = spec.fields.y.fieldId
+
+  const byId = rows.map((row) =>
+    Object.fromEntries(
+      table.columns.map((column) => [
+        column.id,
+        row[column.id] ?? row[column.field_name] ?? null,
+      ]),
+    ),
+  )
+
+  const split = measurementSplit(
+    table.columns.map((column) => ({
+      id: column.id,
+      label: column.label,
+      logicalType: column.logical_type,
+    })),
+    byId,
+    valueId,
+  )
+
+  if (!split) {
+    const column = groupingColumnFromRows(table, rows)
+
+    return column ? withGroupingColumn(spec, column, table) : null
+  }
+
+  const shown = openingMeasurement(split)
+
+  const others = {
+    ...table,
+    columns: table.columns.filter(({ id }) => id !== split.columnId),
+  }
+
+  const own = rows.filter((_, index) => byId[index]?.[split.columnId] === shown)
+  const grouping = groupingColumnFromRows(others, own)
+
+  const column =
+    grouping ??
+    labelColumnFromRows(others, own) ??
+    table.columns.find(({ id }) => id === split.columnId)!
+
+  const grouped = withGroupingColumn(spec, column, table)
+
+  return showMeasurement(
+    // With nothing to compare side by side, draw each value as a point.
+    grouping ? grouped : { ...grouped, type: 'strip', typeParams: {} },
+    split,
+    shown,
+    table.columns.find(({ id }) => id === valueId)?.label ?? '',
+  )
 }
 
 export function buildDefaultChartSpec(

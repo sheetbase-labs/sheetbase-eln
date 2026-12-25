@@ -1,4 +1,4 @@
-import type { ChartSpec, LegendPosition } from '#/lib/chart-spec'
+import type { AxisScale, ChartSpec, LegendPosition } from '#/lib/chart-spec'
 
 export type FigureAxis = 'x' | 'y'
 
@@ -40,6 +40,14 @@ export function setAxisBound(
   value: string,
 ): ChartSpec {
   return withAxis(spec, axis, { [bound]: parseRangeBound(value) })
+}
+
+export function setAxisScale(
+  spec: ChartSpec,
+  axis: FigureAxis,
+  scale: AxisScale,
+): ChartSpec {
+  return withAxis(spec, axis, { scale })
 }
 
 export function axisRangeProblem(

@@ -160,33 +160,39 @@ export function EmptyAnalysisState({
   )
 }
 
-export function AnalysisStudioDirtyActions({
+export function AnalysisStudioSaveActions({
+  dirty,
   saving,
   onDiscard,
   onSave,
 }: {
+  dirty: boolean
   saving: boolean
   onDiscard: () => void
   onSave: () => void
 }) {
   return (
-    <div
-      className="ml-auto flex items-center gap-1.5"
-      role="group"
-      aria-label={t('data.analysisStudio.unsavedChanges')}
+    <span
+      className="flex items-center gap-1.5"
+      role={dirty ? 'group' : undefined}
+      aria-label={dirty ? t('data.analysisStudio.unsavedChanges') : undefined}
     >
-      <span className="text-caption text-fg-muted">
-        {t('data.analysisStudio.unsavedChanges')}
-      </span>
-      <Button
-        type="button"
-        size="sm"
-        variant="quiet"
-        disabled={saving}
-        onClick={onDiscard}
-      >
-        {t('common.actions.discard')}
-      </Button>
+      {dirty ? (
+        <>
+          <span className="text-caption text-fg-muted max-md:sr-only">
+            {t('data.analysisStudio.unsavedChanges')}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="quiet"
+            disabled={saving}
+            onClick={onDiscard}
+          >
+            {t('common.actions.discard')}
+          </Button>
+        </>
+      ) : null}
       <Button
         type="button"
         size="sm"
@@ -197,7 +203,7 @@ export function AnalysisStudioDirtyActions({
         {saving ? <Spinner size={16} /> : <Icon name="save" />}
         {t('common.actions.save')}
       </Button>
-    </div>
+    </span>
   )
 }
 
@@ -242,8 +248,9 @@ export function AnalysisStudioToolbar({
   onModeChange,
   hasInspector,
   inspectorOpen,
-  onOpenInspector,
+  onToggleInspector,
   chartDirty,
+  unsaved,
   saving,
   onDiscard,
   onSave,
@@ -263,8 +270,10 @@ export function AnalysisStudioToolbar({
   onModeChange: (mode: StudioMode) => void
   hasInspector: boolean
   inspectorOpen: boolean
-  onOpenInspector: () => void
+  onToggleInspector: () => void
   chartDirty: boolean
+  /** The chart has never been saved, so it can be, even as it opened. */
+  unsaved: boolean
   saving: boolean
   onDiscard: () => void
   onSave: () => void
@@ -300,27 +309,6 @@ export function AnalysisStudioToolbar({
             label: STUDIO_MODE_LABEL[value],
           }))}
         />
-        {hasInspector ? (
-          <Button
-            data-local-inspector-trigger
-            type="button"
-            size="sm"
-            icon="info"
-            className="xl:hidden"
-            aria-haspopup="dialog"
-            aria-expanded={inspectorOpen}
-            onClick={onOpenInspector}
-          >
-            {t('data.analysisStudio.chartSettings')}
-          </Button>
-        ) : null}
-        {chartDirty ? (
-          <AnalysisStudioDirtyActions
-            saving={saving}
-            onDiscard={onDiscard}
-            onSave={onSave}
-          />
-        ) : null}
         {mode === 'chart' && selectedSource && spec ? (
           <AnalysisStudioEncodingToggle
             open={configOpen}
@@ -328,6 +316,31 @@ export function AnalysisStudioToolbar({
             onToggle={onToggleConfig}
           />
         ) : null}
+        <div className="ml-auto flex items-center gap-1.5">
+          {chartDirty || unsaved ? (
+            <AnalysisStudioSaveActions
+              dirty={chartDirty}
+              saving={saving}
+              onDiscard={onDiscard}
+              onSave={onSave}
+            />
+          ) : null}
+          {hasInspector ? (
+            <Button
+              data-local-inspector-trigger
+              type="button"
+              size="sm"
+              icon="settings"
+              aria-haspopup="dialog"
+              aria-expanded={inspectorOpen}
+              onClick={onToggleInspector}
+            >
+              <span className="max-md:sr-only">
+                {t('data.analysisStudio.chartSettings')}
+              </span>
+            </Button>
+          ) : null}
+        </div>
       </Toolbar>
     </div>
   )

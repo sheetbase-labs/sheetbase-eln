@@ -66,6 +66,8 @@ export function InboxHeader({
       actions={
         <>
           <Button
+            variant="quiet"
+            size="sm"
             nativeButton={false}
             render={
               notificationSettingsLink ?? (
@@ -76,6 +78,8 @@ export function InboxHeader({
             {t('projects.inbox.notificationSettings')}
           </Button>
           <Button
+            variant="quiet"
+            size="sm"
             disabled={marking || markableCount === 0}
             onClick={onMarkSeen}
           >

@@ -3,8 +3,10 @@ import { Input } from '#/components/ui/input'
 import { Icon } from '#/components/icons'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { FilterMenu } from '#/components/ui/filter-menu'
@@ -118,37 +120,17 @@ export function SearchToolbar({
               members={members}
             />
           ) : null}
-          {meaningAvailable ? (
-            <Button
-              variant="quiet"
-              size="sm"
-              aria-pressed={meaningOn}
-              icon={meaningOn ? 'check' : undefined}
-              title={t('projects.searchMeaning.toggleTip')}
-              className={cn(meaningOn && 'bg-selection hover:bg-selection')}
-              onClick={() => onMeaningChange(!meaningOn)}
-            >
-              {t('projects.searchMeaning.toggle')}
-            </Button>
-          ) : null}
-          <Button
-            size="sm"
-            variant="quiet"
-            icon={builderOpen ? 'chevronDown' : 'filter'}
-            aria-expanded={builderOpen}
-            aria-controls="search-filter-builder"
-            className={cn(
-              builderOpen &&
-                'border-transparent bg-selection hover:bg-selection',
-            )}
-            onClick={onBuilderToggle}
-          >
-            {builderOpen
-              ? t('projects.searchFilter.hideFilters')
-              : treeFilter
-                ? t('projects.searchFilter.editFilters')
-                : t('projects.searchFilter.addFilter')}
-          </Button>
+          <SearchFilterMenu
+            search={search}
+            setSearch={setSearch}
+            active={active}
+            treeFilter={treeFilter}
+            meaningAvailable={meaningAvailable}
+            meaningOn={meaningOn}
+            onMeaningChange={onMeaningChange}
+            builderOpen={builderOpen}
+            onBuilderToggle={onBuilderToggle}
+          />
           {saved}
         </div>
       </Toolbar>
@@ -271,19 +253,80 @@ function SearchFacetMenus({
         }))}
         onChange={(v) => setSearch({ owner: v })}
       />
-      <Button
-        variant="quiet"
-        size="sm"
-        aria-pressed={Boolean(search.archived)}
-        icon={search.archived ? 'check' : undefined}
-        className={cn(search.archived && 'bg-selection hover:bg-selection')}
-        onClick={() =>
-          setSearch({ archived: search.archived ? undefined : true })
+    </>
+  )
+}
+
+/** What a search needs less often: archived work, meaning and conditions. */
+function SearchFilterMenu({
+  search,
+  setSearch,
+  active,
+  treeFilter,
+  meaningAvailable,
+  meaningOn,
+  onMeaningChange,
+  builderOpen,
+  onBuilderToggle,
+}: {
+  search: SearchPageSearch
+  setSearch: (patch: Partial<SearchPageSearch>) => void
+  active: boolean
+  treeFilter: GroupNode | undefined
+  meaningAvailable: boolean
+  meaningOn: boolean
+  onMeaningChange: (on: boolean) => void
+  builderOpen: boolean
+  onBuilderToggle: () => void
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="quiet"
+            size="sm"
+            icon="filter"
+            className={cn(
+              (builderOpen || search.archived) &&
+                'bg-selection hover:bg-selection',
+            )}
+          />
         }
       >
-        {t('projects.searchPalette.includeArchived')}
-      </Button>
-    </>
+        {t('projects.searchFilter.filter')}
+        <Icon name="chevronDown" size={10} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-[220px]">
+        {active ? (
+          <DropdownMenuCheckboxItem
+            checked={Boolean(search.archived)}
+            onCheckedChange={(on) =>
+              setSearch({ archived: on ? true : undefined })
+            }
+          >
+            {t('projects.searchPalette.includeArchived')}
+          </DropdownMenuCheckboxItem>
+        ) : null}
+        {meaningAvailable ? (
+          <DropdownMenuCheckboxItem
+            checked={meaningOn}
+            onCheckedChange={onMeaningChange}
+            title={t('projects.searchMeaning.toggleTip')}
+          >
+            {t('projects.searchMeaning.toggle')}
+          </DropdownMenuCheckboxItem>
+        ) : null}
+        {active || meaningAvailable ? <DropdownMenuSeparator /> : null}
+        <DropdownMenuItem icon="filter" onClick={onBuilderToggle}>
+          {builderOpen
+            ? t('projects.searchFilter.hideFilters')
+            : treeFilter
+              ? t('projects.searchFilter.editFilters')
+              : t('projects.searchFilter.addFilter')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

@@ -22,7 +22,7 @@ export function MeaningSection({
       aria-label={t('projects.searchMeaning.heading')}
       data-testid="search-by-meaning"
     >
-      <div className="flex items-baseline gap-2 px-4 md:px-6">
+      <div className="flex flex-col px-4 md:flex-row md:items-baseline md:gap-2 md:px-6">
         <SectionHeading level="small" className="text-body font-medium">
           {t('projects.searchMeaning.heading')}
         </SectionHeading>
@@ -66,7 +66,7 @@ export function PluginsSection({
       aria-label={t('plugins.search.heading')}
       data-testid="search-by-plugins"
     >
-      <div className="flex items-baseline gap-2 px-4 md:px-6">
+      <div className="flex flex-col px-4 md:flex-row md:items-baseline md:gap-2 md:px-6">
         <SectionHeading level="small" className="text-body font-medium">
           {t('plugins.search.heading')}
         </SectionHeading>

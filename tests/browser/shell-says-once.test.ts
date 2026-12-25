@@ -68,14 +68,12 @@ test('Inbox says nothing twice: no subtitle, no sort hint, no empty type chips',
   }
 })
 
-test('Search: saved searches sit beside Add filter, with no header band of their own', async ({
+test('Search: saved searches sit beside Filter, with no header band of their own', async ({
   page,
 }) => {
   await open(page, '/search')
   const filters = page.getByRole('group', { name: 'Filters' })
-  await expect(
-    filters.getByRole('button', { name: 'Add filter' }),
-  ).toBeVisible()
+  await expect(filters.getByRole('button', { name: 'Filter' })).toBeVisible()
   await expect(
     filters.getByRole('button', { name: 'Saved searches' }),
   ).toBeVisible()

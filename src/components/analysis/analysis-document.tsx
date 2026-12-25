@@ -172,8 +172,13 @@ export function ChartStack({
     key: `${chartTitle(spec)}:${index}`,
   }))
 
+  // One chart takes the height the page has; several stack at a fixed height.
+  const single = entries.length === 1
+
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      className={cn('flex flex-col gap-3', single && 'min-h-[22rem] flex-1')}
+    >
       {entries.map(({ spec, index: i, key }) => {
         const materialised = materialiseLiveChart(spec, dataset)
 
@@ -191,6 +196,7 @@ export function ChartStack({
             }}
             className={cn(
               'rounded-md border p-3',
+              single && 'flex min-h-0 flex-1 flex-col',
               i === selected ? 'border-accent' : 'border-border',
             )}
           >
@@ -207,6 +213,7 @@ export function ChartStack({
               frozen={null}
               loading={loading}
               plotHeight={320}
+              fillPlot={single}
               showTableAlternative={false}
             />
           </Card>

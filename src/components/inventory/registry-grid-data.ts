@@ -219,7 +219,7 @@ export function uniformColumnIds<T extends RowData>(
 const CHAR_PX = 7.2
 
 /** Cell padding plus room for an icon or avatar beside the text. */
-const CELL_PAD_PX = 44
+const CELL_PAD_PX = 52
 
 const MAX_FIT_PX = 360
 

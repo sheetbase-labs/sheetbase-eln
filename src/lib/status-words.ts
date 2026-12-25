@@ -114,6 +114,20 @@ export function statusWord(
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : '—'
 }
 
+/**
+ * The tone a status word has on the shared ladder, ignoring any lab workflow:
+ * "On hold" and "Returned" need attention wherever they appear, even though a
+ * workflow files them under Active. `null` when the word isn't on the ladder.
+ */
+export function ladderTone(status: string): Tone | null {
+  const key = keyOf(status)
+
+  return Object.hasOwn(TONES, key)
+    ? // SAFETY: the own-key check establishes membership in the literal map.
+      TONES[key as keyof typeof TONES]
+    : null
+}
+
 export function statusTone(
   status: string | null | undefined,
   kind?: string | null,

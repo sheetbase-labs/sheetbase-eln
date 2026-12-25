@@ -352,13 +352,11 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
         id: 'place',
         header: t('library.stocktake.columns.place'),
         size: 260,
-        accessorFn: (c) => c.scopeName,
+        accessorFn: (c) => `${c.scopeName} ${c.scopePath}`,
         cell: ({ row }) => (
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate font-medium">
-              {row.original.scopeName}
-            </span>
-            <span className="truncate text-label text-fg-muted max-md:hidden">
+          <span className="truncate" title={row.original.scopePath}>
+            {row.original.scopeName}
+            <span className="ml-2 text-fg-muted max-md:hidden">
               {row.original.scopePath}
             </span>
           </span>
@@ -389,7 +387,7 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
       {
         id: 'result',
         header: t('library.stocktake.columns.result'),
-        size: 220,
+        size: 130,
         accessorFn: (c) => resultOf(c, summaries.data?.get(c.id)).label,
         cell: ({ row }) => {
           const result = resultOf(

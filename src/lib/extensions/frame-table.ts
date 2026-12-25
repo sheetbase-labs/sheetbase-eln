@@ -10,7 +10,26 @@ export interface FrameTableCell {
   href?: string
   shade?: number
   sort?: number | string | null
+  status?: { label: string; tone: FrameStatusTone }
+  link?: { kind: string; id: string; label?: string }
 }
+
+/** The dots a plugin cell can show: the same ones the app's Status draws. */
+export const FRAME_STATUS_TONES = [
+  'progress',
+  'review',
+  'ok',
+  'warn',
+  'bad',
+  'draft',
+  'stored',
+  'none',
+  'unplaced',
+  'analysis',
+  'lab',
+] as const
+
+export type FrameStatusTone = (typeof FRAME_STATUS_TONES)[number]
 
 export interface FrameTable {
   columns: { key: string; label: string; align?: 'right' }[]
@@ -36,6 +55,24 @@ const cellInput = z
       .optional()
       .catch(undefined),
     shade: z.number().optional().catch(undefined),
+    status: z
+      .object({
+        label: z.string().transform((v) => v.slice(0, 80)),
+        tone: z.enum(FRAME_STATUS_TONES).catch('none'),
+      })
+      .optional()
+      .catch(undefined),
+    link: z
+      .object({
+        kind: z.string().max(40),
+        id: z.string().max(200),
+        label: z
+          .string()
+          .optional()
+          .transform((v) => v?.slice(0, 200)),
+      })
+      .optional()
+      .catch(undefined),
     sort: z
       .union([
         z.string().transform((value) => value.slice(0, 200)),
@@ -88,6 +125,10 @@ function checkCell(raw: z.infer<typeof cellInput>): FrameTableCell {
   if (raw.href !== undefined) cell.href = raw.href
 
   if (raw.shade !== undefined) cell.shade = Math.min(1, Math.max(0, raw.shade))
+
+  if (raw.status !== undefined) cell.status = raw.status
+
+  if (raw.link !== undefined) cell.link = raw.link
 
   if (raw.sort !== undefined) cell.sort = raw.sort
 

@@ -202,7 +202,7 @@
      * Show a table below this screen, drawn by Sheetbase with its own table
      * (the same look as every table in the app, in light and dark). Give it
      * `{ columns: [{ key, label, align? }], rows: [{ id, cells: { [key]: cell } }] }`
-     * where a cell is `{ text, svg, image, href, shade, sort }`. Call it again
+     * where a cell is `{ text, svg, image, href, shade, sort, status, link }` (`status: { label, tone }` draws the app's status dot, `link: { kind, id }` the app's record link with its peek). Call it again
      * to replace the rows; `table(null)` removes it.
      */
     table: function (spec) {
@@ -213,6 +213,165 @@
       post({ type: 'resize', height: Math.ceil(height) })
     },
   }
+
+  // ---- The kit: the app's own look for the parts a screen draws itself. A
+  // table, status or link in a table is better drawn by Sheetbase (see
+  // `table`); these are for the rest of the screen. Styles come from the
+  // --sb-* tokens, so they follow light and dark.
+  var KIT_CSS =
+    '.sb-select{position:relative;display:inline-block;height:30px;min-width:120px}' +
+    '.sb-select select{appearance:none;-webkit-appearance:none;width:100%;height:100%;box-sizing:border-box;' +
+    'padding:0 26px 0 8px;font:inherit;font-size:13px;color:var(--sb-fg);background:var(--sb-surface);' +
+    'border:1px solid var(--sb-border);border-radius:6px;cursor:pointer;margin:0}' +
+    '.sb-select select:focus-visible{outline:2px solid var(--sb-focus,var(--sb-primary));outline-offset:1px}' +
+    '.sb-select select:disabled{cursor:default;background:var(--sb-surface-disabled,transparent);color:var(--sb-muted)}' +
+    '.sb-select::after{content:"";position:absolute;right:9px;top:50%;width:5px;height:5px;margin-top:-4px;' +
+    'border:solid var(--sb-muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}' +
+    '.sb-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sb-muted)}' +
+    '.sb-button{font:inherit;font-size:13px;height:30px;padding:0 12px;border-radius:6px;cursor:pointer;' +
+    'border:1px solid var(--sb-border);background:var(--sb-surface);color:var(--sb-fg)}' +
+    '.sb-button:disabled{opacity:.5;cursor:default}' +
+    '.sb-button.sb-primary{background:var(--sb-primary);color:var(--sb-primary-fg);border-color:transparent}' +
+    '.sb-status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' +
+    '.sb-dot{display:inline-block;width:10px;height:10px;box-sizing:border-box;border-radius:50%;flex:none;' +
+    'border:1.6px solid currentColor;background:transparent}' +
+    '.sb-dot.sb-solid{background:currentColor}' +
+    '.sb-dot.sb-half{background:conic-gradient(currentColor 0 50%,transparent 0)}' +
+    '.sb-dot.sb-three{background:conic-gradient(currentColor 0 75%,transparent 0)}' +
+    '.sb-dot.sb-dashed{border-style:dashed}' +
+    '.sb-link{color:var(--sb-link,var(--sb-primary));text-decoration:none;cursor:pointer;background:none;border:0;padding:0;font:inherit}' +
+    '.sb-link:hover{text-decoration:underline}' +
+    '.sb-link.sb-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}'
+
+  // tone -> [colour token, shape]. The same dots the app's Status draws.
+  var DOTS = {
+    progress: ['--sb-link', 'sb-half'],
+    review: ['--sb-review', 'sb-three'],
+    ok: ['--sb-success', 'sb-solid'],
+    warn: ['--sb-warning', 'sb-dashed'],
+    bad: ['--sb-danger', 'sb-solid'],
+    draft: ['--sb-neutral-dot', ''],
+    stored: ['--sb-muted', ''],
+    none: ['--sb-neutral-dot', ''],
+    unplaced: ['--sb-muted', 'sb-dashed'],
+    analysis: ['--sb-analysis', 'sb-solid'],
+    lab: ['--sb-lab', 'sb-solid'],
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  var ui = {
+    /**
+     * A dropdown in the app's look. `options` is `[{ value, label }]` (or plain
+     * strings). Returns the wrapper element; read the choice with `.value`,
+     * set it with `setOptions`. `onChange(value)` runs when the person picks.
+     */
+    select: function (options) {
+      var o = options || {}
+      var wrap = el('span', 'sb-select')
+      var native = el('select')
+      if (o.label) native.setAttribute('aria-label', o.label)
+      if (o.disabled) native.disabled = true
+      wrap.appendChild(native)
+      function setOptions(list, keep) {
+        var current = keep === false ? '' : native.value
+        native.textContent = ''
+        ;(list || []).forEach(function (item) {
+          var option = el('option')
+          var value = typeof item === 'string' ? item : item.value
+          option.value = value
+          option.textContent = typeof item === 'string' ? item : item.label
+          native.appendChild(option)
+        })
+        native.value = current
+        if (native.value !== current && native.options.length) native.selectedIndex = 0
+      }
+      setOptions(o.options)
+      if (o.value !== undefined) native.value = o.value
+      if (typeof o.onChange === 'function') {
+        native.addEventListener('change', function () {
+          o.onChange(native.value)
+        })
+      }
+      Object.defineProperty(wrap, 'value', {
+        get: function () {
+          return native.value
+        },
+        set: function (v) {
+          native.value = v
+        },
+      })
+      wrap.setOptions = setOptions
+      return wrap
+    },
+    /** A label above a control: `field('Registry', ui.select(...))`. */
+    field: function (label, control) {
+      var wrap = el('label', 'sb-field')
+      wrap.appendChild(el('span', '', label))
+      wrap.appendChild(control)
+      return wrap
+    },
+    /** A button. `primary: true` for the one main action on the screen. */
+    button: function (label, options) {
+      var o = options || {}
+      var b = el('button', 'sb-button' + (o.primary ? ' sb-primary' : ''), label)
+      b.type = 'button'
+      if (typeof o.onClick === 'function') b.addEventListener('click', o.onClick)
+      return b
+    },
+    /**
+     * Turn `<span data-sb-button="Label" data-primary id="x" hidden></span>`
+     * placeholders under `root` into kit buttons, keeping `id` and `hidden`.
+     * For screens that write their markup as one template string.
+     */
+    buttons: function (root) {
+      var made = []
+      ;(root || document).querySelectorAll('[data-sb-button]').forEach(function (holder) {
+        var b = ui.button(holder.getAttribute('data-sb-button') || '', {
+          primary: holder.hasAttribute('data-primary'),
+        })
+        if (holder.id) b.id = holder.id
+        if (holder.hidden) b.hidden = true
+        holder.replaceWith(b)
+        made.push(b)
+      })
+      return made
+    },
+    /** A status with its dot: tone is progress, review, ok, warn, bad, draft, stored, none, unplaced, analysis or lab. */
+    status: function (label, tone) {
+      var spec = DOTS[tone] || DOTS.none
+      var wrap = el('span', 'sb-status')
+      var dot = el('span', 'sb-dot ' + spec[1])
+      dot.setAttribute('aria-hidden', 'true')
+      dot.style.color = 'var(' + spec[0] + ')'
+      wrap.appendChild(dot)
+      wrap.appendChild(document.createTextNode(label))
+      return wrap
+    },
+    /** A link to a place in Sheetbase (a same-site path such as `/records/<id>`). */
+    link: function (label, path, options) {
+      var a = el('a', 'sb-link' + (options && options.mono === false ? '' : ' sb-mono'), label)
+      a.href = path
+      a.addEventListener('click', function (event) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
+        event.preventDefault()
+        api.navigate(path)
+      })
+      return a
+    },
+  }
+  api.ui = ui
+  ;(function addKitStyles() {
+    var style = document.createElement('style')
+    style.id = 'sheetbase-kit'
+    style.textContent = KIT_CSS
+    ;(document.head || document.documentElement).appendChild(style)
+  })()
   window.sheetbase = api
 
   // Code that expects fetch gets the proxied door for /operations/<id>; data:

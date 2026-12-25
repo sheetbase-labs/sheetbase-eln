@@ -19,6 +19,13 @@ const THEME_TOKENS = {
   '--sb-warning': '--warning',
   '--sb-danger': '--destructive',
   '--sb-info': '--info',
+  '--sb-link': '--link',
+  '--sb-review': '--review',
+  '--sb-analysis': '--analysis',
+  '--sb-lab': '--lab',
+  '--sb-neutral-dot': '--neutral-dot',
+  '--sb-surface-disabled': '--surface-disabled',
+  '--sb-focus': '--focus',
 } as const satisfies Record<string, string>
 
 export function readTheme() {

@@ -5,6 +5,8 @@ import { isFunction } from '@tanstack/react-table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { TableBox } from '#/components/ui/table'
+import { ObjectLink } from '#/components/ui/object-link'
+import { Status } from '#/components/ui/status'
 import { sortFrameRows } from '#/lib/extensions/frame-table'
 import type { FrameTable } from '#/lib/extensions/frame-table'
 import { t } from '#/copy'
@@ -31,7 +33,10 @@ export function PluginTable({ table }: { table: FrameTable }) {
       table.columns.map((column) => ({
         id: column.key,
         header: column.label,
-        accessorFn: (row: FrameRow) => row.cells[column.key]?.text ?? '',
+        accessorFn: (row: FrameRow) =>
+          row.cells[column.key]?.text ??
+          row.cells[column.key]?.status?.label ??
+          '',
         meta:
           column.align === 'right'
             ? { headerClassName: 'text-right', cellClassName: 'text-right' }
@@ -50,7 +55,15 @@ export function PluginTable({ table }: { table: FrameTable }) {
               {cell.image ? (
                 <img src={cell.image} alt="" className="h-14 w-auto" />
               ) : null}
-              {cell.text !== undefined ? cell.text : null}
+              {cell.text !== undefined && !cell.link ? cell.text : null}
+              {cell.status ? (
+                <Status tone={cell.status.tone}>{cell.status.label}</Status>
+              ) : null}
+              {cell.link ? (
+                <ObjectLink kind={cell.link.kind} id={cell.link.id}>
+                  {cell.link.label ?? cell.text ?? cell.link.id}
+                </ObjectLink>
+              ) : null}
             </>
           )
 

@@ -31,6 +31,8 @@ export interface RequestDecisionInput {
   id: string
   decision: RequestDecision
   note: string
+  /** Who decides, for a page that names them. */
+  by?: string
 }
 
 export function useDecideRequest(handlers: {
@@ -48,6 +50,8 @@ export function useDecideRequest(handlers: {
       draft.status = input.decision
       draft.decision_note = input.note.trim() || null
       draft.decided_at = new Date().toISOString()
+
+      if (input.by) draft.decided_by = input.by
     },
     save: async (input, confirmed): Promise<RequestRow> => {
       await (handlers.decide ?? decideRequest)(notebookDataClient, {
@@ -61,6 +65,7 @@ export function useDecideRequest(handlers: {
         status: input.decision,
         decision_note: input.note.trim() || null,
         decided_at: new Date().toISOString(),
+        decided_by: input.by ?? confirmed.decided_by,
       }
     },
     row: (row) => row,

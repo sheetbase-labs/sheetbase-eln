@@ -7,6 +7,8 @@ export const requestKeys = {
   forms: ['requests', 'forms'] as const,
   handled: ['requests', 'handled'] as const,
   list: (kinds: readonly string[]) => ['requests', 'list', ...kinds] as const,
+  // Under 'list', so whatever refreshes the lists refreshes an open request.
+  one: (recordId: string) => ['requests', 'list', 'one', recordId] as const,
 }
 
 export const REQUEST_STATUSES = [
@@ -138,6 +140,9 @@ interface RequestDetailWire {
   decision_note: string | null
 }
 
+const RECORD_COLUMNS =
+  'id,identifier,title,kind,status,custom_fields,created_at,created_by_user_id,project_id'
+
 export async function fetchRequests(
   client: DataClient,
   kinds: readonly string[],
@@ -147,9 +152,31 @@ export async function fetchRequests(
 
   const records = await client.list<RequestRecordWire>(
     'records',
-    `?kind=in.(${list})&deleted_at=is.null&order=created_at.desc&limit=2000&select=id,identifier,title,kind,status,custom_fields,created_at,created_by_user_id,project_id`,
+    `?kind=in.(${list})&deleted_at=is.null&order=created_at.desc&limit=2000&select=${RECORD_COLUMNS}`,
   )
 
+  return withDetails(client, records)
+}
+
+/** One request, for its own page. */
+export async function fetchRequest(
+  client: DataClient,
+  recordId: string,
+): Promise<RequestRow | null> {
+  const records = await client.list<RequestRecordWire>(
+    'records',
+    `?id=eq.${encodeURIComponent(recordId)}&deleted_at=is.null&select=${RECORD_COLUMNS}`,
+  )
+
+  const rows = await withDetails(client, records)
+
+  return rows.at(0) ?? null
+}
+
+async function withDetails(
+  client: DataClient,
+  records: RequestRecordWire[],
+): Promise<RequestRow[]> {
   if (records.length === 0) return []
 
   const details = await client.list<RequestDetailWire>(

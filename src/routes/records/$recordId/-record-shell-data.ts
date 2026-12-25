@@ -1,3 +1,4 @@
+import type { Crumb } from '#/components/ui/breadcrumb'
 import type { RecordFact } from '#/components/record-page/record-page'
 import type { TabsProps } from '#/components/ui/tabs'
 import { formatDate } from '#/lib/format-date'
@@ -16,16 +17,40 @@ export type RecordShellTab =
   | 'signatures'
   | 'history'
 
+/** A request leads back to Requests, any other record to its model's list. */
+export function recordShellTrail(
+  record: NotebookRecord,
+  modelName: string,
+  isRequest: boolean,
+): Crumb[] {
+  return [
+    isRequest
+      ? { label: modelName, link: { to: '/requests' } }
+      : {
+          label: modelName,
+          link: {
+            to: '/models/$modelId/records',
+            params: { modelId: record.kind },
+          },
+        },
+    { label: record.identifier, mono: true },
+  ]
+}
+
 export function recordShellFacts({
   record,
   projectTitle,
   ownerName,
   modelFacts = [],
+  isRequest = false,
 }: {
   record: NotebookRecord
   projectTitle: string | null
   ownerName: string
   modelFacts?: readonly RecordFact[]
+
+  /** A request's owner is whoever asked for it. */
+  isRequest?: boolean
 }): RecordFact[] {
   const facts: RecordFact[] = []
 
@@ -37,7 +62,12 @@ export function recordShellFacts({
   }
 
   facts.push(
-    { label: t('notebook.recordPage.ownerFact'), value: ownerName },
+    {
+      label: isRequest
+        ? t('requests.columns.asker')
+        : t('notebook.recordPage.ownerFact'),
+      value: ownerName,
+    },
     {
       label: t('notebook.recordPage.updatedFact'),
       value: formatDate(record.updatedAt, { year: false }),

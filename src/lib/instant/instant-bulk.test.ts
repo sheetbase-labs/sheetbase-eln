@@ -118,4 +118,28 @@ describe('createInstantBulk', () => {
     expect(report).toHaveBeenCalledTimes(1)
     expect(report).toHaveBeenCalledWith('Not saved: offline')
   })
+
+  it('keeps a changed row changed when the fetched list no longer has it', async () => {
+    const queryClient = new QueryClient()
+    const store = entity.store(queryClient)
+    store.ingest(start.map((row) => ({ ...row, id: `y${row.id}` })))
+
+    const bulk = createInstantBulk(queryClient, entity, {
+      keys: ['ya', 'yb'],
+      apply: (draft) => {
+        draft.archived = true
+      },
+      save: () => Promise.resolve(new Map()),
+      // Archived rows leave the list, so nothing fetched mentions them.
+      refresh: () => Promise.resolve(),
+      describeFailures: () => 'unused',
+      describeError: (error) => error.message,
+      report: vi.fn(),
+    })
+
+    await bulk.run()
+
+    expect(store.collection.get('ya')?.archived).toBe(true)
+    expect(store.confirmed('yb')?.archived).toBe(true)
+  })
 })

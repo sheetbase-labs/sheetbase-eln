@@ -462,7 +462,7 @@ function CurveFitCard({
         </p>
         <p className="font-mono text-caption text-fg-muted">{row.equation}</p>
       </div>
-      <StatList className="gap-y-2">
+      <StatList className="mb-3 gap-y-2">
         <Stat
           label={row.ecLabel}
           value={formatDose(row.ec50)}

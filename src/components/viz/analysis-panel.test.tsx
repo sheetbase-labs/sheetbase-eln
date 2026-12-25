@@ -248,7 +248,9 @@ async function runDescriptive() {
   renderPanel()
   await screen.findByLabelText('Analysis dataset')
   await choose(userEvent.setup(), 'Analysis dataset', /Stability/)
-  fireEvent.click(screen.getByRole('button', { name: /Descriptive \/ ANOVA/i }))
+  fireEvent.change(screen.getByLabelText('Analysis'), {
+    target: { value: 'descriptive' },
+  })
   await waitFor(() =>
     expect(screen.getByLabelText('Measured value column')).toBeTruthy(),
   )
@@ -490,9 +492,9 @@ describe('AnalysisPanel', () => {
           />
         </TestQueryProvider>,
       )
-      fireEvent.click(
-        screen.getByRole('button', { name: /Descriptive \/ ANOVA/i }),
-      )
+      fireEvent.change(screen.getByLabelText('Analysis'), {
+        target: { value: 'descriptive' },
+      })
       fireEvent.change(screen.getByLabelText('Analysis name'), {
         target: { value: 'Keep my draft' },
       })
@@ -560,9 +562,9 @@ describe('AnalysisPanel', () => {
         />
       </TestQueryProvider>,
     )
-    fireEvent.click(
-      screen.getByRole('button', { name: /Descriptive \/ ANOVA/i }),
-    )
+    fireEvent.change(screen.getByLabelText('Analysis'), {
+      target: { value: 'descriptive' },
+    })
     expect(
       screen.getByLabelText('Measured value column').textContent,
     ).toContain('Original recovery')

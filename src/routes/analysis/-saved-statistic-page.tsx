@@ -4,7 +4,11 @@ import { t } from '#/copy'
 import { RecordPage } from '#/components/record-page/record-page'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { toast } from '#/components/ui/sonner'
-import { AnalysisPanel } from '#/components/viz/analysis-panel'
+import {
+  AnalysisPanelView,
+  useAnalysisSession,
+} from '#/components/viz/analysis-panel'
+import { RecordSide } from '#/components/record-page/record-side-panel'
 import type { AnalysisDefinitionWire } from '#/lib/analysis-definitions-data'
 import { toCanonicalDatasetSource } from '#/lib/chart-data'
 import { formatDate } from '#/lib/format-date'
@@ -30,6 +34,16 @@ export function SavedStatisticPage({
     () => datasets.map(toCanonicalDatasetSource),
     [datasets],
   )
+
+  const model = useAnalysisSession({
+    standalone: true,
+    datasets: sources,
+    workspaceId,
+    userId,
+    initialDatasetId: datasetId,
+    onDatasetChange: setDatasetId,
+    initialDefinitionId: statistic.id,
+  })
 
   const identifier = statistic.display_id ?? `v${statistic.version}`
 
@@ -57,6 +71,12 @@ export function SavedStatisticPage({
           }),
         },
       ]}
+      sideLabel={t('data.analysisPage.setup')}
+      side={
+        <RecordSide
+          extra={<AnalysisPanelView model={model} standalone part="setup" />}
+        />
+      }
       more={
         <DropdownMenuItem
           icon="link"
@@ -71,15 +91,7 @@ export function SavedStatisticPage({
         </DropdownMenuItem>
       }
     >
-      <AnalysisPanel
-        standalone
-        datasets={sources}
-        workspaceId={workspaceId}
-        userId={userId}
-        initialDatasetId={datasetId}
-        onDatasetChange={setDatasetId}
-        initialDefinitionId={statistic.id}
-      />
+      <AnalysisPanelView model={model} standalone part="results" />
     </RecordPage>
   )
 }

@@ -296,11 +296,11 @@ test('INV-02b Samples: with a saved sort, a Ctrl-click ticks the row that was cl
     // Rows that show a sample; the table also holds spacer rows that don't.
     const samples = page.getByRole('row').filter({ hasText: /SMP-\d+/ })
 
-    // The saved order has arrived once the rows stop moving.
+    // The saved order has arrived once the first name is on top. Until then
+    // the newest sample is, and one added by another journey moves every row
+    // down between reading a place and using it.
+    await expect(samples.first()).toContainText(/A-\d+ filtrate/)
     await expect(samples.nth(2)).toBeVisible()
-    await expect
-      .poll(async () => samples.first().innerText(), { intervals: [500] })
-      .toBe(await samples.first().innerText())
 
     const id = (await samples.nth(1).innerText()).match(/SMP-\d+/)?.[0]
 

@@ -189,6 +189,23 @@ function useOpeningTab(kind: string): RecordShellTab {
   return revision || hash ? 'notebook' : 'details'
 }
 
+function lockedLine(record: NotebookRecord, canWrite: boolean) {
+  return record.lockedAt ? (
+    <RecordLockedLine
+      recordId={record.id}
+      lockedAt={record.lockedAt}
+      canAmend={canWrite && !record.archivedAt}
+    />
+  ) : null
+}
+
+/** A registry entry's lineage has its own section on Details, not Links. */
+function shellLinks(links: NotebookLink[] | undefined, isRegistry: boolean) {
+  return (links ?? []).filter(
+    (link) => !isRegistry || link.linkType !== 'upstream',
+  )
+}
+
 function useShellFacts(
   record: NotebookRecord,
   isRequest: boolean,
@@ -249,13 +266,7 @@ function RecordShell({
     isRegistry,
     canWrite,
     moreItems: offered.length ? <RecordActionItems actions={offered} /> : null,
-    otherStateLine: record.lockedAt ? (
-      <RecordLockedLine
-        recordId={record.id}
-        lockedAt={record.lockedAt}
-        canAmend={canWrite && !record.archivedAt}
-      />
-    ) : null,
+    otherStateLine: lockedLine(record, canWrite),
   })
 
   const modelName = model.data?.name ?? recordKindLabel(record.kind)
@@ -278,10 +289,7 @@ function RecordShell({
   // what a record is never takes a tap to see. A request has its own Details.
   const propertiesInBody = tab === 'details' && !sideInView.inView && !isRequest
 
-  // A registry entry's lineage has its own section on Details.
-  const links = (panels.links.data ?? []).filter(
-    (link) => !isRegistry || link.linkType !== 'upstream',
-  )
+  const links = shellLinks(panels.links.data, isRegistry)
 
   return (
     <>

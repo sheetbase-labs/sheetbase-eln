@@ -4,35 +4,9 @@ import { DescriptionList, Section } from '#/components/ui/layout'
 import { formatSampleEventDayTime } from '#/components/samples/sample-history'
 import { formatMagnitude, formatNumber } from '#/lib/format-numbers'
 import type { SampleMeasurement } from '#/lib/samples'
-import type { RecordWire } from '#/lib/notebook-data'
 import { t } from '#/copy'
 
-import { sampleOriginItems } from './-sample-property-items'
-
 export const OVERVIEW_ROWS = 5
-
-/** Where the sample came from. Empty lines are left out, and so is the block. */
-export function SampleOriginSection({
-  created,
-  purposes,
-  sample,
-}: {
-  created: { purposeRecordId: string | null; createdAt: string } | undefined
-  purposes: Map<string, RecordWire> | undefined
-  sample: { holdStartedAt: string | null }
-}) {
-  const items = sampleOriginItems({ created, purposes, sample }).filter(
-    ([, value]) => value !== '—',
-  )
-
-  if (items.length === 0) return null
-
-  return (
-    <Section title={t('library.samples.summary.origin')}>
-      <DescriptionList labelWidth={104} items={items} />
-    </Section>
-  )
-}
 
 function measured(row: SampleMeasurement): string {
   const value =

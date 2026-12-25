@@ -65,7 +65,7 @@ import {
   disposeSample,
   editSample,
   fetchSampleDerivedSamples,
-  fetchSampleParentCount,
+  fetchSampleParentIds,
   sampleParentsQueryKey,
   fetchSampleEvents,
   fetchSampleMeasurements,
@@ -102,6 +102,7 @@ import type { DataClient } from '#/lib/data-client'
 import { downloadLineageCsv } from '#/routes/samples/-lineage-csv'
 import { SampleFieldsEditProvider } from '#/routes/samples/$sampleId/-sample-fields-edit'
 import { SampleSideProperties } from '#/routes/samples/$sampleId/-sample-side-properties'
+import { useSampleProject } from '#/routes/samples/$sampleId/-sample-details-data'
 import { sampleFacts } from '#/routes/samples/-sample-facts'
 import {
   sampleEventsQueryKey,
@@ -258,9 +259,9 @@ function useSamplePage(
     queryFn: () => fetchSampleDerivedSamples(client, sampleId),
   })
 
-  const parentCount = useQuery({
+  const parents = useQuery({
     queryKey: sampleParentsQueryKey(sampleId),
-    queryFn: () => fetchSampleParentCount(client, sampleId),
+    queryFn: () => fetchSampleParentIds(client, sampleId),
   })
 
   const reservations = useQuery({
@@ -275,18 +276,7 @@ function useSamplePage(
 
   const projectId = sample?.projectId ?? null
 
-  const project = useQuery({
-    queryKey: ['ui-port', 'sample-project', projectId],
-    enabled: Boolean(projectId),
-    queryFn: async () => {
-      const rows = await client.list<{ id: string; title: string }>(
-        'projects',
-        `?id=eq.${projectId}&select=id,title`,
-      )
-
-      return rows[0] ?? null
-    },
-  })
+  const project = useSampleProject(projectId, client)
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: sampleQueryKey(sampleId) })
@@ -693,7 +683,7 @@ function useSamplePage(
     events,
     names,
     derivedSamples,
-    parentCount,
+    parents,
     reservations,
     measurements,
     projectId,
@@ -1091,7 +1081,7 @@ function SampleRecordPage({
   page: SamplePage
   sample: SampleRecord
 }) {
-  const { setDialog, events, names, derivedSamples, parentCount } = page
+  const { setDialog, events, names, derivedSamples, parents } = page
 
   const flags = samplePageFlags(page, sample)
   const { status, params, withdrawable, hasReading, usageCount } = flags
@@ -1168,8 +1158,8 @@ function SampleRecordPage({
             {
               label: t('library.samples.record.lineage'),
               count:
-                derivedSamples.data && parentCount.data != null
-                  ? derivedSamples.data.length + parentCount.data
+                derivedSamples.data && parents.data
+                  ? derivedSamples.data.length + parents.data.length
                   : undefined,
               link: { to: '/samples/$sampleId/lineage', params },
             },
@@ -1203,7 +1193,10 @@ function SampleRecordPage({
           actions={{
             openWithdraw: () => setDialog('withdraw'),
             openReserve: () => setDialog('reserve'),
+            openAliquot: () => setDialog('aliquot'),
+            openMove: () => setDialog('move'),
             canWithdraw: withdrawable,
+            live,
           }}
         >
           <Outlet />

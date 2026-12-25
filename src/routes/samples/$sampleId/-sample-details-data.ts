@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import type { DataClient } from '#/lib/data-client'
 import { chunkIds } from '#/lib/chunk-ids'
 import { notebookDataClient } from '#/lib/notebook-data'
 import type { RecordWire } from '#/lib/notebook-data'
@@ -33,6 +34,24 @@ export function usePurposeRecords(purposeIds: string[]) {
       ).flat()
 
       return new Map(rows.map((row) => [row.id, row]))
+    },
+  })
+}
+
+export function useSampleProject(
+  projectId: string | null,
+  client: DataClient = notebookDataClient,
+) {
+  return useQuery({
+    queryKey: ['ui-port', 'sample-project', projectId],
+    enabled: Boolean(projectId),
+    queryFn: async () => {
+      const rows = await client.list<{ id: string; title: string }>(
+        'projects',
+        `?id=eq.${projectId}&select=id,title`,
+      )
+
+      return rows[0] ?? null
     },
   })
 }

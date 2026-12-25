@@ -1,6 +1,7 @@
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
 import { useMemo, useState } from 'react'
-import { Link, useRouteContext } from '@tanstack/react-router'
+import { ObjectLink } from '#/components/ui/object-link'
+import { useRouteContext } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
@@ -900,13 +901,9 @@ export function ReagentOrdersPanel({
           const order = row.original
 
           return order.materialRecordId ? (
-            <Link
-              to="/materials/$lotId"
-              params={{ lotId: order.materialRecordId }}
-              className="hover:underline"
-            >
+            <ObjectLink kind="material" id={order.materialRecordId}>
               {order.materialTitle}
-            </Link>
+            </ObjectLink>
           ) : (
             order.materialTitle
           )
@@ -1008,13 +1005,9 @@ export function ReagentOrdersPanel({
 
           if (!isOpenOrder(order.status)) {
             return order.status === 'received' && order.receivedRecordId ? (
-              <Link
-                to="/materials/$lotId"
-                params={{ lotId: order.receivedRecordId }}
-                className="text-label hover:underline"
-              >
+              <ObjectLink kind="material" id={order.receivedRecordId}>
                 {t('library.materials.orders.openNewLot')}
-              </Link>
+              </ObjectLink>
             ) : null
           }
 

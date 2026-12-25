@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 
@@ -200,7 +202,7 @@ export function ImportReceipt({
                   to="/datasets/$datasetId"
                   params={{ datasetId: receipt.dataset_id }}
                   search={{ view: 'imports' }}
-                  className="text-link"
+                  className={cn(objectLinkClass)}
                 >
                   {t('data.importReceipt.openDataset')}
                 </Link>,

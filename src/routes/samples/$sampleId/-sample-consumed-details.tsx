@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { ObjectLink } from '#/components/ui/object-link'
 
 import { DescriptionList } from '#/components/ui/layout'
 import { formatHoldDate } from '#/components/samples/sample-hold-data'
@@ -63,13 +63,9 @@ export function ConsumedDetails({ sample }: { sample: SampleRecord }) {
                 {purpose ? (
                   <>
                     {' · '}
-                    <Link
-                      to="/experiments/$expId"
-                      params={{ expId: purpose.id }}
-                      className="mono text-link"
-                    >
+                    <ObjectLink kind="experiment" id={purpose.id} mono={true}>
                       {purpose.identifier}
-                    </Link>
+                    </ObjectLink>
                   </>
                 ) : null}
               </span>

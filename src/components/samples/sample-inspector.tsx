@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
+import { ObjectLink } from '#/components/ui/object-link'
 
 import { Button } from '#/components/ui/button'
 import {
@@ -186,13 +187,9 @@ export function SampleInspector({ sample }: { sample: SampleRecord }) {
             <ul className="flex flex-col gap-1">
               {citations.data.map((experiment) => (
                 <li key={experiment.id} className="text-label">
-                  <Link
-                    to="/experiments/$expId"
-                    params={{ expId: experiment.id }}
-                    className="text-link mono"
-                  >
+                  <ObjectLink kind="experiment" id={experiment.id} mono={true}>
                     {experiment.identifier}
-                  </Link>
+                  </ObjectLink>
                   {' · '}
                   {experiment.title}
                 </li>

@@ -231,6 +231,13 @@
     '.sb-button{font:inherit;font-size:13px;height:30px;padding:0 12px;border-radius:6px;cursor:pointer;' +
     'border:1px solid var(--sb-border);background:var(--sb-surface);color:var(--sb-fg)}' +
     '.sb-button:disabled{opacity:.5;cursor:default}' +
+    '.sb-segment{display:inline-flex;gap:2px;box-sizing:border-box;height:30px;padding:2px;border-radius:6px;' +
+    'border:1px solid var(--sb-border);background:var(--sb-surface-muted,transparent)}' +
+    '.sb-segment button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;height:24px;padding:0 10px;' +
+    'border-radius:4px;font-size:12px;font-weight:500;color:var(--sb-muted);cursor:pointer}' +
+    '.sb-segment button:hover{color:var(--sb-fg)}' +
+    '.sb-segment button[aria-checked=true]{background:var(--sb-surface);color:var(--sb-fg);box-shadow:0 0 0 1px var(--sb-border)}' +
+    '.sb-segment button:focus-visible{outline:2px solid var(--sb-focus,var(--sb-primary));outline-offset:1px}' +
     '.sb-button.sb-primary{background:var(--sb-primary);color:var(--sb-primary-fg);border-color:transparent}' +
     '.sb-status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}' +
     '.sb-dot{display:inline-block;width:10px;height:10px;box-sizing:border-box;border-radius:50%;flex:none;' +
@@ -316,6 +323,61 @@
       var wrap = el('label', 'sb-field')
       wrap.appendChild(el('span', '', label))
       wrap.appendChild(control)
+      return wrap
+    },
+    /**
+     * A switch between two or three choices that are all worth seeing at once.
+     * Same options as `select`; read the choice with `.value`. Arrow keys move
+     * between the choices.
+     */
+    segment: function (options) {
+      var o = options || {}
+      var wrap = el('span', 'sb-segment')
+      var chosen = ''
+      wrap.setAttribute('role', 'radiogroup')
+      if (o.label) wrap.setAttribute('aria-label', o.label)
+      function choose(value, byPerson) {
+        chosen = value
+        Array.prototype.forEach.call(wrap.children, function (item) {
+          var on = item.getAttribute('data-value') === value
+          item.setAttribute('aria-checked', String(on))
+          item.tabIndex = on ? 0 : -1
+          if (on && byPerson) item.focus()
+        })
+        if (byPerson && typeof o.onChange === 'function') o.onChange(value)
+      }
+      ;(o.options || []).forEach(function (item) {
+        var value = typeof item === 'string' ? item : item.value
+        var b = el('button', '', typeof item === 'string' ? item : item.label)
+        b.type = 'button'
+        b.setAttribute('role', 'radio')
+        b.setAttribute('data-value', value)
+        b.addEventListener('click', function () {
+          if (value !== chosen) choose(value, true)
+        })
+        wrap.appendChild(b)
+      })
+      wrap.addEventListener('keydown', function (event) {
+        var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+        if (!step) return
+        event.preventDefault()
+        var items = Array.prototype.slice.call(wrap.children)
+        var at = items.findIndex(function (item) {
+          return item.getAttribute('data-value') === chosen
+        })
+        var next = items[(at + step + items.length) % items.length]
+        if (next) choose(next.getAttribute('data-value'), true)
+      })
+      var first = wrap.children[0]
+      choose(o.value !== undefined ? o.value : first ? first.getAttribute('data-value') : '')
+      Object.defineProperty(wrap, 'value', {
+        get: function () {
+          return chosen
+        },
+        set: function (v) {
+          choose(v)
+        },
+      })
       return wrap
     },
     /** A button. `primary: true` for the one main action on the screen. */

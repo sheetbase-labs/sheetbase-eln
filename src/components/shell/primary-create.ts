@@ -41,6 +41,9 @@ export interface PrimaryCreate {
    * action is the only blue thing.
    */
   emphasis: 'primary' | 'quiet'
+
+  /** The page is the create flow itself, so the button has nothing to add. */
+  hidden?: boolean
 }
 
 const SEGMENT_KIND = new Map<string, PrimaryKind>([
@@ -101,6 +104,13 @@ export function primaryCreate(
       'quiet',
     )
   }
+
+  // Import is itself the create flow: a button that opens it again is noise.
+  if (segment === 'import')
+    return {
+      ...withEmphasis(describe('importData', search), 'quiet'),
+      hidden: true,
+    }
 
   const isList = !id || id === 'new'
   let kind = SEGMENT_KIND.get(segment) ?? 'experiment'

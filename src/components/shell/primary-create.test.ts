@@ -28,6 +28,12 @@ describe('primaryCreate', () => {
     expect(primaryCreate('/analysis').to).toBe('/analysis/new')
   })
 
+  it('hides the create button on the import page, which is the create flow', () => {
+    expect(primaryCreate('/import').hidden).toBe(true)
+    expect(primaryCreate('/import/abc').hidden).toBe(true)
+    expect(primaryCreate('/samples').hidden).toBeUndefined()
+  })
+
   it('books an instrument on the schedule, not another experiment', () => {
     expect(primaryCreate('/schedule')).toMatchObject({
       kind: 'booking',

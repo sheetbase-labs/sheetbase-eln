@@ -60,9 +60,16 @@ export function requestDetails(
     .filter(([, value]) => value !== '')
 }
 
+/** The day it is needed, where the lab's form asks for one. */
+export function requestNeededBy(request: RequestRow): string | undefined {
+  const day = asText(request.custom_fields?.needed_by)
+
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined
+}
+
 export function requestSummary(request: RequestRow): string {
-  return Object.values(request.custom_fields ?? {})
-    .map(asText)
+  return Object.entries(request.custom_fields ?? {})
+    .flatMap(([key, value]) => (key === 'needed_by' ? [] : [asText(value)]))
     .filter((value) => value !== '')
     .slice(0, 3)
     .join(' · ')

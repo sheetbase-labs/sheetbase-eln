@@ -69,6 +69,12 @@ function emptyTitleFor(tab: Tab, filtered: boolean): string {
   return t('shipments.empty.all')
 }
 
+function carrierText(shipment: ShipmentRow): string {
+  return [shipment.carrier, shipment.tracking_reference]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 function shipmentColumns(
   itemCounts: Map<string, number> | undefined,
   today: string,
@@ -112,6 +118,7 @@ function shipmentColumns(
       header: t('shipments.columns.items'),
       size: 100,
       accessorFn: (s) => itemCounts?.get(s.id) ?? 0,
+      meta: { phone: 'fact' },
       cell: ({ row }) => (
         <span className="num text-fg-muted">
           {itemCounts?.get(row.original.id) ?? ''}
@@ -122,12 +129,10 @@ function shipmentColumns(
       id: 'carrier',
       header: t('shipments.columns.carrier'),
       size: 200,
-      accessorFn: (s) => s.carrier ?? '',
+      accessorFn: carrierText,
       cell: ({ row }) => (
         <span className="truncate text-fg-muted">
-          {[row.original.carrier, row.original.tracking_reference]
-            .filter(Boolean)
-            .join(' · ')}
+          {carrierText(row.original)}
         </span>
       ),
     },
@@ -136,6 +141,7 @@ function shipmentColumns(
       header: t('shipments.columns.expected'),
       size: 150,
       accessorFn: (s) => s.expected_on ?? '',
+      meta: { phone: 'fact' },
       cell: ({ row }) => (
         <span
           className={
@@ -150,7 +156,7 @@ function shipmentColumns(
     {
       id: 'status',
       header: t('shipments.columns.status'),
-      size: 150,
+      size: 130,
       accessorFn: shipmentStatusLabel,
       cell: ({ row }) => (
         <Status tone={toneOf(row.original.status)}>

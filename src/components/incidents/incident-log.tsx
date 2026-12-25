@@ -46,6 +46,7 @@ import {
   createStarterModel,
   fetchIncidentModels,
   fetchIncidents,
+  incidentSeverity,
   incidentSummary,
   messageOf,
   qualityKeys,
@@ -191,10 +192,17 @@ export function IncidentLog({
           ]
         : []),
       {
+        id: 'severity',
+        header: t('quality.incidents.columns.severity'),
+        size: 90,
+        meta: { phone: 'fact' },
+        accessorFn: incidentSeverity,
+      },
+      {
         id: 'details',
         header: t('quality.incidents.columns.details'),
-        size: 160,
-        meta: { keepSize: true },
+        size: 120,
+        meta: { keepSize: true, phone: 'fact' },
         accessorFn: incidentSummary,
         cell: ({ row }) => (
           <span className="truncate text-fg-muted">

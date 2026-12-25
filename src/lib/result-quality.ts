@@ -429,9 +429,18 @@ export function readableValue<Value>(raw: Value): string {
   return parsed.success ? parsed.data : ''
 }
 
+/** Shown on its own, where the lab's incident record has the field. */
+export function incidentSeverity(entry: IncidentEntry): string {
+  const word = readableValue(entry.custom_fields?.severity)
+
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
 export function incidentSummary(entry: IncidentEntry): string {
-  return Object.values(entry.custom_fields ?? {})
-    .map(readableValue)
+  return Object.entries(entry.custom_fields ?? {})
+    .flatMap(([key, value]) =>
+      key === 'severity' ? [] : [readableValue(value)],
+    )
     .filter((v) => v !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(v))
     .slice(0, 3)
     .join(' · ')

@@ -48,3 +48,19 @@ test('ends the tabs on History and keeps the label beside them', async ({
   await expect(side.getByRole('heading', { name: 'Label' })).toBeVisible()
   await expect(side.getByRole('heading', { name: 'Activity' })).toBeVisible()
 })
+
+test('a sample with no activity still fills Details with its own empty sections', async ({
+  page,
+}) => {
+  await page.goto('/samples/SMP-2253')
+
+  const body = page.locator('[data-record-page-body]')
+
+  for (const name of ['Withdrawals', 'Results', 'Derived samples'])
+    await expect(body.getByRole('heading', { name })).toBeVisible({
+      timeout: 20_000,
+    })
+
+  await expect(body.getByText('None yet.')).toHaveCount(3)
+  await expect(body).not.toContainText('No withdrawals, results or derived')
+})

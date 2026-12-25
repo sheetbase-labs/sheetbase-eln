@@ -57,6 +57,7 @@ import { Button } from '#/components/ui/button'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { StepMark } from './step-mark'
 import { StepTimerControl } from './step-timer'
 import { PluginFilePreview } from '#/components/plugins/plugin-file-preview'
 import { OfficeFileBlock } from './office-preview/office-file-block'
@@ -595,21 +596,15 @@ function ProcedureStepView({
 
   return (
     <div className="flex items-start gap-3">
-      <span
-        aria-label={
+      <StepMark
+        number={number}
+        done={completed}
+        label={
           completed
             ? t('notebook.blockPreview.ariaLabel')
             : t('notebook.blockPreview.notCompletedAriaLabel')
         }
-        className={cn(
-          'flex size-6 shrink-0 items-center justify-center rounded-full border text-caption font-semibold tabular-nums',
-          completed
-            ? 'border-success bg-success text-success-foreground'
-            : 'border-border bg-surface-muted text-fg-muted',
-        )}
-      >
-        {completed ? <Icon name="check" size={14} strokeWidth={3} /> : number}
-      </span>
+      />
       <div className="min-w-0 flex-1">
         <p
           className={cn(

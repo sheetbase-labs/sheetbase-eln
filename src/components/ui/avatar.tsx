@@ -111,7 +111,7 @@ export function AvatarStack({
       role={label ? 'group' : undefined}
       aria-label={label}
       title={label}
-      className={cn('inline-flex items-center -space-x-1.5', className)}
+      className={cn('inline-flex items-center gap-0.5', className)}
     >
       {visible.map((person) => (
         <Avatar

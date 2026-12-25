@@ -3063,8 +3063,7 @@ export const library = {
       status: 'Status',
       properties: 'Properties',
       storageAndRelease: 'Storage and release',
-      hideEmptyFields: 'Hide empty fields',
-      showEmptyFields: 'Show empty fields ({emptyCount})',
+      nothingYet: 'No withdrawals or derived samples yet.',
       label: 'Label',
       withdrawals: 'Withdrawals',
 

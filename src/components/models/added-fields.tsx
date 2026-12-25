@@ -3,7 +3,6 @@ import { AddedFieldValueCell } from './added-field-value-cell'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
-import { IconButton } from '#/components/ui/icon-button'
 import {
   Dialog,
   DialogBody,
@@ -290,11 +289,9 @@ function AddedFieldActions({
   return (
     <span className="flex flex-wrap gap-1">
       {hasFields ? (
-        <IconButton
-          icon="edit"
-          label={t('common.actions.edit')}
-          onClick={onEdit}
-        />
+        <Button size="sm" variant="quiet" icon="edit" onClick={onEdit}>
+          {t('common.actions.edit')}
+        </Button>
       ) : null}
       {hasTypes ? (
         <Button size="sm" variant="quiet" onClick={onChangeType}>

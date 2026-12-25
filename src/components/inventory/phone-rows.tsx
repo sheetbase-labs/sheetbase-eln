@@ -4,6 +4,7 @@ import type { DataGridFeatures } from '#/components/reui/data-grid/data-grid'
 import type { ReactNode } from 'react'
 import type { DataGridTableInstance } from '#/components/reui/data-grid/data-grid-features'
 import { cn } from '#/lib/utils'
+import { PHONE_ROW_CLASS } from './list'
 import { isBand } from './registry-grid-data'
 import type { RegistryRow } from './registry-grid-data'
 
@@ -139,8 +140,7 @@ export function PhoneRows<T extends RowData>({
                 if (event.key === 'Enter') onRowClick?.(original)
               }}
               className={cn(
-                'flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-0.5 border-b border-border-subtle px-3 py-1.5 text-left',
-                'active:bg-nav-selected',
+                PHONE_ROW_CLASS,
                 row.getIsSelected() && 'bg-selection',
               )}
             >

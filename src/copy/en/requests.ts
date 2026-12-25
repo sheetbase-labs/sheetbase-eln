@@ -3,7 +3,7 @@ export const requests = {
   paneLabel: 'Requests',
   newRequest: 'New request',
   tableLabel: 'Requests',
-  searchPlaceholder: 'Search by number, title or details…',
+  searchPlaceholder: 'Search requests',
   loadError: 'The requests couldn’t be loaded.',
   readOnly: 'You can follow requests here but not make new ones.',
   tabs: {

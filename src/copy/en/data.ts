@@ -3169,7 +3169,7 @@ export const data = {
     citedRecords: 'Cited in records',
     drafts: 'Drafts',
     searchAnalyses: 'Search analyses',
-    placeholderSearchAnalysesIdName: 'Search analyses by ID, name or dataset',
+    placeholderSearchAnalysesIdName: 'Search analyses',
     loadingAnalyses: 'Loading analyses…',
     clearSearch: 'Clear search',
     startChart: 'Make a chart',

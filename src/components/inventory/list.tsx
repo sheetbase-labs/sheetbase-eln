@@ -111,7 +111,7 @@ export function ListHeader({
       </div>
       <PhoneTabsWidth value={DEFAULT_PHONE_TABS_WIDTH}>
         {tabs ? (
-          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:order-1 md:mx-0 md:min-w-[22rem] md:flex-[1_1_0%] md:px-0">
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:order-1 md:mx-0 md:flex-[1_0_auto] md:px-0">
             {tabs}
           </div>
         ) : (
@@ -607,6 +607,10 @@ export type MobileItem = {
   selected?: boolean
 }
 
+/** The one phone row: every list on a phone looks like this. */
+export const PHONE_ROW_CLASS =
+  'flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-0.5 border-0 border-b border-border-subtle bg-transparent px-3 py-1.5 text-left text-body text-fg no-underline hover:bg-row-hover hover:text-fg hover:no-underline active:bg-nav-selected [&_a]:no-underline [&_a]:decoration-transparent'
+
 export function MobileList({
   items,
   label,
@@ -614,46 +618,33 @@ export function MobileList({
   items: MobileItem[]
   label: string
 }) {
-  const cls =
-    'flex min-h-14 w-full cursor-pointer items-center gap-3 border-0 border-b border-border-subtle bg-transparent px-4 py-2 text-left text-body text-fg no-underline hover:bg-row-hover hover:text-fg hover:no-underline'
-
   return (
     <ul aria-label={label} className="m-0 list-none p-0 md:hidden">
       {items.map((it) => {
         const inner = (
           <>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate font-medium">{it.title}</span>
-              <span className="truncate text-label text-fg-muted">
-                {it.id ? <span className="mono">{it.id}</span> : null}
-                {it.id && it.sub ? ' · ' : null}
-                {it.sub}
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {it.title}
               </span>
+              {it.status ? (
+                <span className="shrink-0 text-label">{it.status}</span>
+              ) : null}
             </span>
-            {it.status ? (
-              <span className="shrink-0 text-label">{it.status}</span>
-            ) : null}
-            {it.link ? (
-              <span className="shrink-0 text-fg-muted" aria-hidden="true">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                >
-                  <path d="M6.5 4.5L10 8l-3.5 3.5" />
-                </svg>
-              </span>
-            ) : null}
+            <span className="flex min-w-0 items-center gap-1.5 text-label text-fg-muted">
+              {it.id ? <span className="mono shrink-0">{it.id}</span> : null}
+              {it.id && it.sub ? <span aria-hidden>·</span> : null}
+              {it.sub ? (
+                <span className="min-w-0 truncate">{it.sub}</span>
+              ) : null}
+            </span>
           </>
         )
 
         return (
           <li key={it.key}>
             {it.link ? (
-              <Link {...it.link} className={cls}>
+              <Link {...it.link} className={PHONE_ROW_CLASS}>
                 {inner}
               </Link>
             ) : (
@@ -661,7 +652,7 @@ export function MobileList({
                 type="button"
                 onClick={it.onSelect}
                 aria-pressed={it.selected}
-                className={cn(cls, it.selected && 'bg-selection')}
+                className={cn(PHONE_ROW_CLASS, it.selected && 'bg-selection')}
               >
                 {inner}
               </button>

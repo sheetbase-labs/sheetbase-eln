@@ -96,7 +96,7 @@ test('the first person in signs in, owns a new workspace and lets the lab join',
     source: 'manual',
   })
 
-  await page.goto('/settings/workspace/members')
+  await page.goto('/settings/workspace/joining')
   await page.getByRole('button', { name: /^Add lab\.test/ }).click()
   await expect(page.getByText('Domains saved')).toBeVisible()
 

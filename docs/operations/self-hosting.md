@@ -74,7 +74,7 @@ A `staging` or `production` release refuses to be ready until all of these hold.
 
 A person who signs in for the first time gets a workspace of their own, and
 they are its owner. If a lab has already claimed the person's email domain
-(Settings → Members and roles → Let colleagues join), they join that lab
+(Settings → Members and roles → Ways to join → Let colleagues join), they join that lab
 instead. So the usual order is: the person setting up signs in first, claims
 the lab's email domain, then tells colleagues to sign in.
 

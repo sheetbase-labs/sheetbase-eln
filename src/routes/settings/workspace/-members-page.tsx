@@ -53,9 +53,6 @@ import {
   SettingsHeader,
   CheckRow,
 } from '#/components/settings/settings-page'
-import { JoinDomainsSection } from '#/components/settings/join-domains'
-import { DirectorySyncSection } from '#/components/settings/directory-sync'
-import { SignInGroupsSection } from '#/components/settings/sign-in-groups'
 import { WorkspaceGroups } from '#/components/settings/workspace-groups'
 import { createDataClient } from '#/lib/data-client'
 import {
@@ -720,6 +717,12 @@ function InternalMembers({
             >
               {t('settings.members.rolesPermissions')}
             </Button>
+            <Button
+              nativeButton={false}
+              render={<Link to="/settings/workspace/joining" />}
+            >
+              {t('settings.members.waysToJoin')}
+            </Button>
             {canManage ? (
               <>
                 <Button
@@ -765,25 +768,13 @@ function InternalMembers({
           onOpen={setDetailId}
           onInvite={canManage ? () => setDialog({ kind: 'invite' }) : undefined}
         />
-        <SettingsBody className="shrink-0 border-t border-border-subtle max-md:pb-20">
-          <JoinDomainsSection
-            workspaceId={workspaceId}
-            canManage={canManage}
-            ownEmail={context.user.email}
-          />
-          <SignInGroupsSection
-            workspaceId={workspaceId}
-            canManage={canManage}
-          />
-          <DirectorySyncSection
-            workspaceId={workspaceId}
-            canManage={canManage}
-          />
-          <Section
-            title={t('settings.members.invitations')}
-            count={pending.length}
-          >
-            {pending.length ? (
+        {pending.length ? (
+          <SettingsBody className="shrink-0 border-t border-border-subtle max-md:pb-20">
+            <Section
+              title={t('settings.members.invitations')}
+              count={pending.length}
+              wide
+            >
               <TableBox>
                 <RegistryGrid
                   label={t('settings.members.pendingInvitations')}
@@ -793,11 +784,9 @@ function InternalMembers({
                   selectable={false}
                 />
               </TableBox>
-            ) : (
-              <Muted>{t('settings.members.pendingInvitations2')}</Muted>
-            )}
-          </Section>
-        </SettingsBody>
+            </Section>
+          </SettingsBody>
+        ) : null}
       </div>
 
       {detail && detailRow ? (
@@ -889,9 +878,11 @@ function MembersListArea({
   return (
     <div
       className="shrink-0"
-      style={{
-        height: `min(${Math.max(shownCount, 3) * 33 + 40}px, 62dvh)`,
-      }}
+      style={
+        // A lab's members are listed in full. Only a list too long to draw at
+        // once scrolls in a box of its own.
+        shownCount > DRAWN_AT_ONCE ? { height: '80dvh' } : undefined
+      }
     >
       <RegistryGrid
         label={t('settings.members.members')}
@@ -905,6 +896,8 @@ function MembersListArea({
     </div>
   )
 }
+
+const DRAWN_AT_ONCE = 200
 
 const PHONE_PAGE = 60
 

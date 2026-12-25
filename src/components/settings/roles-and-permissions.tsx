@@ -28,7 +28,7 @@ import type {
 import { describeAdminError } from '#/lib/workspace-admin'
 import { CustomRolesSection } from './custom-roles'
 import { t } from '#/copy'
-import { Section, SectionLayout } from '#/components/ui/layout'
+import { DescriptionList, Section, SectionLayout } from '#/components/ui/layout'
 
 const dataClient = createDataClient()
 
@@ -179,37 +179,6 @@ export function RolesAndPermissions({
       queryClient.invalidateQueries({ queryKey: queryKey(workspaceId) }),
   })
 
-  const roleColumns: RegistryColumn<
-    (typeof ROLE_ROWS)[number] & { id: string }
-  >[] = [
-    {
-      id: 'role',
-      header: t('settings.rolesAndPermissions.role'),
-      size: 200,
-      accessorFn: (r) => r.label,
-      cell: ({ row }) => (
-        <span className="font-medium text-fg">{row.original.label}</span>
-      ),
-    },
-    {
-      id: 'what',
-      header: t('settings.rolesAndPermissions.whatThey'),
-      accessorFn: (r) => ROLE_PLAIN_DESCRIPTIONS[r.key],
-      cell: ({ row }) => {
-        const text = ROLE_PLAIN_DESCRIPTIONS[row.original.key]
-
-        return (
-          <span
-            className="block max-w-[44rem] truncate text-fg-muted"
-            title={text}
-          >
-            {text}
-          </span>
-        )
-      },
-    },
-  ]
-
   type AreaLine = { id: string; area: (typeof SETTINGS_AREAS)[number] }
 
   const areaColumns: RegistryColumn<AreaLine>[] = [
@@ -306,15 +275,16 @@ export function RolesAndPermissions({
           className="gap-2"
           title={t('settings.rolesAndPermissions.whatEachRole')}
         >
-          <TableBox>
-            <RegistryGrid
-              label={t('settings.rolesAndPermissions.rolesTable')}
-              rows={ROLE_ROWS.map((r) => ({ id: r.key, ...r }))}
-              columns={roleColumns}
-              getRowId={(r) => r.id}
-              selectable={false}
-            />
-          </TableBox>
+          <DescriptionList
+            labelWidth={120}
+            className="text-body"
+            items={ROLE_ROWS.map((role) => [
+              role.label,
+              <span key={role.key} className="font-normal text-pretty">
+                {ROLE_PLAIN_DESCRIPTIONS[role.key]}
+              </span>,
+            ])}
+          />
         </Section>
 
         <CustomRolesSection

@@ -199,6 +199,7 @@ export const settingsWorkspaceNav: SettingsNavItem[] = [
     link: { to: '/settings/workspace/members' },
     match: (p) =>
       p.startsWith('/settings/workspace/members') ||
+      p.startsWith('/settings/workspace/joining') ||
       p.startsWith('/settings/workspace/roles'),
     area: 'members',
   },

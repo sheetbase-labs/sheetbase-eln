@@ -14,10 +14,11 @@ import {
   PopoverTrigger,
 } from '#/components/ui/popover'
 import { t } from '#/copy'
-import { usePhone } from '#/lib/use-phone'
 import { countConditions, withoutNode } from '#/lib/search-filter'
 import { activeFilter } from '#/lib/list-filter'
-import { quickFields, withoutPills } from '#/lib/quick-filter'
+import { withoutPills } from '#/lib/quick-filter'
+import { ListQuickFilters } from './list-quick-filters'
+import type { QuickPill } from './list-quick-filters'
 import { Toolbar } from '#/components/ui/toolbar'
 
 const FilterBuilder = lazy(() =>
@@ -63,9 +64,12 @@ export type FilterPopover = ReturnType<typeof useFilterPopover>
 export function ListFilterButton({
   filter,
   popover,
+  folded,
 }: {
   filter: ListFilter
   popover: FilterPopover
+  /** The quick filters that had no room on the toolbar. */
+  folded: readonly QuickPill[]
 }) {
   const count = filter.tree ? countConditions(filter.tree) : 0
 
@@ -100,6 +104,15 @@ export function ListFilterButton({
         className="sheetbase-scope w-[min(560px,calc(100vw-1rem))] p-3"
         aria-label={t('library.listFilter.title')}
       >
+        {folded.length > 0 ? (
+          <div className="mb-2 -ml-2">
+            <ListQuickFilters
+              pills={folded}
+              filter={filter}
+              popover={popover}
+            />
+          </div>
+        ) : null}
         <Suspense fallback={null}>
           <FilterBuilder
             variant="inline"
@@ -124,21 +137,16 @@ export function ListFilterButton({
 export function ListFilterChips({
   filter,
   popover,
+  said,
 }: {
   filter: ListFilter
   popover: FilterPopover
+  /** Fields a menu on the toolbar shows already, so no chip repeats them. */
+  said: readonly string[]
 }) {
-  const phone = usePhone()
   const tree = filter.tree
 
-  // What a menu above already says is not said again. Phones have no menus
-  // there, so every rule keeps its chip.
-  const rest = phone
-    ? tree
-    : withoutPills(
-        tree,
-        quickFields(filter.fields).map((field) => field.id),
-      )
+  const rest = withoutPills(tree, said)
 
   if (!tree || !rest || countConditions(rest) === 0) return null
 

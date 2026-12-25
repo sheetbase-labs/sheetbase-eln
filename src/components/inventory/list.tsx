@@ -31,7 +31,9 @@ import {
   useFilterPopover,
 } from './list-filter'
 import type { ListFilter } from './list-filter'
-import { ListQuickFilters } from './list-quick-filters'
+import { ListQuickFilters, useQuickPills } from './list-quick-filters'
+import type { QuickPill } from './list-quick-filters'
+import { ToolbarTight, useQuickFilterRoom } from './quick-filter-room'
 import { ArrangeMenus, SortMenu } from './list-arrange'
 import type { ListArrange } from './list-arrange'
 import type { RowData } from '@tanstack/react-table'
@@ -129,6 +131,10 @@ export function ListHeader({
   )
 }
 
+/** Buttons that share a menu read as its items: full width, no outline. */
+export const ACTION_STACK =
+  'flex flex-col [&_[data-slot=button]]:w-full [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:border-transparent [&_[data-slot=button]]:bg-transparent [&_[data-slot=button]]:text-fg [&_[data-slot=button]:hover]:bg-surface-hover [&_:is(span,div):has([data-slot=button])]:flex [&_:is(span,div):has([data-slot=button])]:flex-col [&_:is(span,div):has([data-slot=button])]:items-stretch'
+
 export function MoreListActions({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const [count, setCount] = useState(0)
@@ -193,8 +199,7 @@ export function MoreListActions({ children }: { children: React.ReactNode }) {
         <div
           ref={setRoot}
           className={cn(
-            'flex flex-col [&_[data-slot=button]]:w-full [&_[data-slot=button]]:justify-start [&_[data-slot=button]]:border-transparent [&_[data-slot=button]]:bg-transparent [&_[data-slot=button]:hover]:bg-surface-hover',
-            '[&_:is(span,div):has([data-slot=button])]:flex [&_:is(span,div):has([data-slot=button])]:flex-col [&_:is(span,div):has([data-slot=button])]:items-stretch',
+            ACTION_STACK,
             '[&_[data-variant=primary]]:hidden [&_[data-main]]:hidden [&_[data-size^=icon]]:hidden [&_p]:hidden',
           )}
         >
@@ -391,7 +396,7 @@ function ToolbarSearch({
       className={cn(
         'relative min-w-0 flex-1 max-md:min-w-[5.5rem]',
         slot
-          ? 'md:w-[200px] md:min-w-[8rem] md:flex-[0_1_auto]'
+          ? 'md:w-[176px] md:min-w-[8rem] md:flex-[0_1_auto]'
           : 'md:w-[280px] md:flex-none',
       )}
       onSubmit={(e) => e.preventDefault()}
@@ -419,11 +424,13 @@ function ToolbarTail({
   views,
   filter,
   popover,
+  folded,
   right,
 }: {
   views?: ViewOptions
   filter?: ListFilter
   popover: ReturnType<typeof useFilterPopover>
+  folded: readonly QuickPill[]
   right?: React.ReactNode
 }) {
   const fields = views?.fields
@@ -438,7 +445,9 @@ function ToolbarTail({
           onToggle={onToggle}
         />
       ) : null}
-      {filter ? <ListFilterButton filter={filter} popover={popover} /> : null}
+      {filter ? (
+        <ListFilterButton filter={filter} popover={popover} folded={folded} />
+      ) : null}
       {right}
     </>
   )
@@ -487,9 +496,18 @@ export function ListToolbar<T extends RowData>({
   )
 
   const { setAnchor, slot } = useToolbarSlot()
+  const phone = usePhone()
+  const pills = useQuickPills(filter)
+
+  const { setPills, count, tight } = useQuickFilterRoom(
+    pills.map(({ field, chosen }) => `${field.label} ${chosen ?? ''}`),
+    !phone,
+  )
+
+  const shown = pills.slice(0, count)
 
   const controls = (
-    <>
+    <ToolbarTight value={tight}>
       <ToolbarSearch
         slot={Boolean(slot)}
         label={label}
@@ -502,21 +520,35 @@ export function ListToolbar<T extends RowData>({
       {slot ? null : <ToolbarSpacer />}
       {lead ? <PhoneToolbarRow>{lead}</PhoneToolbarRow> : null}
       {lead && trailing ? <ToolbarDivider /> : null}
+      {filter && !phone ? (
+        <ListQuickFilters
+          ref={setPills}
+          pills={shown}
+          filter={filter}
+          popover={popover}
+        />
+      ) : null}
       <ToolbarTail
         views={views}
         filter={filter}
         popover={popover}
+        folded={pills.slice(count)}
         right={right}
       />
-    </>
+    </ToolbarTight>
   )
 
   return (
     <>
       <span ref={setAnchor} hidden />
       {slot ? createPortal(controls, slot) : <Toolbar>{controls}</Toolbar>}
-      {filter ? <ListQuickFilters filter={filter} popover={popover} /> : null}
-      {filter ? <ListFilterChips filter={filter} popover={popover} /> : null}
+      {filter ? (
+        <ListFilterChips
+          filter={filter}
+          popover={popover}
+          said={shown.map((pill) => pill.field.id)}
+        />
+      ) : null}
     </>
   )
 }

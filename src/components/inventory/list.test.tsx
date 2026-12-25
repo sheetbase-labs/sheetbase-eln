@@ -1,16 +1,29 @@
 import {
   cleanup,
   fireEvent,
-  render,
+  render as renderBare,
   screen,
   waitFor,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ListToolbar, ViewControls } from './list'
 
 afterEach(cleanup)
+
+/** The toolbar loads the choices of a list's quick filters. */
+function render(ui: ReactElement) {
+  const client = new QueryClient()
+
+  return renderBare(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+}
 
 describe('registry list search box', () => {
   it('keeps every character of a burst that outruns the route round-trip', async () => {

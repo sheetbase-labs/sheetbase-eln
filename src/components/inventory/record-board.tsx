@@ -460,12 +460,17 @@ function CategoryGroup({
     <section
       aria-label={t(CATEGORY_WORDS[group.category])}
       className="flex flex-col gap-1.5"
+      // A group takes spare width in step with its columns, so the board
+      // fills the pane; a column never grows past a card that still reads well.
+      style={{ flexGrow: group.columns.length }}
     >
       <div className="flex h-[22px] items-center gap-1.5 border-b border-border-subtle px-1 text-label text-fg-muted">
         <Dot tone={CATEGORY_TONES[group.category]} />
         {t(CATEGORY_WORDS[group.category])}
       </div>
-      <div className="flex items-start gap-2">{children}</div>
+      <div className="flex items-start gap-2 [&>section]:max-w-[360px] [&>section]:grow">
+        {children}
+      </div>
     </section>
   )
 }

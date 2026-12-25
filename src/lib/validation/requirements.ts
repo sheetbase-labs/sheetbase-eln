@@ -1,9 +1,11 @@
+import type { CheckId } from './check-titles'
+
 export interface Requirement {
   id: string
   area: string
   statement: string
 
-  checks: string[]
+  checks: CheckId[]
 }
 
 export const REQUIREMENTS: readonly Requirement[] = [

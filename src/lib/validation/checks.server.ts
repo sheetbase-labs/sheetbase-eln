@@ -1,3 +1,4 @@
+import { CHECK_TITLES } from './check-titles'
 import { createHash, createPublicKey, verify } from 'node:crypto'
 import type { QueryResultRow } from 'pg'
 
@@ -111,7 +112,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'iq.migrations',
     kind: 'iq',
-    title: 'Database schema matches the release',
+    title: CHECK_TITLES['iq.migrations'],
     method:
       'Reads the migrations recorded as applied and compares the newest with the one this release was built for.',
     expected:
@@ -154,7 +155,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'iq.database',
     kind: 'iq',
-    title: 'Database version',
+    title: CHECK_TITLES['iq.database'],
     method: 'Asks the database for its version.',
     expected: 'PostgreSQL 18 or newer.',
     requirements: ['VAL-IQ-01'],
@@ -176,7 +177,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'iq.roles',
     kind: 'iq',
-    title: 'Database roles are in place',
+    title: CHECK_TITLES['iq.roles'],
     method:
       'Looks for the database roles the application and the data service use.',
     expected:
@@ -201,7 +202,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'iq.postgrest',
     kind: 'iq',
-    title: 'Data service responds',
+    title: CHECK_TITLES['iq.postgrest'],
     method: 'Requests the data service’s root with a short timeout.',
     expected: 'The data service answers.',
     requirements: ['VAL-IQ-01'],
@@ -224,7 +225,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'iq.clock',
     kind: 'iq',
-    title: 'Server clock agrees with the database',
+    title: CHECK_TITLES['iq.clock'],
     method: 'Compares the application server’s time with the database’s.',
     expected: 'The two differ by less than five seconds.',
     requirements: ['VAL-IQ-01', 'VAL-TS-01'],
@@ -254,7 +255,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'iq.address',
     kind: 'iq',
-    title: 'Served over an encrypted connection',
+    title: CHECK_TITLES['iq.address'],
     method: 'Looks at the address people reach the app on.',
     expected: 'The address starts with https://.',
     requirements: ['VAL-IQ-01', 'VAL-ID-01'],
@@ -272,7 +273,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.regulated_settings',
     kind: 'oq',
-    title: 'Regulated-lab settings are on',
+    title: CHECK_TITLES['oq.regulated_settings'],
     method: 'Reads the workspace settings that a regulated lab depends on.',
     expected:
       'Regulated lab, lock records on signing and require a reason for changes are all on.',
@@ -306,7 +307,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.session_idle',
     kind: 'oq',
-    title: 'Idle sessions end after the regulated-lab window',
+    title: CHECK_TITLES['oq.session_idle'],
     method:
       'Asks the running application how long it lets this person’s session sit unused.',
     expected: `${REGULATED_IDLE_SECONDS / 60} minutes or less.`,
@@ -322,7 +323,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.audit_chain',
     kind: 'oq',
-    title: 'Audit trail is intact',
+    title: CHECK_TITLES['oq.audit_chain'],
     method:
       'Recomputes the hash chain over every audit entry of the workspace, in order.',
     expected: 'Every entry’s hash and link to the previous entry match.',
@@ -342,7 +343,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.signed_revisions',
     kind: 'oq',
-    title: 'Signed revisions are unchanged',
+    title: CHECK_TITLES['oq.signed_revisions'],
     method:
       'Recomputes the integrity digest of every signed revision and compares it with the digest recorded when it was signed.',
     expected: 'Every digest matches.',
@@ -372,7 +373,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.audit_immutable',
     kind: 'oq',
-    title: 'Audit entries cannot be changed',
+    title: CHECK_TITLES['oq.audit_immutable'],
     method:
       'Tries to change one audit entry, inside a transaction that is always rolled back.',
     expected: 'The database refuses.',
@@ -402,7 +403,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.signature_immutable',
     kind: 'oq',
-    title: 'Signatures cannot be changed',
+    title: CHECK_TITLES['oq.signature_immutable'],
     method:
       'Tries to change one signature, inside a transaction that is always rolled back.',
     expected: 'The database refuses.',
@@ -432,7 +433,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.workspace_isolation',
     kind: 'oq',
-    title: 'A stranger sees none of the workspace’s data',
+    title: CHECK_TITLES['oq.workspace_isolation'],
     method:
       'Acts as a user who belongs to no workspace, claiming this one, and counts the records and audit entries that user can read; inside a transaction that is always rolled back.',
     expected: 'Zero.',
@@ -485,7 +486,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.timestamps',
     kind: 'oq',
-    title: 'Trusted timestamps are present and readable',
+    title: CHECK_TITLES['oq.timestamps'],
     method:
       'Counts the workspace’s signature timestamps and re-checks the newest token against the data it covers.',
     expected:
@@ -582,7 +583,7 @@ export const CHECKS: readonly CheckDefinition[] = [
   {
     id: 'oq.export_key',
     kind: 'oq',
-    title: 'Export signing key works',
+    title: CHECK_TITLES['oq.export_key'],
     method:
       'Signs a fresh random challenge with the workspace’s export key and verifies it with the published public key.',
     expected:

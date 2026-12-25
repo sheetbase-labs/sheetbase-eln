@@ -3627,7 +3627,11 @@ export function ambrRows(): ReturnType<DesignDataset['rows']> {
         ph,
         dissolvedOxygen,
       ] = exact ?? [
-        Number((2.6 + day * 0.62 + vesselIndex * 0.15).toFixed(1)),
+        // After the day-5 temperature shift the culture carries on from where
+        // day 6 left it, instead of dropping back to the pre-shift line.
+        day > 6
+          ? Number((AMBR_DAY[6][vessel][0] + (day - 6) * 0.45).toFixed(1))
+          : Number((2.6 + day * 0.62 + vesselIndex * 0.15).toFixed(1)),
         Number((96.6 - day * 0.07 - vesselIndex * 0.1).toFixed(1)),
         Number((4.1 - day * 0.09).toFixed(1)),
         Number((0.7 + day * 0.045).toFixed(1)),

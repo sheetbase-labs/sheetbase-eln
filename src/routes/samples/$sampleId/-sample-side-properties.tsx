@@ -105,9 +105,7 @@ export function SampleSideProperties({
         releaseChecks: describeReleaseChecks(sample.releaseChecks) ?? '—',
       }),
     ].flatMap(([label, value]) =>
-      typeof label === 'string' && !IN_HEADER.has(label)
-        ? [{ label, value, wrap: true }]
-        : [],
+      IN_HEADER.has(label) ? [] : [{ label, value, wrap: true }],
     ),
   ]
 

@@ -7,7 +7,7 @@ import { formatMagnitude, formatNumber } from '#/lib/format-numbers'
 import { formatVolume } from './-sample-details-data'
 import { PurposeLink } from './-sample-purpose-link'
 
-export type PropertyItem = [React.ReactNode, React.ReactNode]
+export type PropertyItem = [string, React.ReactNode]
 
 export function samplePropertyItems({
   volume,

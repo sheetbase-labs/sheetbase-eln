@@ -96,7 +96,7 @@ function RegressionControls({
           onChange({ predictor: predictor ?? undefined })
         }
       />
-      <Field label={t('data.analysisPanel.degree')} className="min-w-24">
+      <Field label={t('data.analysisPanel.degree')} className="min-w-24 flex-1">
         <Select
           id="analysis-degree"
           aria-label={t('data.analysisPanel.ariaPolynomialDegree')}
@@ -114,7 +114,10 @@ function RegressionControls({
           ))}
         </Select>
       </Field>
-      <Field label={t('data.analysisPanel.yTransform')} className="min-w-32">
+      <Field
+        label={t('data.analysisPanel.yTransform')}
+        className="min-w-32 flex-1"
+      >
         <Select
           id="analysis-y-transform"
           aria-label={t('data.analysisPanel.ariaOutcomeTransform')}
@@ -134,7 +137,10 @@ function RegressionControls({
           <option value="ln">ln</option>
         </Select>
       </Field>
-      <Field label={t('data.analysisPanel.xTransform')} className="min-w-32">
+      <Field
+        label={t('data.analysisPanel.xTransform')}
+        className="min-w-32 flex-1"
+      >
         <Select
           id="analysis-x-transform"
           aria-label={t('data.analysisPanel.ariaPredictorTransform')}
@@ -196,7 +202,10 @@ function CurveControls({
         columns={numeric}
         onChange={(response) => onChange({ response: response ?? undefined })}
       />
-      <Field label={t('data.analysisPanel.curveModel')} className="min-w-32">
+      <Field
+        label={t('data.analysisPanel.curveModel')}
+        className="min-w-32 flex-1"
+      >
         <Select
           id="curve-model"
           aria-label={t('data.analysisPanel.ariaCurveModel')}

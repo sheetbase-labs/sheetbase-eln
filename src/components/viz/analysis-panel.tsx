@@ -53,6 +53,64 @@ export type { AnalysisPanelProps } from './analysis-session'
 export function AnalysisPanel(props: AnalysisPanelProps) {
   const model = useAnalysisSession(props)
 
+  return (
+    <AnalysisPanelView model={model} standalone={props.standalone} part="all" />
+  )
+}
+
+export type AnalysisSession = ReturnType<typeof useAnalysisSession>
+
+export { useAnalysisSession }
+
+function FittedCurve({ model }: { model: AnalysisSession }) {
+  const { draft, execution, fitChart } = model
+
+  if (fitChart)
+    return (
+      <div className="border-t pt-3">
+        <p className="mb-2 text-label font-medium text-fg">
+          {t('data.analysisPanel.fittedCurveOverObservations')}
+        </p>
+        <ChartRenderer
+          title={t('data.analysisPanel.fitPreview')}
+          hideTitle
+          spec={fitChart.spec}
+          materialised={fitChart.materialised}
+          frozen={null}
+          showTableAlternative={false}
+          plotHeight={220}
+          className="rounded-none border-0 bg-transparent shadow-none"
+        />
+      </div>
+    )
+
+  const grouped =
+    draft.definition?.kind === 'regression' && draft.definition.group
+
+  return execution?.ok && grouped ? (
+    <Card
+      render={<p />}
+      className="border-dashed bg-surface-muted/20 text-caption text-fg-muted"
+    >
+      {t('data.analysisPanel.groupedFitsProduceOne')}
+    </Card>
+  ) : null
+}
+
+/**
+ * The panel in one piece, or split: `setup` is the form that says what to
+ * run, `results` is everything it produces. A page can put the setup in its
+ * side panel and the results in the body from one shared session.
+ */
+export function AnalysisPanelView({
+  model,
+  standalone,
+  part,
+}: {
+  model: AnalysisSession
+  standalone?: boolean
+  part: 'all' | 'setup' | 'results'
+}) {
   const {
     dataClient,
     experimentId,
@@ -73,9 +131,10 @@ export function AnalysisPanel(props: AnalysisPanelProps) {
     deleteMutation,
     deleteTarget,
     setDeleteTarget,
-    fitChart,
     curveCharts,
   } = model
+
+  if (part === 'setup') return <AnalysisEditor model={model} />
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
@@ -102,7 +161,7 @@ export function AnalysisPanel(props: AnalysisPanelProps) {
           }}
         />
       ) : null}
-      <AnalysisEditor model={model} />
+      {part === 'all' ? <AnalysisEditor model={model} /> : null}
 
       <ExtensionAnalysisSection
         dataset={selectedDataset}
@@ -111,8 +170,11 @@ export function AnalysisPanel(props: AnalysisPanelProps) {
         truncated={rowsQuery.data?.truncated ?? false}
       />
 
-      {curveCharts.map(({ group, chart }) => (
-        <div key={group} className="border-t pt-3">
+      {curveCharts.map(({ group, chart }, index) => (
+        <div
+          key={group}
+          className={part === 'all' || index > 0 ? 'border-t pt-3' : undefined}
+        >
           <p className="mb-2 text-label font-medium text-fg">
             {group === 'all'
               ? t('data.analysisPanel.curveOverStandards')
@@ -133,33 +195,7 @@ export function AnalysisPanel(props: AnalysisPanelProps) {
 
       <AnalysisExecutionResult error={rowsQuery.error} execution={execution} />
 
-      {fitChart ? (
-        <div className="border-t pt-3">
-          <p className="mb-2 text-label font-medium text-fg">
-            {t('data.analysisPanel.fittedCurveOverObservations')}
-          </p>
-          <ChartRenderer
-            title={t('data.analysisPanel.fitPreview')}
-            hideTitle
-            spec={fitChart.spec}
-            materialised={fitChart.materialised}
-            frozen={null}
-            showTableAlternative={false}
-            plotHeight={220}
-            className="rounded-none border-0 bg-transparent shadow-none"
-          />
-        </div>
-      ) : execution &&
-        execution.ok &&
-        draft.definition?.kind === 'regression' &&
-        draft.definition.group ? (
-        <Card
-          render={<p />}
-          className="border-dashed bg-surface-muted/20 text-caption text-fg-muted"
-        >
-          {t('data.analysisPanel.groupedFitsProduceOne')}
-        </Card>
-      ) : null}
+      <FittedCurve model={model} />
 
       {citeOpen && draft.editingId ? (
         <CiteDefinitionDialog
@@ -187,7 +223,7 @@ export function AnalysisPanel(props: AnalysisPanelProps) {
         />
       ) : null}
 
-      {props.standalone ? null : (
+      {standalone ? null : (
         <SavedDefinitionsList
           definitions={definitions}
           loading={definitionsQuery.isLoading}

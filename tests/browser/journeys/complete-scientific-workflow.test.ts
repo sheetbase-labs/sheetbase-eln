@@ -553,7 +553,9 @@ test('an imported plate analysis remains reconstructable after independent revie
       .getByRole('button', { name: 'Discard' })
       .click()
     await expect(studioPanes).toHaveCount(1)
-    await page.getByRole('button', { name: 'Descriptive / ANOVA' }).click()
+    await page
+      .getByRole('combobox', { name: 'Analysis', exact: true })
+      .selectOption({ label: 'Descriptive / ANOVA' })
     await pickRecord(
       page,
       page.getByLabel('Measured value column'),

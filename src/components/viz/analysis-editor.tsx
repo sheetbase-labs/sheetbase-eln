@@ -4,8 +4,8 @@ import { Icon } from '#/components/icons'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input, Field } from '#/components/ui/input'
+import { Select } from '#/components/ui/select'
 import { t } from '#/copy'
-import { cn } from '#/lib/utils'
 import { SaveAndAddButton } from './save-and-add-button'
 import { ANALYSIS_KINDS } from '#/lib/analysis-definition'
 import { AnalysisDefinitionControls } from './analysis-controls'
@@ -19,6 +19,39 @@ const KIND_LABELS = {
   regression: t('data.analysisPanel.regressionFit'),
 }
 
+function AnalysisKindField({ model }: { model: AnalysisPanelModel }) {
+  const { draft, selectedDataset, startDraft } = model
+
+  return (
+    <Field label={t('data.analysisPanel.analysis')} className="min-w-44 flex-1">
+      <Select
+        size="sm"
+        aria-label={t('data.analysisPanel.analysis')}
+        value={draft.definition?.kind ?? ''}
+        disabled={!selectedDataset}
+        onChange={(event) => {
+          const next = ANALYSIS_KINDS.find(
+            (kind) => kind === event.target.value,
+          )
+
+          if (next) startDraft(next)
+        }}
+      >
+        {draft.definition ? null : (
+          <option value="" disabled>
+            {t('data.analysisPanel.chooseAnalysis')}
+          </option>
+        )}
+        {ANALYSIS_KINDS.map((kind) => (
+          <option key={kind} value={kind}>
+            {KIND_LABELS[kind]}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  )
+}
+
 export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
   const {
     datasets,
@@ -27,7 +60,6 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
     onDatasetChange,
     draft,
     selectedDataset,
-    startDraft,
     updateDefinition,
     runnable,
     rowsQuery,
@@ -66,31 +98,7 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
             className="bg-surface"
           />
         </Field>
-        <fieldset className="m-0 min-w-40 flex-none border-0 p-0">
-          <legend className="mb-1 p-0 text-label text-fg-muted">
-            {t('data.analysisPanel.analysis')}
-          </legend>
-          <div className="flex flex-wrap items-center gap-1">
-            {ANALYSIS_KINDS.map((kind) => (
-              <Button
-                key={kind}
-                type="button"
-                size="sm"
-                variant="secondary"
-                className={cn(
-                  draft.definition?.kind === kind &&
-                    'border-border-strong bg-nav-selected font-medium hover:bg-nav-selected',
-                )}
-                disabled={!selectedDataset}
-                aria-pressed={draft.definition?.kind === kind}
-                onClick={() => startDraft(kind)}
-              >
-                <Icon name="sigma" className="size-3.5" aria-hidden />
-                {KIND_LABELS[kind]}
-              </Button>
-            ))}
-          </div>
-        </fieldset>
+        <AnalysisKindField model={model} />
       </div>
       {draft.definition && selectedDataset ? (
         <AnalysisDefinitionControls
@@ -99,18 +107,10 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
           onChange={updateDefinition}
         />
       ) : null}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          disabled={!runnable}
-          onClick={() => rowsQuery.refetch()}
-        >
-          <Icon name="play" /> {t('data.analysisPanel.run')}
-        </Button>
+      <div className="flex flex-wrap items-end gap-2">
         <Field
           label={t('data.analysisPanel.nameLabel')}
-          className="flex-row items-center gap-2"
+          className="min-w-52 flex-1"
         >
           <Input
             aria-label={t('data.analysisPanel.ariaAnalysisName')}
@@ -119,9 +119,17 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
             onChange={(event) =>
               setDraft((prev) => ({ ...prev, name: event.target.value }))
             }
-            className="h-[26px] w-48 bg-surface text-label max-md:h-8"
+            className="w-full bg-surface"
           />
         </Field>
+        <Button
+          type="button"
+          size="sm"
+          disabled={!runnable}
+          onClick={() => rowsQuery.refetch()}
+        >
+          <Icon name="play" /> {t('data.analysisPanel.run')}
+        </Button>
         {experiment ? (
           <SaveAndAddButton
             identifier={experiment.identifier}

@@ -2362,6 +2362,7 @@ export const data = {
     nothingSave: 'Nothing to save',
   },
   analysisPanel: {
+    chooseAnalysis: 'Choose an analysis',
     comparisonKind: 'Compare groups',
     survivalKind: 'Survival',
     comparedGroups: 'Groups to compare',
@@ -2921,6 +2922,7 @@ export const data = {
     differenceHeader: 'Δ (B − A)',
   },
   analysisPage: {
+    setup: 'Setup',
     savedV: 'Saved as v{version}',
     analysis: 'Analysis',
     loadingAnalysis: 'Loading analysis…',

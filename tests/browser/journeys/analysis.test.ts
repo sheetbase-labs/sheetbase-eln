@@ -153,7 +153,7 @@ test('ANA-12 chart settings appear in the chart builder, not while analysing', a
   await open(page, `/analysis/new?mode=analyse&dataset=${ELISA_DATASET}`)
   await waitForHydration(page)
   await expect(
-    page.getByRole('button', { name: 'Dose-response curve' }),
+    page.getByRole('combobox', { name: 'Analysis', exact: true }),
   ).toBeVisible()
   await expect(
     page.getByRole('button', { name: 'Chart settings', exact: true }),

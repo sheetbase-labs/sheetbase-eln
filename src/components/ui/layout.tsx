@@ -240,7 +240,8 @@ function useFitMeta(rail: React.RefObject<HTMLDivElement | null>) {
       )
 
       for (const item of items) item.removeAttribute('data-fit-hidden')
-      const [first, second] = items
+      const first = items.at(0)
+      const second = items.at(1)
 
       if (first)
         el.style.setProperty(

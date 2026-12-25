@@ -141,7 +141,9 @@ export function withoutTwins(
     if (event.type !== 'change_event') return true
 
     if (event.eventType === 'record')
-      return !said.has(`${event.ts} ${String(event.operation)}`)
+      return !said.has(
+        `${event.ts} ${z.string().catch('').parse(event.operation)}`,
+      )
 
     return !(
       hasReview &&

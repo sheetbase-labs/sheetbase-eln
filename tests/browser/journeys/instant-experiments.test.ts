@@ -22,6 +22,12 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
+// A held request still running when a test ends would be blamed on the next
+// test in the worker.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 const STATUS = '[data-workflow-status-trigger]'
 
 async function newDraft(page: Page, label: string): Promise<string> {
@@ -157,17 +163,18 @@ test('INSTANT-EXP03 archiving shows at once and Undo brings it back', async ({
 test('INSTANT-EXP04 marking a step done moves on at once, and a refusal puts it back', async ({
   page,
 }) => {
-  const experiment = 'EXP-0142'
-  await open(page, '/experiments')
-  await page
-    .getByRole('row')
-    .filter({ hasText: experiment })
-    .getByRole('link', { name: experiment })
-    .first()
-    .click()
+  // By id, not by finding the row: the list pages, and other journeys add
+  // experiments to it.
+  const id = await withAdminDb(async (db) => {
+    const found = await db.query<{ id: string }>(
+      `select id from api.records where identifier = 'EXP-0142' and kind = 'experiment'`,
+    )
+
+    return found.rows[0]?.id ?? ''
+  })
+  await open(page, `/experiments/${id}/notebook`)
   const card = page.getByTestId('current-step-card')
   await expect(card).toBeVisible()
-  const id = new URL(page.url()).pathname.split('/')[2] ?? ''
 
   const before = await withAdminDb((db) =>
     db.query<{ id: string; payload: unknown }>(

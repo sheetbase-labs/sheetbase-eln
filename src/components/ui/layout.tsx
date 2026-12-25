@@ -1,6 +1,6 @@
 import { useRender } from '@base-ui/react/use-render'
 import { HelpText } from './help-text'
-import { use, useEffect, useRef, useState } from 'react'
+import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '#/components/icons'
 import { Breadcrumb } from './breadcrumb'
@@ -64,13 +64,13 @@ export function PageHeader({
       )}
     >
       <HeaderTrail trail={trail} compact={compact} />
-      {/* On a phone the actions follow the meta on the same line, instead of
-          taking a line of their own, so the header is a row shorter above the
-          content. They wrap to the next line only when the meta is long. */}
+      {/* On a phone every header has one order: the title, then the ID and
+          status with the actions at the end of that line. Actions that do not
+          fit there start the next line. */}
       <div
         className={cn(
           'group/hd grid items-center gap-x-2 gap-y-1.5',
-          gridClassName(compact),
+          'grid-cols-[minmax(10rem,1fr)_auto] max-md:flex max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1.5',
         )}
       >
         <PageHeaderTitle
@@ -82,7 +82,9 @@ export function PageHeader({
         >
           {title}
         </PageHeaderTitle>
-        <HeaderActions compact={compact}>{actions}</HeaderActions>
+        <HeaderActions compact={compact} hasMeta={Boolean(meta)}>
+          {actions}
+        </HeaderActions>
         <HeaderMeta compact={compact}>{meta}</HeaderMeta>
       </div>
       {notice ? (
@@ -103,18 +105,14 @@ export function PageHeader({
 
 const PAGE_TITLE_TAGS = { 1: 'h1', 2: 'h2', 3: 'h3' } as const
 
-function gridClassName(compact: boolean): string {
-  return compact
-    ? 'grid-cols-[minmax(10rem,1fr)_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-y-1 max-md:[&:has([data-page-actions]>:nth-child(3))]:flex max-md:[&:has([data-page-actions]>:nth-child(3))]:flex-wrap'
-    : 'grid-cols-[minmax(10rem,1fr)_auto] max-md:flex max-md:flex-wrap max-md:gap-x-3.5 max-md:gap-y-1'
-}
-
 function titleClassName(compact: boolean, hasMeta: boolean): string {
-  if (compact) return 'max-md:truncate'
-
-  return hasMeta
-    ? 'max-md:mb-0.5 max-md:min-w-0 max-md:flex-1 max-md:basis-40'
-    : 'max-md:flex-1 max-md:basis-40'
+  return cn(
+    compact && 'max-md:truncate',
+    hasMeta ? 'max-md:basis-full' : 'max-md:flex-1 max-md:basis-40',
+    // Scrolled down, the title and the actions share the one line left.
+    hasMeta &&
+      'max-md:group-data-[collapsed]/header:line-clamp-1 max-md:group-data-[collapsed]/header:flex-1 max-md:group-data-[collapsed]/header:basis-32',
+  )
 }
 
 function PageHeaderTitle({
@@ -138,7 +136,7 @@ function PageHeaderTitle({
     <Title
       data-pane-title={paneTitle}
       className={cn(
-        'col-start-1 row-start-1 min-w-0 text-title max-md:text-section max-md:leading-6 max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:basis-full',
+        'col-start-1 row-start-1 min-w-0 text-title max-md:text-section max-md:leading-6',
         wrap ? 'line-clamp-2 text-balance break-words' : 'md:truncate',
         titleClassName(compact && !wrap, hasMeta),
       )}
@@ -168,9 +166,11 @@ function HeaderTrail({
 
 function HeaderActions({
   compact,
+  hasMeta,
   children,
 }: {
   compact: boolean
+  hasMeta: boolean
   children?: React.ReactNode
 }) {
   // Always present, so a page's Details button has a place beside the actions
@@ -181,11 +181,11 @@ function HeaderActions({
       className={cn(
         'empty:hidden',
         'col-start-2 row-start-1 flex max-w-full flex-wrap justify-end gap-2',
-        compact
-          ? // Three or more buttons squeeze the title to a couple of letters, so
-            // on a phone they drop to a line of their own under it.
-            'max-md:flex-nowrap max-md:items-center max-md:[&:has(>:nth-child(3))]:order-2 max-md:[&:has(>:nth-child(3))]:ml-auto'
-          : 'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:flex-nowrap max-md:justify-end max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-fit max-md:[&>[data-variant=primary]]:flex-[1_0_auto]',
+        'max-md:items-center max-md:justify-start',
+        hasMeta && 'max-md:order-2',
+        !hasMeta &&
+          !compact &&
+          'max-md:order-last max-md:w-full max-md:[&:not(:has([data-variant=primary]))]:order-none max-md:[&:not(:has([data-variant=primary]))]:w-auto max-md:[&>[data-variant=primary]]:order-first max-md:[&>[data-variant=primary]]:min-w-fit max-md:[&>[data-variant=primary]]:flex-[1_0_auto]',
       )}
     >
       {children}
@@ -213,16 +213,14 @@ function HeaderMeta({
       className={cn(
         'col-span-2 row-start-2 max-md:row-start-auto flex min-w-0 items-center gap-x-3.5 gap-y-1 text-label text-fg-muted md:flex-wrap',
 
-        'max-md:w-full max-md:flex-nowrap max-md:overflow-hidden max-md:whitespace-nowrap max-md:[&>*]:shrink-0 [&>[data-fit-hidden]]:hidden',
+        // It fills the line up to the actions and drops its last facts first.
+        // The ID and status always show, so when those do not fit beside the
+        // actions, the actions wrap.
+        'max-md:order-1 max-md:min-w-[min(var(--meta-min,9rem),100%)] max-md:flex-1 max-md:basis-0 max-md:flex-nowrap max-md:overflow-hidden max-md:whitespace-nowrap max-md:[&>*]:shrink-0 max-md:[&>:only-child]:shrink [&>[data-fit-hidden]]:hidden',
         // One plain sentence has no items for the fit to hide, so it wraps
         // instead of clipping at the edge.
-        'max-md:[&:not(:has(*))]:whitespace-normal',
+        'max-md:[&:not(:has(*))]:basis-full max-md:[&:not(:has(*))]:whitespace-normal',
         compact && 'max-md:group-data-[collapsed]/header:hidden',
-        // Beside three or more actions the meta takes what is left of the line
-        // and drops its last items first; it wraps above them only when even
-        // the ID and status do not fit.
-        compact &&
-          'max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:order-1 max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:w-auto max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:min-w-[9rem] max-md:group-has-[[data-page-actions]>:nth-child(3)]/hd:flex-1',
       )}
     >
       {children}
@@ -231,7 +229,7 @@ function HeaderMeta({
 }
 
 function useFitMeta(rail: React.RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = rail.current
 
     if (!el) return
@@ -242,11 +240,19 @@ function useFitMeta(rail: React.RefObject<HTMLDivElement | null>) {
       )
 
       for (const item of items) item.removeAttribute('data-fit-hidden')
+      const [first, second] = items
+
+      if (first)
+        el.style.setProperty(
+          '--meta-min',
+          `${Math.ceil((second ?? first).getBoundingClientRect().right - first.getBoundingClientRect().left)}px`,
+        )
+
       const limit = el.getBoundingClientRect().right + 0.5
       let hide = false
 
-      for (const item of items) {
-        if (item.getBoundingClientRect().right > limit) hide = true
+      for (const [index, item] of items.entries()) {
+        if (index > 0 && item.getBoundingClientRect().right > limit) hide = true
 
         if (hide) item.setAttribute('data-fit-hidden', '')
       }

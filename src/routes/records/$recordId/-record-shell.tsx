@@ -6,7 +6,6 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import {
   RecordModelDetails,
   useRecordHeaderFacts,
@@ -238,12 +237,8 @@ function RecordShell({
           ownerName: userLabel(record.createdByUserId),
           modelFacts,
         })}
-        actions={
-          <>
-            <FavouriteToggle kind="record" objectId={record.id} />
-            <RecordMainActionsSlot />
-          </>
-        }
+        actions={<RecordMainActionsSlot />}
+        favourite={{ kind: 'record', objectId: record.id }}
         moreLabel={t('notebook.recordPage.moreRecordActions')}
         more={registry.more}
         stateLine={registry.stateLine}

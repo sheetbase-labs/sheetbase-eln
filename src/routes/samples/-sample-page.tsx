@@ -3,7 +3,6 @@ import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Link, Outlet, getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { Button } from '#/components/ui/button'
 import { TitleLoading } from '#/components/ui/title-loading'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
@@ -834,19 +833,16 @@ function SampleActions({
   sample,
   flags,
   onDialog,
-  client,
 }: {
   sample: SampleRecord
   flags: ReturnType<typeof samplePageFlags>
   onDialog: (dialog: SampleDialog) => void
-  client: DataClient
 }) {
   const main = sampleMainAction(flags)
   const spec = main ? mainActionSpec(main, sample, flags, onDialog) : null
 
   return (
     <>
-      <FavouriteToggle kind="record" objectId={sample.id} client={client} />
       {spec ? (
         <Button
           variant={spec.variant}
@@ -1118,13 +1114,9 @@ function SampleRecordPage({
         }}
         facts={sampleFacts(sample)}
         actions={
-          <SampleActions
-            sample={sample}
-            flags={flags}
-            onDialog={setDialog}
-            client={page.client}
-          />
+          <SampleActions sample={sample} flags={flags} onDialog={setDialog} />
         }
+        favourite={{ kind: 'record', objectId: sample.id, client: page.client }}
         moreLabel={t('library.samples.record.moreSampleActions')}
         more={
           live ? (

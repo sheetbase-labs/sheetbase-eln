@@ -1,5 +1,9 @@
 'use client'
 
+import { FavouriteMenuItem } from '#/components/favourites/favourite-menu-item'
+import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
+import type { DataClient } from '#/lib/data-client'
+import type { FavouriteObjectKind } from '#/lib/favourites'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { FollowToggle } from '#/components/follow/follow-toggle'
@@ -61,6 +65,13 @@ export interface RecordPageProps {
   marks?: React.ReactNode
 
   actions?: React.ReactNode
+
+  /** Bookmarks the page: beside the actions, or in the menu on a phone. */
+  favourite?: {
+    kind: FavouriteObjectKind
+    objectId: string | null | undefined
+    client?: DataClient
+  }
 
   more?: React.ReactNode
 
@@ -127,6 +138,7 @@ function RecordPageBody({
   facts = [],
   marks,
   actions,
+  favourite,
   more,
   moreLabel,
   stateLine,
@@ -180,6 +192,7 @@ function RecordPageBody({
               detailsLabel={sideName}
               detailsInPhoneMenu={detailsInPhoneMenu}
               actions={actions}
+              favourite={favourite}
               more={more}
               moreLabel={moreLabel}
               followKind={followKind}
@@ -326,6 +339,7 @@ function DetailsMenuItem({
 
 function RecordActions({
   actions,
+  favourite,
   more,
   moreLabel,
   followKind,
@@ -335,6 +349,7 @@ function RecordActions({
   detailsInPhoneMenu,
 }: {
   actions?: React.ReactNode
+  favourite?: RecordPageProps['favourite']
   more?: React.ReactNode
   moreLabel?: string
   followKind: FollowKind
@@ -348,10 +363,14 @@ function RecordActions({
   const [asideHidden, setAsideHidden] = useState(false)
   const fromPlugins = usePluginRecordActions().length > 0
 
-  if (!more && !recordId && !onDetails && !fromPlugins) return <>{actions}</>
+  if (!more && !recordId && !onDetails && !fromPlugins && !favourite?.objectId)
+    return <>{actions}</>
 
   return (
     <>
+      {favourite ? (
+        <FavouriteToggle {...favourite} className="max-md:hidden" />
+      ) : null}
       {actions}
       {detailsInPhoneMenu ? null : (
         <PhoneDetailsButton label={detailsLabel} onOpen={onDetails} />
@@ -390,6 +409,7 @@ function RecordActions({
           />
           {more}
           <PluginRecordMenuItems />
+          {favourite ? <FavouriteMenuItem {...favourite} /> : null}
           <FollowMenuItem kind={followKind} objectId={recordId} />
         </DropdownMenuContent>
       </DropdownMenu>

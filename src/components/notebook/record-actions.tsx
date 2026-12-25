@@ -50,6 +50,9 @@ interface RecordActionsValue {
 
   submitVariant: 'primary' | 'secondary'
 
+  /** Another main button is in the header, so a phone has no room for Submit. */
+  submitInPhoneMenu: boolean
+
   reviewing: boolean
 }
 
@@ -58,10 +61,12 @@ const RecordActionsContext = createContext<RecordActionsValue | null>(null)
 export function RecordActionsProvider({
   children,
   submitVariant = 'primary',
+  submitInPhoneMenu = false,
   reviewing = false,
 }: {
   children: ReactNode
   submitVariant?: 'primary' | 'secondary'
+  submitInPhoneMenu?: boolean
   reviewing?: boolean
 }) {
   const [actions, setActions] = useState<readonly RecordAction[]>([])
@@ -77,9 +82,10 @@ export function RecordActionsProvider({
       hosted,
       setHosted,
       submitVariant,
+      submitInPhoneMenu,
       reviewing,
     }),
-    [actions, slot, hosted, submitVariant, reviewing],
+    [actions, slot, hosted, submitVariant, submitInPhoneMenu, reviewing],
   )
 
   return (
@@ -138,6 +144,10 @@ export function useRecordReviewing(): boolean {
 
 export function useRecordSubmitVariant(): 'primary' | 'secondary' {
   return useContext(RecordActionsContext)?.submitVariant ?? 'primary'
+}
+
+export function useSubmitInPhoneMenu(): boolean {
+  return useContext(RecordActionsContext)?.submitInPhoneMenu ?? false
 }
 
 export function useRecordMainActionsHosted(): boolean {

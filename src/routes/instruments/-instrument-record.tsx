@@ -248,6 +248,7 @@ export function InstrumentRecord({
         userLabel: names.userLabel,
       })}
       actions={<InstrumentActions instrument={i} latest={latest} />}
+      favourite={{ kind: 'instrument', objectId: i.id }}
       moreLabel={t('library.instruments.record.moreActions')}
       more={
         canRecord || canCalibrate ? (

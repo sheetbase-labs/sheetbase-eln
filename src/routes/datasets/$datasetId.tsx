@@ -45,7 +45,6 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { hasCapability } from '#/lib/capability'
 import { DatasetUsedByTab } from '#/components/datasets/dataset-used-by-tab'
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { fetchProject, notebookDataClient } from '#/lib/notebook-data'
 import { useRecentViewTracking } from '#/lib/recents'
 import { resolveIdentifierParam } from '#/lib/identifier-resolution'
@@ -172,6 +171,7 @@ function DatasetRecord({ dataset }: { dataset: DatasetListRow }) {
       actions={
         <DatasetActions dataset={dataset} role={role} exportable={exportable} />
       }
+      favourite={{ kind: 'dataset', objectId: dataset.uuid }}
       moreLabel={t('data.datasetPage.ariaMoreDatasetActions')}
       more={
         exportable || canArchive ? (
@@ -555,7 +555,6 @@ function DatasetActions({
 }) {
   return (
     <>
-      <FavouriteToggle kind="dataset" objectId={dataset.uuid} />
       {exportable ? (
         <>
           <DatasetModelUpgrade

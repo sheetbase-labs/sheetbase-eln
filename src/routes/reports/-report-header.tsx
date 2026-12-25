@@ -7,7 +7,6 @@ import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { EmptyState } from '#/components/ui/empty-state'
 import { PageHeader } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { reportStatus } from '#/lib/reports'
 import type { ReportDetail, ReportStatus } from '#/lib/reports'
 import { t } from '#/copy'
@@ -55,7 +54,6 @@ export function ReportActions({
 
   return (
     <>
-      <FavouriteToggle kind="record" objectId={report.recordId} />
       {report.lockedAt === null && !ownWorkflow
         ? // SAFETY: a built-in report holds one of the built-in statuses; a lab's own workflow takes the other branch.
           nextStatuses(report.status as ReportStatus).map((next) => (

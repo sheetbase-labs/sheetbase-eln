@@ -32,7 +32,6 @@ import {
 } from '#/components/record-page/record-side-panel'
 import { PageHeader, Muted, Section } from '#/components/ui/layout'
 import { EmptyState } from '#/components/ui/empty-state'
-import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { Button } from '#/components/ui/button'
 import { useRecentViewTracking } from '#/lib/recents'
 import { Select } from '#/components/ui/select'
@@ -239,7 +238,6 @@ function ProtocolActions({
 }): React.ReactElement {
   return (
     <>
-      <FavouriteToggle kind="record" objectId={protocol.id} />
       {effectiveVersion ? (
         <Button
           variant="primary"
@@ -747,6 +745,7 @@ function ProtocolPage() {
       actions={
         <ProtocolActions protocol={p} effectiveVersion={effectiveVersion} />
       }
+      favourite={{ kind: 'record', objectId: p.id }}
       more={
         <ProtocolMoreItems protocol={p} effectiveVersion={effectiveVersion} />
       }

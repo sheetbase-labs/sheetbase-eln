@@ -146,13 +146,8 @@ export function LotPage({
           pictograms={safety.data?.pictograms ?? []}
         />
       }
-      actions={
-        <LotActions
-          recordId={reagent.id}
-          usable={usable}
-          onUse={() => setUseOpen(true)}
-        />
-      }
+      actions={<LotActions usable={usable} onUse={() => setUseOpen(true)} />}
+      favourite={{ kind: 'record', objectId: reagent.id }}
       moreLabel={t('library.materials.lot.moreLotActions')}
       more={
         <LotMoreItems

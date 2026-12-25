@@ -140,6 +140,7 @@ import {
   RecordActionsMenu,
   RecordMainActions,
   useOfferRecordActions,
+  useSubmitInPhoneMenu,
 } from '#/components/notebook/record-actions'
 import { SubmitLabel } from '#/components/experiments/submit-label'
 import type { RecordAction } from '#/components/notebook/record-actions'
@@ -1638,15 +1639,15 @@ function RecordSubmitButton({
   status: NotebookRecord['status']
   onClick: () => void
 }): React.ReactElement {
+  const submitInPhoneMenu = useSubmitInPhoneMenu()
+
   return (
     <ConnectionRequired
       online={online}
       reason={CONNECTION_REQUIRED_REASONS.submit}
       // Beside a Start or Finish button a phone has no room for it, so it is
       // in the actions menu there.
-      className={
-        embedded && variant === 'secondary' ? 'max-md:hidden' : undefined
-      }
+      className={embedded && submitInPhoneMenu ? 'max-md:hidden' : undefined}
     >
       {({ disabled, describedBy }) => (
         <Button
@@ -1905,10 +1906,11 @@ export function StickyRecordHeader(
 
   const submitRecord = useSubmitRecord(record, () => setSubmitOpen(true))
 
+  const submitInPhoneMenu = useSubmitInPhoneMenu()
   const fromPlugins = usePluginRecordActions()
 
   const submitInMenu: RecordAction[] =
-    embedded && showSubmit && online && submitVariant === 'secondary'
+    embedded && showSubmit && online && submitInPhoneMenu
       ? [
           {
             id: 'submit',

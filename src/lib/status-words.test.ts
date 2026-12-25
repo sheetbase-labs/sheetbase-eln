@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { STATUS_LADDER } from '#/components/ui/status-ladder'
 import { statusTone, statusWord } from './status-words'
 
 describe('statusWord', () => {
@@ -16,5 +17,17 @@ describe('statusWord', () => {
     expect(statusTone('in_review')).toBe('review')
     expect(statusTone('failed')).toBe('bad')
     expect(statusTone('something_new')).toBe('none')
+  })
+
+  it('puts a further-along state no earlier on the ladder than the one before', () => {
+    expect(statusTone('open')).toBe('progress')
+    expect(statusTone('under investigation')).toBe('progress')
+    expect(statusTone('declined')).toBe('stored')
+  })
+
+  it('maps every ladder tone to one distinct meaning', () => {
+    const tones = STATUS_LADDER.map((step) => step.tone)
+
+    expect(new Set(tones).size).toBe(tones.length)
   })
 })

@@ -1,4 +1,3 @@
-
 import type { RecordWire } from '#/lib/notebook-data'
 import { ObjectLink } from '#/components/ui/object-link'
 

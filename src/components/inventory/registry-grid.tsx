@@ -950,6 +950,10 @@ function RegistryTable<T extends RowData>({
 
   const entering = useArrival(isLoading)
 
+  const sharesWidth =
+    stableWidths &&
+    table.getAllLeafColumns().some((column) => column.columnDef.meta?.grow)
+
   return (
     <div
       ref={gridRef}
@@ -958,6 +962,9 @@ function RegistryTable<T extends RowData>({
       className={cn(
         hidden ? 'hidden' : 'flex',
         'group/registry relative h-full min-h-0 flex-col [&_[data-pinned]]:shadow-none! [&>*]:min-h-0 [&>*]:flex-1',
+        // Only a list with a name column shares spare width by its own size. A
+        // size container never grows with what it holds, which a wide grid needs.
+        sharesWidth && '[container-type:inline-size]',
         className,
       )}
     >

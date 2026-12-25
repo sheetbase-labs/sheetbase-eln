@@ -99,15 +99,18 @@ export function instrumentColumns(evidence: {
     {
       id: 'model',
       header: t('library.instruments.list.makeAndModel'),
-      accessorFn: (i) => i.model ?? undefined,
+      accessorFn: (i) =>
+        [i.model, i.vendor].filter(Boolean).join(' ') || undefined,
+      size: 150,
       meta: {
+        keepSize: true,
         exportValue: (i: InstrumentRow) =>
           [i.vendor, i.model].filter(Boolean).join(' '),
       },
       cell: ({ row }) => (
         <span className="flex min-w-0 items-baseline gap-2">
-          <span>{row.original.model ?? '—'}</span>
-          <span className="shrink-0 text-label text-fg-muted">
+          <span className="truncate">{row.original.model ?? '—'}</span>
+          <span className="truncate text-label text-fg-muted">
             {row.original.vendor}
           </span>
         </span>
@@ -121,7 +124,7 @@ export function instrumentColumns(evidence: {
     },
     {
       id: 'intake',
-      size: 230,
+      size: 200,
       header: t('library.instruments.list.howDataGetsIn'),
       accessorFn: (i) => intakeMethodLabel(i.intakeMethod),
       cell: ({ row }) => {

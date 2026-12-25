@@ -1904,10 +1904,10 @@ function renderDataGridBodyRow<TData extends object>({
         props.onRowClick?.(row.original)
       }}
       className={cn(
-        'hover:bg-row-hover data-[state=selected]:bg-selection',
+        'hover:bg-row-hover data-[state=selected]:bg-selection has-[[data-slot=checkbox][data-checked]]:bg-selection',
 
         props.tableLayout?.columnsPinnable &&
-          'hover:[&>td[data-pinned]]:bg-row-hover data-[state=selected]:[&>td[data-pinned]]:bg-selection',
+          'hover:[&>td[data-pinned]]:bg-row-hover data-[state=selected]:[&>td[data-pinned]]:bg-selection has-[[data-slot=checkbox][data-checked]]:[&>td[data-pinned]]:bg-selection',
         props.onRowClick && 'cursor-pointer',
 
         props.getRowStatus &&

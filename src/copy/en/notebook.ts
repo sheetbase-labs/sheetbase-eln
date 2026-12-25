@@ -1599,8 +1599,8 @@ export const notebook = {
   notebookTemplateUpgradeBanner: {
     reviewVVersion: 'Review v{version}',
     notebookTemplate: 'Notebook template',
-    newVersion:
-      'Template {name} has a new version (v{latest}). This notebook stays on v{current} until you choose.',
+    newVersion: 'Template {name} has a new version (v{latest}).',
+    staysOnVersion: 'This notebook stays on v{current} until you choose.',
   },
   notebookViewerActions: {
     title: 'Request edit access',

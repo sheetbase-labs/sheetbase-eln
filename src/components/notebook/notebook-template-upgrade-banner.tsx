@@ -67,6 +67,7 @@ export function NotebookTemplateUpgradeBanner({
 
   return (
     <Banner
+      className="max-md:px-3"
       action={
         <Button
           size="sm"
@@ -90,8 +91,12 @@ export function NotebookTemplateUpgradeBanner({
       {rich('notebook.notebookTemplateUpgradeBanner.newVersion', {
         name: <b className="font-semibold">{name}</b>,
         latest: latest.version,
-        current: version.data.version,
-      })}
+      })}{' '}
+      <span className="max-md:hidden">
+        {t('notebook.notebookTemplateUpgradeBanner.staysOnVersion', {
+          current: version.data.version,
+        })}
+      </span>
     </Banner>
   )
 }

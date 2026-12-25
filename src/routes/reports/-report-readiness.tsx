@@ -1,10 +1,9 @@
 import { Button } from '#/components/ui/button'
+import { InspectorSection } from '#/components/ui/layout'
 import {
-  DescriptionList,
-  Inspector,
-  InspectorSection,
-  InspectorBody,
-} from '#/components/ui/layout'
+  RecordProperties,
+  RecordSide,
+} from '#/components/record-page/record-side-panel'
 import { Status } from '#/components/ui/status'
 import { formatDate } from '#/lib/format-date'
 import type { ReportDetail } from '#/lib/reports'
@@ -16,7 +15,7 @@ export interface ReadinessCounts {
   missing: number
 }
 
-export function ReportReadinessPanel({
+export function ReportSide({
   report,
   readiness,
   ready,
@@ -34,12 +33,30 @@ export function ReportReadinessPanel({
   const attention = readiness.stale + readiness.missing
 
   return (
-    <Inspector
-      aria-label={t('projects.reports.builder.readiness')}
-      flush
-      className="max-lg:hidden"
-    >
-      <InspectorBody>
+    <RecordSide
+      properties={
+        <RecordProperties
+          items={[
+            {
+              label: t('projects.reports.builder.owner'),
+              value: userLabel(report.createdByUserId),
+            },
+            {
+              label: t('projects.reports.builder.created'),
+              value: formatDate(report.createdAt),
+            },
+            {
+              label: t('projects.reports.builder.updated'),
+              value: formatDate(report.updatedAt),
+            },
+            {
+              label: t('projects.reports.builder.version'),
+              value: String(report.version),
+            },
+          ]}
+        />
+      }
+      extra={
         <InspectorSection title={t('projects.reports.builder.readiness')}>
           <Status tone={ready ? 'ok' : 'warn'}>
             {ready
@@ -54,9 +71,7 @@ export function ReportReadinessPanel({
           </p>
           {readiness.stale > 0 ? (
             <p className="text-label">
-              {t('projects.reports.builder.staleCount', {
-                n: readiness.stale,
-              })}
+              {t('projects.reports.builder.staleCount', { n: readiness.stale })}
             </p>
           ) : null}
           {readiness.missing > 0 ? (
@@ -75,27 +90,9 @@ export function ReportReadinessPanel({
               : t('projects.reports.builder.check')}
           </Button>
         </InspectorSection>
-        <InspectorSection title={t('projects.reports.builder.details')}>
-          <DescriptionList
-            labelWidth={90}
-            items={[
-              [
-                t('projects.reports.builder.owner'),
-                userLabel(report.createdByUserId),
-              ],
-              [
-                t('projects.reports.builder.created'),
-                formatDate(report.createdAt),
-              ],
-              [
-                t('projects.reports.builder.updated'),
-                formatDate(report.updatedAt),
-              ],
-              [t('projects.reports.builder.version'), report.version],
-            ]}
-          />
-        </InspectorSection>
-      </InspectorBody>
-    </Inspector>
+      }
+      links={{ id: report.recordId }}
+      activity={{ recordId: report.recordId }}
+    />
   )
 }

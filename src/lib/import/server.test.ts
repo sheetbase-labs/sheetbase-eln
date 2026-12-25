@@ -9,7 +9,7 @@ import {
   handleImportFileRead,
   handleImportReview,
 } from './server'
-import type { ImportHandlerDeps } from './server'
+import type { ImportFileWire, ImportHandlerDeps } from './server'
 import { sniffImportFormat, zipStore } from '#/lib/import-parse'
 
 vi.hoisted(() => {
@@ -421,17 +421,37 @@ it('names the draft parser instead of repeating the found headers', async () => 
   expect(body.recognitionMessage).not.toContain('Expected a header set')
 })
 
+const storedFileSchema = z.object({
+  id: z.string(),
+  workspace_id: z.string(),
+  dataset_id: z.string().nullable(),
+  filename: z.string(),
+  media_type: z.string().nullable(),
+  byte_size: z.number(),
+  checksum: z.string(),
+  storage_key: z.string(),
+  format: z.string(),
+  status: z.string(),
+  parse_error: z.string().nullable(),
+})
+
+function storedFile(): ImportFileWire {
+  const file = storedFileSchema.parse(state.file)
+
+  return { ...file, byte_size: String(file.byte_size) }
+}
+
 it('reads 3,000 rows and refuses a file with one more, before anything is saved', async () => {
   const rows = (count: number) =>
     `sample\n${Array.from({ length: count }, (_, i) => `S${i}`).join('\n')}\n`
 
   const ok = fixture(rows(3_000))
 
-  expect((await readAndParse(ok, state.file)).sheet.rows).toHaveLength(3_000)
+  expect((await readAndParse(ok, storedFile())).sheet.rows).toHaveLength(3_000)
 
   const over = fixture(rows(3_001))
 
-  await expect(readAndParse(over, state.file)).rejects.toThrow(
+  await expect(readAndParse(over, storedFile())).rejects.toThrow(
     /exceeds 3,000 rows\. Filter to the rows you need first/,
   )
   expect(rpcCalls).toEqual([])

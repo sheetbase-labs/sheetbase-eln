@@ -1,4 +1,11 @@
 export const notebook = {
+  refusal: {
+    locked: 'This notebook is locked, so it can’t be changed.',
+    noPermission: 'You can’t change this notebook.',
+    archived: 'This project is archived, so nothing in it can be changed.',
+    changedElsewhere:
+      'Someone else changed this first, so your change wasn’t saved. It now shows their version.',
+  },
   conflict: {
     useServer: 'Use their version',
     latestSaved: 'Your edits are preserved below. The latest saved version is:',

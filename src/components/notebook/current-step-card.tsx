@@ -35,7 +35,7 @@ import {
   partQueryKeys,
   setPartDone,
 } from '#/lib/experiment-parts'
-import { gateRefusal } from '#/lib/experiment-gates'
+import { refusalReason } from '#/lib/refusal-reason'
 import type { PartProgress } from '#/lib/experiment-parts'
 import { currentStep, instrumentNamedBy, stepProgress } from '#/lib/step-status'
 import type { StepBlockLike, StepProgress } from '#/lib/step-status'
@@ -256,9 +256,9 @@ function RunningPart({
         queryKey: notebookQueryKeys.blocks(recordId),
       })
     },
-    onError: (_error, _input, guessed) => {
+    onError: (error, _input, guessed) => {
       guessed?.undo()
-      toast.error(t('notebook.parts.couldNotChange'))
+      toast.error(refusalReason(error, t('notebook.parts.couldNotChange')))
     },
   })
 
@@ -350,7 +350,7 @@ function RunningStep({
     onError: (error, _input, guessed) => {
       guessed?.undo()
       toast.error(
-        gateRefusal(error)?.message ?? t('notebook.currentStep.couldNotFinish'),
+        refusalReason(error, t('notebook.currentStep.couldNotFinish')),
       )
     },
   })
@@ -607,7 +607,8 @@ function AddResultDialog({
       toast.success(t('notebook.currentStep.resultAdded'))
       onClose()
     },
-    onError: () => toast.error(t('notebook.currentStep.couldNotAdd')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.currentStep.couldNotAdd'))),
   })
 
   const ready = label.trim() !== '' && value.trim() !== ''

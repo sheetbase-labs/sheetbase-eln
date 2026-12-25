@@ -22,6 +22,7 @@ import {
   setPartGate,
   stepWaitsOnStep,
 } from '#/lib/experiment-gates'
+import { refusalReason } from '#/lib/refusal-reason'
 import type { GateContext, RecordGate } from '#/lib/experiment-gates'
 import type { PartProgress } from '#/lib/experiment-parts'
 import { notebookDataClient, notebookQueryKeys } from '#/lib/notebook-data'
@@ -278,7 +279,8 @@ export function useNotebookGates({
       toast.success(t('notebook.gates.removed'))
       setEditing(null)
     },
-    onError: () => toast.error(t('notebook.gates.couldNotSave')),
+    onError: (error) =>
+      toast.error(refusalReason(error, t('notebook.gates.couldNotSave'))),
   })
 
   const dialogs = (

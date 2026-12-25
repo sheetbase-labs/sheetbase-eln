@@ -636,7 +636,7 @@ test.describe('phone sweep', () => {
           tools: [...(bar?.children ?? [])]
             .filter((el) => el.tagName === 'BUTTON')
             .map(height),
-          actions: [...(actions?.children ?? [])].map(height),
+          actions: [...(actions?.children ?? [])].map(height).filter(Boolean),
           title: height(document.querySelector('h1')),
         }
       })
@@ -645,10 +645,19 @@ test.describe('phone sweep', () => {
       expect(layout.toolbar, `toolbar at ${width}px`).toBeLessThan(60)
       expect(layout.tools).toHaveLength(3)
       expect(new Set(layout.tools).size).toBe(1)
-      expect(layout.actions).toHaveLength(3)
+      expect(layout.actions).toHaveLength(2)
       expect(new Set(layout.actions).size).toBe(1)
       expect(layout.title).toBeLessThan(50)
     }
+
+    await page
+      .locator('[data-page-actions]')
+      .getByRole('button', { name: /^More/ })
+      .click()
+    await expect(
+      page.getByRole('menuitem', { name: 'Pin to the sidebar' }),
+    ).toBeVisible()
+    await page.keyboard.press('Escape')
 
     // A phone turning dark in the evening redraws the open sheet too.
     const lines = () =>

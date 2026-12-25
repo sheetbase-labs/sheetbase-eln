@@ -20,11 +20,12 @@ const ROW = '[data-list-header], [data-toolbar]'
  */
 export function filterLayouts(total: number): Layout[] {
   const counts = Array.from({ length: total + 1 }, (_, index) => total - index)
+  const least = Math.min(1, total)
 
   return [
     { count: total, tight: false, own: false },
     ...counts.flatMap((count) =>
-      count > 0 ? [{ count, tight: true, own: false }] : [],
+      count >= least ? [{ count, tight: true, own: false }] : [],
     ),
     ...counts.map((count) => ({ count, tight: false, own: true })),
   ]
@@ -43,11 +44,18 @@ function fits(row: HTMLElement, line: Element, own: boolean): boolean {
 
   if (own || line === row) return true
 
-  const first = [...row.children]
-    .flatMap((child) => (child === line ? [] : [child.getBoundingClientRect()]))
-    .find((box) => box.width > 0 && box.height > 0)
+  const boxes = [
+    ...row.querySelectorAll(':scope > *, [data-list-actions]'),
+  ].flatMap((child) => {
+    const box = child.getBoundingClientRect()
 
-  return !first || line.getBoundingClientRect().top < first.bottom
+    return box.width > 1 && box.height > 1 ? [box] : []
+  })
+
+  const top = Math.min(...boxes.map((box) => box.top))
+  const first = boxes.find((box) => box.top === top)
+
+  return boxes.every((box) => !first || box.top < first.bottom)
 }
 
 /** How many quick filters have room beside Filter. The rest go in its panel. */
@@ -102,5 +110,6 @@ export function useQuickFilterRoom(
     setPills,
     count: enabled ? layout.count : 0,
     tight: enabled && layout.tight,
+    own: enabled && layout.own,
   }
 }

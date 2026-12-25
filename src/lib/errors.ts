@@ -20,7 +20,12 @@ interface CategorisedError {
   category: ErrorCategory
   status: number
   message: string
+  /** The database's own code for a refusal no category describes. */
+  refusal?: string
 }
+
+/** Carries `refusal` to the app, which words some refusals its own way. */
+export const REFUSAL_HEADER = 'x-sheetbase-refusal'
 
 const PG_CODE_TO_CATEGORY = {
   '23505': 'conflict',
@@ -53,8 +58,14 @@ export function categorisePostgrestError(
         PG_CODE_TO_CATEGORY[code as keyof typeof PG_CODE_TO_CATEGORY]
       : inferFromStatus(status)
 
+  const refusal =
+    category === 'validation_error' && /^SB\d{3}$/.test(code ?? '')
+      ? code
+      : undefined
+
   return {
     category,
+    refusal,
     status:
       category === 'stale_version'
         ? 409
@@ -92,13 +103,17 @@ export function errorEnvelope({
   category,
   status,
   message,
+  refusal,
   requestId,
 }: CategorisedError & { requestId?: string }): Response {
   const error = { category, message }
 
   if (requestId) Object.assign(error, { request_id: requestId })
 
-  return Response.json({ error }, { status })
+  return Response.json(
+    { error },
+    { status, headers: refusal ? { [REFUSAL_HEADER]: refusal } : undefined },
+  )
 }
 
 export type ProxyErrorCode =

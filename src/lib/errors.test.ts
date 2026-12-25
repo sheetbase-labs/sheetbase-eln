@@ -5,6 +5,7 @@ import {
   categoriseProxyError,
   errorEnvelope,
 } from './errors'
+import { createDataClient } from './data-client'
 import type { ErrorCategory, ProxyErrorCode } from './errors'
 
 describe('categorisePostgrestError', () => {
@@ -87,6 +88,37 @@ describe('categorisePostgrestError', () => {
     expect(out).toMatchObject({
       category: 'template_not_instantiable',
       status: 422,
+    })
+  })
+})
+
+describe('a refusal with its own code', () => {
+  it('reaches the app through the response, beside the category', async () => {
+    const response = errorEnvelope(
+      categorisePostgrestError(400, {
+        code: 'SB115',
+        message: 'a current qualification is required',
+      }),
+    )
+
+    const client = createDataClient(async () => response)
+
+    await expect(client.rpc('create_booking', {})).rejects.toMatchObject({
+      code: 'SB115',
+      status: 400,
+      message: 'a current qualification is required',
+    })
+  })
+
+  it('leaves the refusals a category already describes as they are', async () => {
+    const client = createDataClient(async () =>
+      errorEnvelope(
+        categorisePostgrestError(400, { code: 'SB001', message: 'stale' }),
+      ),
+    )
+
+    await expect(client.rpc('update_block', {})).rejects.toMatchObject({
+      code: 'stale_version',
     })
   })
 })

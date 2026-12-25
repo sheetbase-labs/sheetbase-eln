@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Checkbox } from '#/components/ui/checkbox'
@@ -8,13 +8,16 @@ import { Tooltip } from '#/components/ui/tooltip'
 import { useAutoSave } from './use-autosave'
 import { PhoneAlerts } from './phone-alerts'
 import { PluginChannels } from './plugin-channels'
-import { TableBox } from '#/components/ui/table'
+import {
+  Table,
+  TableBody,
+  TableBox,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 import { Section } from '#/components/ui/layout'
-import { RegistryGrid, bandRow } from '#/components/inventory/registry-grid'
-import type {
-  RegistryColumn,
-  RegistryRow,
-} from '#/components/inventory/registry-grid'
 import {
   defaultPreferences,
   fetchNotificationPreferences,
@@ -59,6 +62,13 @@ function sameNotificationDraft(a: NotificationDraft, b: NotificationDraft) {
     a.digestTime === b.digestTime
   )
 }
+
+const CHANNELS = [
+  ['inApp', 'app', 'appHint'],
+  ['email', 'email', 'emailHint'],
+  ['push', 'phone', 'phoneHint'],
+  ['digest', 'dailyDigest', 'digestHint'],
+] as const
 
 export function SettingsNotifications() {
   const queryClient = useQueryClient()
@@ -183,53 +193,6 @@ export function SettingsNotifications() {
     )
   }
 
-  const gridRows: RegistryRow<NotificationPreference>[] = groups.flatMap(
-    (group) => [bandRow(group.name), ...group.rows],
-  )
-
-  const centered = {
-    headerClassName: 'text-center',
-    cellClassName: 'text-center',
-  }
-
-  const channelColumns = (
-    [
-      ['inApp', 'app', 'appHint'],
-      ['email', 'email', 'emailHint'],
-      ['push', 'phone', 'phoneHint'],
-      ['digest', 'dailyDigest', 'digestHint'],
-    ] as const
-  ).map(([channel, label, hint]): RegistryColumn<NotificationPreference> => ({
-    id: channel,
-    enableSorting: false,
-    size: 120,
-    meta: centered,
-    header: () => (
-      <Tooltip content={t(`settings.notifications.${hint}`)}>
-        <span className="cursor-help underline decoration-dotted underline-offset-2">
-          {t(`settings.notifications.${label}`)}
-        </span>
-      </Tooltip>
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        aria-label={`${NOTIFICATION_EVENT_LABELS[row.original.eventType]} ${channel}`}
-        checked={row.original[channel]}
-        onCheckedChange={() => toggle(row.original.eventType, channel)}
-      />
-    ),
-  }))
-
-  const columns: RegistryColumn<NotificationPreference>[] = [
-    {
-      id: 'event',
-      header: t('settings.notifications.event'),
-      enableSorting: false,
-      cell: ({ row }) => NOTIFICATION_EVENT_LABELS[row.original.eventType],
-    },
-    ...channelColumns,
-  ]
-
   return (
     <>
       {emailStatus.data && !emailStatus.data.configured ? (
@@ -243,14 +206,66 @@ export function SettingsNotifications() {
       <Section title={t('settings.notifications.eventsTitle')} wide>
         {/* The ticks stay near the event they belong to instead of across
             the whole pane. */}
-        <TableBox className="max-w-[60rem]">
-          <RegistryGrid
-            label={t('settings.notifications.notificationChannelsAria')}
-            rows={gridRows}
-            columns={columns}
-            getRowId={(row) => row.eventType}
-            selectable={false}
-          />
+        <TableBox className="max-w-[60rem] overflow-visible">
+          <Table
+            aria-label={t('settings.notifications.notificationChannelsAria')}
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead className="sticky top-0 z-10 rounded-tl-md first:pl-3">
+                  {t('settings.notifications.event')}
+                </TableHead>
+                {CHANNELS.map(([channel, label, hint]) => (
+                  <TableHead
+                    key={channel}
+                    className="sticky top-0 z-10 w-[120px] text-center last:rounded-tr-md max-md:w-11 max-md:whitespace-normal max-md:px-1"
+                  >
+                    <Tooltip content={t(`settings.notifications.${hint}`)}>
+                      <span className="cursor-help underline decoration-dotted underline-offset-2">
+                        {t(`settings.notifications.${label}`)}
+                      </span>
+                    </Tooltip>
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {groups.map((group) => (
+                <Fragment key={group.name}>
+                  <TableRow>
+                    <TableHead
+                      scope="rowgroup"
+                      colSpan={CHANNELS.length + 1}
+                      className="border-border-subtle first:pl-3"
+                    >
+                      {group.name}
+                    </TableHead>
+                  </TableRow>
+                  {group.rows.map((row) => (
+                    <TableRow key={row.eventType}>
+                      <TableCell className="whitespace-normal py-1 first:pl-3 max-md:pr-0">
+                        {NOTIFICATION_EVENT_LABELS[row.eventType]}
+                      </TableCell>
+                      {CHANNELS.map(([channel]) => (
+                        <TableCell
+                          key={channel}
+                          className="text-center max-md:px-1"
+                        >
+                          <Checkbox
+                            aria-label={`${NOTIFICATION_EVENT_LABELS[row.eventType]} ${channel}`}
+                            checked={row[channel]}
+                            onCheckedChange={() =>
+                              toggle(row.eventType, channel)
+                            }
+                          />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
         </TableBox>
       </Section>
 

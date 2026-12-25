@@ -214,6 +214,9 @@ function HeaderMeta({
         'col-span-2 row-start-2 max-md:row-start-auto flex min-w-0 items-center gap-x-3.5 gap-y-1 text-label text-fg-muted md:flex-wrap',
 
         'max-md:w-full max-md:flex-nowrap max-md:overflow-hidden max-md:whitespace-nowrap max-md:[&>*]:shrink-0 [&>[data-fit-hidden]]:hidden',
+        // One plain sentence has no items for the fit to hide, so it wraps
+        // instead of clipping at the edge.
+        'max-md:[&:not(:has(*))]:whitespace-normal',
         compact && 'max-md:group-data-[collapsed]/header:hidden',
       )}
     >

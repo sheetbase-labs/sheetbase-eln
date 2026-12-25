@@ -671,13 +671,7 @@ function UploadFileStep({
         }
         title={t('data.importFlow.importData')}
         titleLevel={onUploaded ? 2 : 1}
-        meta={
-          // The phone header keeps meta on one line and clips what does not
-          // fit; this sentence is long enough to need its own line wrap.
-          <span className="max-md:min-w-0 max-md:shrink! max-md:whitespace-normal">
-            {t('data.importFlow.storeFileCheckColumns')}
-          </span>
-        }
+        meta={t('data.importFlow.storeFileCheckColumns')}
         actions={
           !onUploaded ? (
             <Button

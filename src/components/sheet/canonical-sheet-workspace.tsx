@@ -2496,10 +2496,16 @@ function useCanonicalWorkspaceSession({
     [matrix.columns],
   )
 
+  const settleLocalWrites = useCallback(
+    () => localWrites.current ?? Promise.resolve(),
+    [],
+  )
+
   return {
     heading,
     headingAside,
     onChart,
+    settleLocalWrites,
     instance,
     projectId,
     readOnly,
@@ -2717,8 +2723,15 @@ function CanonicalWorkspaceSession(
  * or save it as a dataset and open the analysis studio everywhere else.
  */
 function useChartThisSheet() {
-  const { instance, onChart, commentActor, canWrite, matrix } =
-    useCanonicalWorkspace()
+  const {
+    instance,
+    instanceRef,
+    onChart,
+    settleLocalWrites,
+    commentActor,
+    canWrite,
+    matrix,
+  } = useCanonicalWorkspace()
 
   const { save, canSave } = useSaveSheetAsDataset(
     instance,
@@ -2728,9 +2741,18 @@ function useChartThisSheet() {
   const hasRows = matrix.rowKeys.length > 0 && matrix.columns.length > 0
   const available = canWrite && hasRows && (Boolean(onChart) || canSave)
 
-  function run() {
-    if (onChart) onChart(sheetChartBlockPayload(instance))
-    else save.mutate()
+  async function run() {
+    if (!onChart) {
+      save.mutate()
+
+      return
+    }
+
+    // What was just typed may still be saving, and the grid already shows it.
+    // The chart picks its kind from the numbers in the sheet, so it is made
+    // from the sheet once those writes have landed, not from the one before.
+    await settleLocalWrites()
+    onChart(sheetChartBlockPayload(instanceRef.current))
   }
 
   return { available, run, pending: save.isPending }

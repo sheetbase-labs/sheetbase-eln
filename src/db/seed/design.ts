@@ -4643,6 +4643,24 @@ async function seedDesignProjectDetails(
     )
   `)
 
+  // Seeded projects carry their own numbers. Without this the counter starts
+  // at 1, meets the first of them and every new project is refused from then on.
+  const lastProject = Math.max(
+    ...DESIGN_PROJECT_DETAILS.map((project) =>
+      Number(project.displayId.split('-')[1]),
+    ),
+  )
+
+  await db.execute(sql`
+    INSERT INTO internal.id_sequences (workspace_id, kind, last_number)
+    VALUES (${PROCESS}, ${'display:project'}, ${lastProject})
+    ON CONFLICT (workspace_id, kind)
+    DO UPDATE SET last_number = greatest(
+      internal.id_sequences.last_number,
+      ${lastProject}
+    )
+  `)
+
   for (const project of DESIGN_PROJECT_DETAILS) {
     const clientId = project.clientCode
       ? (clientIds.get(project.clientCode) ?? null)

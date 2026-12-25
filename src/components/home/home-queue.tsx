@@ -164,10 +164,11 @@ export function HomeQueue({
           />
         ) : null}
         {groups.map((group) => {
+          // The Inbox holds reviews this list leaves out, such as signatures.
           const more =
-            group.id === 'review' &&
-            reviewCount !== undefined &&
-            reviewCount > group.items.length
+            group.id === 'review' && reviewCount !== undefined
+              ? reviewCount - group.items.length
+              : 0
 
           return (
             <section key={group.id} className="flex flex-col gap-1">
@@ -177,20 +178,7 @@ export function HomeQueue({
                 count={
                   group.id === 'continue'
                     ? undefined
-                    : more
-                      ? reviewCount
-                      : group.items.length
-                }
-                action={
-                  more ? (
-                    <Link
-                      to="/inbox"
-                      search={{ type: 'reviews' }}
-                      className="text-label"
-                    >
-                      {t('projects.home.queue.allReviews')}
-                    </Link>
-                  ) : undefined
+                    : group.items.length + Math.max(more, 0)
                 }
               >
                 {t(`projects.home.queue.${group.id}`)}
@@ -205,6 +193,15 @@ export function HomeQueue({
                   />
                 ))}
               </RowList>
+              {more > 0 ? (
+                <Link
+                  to="/inbox"
+                  search={{ type: 'reviews' }}
+                  className="mt-0.5 px-2 text-caption"
+                >
+                  {t('projects.home.queue.moreReviews', { count: more })}
+                </Link>
+              ) : null}
             </section>
           )
         })}

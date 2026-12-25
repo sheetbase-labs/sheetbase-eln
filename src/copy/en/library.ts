@@ -1577,8 +1577,6 @@ export const library = {
       noWorkspaceRecordModelWith:
         'There’s no model with the key “{modelKey}” in this workspace.',
       backToModels: 'Back to models',
-      columnsAreThisModelsFields:
-        'Columns are this model’s fields. Add a field to the model and every {name} gets it; existing records show it as not yet recorded.',
       loadingRecords: 'Loading records…',
       noRecordsMatchTheCurrent:
         'No records match the current search and filters',

@@ -43,6 +43,9 @@ Find the piece here before writing any layout. If it falls short, extend it in i
 | A floating box anchored to a control                                       | `Popover`          | `src/components/ui/popover.tsx`               |
 | A menu of actions                                                          | `DropdownMenu`     | `src/components/ui/dropdown-menu.tsx`         |
 | A modal, or a yes/no question                                              | `Dialog`           | `src/components/ui/dialog.tsx`                |
+| A form for making something new                                            | `CreateDialog`     | `src/components/ui/create-dialog.tsx`         |
+| A date                                                                     | `DateField`        | `src/components/ui/date-field.tsx`            |
+| A time, or a date with a time                                              | `TimeField`        | `src/components/ui/time-field.tsx`            |
 
 ## What the check fails on
 
@@ -52,7 +55,7 @@ Find the piece here before writing any layout. If it falls short, extend it in i
 | `table`            | Table (ui/table)                                                                                                                      |
 | `textarea`         | Textarea (ui/textarea)                                                                                                                |
 | `text-input`       | Input (ui/input)                                                                                                                      |
-| `choice-input`     | Checkbox, RadioGroup, DateField or Slider                                                                                             |
+| `choice-input`     | Checkbox, RadioGroup, DateField, TimeField or Slider                                                                                  |
 | `button`           | Button, IconButton or Chip                                                                                                            |
 | `dialog`           | Dialog, ConfirmDialog or Popover                                                                                                      |
 | `menu`             | DropdownMenu, Select or Command                                                                                                       |

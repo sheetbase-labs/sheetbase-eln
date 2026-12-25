@@ -205,6 +205,12 @@ export async function createExperiment(
   await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}\/notebook/, {
     timeout: 30_000,
   })
+  // The address changes while the old form is still on screen. A click in
+  // that moment lands on the form's header, which is replaced a beat later
+  // and the click is lost, so wait until the notebook itself is showing.
+  await expect(
+    page.getByRole('textbox', { name: 'Notebook title' }),
+  ).toHaveValue(title, { timeout: 30_000 })
   return new URL(page.url()).pathname.split('/')[2] ?? ''
 }
 

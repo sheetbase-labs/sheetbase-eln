@@ -2,7 +2,7 @@ import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 import type { Risk } from '#/lib/agent-registry'
 
-export { linkifyIdentifiers } from './board-links'
+export { linkifyIdentifiers } from '#/components/ui/linked-ids'
 
 const RISK: Record<Risk, { label: string; bars: number }> = {
   high: { label: t('data.boardParts.high'), bars: 3 },

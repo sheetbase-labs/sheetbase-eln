@@ -395,16 +395,40 @@ function RowLead({
   queued: boolean
 }): React.ReactElement {
   return queued ? (
-    <span className="mono min-w-0 truncate text-label text-fg-muted max-md:col-span-2">
+    <span className="mono min-w-0 truncate text-label text-fg-muted max-md:hidden">
       {item.identifier}
     </span>
   ) : (
     <Status
       tone={toneFor(item.kind)}
-      className="min-w-0 whitespace-nowrap max-md:col-span-2 max-md:justify-self-start"
+      className="min-w-0 whitespace-nowrap max-md:order-1 max-md:text-label"
     >
       {labelFor(item.kind)}
     </Status>
+  )
+}
+
+/** Line two of a phone row leads with the ID, and the day when it is due. */
+function PhoneFacts({
+  item,
+  queued,
+}: {
+  item: WorkItem
+  queued: boolean
+}): React.ReactElement | null {
+  const id =
+    item.identifier && !isMachineKey(item.identifier) ? item.identifier : null
+
+  const due = queued || !item.dueAt ? null : dueLabel(item.dueAt)
+
+  if (!id && !due) return null
+
+  return (
+    <span className="md:hidden">
+      {id ? <span className="mono">{id}</span> : null}
+      {id ? ' · ' : null}
+      {due ? `${due} · ` : null}
+    </span>
   )
 }
 
@@ -418,8 +442,9 @@ function RowWhen({
   return (
     <span
       className={cn(
-        'whitespace-nowrap text-right text-label text-fg-muted max-md:max-w-[9rem] max-md:whitespace-normal',
-        queue && 'max-md:hidden',
+        'whitespace-nowrap text-right text-label text-fg-muted',
+        // On a phone the kind sits here instead, and the day is in line two.
+        !queue && 'max-md:hidden',
       )}
     >
       {queue ? queueWhen(item, queue) : dueLabel(item.dueAt).replace(/^—$/, '')}
@@ -517,8 +542,8 @@ export function InboxRow({
           )
         }}
         className={cn(
-          'grid min-h-10 w-full cursor-pointer grid-cols-[132px_minmax(0,1fr)_auto] items-center gap-3 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:py-2 border-0 border-b border-border-subtle bg-transparent px-4 py-1 text-left md:px-6',
-          entry.repeat && 'pl-8 md:pl-10',
+          'grid min-h-10 w-full cursor-pointer grid-cols-[132px_minmax(0,1fr)_auto] items-center gap-3 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:min-h-[52px] max-md:items-start max-md:gap-x-2 max-md:py-1.5 max-md:pl-3 border-0 border-b border-border-subtle bg-transparent px-4 py-1 text-left md:px-6',
+          entry.repeat && 'pl-8 max-md:pl-7 md:pl-10',
         )}
       >
         <RowLead item={i} queued={queue !== undefined} />
@@ -528,7 +553,7 @@ export function InboxRow({
             i.identifier &&
             !isMachineKey(i.identifier) &&
             !i.title.startsWith(i.identifier) ? (
-              <span className="mono mr-1.5 font-normal text-fg-muted">
+              <span className="mono mr-1.5 font-normal text-fg-muted max-md:hidden">
                 {i.identifier}
               </span>
             ) : null}
@@ -540,6 +565,7 @@ export function InboxRow({
             ) : null}
           </span>
           <span className="block truncate text-label text-fg-muted">
+            <PhoneFacts item={i} queued={queue !== undefined} />
             {queue ? <QueueLine item={i} queue={queue} /> : rowReason(i)}
           </span>
         </span>

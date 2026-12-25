@@ -19,6 +19,7 @@ import { t } from '#/copy'
 
 import {
   AddedFields,
+  useAddedFieldItems,
   useAddedFieldsEditable,
 } from '#/components/models/added-fields'
 import { useSampleFieldsEdit } from './-sample-fields-edit'
@@ -47,6 +48,8 @@ export function SampleSideProperties({
 }) {
   const { open: fieldsOpen, setOpen: setFieldsOpen } = useSampleFieldsEdit()
   const fieldsEditable = useAddedFieldsEditable('sample', sample.id)
+
+  const ownFields = useAddedFieldItems('sample', sample.id)
 
   const events = useQuery({
     queryKey: sampleEventsQueryKey(sample.id),
@@ -84,6 +87,7 @@ export function SampleSideProperties({
     ].flatMap(([label, value]) =>
       IN_HEADER.has(label) ? [] : [{ label, value, wrap: true }],
     ),
+    ...ownFields,
   ]
 
   return (
@@ -109,8 +113,7 @@ export function SampleSideProperties({
       <AddedFields
         modelKey="sample"
         objectId={sample.id}
-        variant="bare"
-        labelWidth={104}
+        variant="dialogs"
         control={{ open: fieldsOpen, onOpenChange: setFieldsOpen }}
       />
     </>

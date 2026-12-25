@@ -101,7 +101,8 @@ function useAddedFieldsRecord({
   modelKey: string
   objectId: string
 
-  variant?: 'inspector' | 'section' | 'bare'
+  /** `dialogs`: the page lists the fields itself with `useAddedFieldItems`. */
+  variant?: 'inspector' | 'section' | 'dialogs'
   labelWidth?: number
   editable?: boolean
 
@@ -157,6 +158,42 @@ function useAddedFieldsRecord({
     changingType,
     setChangingType,
   }
+}
+
+/**
+ * A record's own model fields as property rows, for a page that lists them
+ * with its other properties. A field with nothing in it has a null value.
+ */
+export function useAddedFieldItems(
+  modelKey: string,
+  objectId: string,
+): { label: string; value: React.ReactNode }[] {
+  const state = useAddedFieldsRecord({ modelKey, objectId })
+
+  if (!state?.values.isSuccess) return []
+
+  const { allFields, hasTypes, stored, typeName } = state
+
+  return [
+    ...(hasTypes
+      ? [{ label: t('library.models.addedFields.type'), value: typeName }]
+      : []),
+    ...allFields.map((field) => {
+      const value = stored[field.fieldName]
+
+      const empty =
+        value == null ||
+        value === '' ||
+        (Array.isArray(value) && value.length === 0)
+
+      return {
+        label: field.label,
+        value: empty ? null : (
+          <AddedFieldValueCell field={field} value={value} />
+        ),
+      }
+    }),
+  ]
 }
 
 export function AddedFields(props: Parameters<typeof useAddedFieldsRecord>[0]) {
@@ -224,14 +261,7 @@ export function AddedFields(props: Parameters<typeof useAddedFieldsRecord>[0]) {
   return (
     <>
       {shown.map((group, index) =>
-        variant === 'bare' ? (
-          <div key={group.heading}>
-            {body(group, index)}
-            {index === shown.length - 1 && actions ? (
-              <div className="mt-2">{actions}</div>
-            ) : null}
-          </div>
-        ) : variant === 'section' ? (
+        variant === 'dialogs' ? null : variant === 'section' ? (
           <Section
             key={group.heading}
             title={group.heading}

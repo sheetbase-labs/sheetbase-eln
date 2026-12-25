@@ -368,7 +368,19 @@ What a screen can use, besides the browser itself, is the global `sheetbase`:
   sorts like every other table. Each cell is `{ text, svg, image, href, shade, sort }`:
   `href` makes it a link inside Sheetbase, `shade` (0 to 1) tints it for a trend
   down a column, and `sort` is what the column sorts by when that is not the text.
-  Do not draw your own grid in a screen.
+  A cell can also be `status: { label, tone }` (the app's status dot; tone is
+  `progress`, `review`, `ok`, `warn`, `bad`, `draft`, `stored`, `none`,
+  `unplaced`, `analysis` or `lab`) or `link: { kind, id }` (the app's record
+  link, with its peek). Do not draw your own grid in a screen.
+
+The rest of a screen uses the kit, `sheetbase.ui`, so it looks like the app in
+light and dark: `select({ options, value, label, onChange })`,
+`field(label, control)`, `button(label, { primary, onClick })`,
+`status(label, tone)` and `link(label, path)`. A screen that writes its markup
+as one template string leaves `<span data-sb-button="Label"></span>` where a
+button goes and calls `sheetbase.ui.buttons(root)`. Native `<select>`,
+`<button>`, `<table>` and `<a href>` in a screen's source fail the repository's
+UI check (`node scripts/check-ui.mjs`).
 
 State saved with `setState` for pages, settings pages and widgets is kept in
 that browser, for that person. A notebook block keeps its state with the block.

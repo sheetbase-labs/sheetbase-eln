@@ -44,6 +44,59 @@ interface TableCellSpec {
   shade?: number
   /** What the column sorts by when it is not the text: a number, or text. */
   sort?: number | string | null
+  /** The app's status dot and label. */
+  status?: { label: string; tone: StatusTone }
+  /** The app's link to a record (with its peek). `kind` is `record`, `sample`, `experiment`, `project`... */
+  link?: { kind: string; id: string; label?: string }
+}
+
+/** The dots the app draws for a status. */
+type StatusTone =
+  | 'progress'
+  | 'review'
+  | 'ok'
+  | 'warn'
+  | 'bad'
+  | 'draft'
+  | 'stored'
+  | 'none'
+  | 'unplaced'
+  | 'analysis'
+  | 'lab'
+
+interface SelectOption {
+  value: string
+  label: string
+}
+
+/** The parts a screen draws itself, in the app's look (light and dark). */
+interface SheetbaseKit {
+  /** A dropdown. Read `.value`; change the list with `setOptions`. */
+  select(options?: {
+    options?: Array<SelectOption | string>
+    value?: string
+    label?: string
+    disabled?: boolean
+    onChange?: (value: string) => void
+  }): HTMLElement & {
+    value: string
+    setOptions(list: Array<SelectOption | string>, keep?: boolean): void
+  }
+  /** A label above a control. */
+  field(label: string, control: HTMLElement): HTMLElement
+  button(
+    label: string,
+    options?: { primary?: boolean; onClick?: (event: MouseEvent) => void },
+  ): HTMLButtonElement
+  /**
+   * Turn `<span data-sb-button="Label" data-primary id="x" hidden></span>`
+   * placeholders under `root` into buttons, keeping `id` and `hidden`.
+   */
+  buttons(root?: ParentNode): HTMLButtonElement[]
+  /** A status with its dot. */
+  status(label: string, tone: StatusTone): HTMLElement
+  /** A link to a same-site path such as `/records/<id>`. */
+  link(label: string, path: string, options?: { mono?: boolean }): HTMLAnchorElement
 }
 
 interface TableSpec {
@@ -57,6 +110,8 @@ interface TableSpec {
 
 interface SheetbaseUi {
   readonly version: 1
+  /** Select, button, status and link in the app's look. */
+  readonly ui: SheetbaseKit
   /**
    * Called now (if Sheetbase has already sent them) and each time it sends new
    * context and state. `context` depends on where the screen is: a block gets

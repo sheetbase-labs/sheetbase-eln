@@ -1,7 +1,7 @@
 /** Columns that never go on a phone row: tick boxes and row actions. */
 const SKIP = new Set(['__bulk', 'actions', 'menu'])
 
-const STATUS_IDS = ['status', 'state', 'lifecycle']
+const STATUS_IDS = ['status', 'state', 'lifecycle', 'quality']
 
 /** How many facts follow the ID on the second line. */
 const FACTS = 2

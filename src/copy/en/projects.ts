@@ -4006,6 +4006,7 @@ export const projects = {
       check: 'Check sources',
       checking: 'Checking…',
       generate: 'Generate document',
+      generateShort: 'Generate',
       generating: 'Generating…',
       generatedToast: 'Document generated',
       generateFailed: 'The document could not be generated',

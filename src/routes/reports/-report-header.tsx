@@ -80,9 +80,18 @@ export function ReportActions({
         }
         onClick={onGenerate}
       >
-        {generating
-          ? t('projects.reports.builder.generating')
-          : t('projects.reports.builder.generate')}
+        {generating ? (
+          t('projects.reports.builder.generating')
+        ) : (
+          <>
+            <span className="max-md:hidden">
+              {t('projects.reports.builder.generate')}
+            </span>
+            <span className="md:hidden">
+              {t('projects.reports.builder.generateShort')}
+            </span>
+          </>
+        )}
       </Button>
     </>
   )

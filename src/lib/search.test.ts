@@ -252,7 +252,7 @@ describe('extractAllStrings', () => {
         b: { c: 'world', d: 42 },
         e: ['foo', { f: 'bar' }],
       }),
-    ).toBe('hello world foo bar')
+    ).toBe('hello · world · foo bar')
   })
 
   it('ignores numbers, booleans and nulls', () => {
@@ -287,7 +287,7 @@ describe('extractAllStrings', () => {
       },
     }
 
-    expect(extractAllStrings(payload)).toBe('  alpha   beta  native ')
+    expect(extractAllStrings(payload)).toBe('  alpha   · beta  native ')
     expect(reads).toEqual(['first', 'second', 'nested'])
 
     for (const value of [

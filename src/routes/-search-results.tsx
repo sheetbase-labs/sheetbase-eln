@@ -1,6 +1,5 @@
-import { Button } from '#/components/ui/button'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { LoadMore } from '#/components/ui/load-more'
-import { Notice } from '#/components/ui/alert'
 import { TableSkeleton } from '#/components/ui/page-skeleton'
 import { EmptyState } from '#/components/ui/empty-state'
 import type { SearchResult } from '#/lib/search'
@@ -137,22 +136,14 @@ function SearchErrorNotice({ query }: { query: ResultsQuery }) {
   if (!query.isError) return null
 
   return (
-    <Notice
-      tone="bad"
-      title={t('projects.searchPalette.error.title')}
-      className="mx-4 mt-3 md:mx-6"
-      action={
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => void query.refetch()}
-        >
-          {t('common.actions.tryAgain')}
-        </Button>
-      }
-    >
-      {t('projects.searchPage.errorBody')}
-    </Notice>
+    <div className="px-4 md:px-6">
+      <ListLoadError
+        list={t('common.lists.searchResults')}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
+      />
+    </div>
   )
 }
 

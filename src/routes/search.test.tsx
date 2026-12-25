@@ -216,7 +216,7 @@ describe('Search results page (SRCH-02)', () => {
     transport.rows = { projects: PROJECTS }
     mountSearch({ q: 'plate' })
 
-    expect(await screen.findByText('Search couldn’t run')).toBeTruthy()
+    expect(await screen.findByText('Couldn’t load search results')).toBeTruthy()
     expect(screen.queryByText(/No matches/)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

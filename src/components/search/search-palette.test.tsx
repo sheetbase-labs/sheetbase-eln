@@ -546,7 +546,7 @@ describe('SearchPalette failure, progress and scope (R5-SHELL-04)', () => {
     const { user, input } = await openPalette()
     await user.type(input, 'plate')
 
-    expect(await screen.findByText('Search couldn’t run')).toBeTruthy()
+    expect(await screen.findByText('Couldn’t load search results')).toBeTruthy()
 
     expect(screen.queryByText(/No matches for/)).toBeNull()
 
@@ -635,7 +635,7 @@ describe('SearchPalette combobox wiring (QA3-palette-2)', () => {
 
     mocks.rpc.mockRejectedValueOnce(new Error('search unavailable'))
     await user.type(input, 'plate')
-    await screen.findByText('Search couldn’t run')
+    await screen.findByText('Couldn’t load search results')
     expect(input.getAttribute('aria-controls')).toBeNull()
     expect(input.getAttribute('aria-activedescendant')).toBeNull()
 

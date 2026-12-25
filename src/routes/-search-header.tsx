@@ -26,7 +26,7 @@ export function SearchHeader({
 }: {
   active: boolean
   q: string
-  matchCount: number
+  matchCount: number | undefined
   morePending: boolean
   shownCount: number
   typeFilterCount: number
@@ -42,7 +42,7 @@ export function SearchHeader({
             : t('projects.searchFilter.browseTitle')
       }
       subtitle={
-        active && morePending && !typeFilterCount
+        active && morePending && !typeFilterCount && matchCount !== undefined
           ? t('projects.searchPage.shownOfTotal', {
               shown: shownCount,
               total: matchCount,
@@ -74,7 +74,10 @@ export function SavedSearchesPopover({
       <PopoverTrigger render={<Button variant="quiet" size="sm" />}>
         {t('projects.savedSearches.title')}
       </PopoverTrigger>
-      <PopoverContent className="w-[360px] p-3">
+      <PopoverContent
+        className="w-[360px] p-3"
+        aria-label={t('projects.savedSearches.title')}
+      >
         <SavedSearches
           workspaceId={workspaceId}
           userId={userId}
@@ -112,7 +115,7 @@ export function SearchTypeTabs({
 }: {
   search: SearchPageSearch
   facets: { types: Map<SearchResultGroup, number> }
-  matchCount: number
+  matchCount: number | undefined
   activeType: string | undefined
   partial: (count: number) => string
 }) {
@@ -125,7 +128,7 @@ export function SearchTypeTabs({
         {
           key: 'all',
           label: t('projects.searchPage.all'),
-          count: String(matchCount),
+          count: matchCount,
           link: { to: '/search', search: { ...search, type: undefined } },
         },
         ...SEARCH_RESULT_GROUPS.filter(

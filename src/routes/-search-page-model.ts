@@ -128,7 +128,10 @@ export function useSearchResults({
     to: search.to,
   })
 
-  const matchCount = searchMatchCount(loaded.length, results.length, totalCount)
+  // A search that failed, or is still running, has not counted anything.
+  const matchCount = query.data
+    ? searchMatchCount(loaded.length, results.length, totalCount)
+    : undefined
 
   const facetFilters = {
     ...baseFilters,

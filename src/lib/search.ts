@@ -877,7 +877,7 @@ export function extractAllStrings<Value>(value: Value): string {
     return Object.values(record.data)
       .map(extractAllStrings)
       .filter(Boolean)
-      .join(' ')
+      .join(' · ')
   }
 
   return ''

@@ -345,12 +345,11 @@ function SearchSortMenu({
         })}
         <Icon name="chevronDown" size={10} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[200px]">
+      <DropdownMenuContent className="min-w-[200px]">
         {SEARCH_SORTS.map((value) => (
           <DropdownMenuItem
             key={value}
             icon={sort === value ? 'check' : undefined}
-            className={sort === value ? '' : 'pl-[30px]'}
             onClick={() =>
               setSearch({
                 sort: value === 'relevance' ? undefined : value,

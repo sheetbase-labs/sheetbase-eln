@@ -33,9 +33,9 @@ import {
   fetchAnalysisViewSourceStatus,
 } from '#/lib/analysis-studio-data'
 import type { AnalysisViewWire } from '#/lib/analysis-studio-data'
-import { seriesSummary } from './results-summary'
+import { measuredHeader, seriesSummary } from './results-summary'
 import type { SeriesSummary } from './results-summary'
-import { SeriesSummaryTable, measuredHeader } from './series-summary-table'
+import { SeriesSummaryTable } from './series-summary-table'
 import { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'

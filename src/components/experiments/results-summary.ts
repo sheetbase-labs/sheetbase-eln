@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { ResolvedDataset } from '#/lib/chart-data'
 import type { ChartSpec } from '#/lib/chart-spec'
 import { filterRowsByFlags } from '#/lib/dataset-flags'
+import { t } from '#/copy'
 import type { DatasetCellInput, DatasetRowInput } from '#/lib/dataset-product'
 
 export interface SeriesSummaryRow {
@@ -81,7 +82,7 @@ export interface SeriesSummary {
 /** The lowest and highest value of each measured column, per series. */
 export function seriesSummary(
   dataset: ResolvedDataset,
-  fields: ChartSpec['fields'] | undefined,
+  fields: Partial<Pick<ChartSpec['fields'], 'x' | 'series'>> | undefined,
   excludeFlagged = true,
 ): SeriesSummary | null {
   const series = dataset.source.columns.find(
@@ -108,4 +109,14 @@ export function seriesSummary(
     rows: summariseBySeries(rows, series.id, ids),
     excluded: dataset.rows.length - rows.length,
   }
+}
+
+type SummaryColumn = SeriesSummary['columns'][number]
+
+export function measuredHeader(column: SummaryColumn): string {
+  const unit = z.string().safeParse(column.unit).data
+
+  return t('projects.resultsWorkspace.minMax', {
+    column: unit ? `${column.label} (${unit})` : column.label,
+  })
 }

@@ -26,7 +26,7 @@ export function ContextHelp() {
         render={
           <IconButton
             variant="quiet"
-            icon="info"
+            icon="help"
             label={t('settings.v3HelpContextHelp.helpPageAria')}
 
             className="max-md:hidden"

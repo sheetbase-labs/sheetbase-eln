@@ -1,3 +1,4 @@
+import { usePaneKind } from '#/components/extensions/use-pane-kind'
 import { useRef } from 'react'
 import type { CSSProperties } from 'react'
 
@@ -11,7 +12,7 @@ import {
   paneOf,
   resizeDivider,
 } from '#/lib/workspace-actions'
-import { paneKind, paneMode } from '#/lib/workspace-state'
+import { paneMode } from '#/lib/workspace-state'
 import type {
   PaneMode,
   WorkspacePane,
@@ -170,6 +171,7 @@ function WorkspacePaneHeader({
   mode: PaneMode
 }) {
   const link = linkOf(tab, pane.id)
+  const kind = usePaneKind(pane.href)
 
   return (
     <PaneHeader
@@ -178,7 +180,7 @@ function WorkspacePaneHeader({
       focused={focused}
       primary={primary}
       mode={mode}
-      kind={paneKind(pane.href)}
+      kind={kind}
       link={
         link
           ? {

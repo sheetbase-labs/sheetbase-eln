@@ -3225,7 +3225,7 @@ export const projects = {
       fix: 'Fix',
       finish: 'Finish',
       continue: 'Continue working',
-      allReviews: 'All reviews',
+      moreReviews: '{count} more in the Inbox',
       openPage: 'Open full page',
       empty: 'Nothing is waiting on you',
       emptyBody: 'Reviews, data problems and experiments due appear here.',

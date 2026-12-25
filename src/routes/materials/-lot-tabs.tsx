@@ -305,7 +305,7 @@ function UsageTable({ links }: { links: readonly ReagentUsageLink[] }) {
           <TableHead>{t('library.materials.lot.usedInRecord')}</TableHead>
           <TableHead>{t('library.materials.lot.when')}</TableHead>
           <TableHead align="right">
-            {t('library.materials.lot.quantity')}
+            {t('library.materials.lot.quantity2')}
           </TableHead>
         </TableRow>
       </TableHeader>

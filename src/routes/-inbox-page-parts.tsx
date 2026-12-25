@@ -418,9 +418,7 @@ function RowWhen({
         queue && 'max-md:hidden',
       )}
     >
-      {queue
-        ? queueWhen(item, queue)
-        : (dueLabel(item.dueAt) ?? '').replace(/^—$/, '')}
+      {queue ? queueWhen(item, queue) : dueLabel(item.dueAt).replace(/^—$/, '')}
     </span>
   )
 }

@@ -5,24 +5,20 @@ import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
-import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useBulkSelection } from '#/components/inventory/bulk-selection'
 import { useListView } from '#/lib/list-views'
-import { SheetFiltersButton } from '#/components/sheet/sheet-filters-popover'
-import type {
-  SheetbaseGridColumn,
-  SheetbaseGridFilter,
-} from '#/components/sheet/sheetbase-grid'
+import { ListToolbar, MobileList } from '#/components/inventory/list'
+import { useColumnFilter } from '#/components/inventory/column-filter'
+import { useListArrange } from '#/components/inventory/list-arrange'
 import { pickerStatus } from '#/components/record-picker/record-picker-data'
 import { displayModelFieldValue } from '#/lib/model-fields'
-import type { ModelFieldDefinition } from '#/lib/model-fields'
 import { downloadTextFile } from '#/lib/download'
 import { toast } from '#/components/ui/sonner'
+import { HelpText } from '#/components/ui/help-text'
 import { Icon } from '#/components/icons'
 import { SpecVerdictBadge } from '#/components/results/spec-verdict'
 import { notebookDataClient } from '#/lib/notebook-data'
@@ -38,7 +34,6 @@ import {
   filterRecordModelRecords,
   recordFieldValue,
   recordModelCsv,
-  recordStatusOptions,
   useRecordModelFields,
   useRecordModelRecords,
   useWorkspaceRecordModel,
@@ -72,40 +67,6 @@ export function RecordModelRecords({
   return <RecordModelRecordList modelKey={modelKey} role={role} />
 }
 
-function applyFilters(
-  records: RecordModelRecord[],
-  fields: ModelFieldDefinition[],
-  filters: readonly SheetbaseGridFilter[],
-): RecordModelRecord[] {
-  if (filters.length === 0) return records
-
-  const shown = (record: RecordModelRecord, columnId: string): string => {
-    if (columnId === 'status') return record.status
-
-    const field = fields.find(
-      (entry) => `field:${entry.fieldName}` === columnId,
-    )
-
-    return field
-      ? displayModelFieldValue(field, recordFieldValue(record, field.fieldName))
-      : ''
-  }
-
-  return records.filter((record) =>
-    filters.every((filter) => {
-      const value = shown(record, filter.columnId)
-
-      if (filter.operator === 'is-empty') return value === ''
-
-      if (filter.operator === 'is-not-empty') return value !== ''
-
-      const same = value === String(filter.value ?? '')
-
-      return filter.operator === 'equals' ? same : !same
-    }),
-  )
-}
-
 function useRecordList(modelKey: string) {
   const model = useWorkspaceRecordModel(modelKey)
   const fieldsQuery = useRecordModelFields(modelKey)
@@ -115,7 +76,6 @@ function useRecordList(modelKey: string) {
   const records = useMemo(() => recordsQuery.data ?? [], [recordsQuery.data])
 
   const [q, setQ] = useState('')
-  const [filters, setFilters] = useState<SheetbaseGridFilter[]>([])
   const [results, setResults] = useState<'' | 'out'>('')
 
   const quality = useQualityOptions(model.data?.workspace_id)
@@ -149,33 +109,8 @@ function useRecordList(modelKey: string) {
     )
   }, [outOfSpec.data])
 
-  const statuses = useMemo(() => recordStatusOptions(records), [records])
-
-  const filterColumns = useMemo<SheetbaseGridColumn[]>(
-    () => [
-      {
-        id: 'status',
-        label: t('library.models.recordModelRecords.status'),
-        source: 'local',
-        type: 'select',
-        options: statuses,
-      },
-      ...fields.map<SheetbaseGridColumn>((field) => ({
-        id: `field:${field.fieldName}`,
-        label: field.label,
-        source: 'local',
-        type: 'text',
-      })),
-    ],
-    [statuses, fields],
-  )
-
-  const visible = useMemo(() => {
-    const matching = applyFilters(
-      filterRecordModelRecords(records, fields, { q }),
-      fields,
-      filters,
-    )
+  const searched = useMemo(() => {
+    const matching = filterRecordModelRecords(records, fields, { q })
 
     return judged && results === 'out'
       ? matching.filter((record) => {
@@ -184,15 +119,10 @@ function useRecordList(modelKey: string) {
           return verdict === 'fail' || verdict === 'alert'
         })
       : matching
-  }, [records, fields, q, filters, judged, results, verdictByRecord])
+  }, [records, fields, q, judged, results, verdictByRecord])
 
   const bulk = useBulkSelection()
   const view = useListView(`model-records:${modelKey}`)
-
-  const selected = useMemo(
-    () => visible.filter((record) => bulk.has(record.id)),
-    [visible, bulk],
-  )
 
   const plugin = usePluginTableHooks({
     modelKey,
@@ -216,11 +146,7 @@ function useRecordList(modelKey: string) {
         header: t('library.models.recordModelRecords.name'),
         accessorFn: (record) => record.title,
         cell: ({ row }) => (
-          <Link
-            to="/records/$recordId"
-            params={{ recordId: row.original.id }}
-            className="text-link"
-          >
+          <Link to="/records/$recordId" params={{ recordId: row.original.id }}>
             {row.original.title}
           </Link>
         ),
@@ -304,6 +230,14 @@ function useRecordList(modelKey: string) {
     ]
   }, [fields, modelKey, judged, verdictByRecord, plugin])
 
+  const { filter, rows: visible } = useColumnFilter(columns, searched, records)
+  const arrange = useListArrange({ rows: visible, columns, view })
+
+  const selected = useMemo(
+    () => visible.filter((record) => bulk.has(record.id)),
+    [visible, bulk],
+  )
+
   const exportCsv = () => {
     const csv = recordModelCsv(visible, fields)
 
@@ -334,12 +268,10 @@ function useRecordList(modelKey: string) {
     fields,
     q,
     setQ,
-    filters,
-    setFilters,
-    filterColumns,
+    filter,
+    arrange,
     results,
     setResults,
-    statuses,
     judged,
     visible,
     selected,
@@ -355,17 +287,18 @@ function useRecordList(modelKey: string) {
 function RecordListToolbar({
   modelKey,
   list,
+  layout,
 }: {
   modelKey: string
   list: ReturnType<typeof useRecordList>
+  layout: React.ReactNode
 }) {
   const {
     model,
     q,
     setQ,
-    filters,
-    setFilters,
-    filterColumns,
+    filter,
+    arrange,
     results,
     setResults,
     judged,
@@ -374,19 +307,48 @@ function RecordListToolbar({
   } = list
 
   return (
-    <>
-      <div className="w-full md:w-[220px]">
-        <Input
-          aria-label={t('library.models.recordModelRecords.searchRecords')}
-          type="search"
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder={t('library.models.recordModelRecords.search', {
-            name: model.data?.name ?? 'records',
-          })}
-          className="h-8 text-body"
-        />
-      </div>
+    <ListToolbar
+      q={q}
+      onSearch={setQ}
+      label={t('library.models.recordModelRecords.searchRecords')}
+      placeholder={t('library.models.recordModelRecords.search', {
+        name: model.data?.name ?? 'records',
+      })}
+      layout={layout}
+      filter={filter}
+      arrange={arrange}
+      right={
+        <>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon="download"
+            className="max-md:hidden"
+            disabled={!visible.length}
+            onClick={exportCsv}
+          >
+            {t('library.models.recordModelRecords.exportCsv')}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            nativeButton={false}
+            render={
+              <Link
+                to="/models/$modelId/records/new"
+                params={{ modelId: modelKey }}
+              />
+            }
+          >
+            {t('common.actions.new')}
+            <span className="max-md:hidden">
+              {' '}
+              {model.data?.name ?? 'record'}
+            </span>
+          </Button>
+        </>
+      }
+    >
       {judged ? (
         <Select
           aria-label={t('quality.limits.filter')}
@@ -401,34 +363,7 @@ function RecordListToolbar({
           <option value="out">{t('quality.limits.filterOut')}</option>
         </Select>
       ) : null}
-      <SheetFiltersButton
-        columns={filterColumns}
-        filters={filters}
-        onChange={setFilters}
-      />
-      <Button
-        size="sm"
-        variant="secondary"
-        icon="download"
-        disabled={!visible.length}
-        onClick={exportCsv}
-      >
-        {t('library.models.recordModelRecords.exportCsv')}
-      </Button>
-      <Button
-        variant="primary"
-        size="sm"
-        nativeButton={false}
-        render={
-          <Link
-            to="/models/$modelId/records/new"
-            params={{ modelId: modelKey }}
-          />
-        }
-      >
-        {t('common.actions.new')} {model.data?.name ?? 'record'}
-      </Button>
-    </>
+    </ListToolbar>
   )
 }
 
@@ -451,9 +386,13 @@ function RecordModelRecordList({
     <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-4 md:px-6">
       <p className="m-0 mb-3 flex items-center gap-1.5 text-label text-fg-muted">
         <Icon name="schema" size={12} />
-        {t('library.models.recordModelRecords.columnsAreThisModelsFields', {
-          name: model.data?.name ?? 'record',
-        })}
+        <span>
+          <HelpText>
+            {t('library.models.recordModelRecords.columnsAreThisModelsFields', {
+              name: model.data?.name ?? 'record',
+            })}
+          </HelpText>
+        </span>
       </p>
       <PluginActionBar
         actions={plugin.actions}
@@ -462,9 +401,12 @@ function RecordModelRecordList({
         runner={plugin.runner}
       />
       {plugin.runner.dialog}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <LayoutSwitch value={layout} onChange={setLayout} />
-        <RecordListToolbar modelKey={modelKey} list={list} />
+      <div className="-mx-4 md:-mx-6">
+        <RecordListToolbar
+          modelKey={modelKey}
+          list={list}
+          layout={<LayoutSwitch value={layout} onChange={setLayout} />}
+        />
       </div>
       <RecordModelBody
         layout={layout}
@@ -547,11 +489,11 @@ function RecordModelTable({
   const {
     model,
     q,
-    filters,
     results,
     visible,
     bulk,
-    view,
+    arrange,
+    fields,
     plugin,
     columns,
     loading,
@@ -563,28 +505,62 @@ function RecordModelTable({
         <p className="m-0 text-label text-fg-muted" role="status">
           {loading
             ? t('library.models.recordModelRecords.loadingRecords')
-            : q || filters.length > 0 || results
+            : q || list.filter.tree !== undefined || results
               ? t('library.models.recordModelRecords.noRecordsMatchTheCurrent')
               : t('library.models.recordModelRecords.noRecordsYet')}
         </p>
       ) : (
-        <TableBox>
-          <RegistryGrid
-            label={t('library.models.shared.nameRecords', {
-              name:
-                model.data?.name ??
-                t('library.models.recordModelRecords.model'),
-            })}
-            rows={visible}
-            columns={columns}
-            getRowId={(record) => record.id}
-            rowLabel={(record) => record.identifier}
-            selectable={false}
-            bulk={plugin.actions.length > 0 ? bulk : undefined}
-            view={view}
-            exportName={`${model.data?.key ?? modelKey}-records`}
-          />
-        </TableBox>
+        <>
+          <div className="-mx-4 max-md:hidden md:-mx-6">
+            <RegistryGrid
+              label={t('library.models.shared.nameRecords', {
+                name:
+                  model.data?.name ??
+                  t('library.models.recordModelRecords.model'),
+              })}
+              {...arrange.grid}
+              columns={columns}
+              getRowId={(record) => record.id}
+              rowLabel={(record) => record.identifier}
+              selectable={false}
+              bulk={plugin.actions.length > 0 ? bulk : undefined}
+              exportName={`${model.data?.key ?? modelKey}-records`}
+            />
+          </div>
+          <div className="-mx-4">
+            <MobileList
+              label={t('library.models.shared.nameRecords', {
+                name:
+                  model.data?.name ??
+                  t('library.models.recordModelRecords.model'),
+              })}
+              items={visible.map((record) => {
+                const mapped = pickerStatus(record.status)
+
+                return {
+                  key: record.id,
+                  id: record.identifier,
+                  title: record.title,
+                  sub: fields
+                    .slice(0, 2)
+                    .map((field) =>
+                      displayModelFieldValue(
+                        field,
+                        recordFieldValue(record, field.fieldName),
+                      ),
+                    )
+                    .filter(Boolean)
+                    .join(' · '),
+                  status: <Status tone={mapped.tone}>{mapped.label}</Status>,
+                  link: {
+                    to: '/records/$recordId',
+                    params: { recordId: record.id },
+                  },
+                }
+              })}
+            />
+          </div>
+        </>
       )}
     </>
   )

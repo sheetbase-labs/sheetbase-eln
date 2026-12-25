@@ -2806,6 +2806,7 @@ export const settings = {
       takeOut: 'Take out of workflow',
       start: 'Start',
       chooseWorkflow: 'Start a workflow',
+      startNamed: 'Start {name}',
       finished: '{workflow} finished {date}',
       history: 'Workflow history',
       stepCol: 'Step',

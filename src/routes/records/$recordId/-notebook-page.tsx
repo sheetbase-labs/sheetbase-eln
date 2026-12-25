@@ -224,7 +224,7 @@ import { PaneHeaderSlot } from '#/components/record-page/pane-header-slot'
 import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { FollowToggle } from '#/components/follow/follow-toggle'
 import { PluginRecordPanel } from '#/components/plugins/plugin-record-panel'
-import { RelatedWorkPanel } from '#/components/related-work/related-work-panel'
+import { RelatedWorkBeyondLinks } from '#/components/related-work/related-work-beyond-links'
 import {
   PinnedRelationshipPanel,
   RelationshipPanel,
@@ -4303,7 +4303,7 @@ function notebookProperties({
         />
       )}
       {isHistorical ? null : (
-        <RelatedWorkPanel kind="record" id={record.id} limit={5} />
+        <RelatedWorkBeyondLinks recordId={record.id} kind={record.kind} />
       )}
       {/* KNOW-01: complete bidirectional typed traversal. Related work
               above is ranked discovery with reasons; this panel is the full

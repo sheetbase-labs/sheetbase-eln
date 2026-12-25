@@ -88,10 +88,25 @@ const cardIn = (page: Page, key: string, id: string) =>
     `[data-testid="board-card"][data-record-id="${id}"]`,
   )
 
+type Box = Awaited<ReturnType<Locator['boundingBox']>>
+
+interface DragBoxes {
+  from: Box
+  to: Box
+}
+
 async function drag(page: Page, card: Locator, target: Locator) {
-  await card.scrollIntoViewIfNeeded()
-  const from = await card.boundingBox()
-  const to = await target.boundingBox()
+  const boxes: DragBoxes = { from: null, to: null }
+
+  await expect(async () => {
+    await card.scrollIntoViewIfNeeded({ timeout: 2_000 })
+    boxes.from = await card.boundingBox()
+    boxes.to = await target.boundingBox()
+    expect(boxes.from).not.toBeNull()
+    expect(boxes.to).not.toBeNull()
+  }).toPass({ timeout: 15_000 })
+
+  const { from, to } = boxes
 
   if (!from || !to) throw new Error('The card or the column is not on screen.')
 

@@ -396,7 +396,7 @@ export const settings = {
     buildReportSchema: 'This build doesn’t report a schema version',
     releaseSchema: 'Matches this release',
     otherSchema: 'Doesn’t match this release. Run the migrations.',
-    uncheckedSchema: 'Couldn’t read the schema version',
+    uncheckedSchema: 'Couldn’t read the database version',
     backgroundWorker: 'Background worker',
     workerOwnProcess: 'Runs imports and scheduled jobs in its own process',
     workerInServer: 'Runs imports and scheduled jobs inside the web server',

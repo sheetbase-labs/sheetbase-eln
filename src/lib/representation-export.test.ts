@@ -313,9 +313,21 @@ describe('frozen evidence reconstruction', () => {
 
     if (first.kind !== 'chart' || second.kind !== 'chart')
       throw new Error('unreachable')
+    // Frozen without a chart style, so it keeps the look it was signed with.
     expect(first.materialised).toEqual(
-      materialiseChart(chartSpec(), COLUMNS, ROWS),
+      materialiseChart(chartSpec(), COLUMNS, ROWS, true),
     )
+
+    const later = reconstructFrozenRepresentation(
+      handle,
+      { ...frozen, chartStyle: 2 },
+      input,
+    )
+
+    expect(later).toMatchObject({
+      materialised: materialiseChart(chartSpec(), COLUMNS, ROWS),
+    })
+    expect(later).not.toHaveProperty('materialised.firstSeriesLook')
 
     const stamp = representationExportStamp(handle, EXPORTED_AT)
     const svg = '<svg><circle r="4"/></svg>'

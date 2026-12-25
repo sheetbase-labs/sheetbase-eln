@@ -19,6 +19,7 @@ export const requests = {
     asker: 'Asked by',
     status: 'Status',
     asked: 'Asked',
+    note: 'Note',
   },
   statuses: {
     requested: 'Requested',
@@ -73,6 +74,14 @@ export const requests = {
     theirNote: 'Their note',
     open: 'Open the record',
     handle: 'Handle',
+  },
+  reply: {
+    title: 'Reply',
+    waiting: 'Waiting for the lab to reply.',
+    waitingFor: 'Waiting for {names} to reply.',
+    none: 'It was closed without a reply.',
+    decided: '{status} on {date}',
+    decidedBy: '{status} by {name} on {date}',
   },
   settings: {
     button: 'Requests',

@@ -35,10 +35,18 @@ import {
   RecordLinks,
   RecordProperties,
 } from '#/components/record-page/record-side-panel'
+import { RequestReply } from '#/components/requests/request-reply'
+import { useRequest } from '#/components/requests/use-request'
+import {
+  requestStatusWord,
+  statusTone as requestStatusTone,
+} from '#/components/requests/requests-shared'
+import { Status } from '#/components/ui/status'
+import { linkifyIdentifiers } from '#/components/ui/linked-ids'
 import { hasCapability } from '#/lib/capability'
 import { formatDate } from '#/lib/format-date'
 import { statusTone, statusWord } from '#/lib/status-words'
-import { statusIsIn } from '#/lib/workflow-words'
+import { isCustomStatus, statusIsIn } from '#/lib/workflow-words'
 import {
   fetchProject,
   fetchRecord,
@@ -47,6 +55,7 @@ import {
   recordKindLabel,
 } from '#/lib/notebook-data'
 import type { NotebookRecord } from '#/lib/notebook-data'
+import type { RequestRow } from '#/lib/requests'
 import { useUserNames } from '#/lib/user-names'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
@@ -55,7 +64,11 @@ import { InspectorButtonContext } from '#/components/ui/inspector-button'
 import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
 
 import { useRecordPanelData } from './-record-panel-data'
-import { recordShellFacts, recordShellTabs } from './-record-shell-data'
+import {
+  recordShellFacts,
+  recordShellTabs,
+  recordShellTrail,
+} from './-record-shell-data'
 import type { RecordShellTab } from './-record-shell-data'
 
 // The notebook editor is the heaviest part of a record page and most record
@@ -190,6 +203,8 @@ function RecordShell({
   const modelFacts = useRecordHeaderFacts(record.kind, record.id)
   const studyCounts = useStudyCounts(record)
 
+  const asked = useRequest(record.id, record.kind)
+
   const registry = useRegistryEntryControls({
     record,
     isRegistry: Boolean(model.data?.is_registry),
@@ -218,27 +233,23 @@ function RecordShell({
       <RecordPage
         recordId={record.id}
         aliasRecordId={record.id}
-        trail={[
-          {
-            label: modelName,
-            link: {
-              to: '/models/$modelId/records',
-              params: { modelId: record.kind },
-            },
-          },
-          { label: record.identifier, mono: true },
-        ]}
+        trail={recordShellTrail(record, modelName, asked.form !== null)}
         title={shownTitle}
         identifier={record.identifier}
         status={recordShellStatus(record)}
         statusSlot={
-          <WorkflowStatusControl record={record} canWrite={canWrite} />
+          <ShellStatus
+            record={record}
+            request={asked.request}
+            canWrite={canWrite}
+          />
         }
         facts={recordShellFacts({
           record,
           projectTitle: project.data?.title ?? null,
           ownerName: userLabel(record.createdByUserId),
           modelFacts,
+          isRequest: asked.form !== null,
         })}
         actions={<RecordMainActionsSlot />}
         favourite={{ kind: 'record', objectId: record.id }}
@@ -293,8 +304,10 @@ function RecordShell({
               tab={tab}
               record={record}
               role={context.workspace?.role ?? null}
+              userId={context.user.id}
               canWrite={canWrite}
               panels={panels}
+              asked={asked}
             />
           </div>
         )}
@@ -302,6 +315,29 @@ function RecordShell({
       {registry.dialog}
     </>
   )
+}
+
+/**
+ * A request is moved by the lab's reply, which tells whoever asked. Its status
+ * is a menu only in a lab that gave requests a workflow of their own.
+ */
+function ShellStatus({
+  record,
+  request,
+  canWrite,
+}: {
+  record: NotebookRecord
+  request: RequestRow | null
+  canWrite: boolean
+}) {
+  if (request && !isCustomStatus(request.kind, request.status))
+    return (
+      <Status tone={requestStatusTone(request.status, request.kind)}>
+        {requestStatusWord(request.status, request.kind)}
+      </Status>
+    )
+
+  return <WorkflowStatusControl record={record} canWrite={canWrite} />
 }
 
 function useStudyCounts(record: NotebookRecord) {
@@ -356,18 +392,58 @@ function recordShellStatus(
   }
 }
 
+/** The record's fields; a request also shows its note and the lab's reply. */
+function ShellDetails({
+  record,
+  role,
+  userId,
+  asked: { form, request },
+}: {
+  record: NotebookRecord
+  role: string | null
+  userId: string
+  asked: ReturnType<typeof useRequest>
+}) {
+  return (
+    <RecordModelDetails
+      modelKey={record.kind}
+      recordId={record.id}
+      role={role}
+      moreDetails={
+        request?.note
+          ? [[t('requests.columns.note'), linkifyIdentifiers(request.note)]]
+          : undefined
+      }
+      beside={
+        request && form ? (
+          <RequestReply
+            request={request}
+            form={form}
+            userId={userId}
+            locked={Boolean(record.lockedAt || record.archivedAt)}
+          />
+        ) : undefined
+      }
+    />
+  )
+}
+
 function RecordShellBody({
   tab,
   record,
   role,
+  userId,
   canWrite,
   panels,
+  asked,
 }: {
   tab: Exclude<RecordShellTab, 'notebook'>
   record: NotebookRecord
   role: string | null
+  userId: string
   canWrite: boolean
   panels: ReturnType<typeof useRecordPanelData>
+  asked: ReturnType<typeof useRequest>
 }) {
   if (record.kind === 'study' && isStudyTab(tab))
     return (
@@ -380,11 +456,7 @@ function RecordShellBody({
 
   if (tab === 'details')
     return (
-      <RecordModelDetails
-        modelKey={record.kind}
-        recordId={record.id}
-        role={role}
-      />
+      <ShellDetails record={record} role={role} userId={userId} asked={asked} />
     )
 
   if (tab === 'history')

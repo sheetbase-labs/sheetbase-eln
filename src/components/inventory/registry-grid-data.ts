@@ -221,10 +221,10 @@ const CHAR_PX = 6.8
 /** Cell padding plus room for an icon or avatar beside the text. */
 const CELL_PAD_PX = 44
 
-/** A status column also carries its dot. */
-const ICON_PX = 20
-
 const MAX_FIT_PX = 260
+
+/** The most a column of long text takes, however much room there is. */
+const FULL_MAX_PX = 480
 
 const SAMPLE_ROWS = 200
 
@@ -252,7 +252,7 @@ export function sizedFromContent<T extends RowData>(
   return columns.map((column) => {
     const hasValue = 'accessorFn' in column || 'accessorKey' in column
 
-    if (!hasValue || column.meta?.grow || column.meta?.keepSize) return column
+    if (!hasValue) return column
 
     const head = z.string().safeParse(column.header).data?.length ?? 0
 
@@ -267,20 +267,18 @@ export function sizedFromContent<T extends RowData>(
         : most
     }, 0)
 
-    const need = Math.min(
-      MAX_FIT_PX,
-      Math.ceil(
-        Math.max(longest, head) * CHAR_PX +
-          CELL_PAD_PX +
-          (column.id === 'status' ? ICON_PX : 0),
-      ),
-    )
+    const full = Math.ceil(Math.max(longest, head) * CHAR_PX + CELL_PAD_PX)
+
+    const fullSize = Math.min(FULL_MAX_PX, full)
+    const meta = { ...column.meta, fullSize }
+
+    if (column.meta?.grow || column.meta?.keepSize) return { ...column, meta }
+
+    const need = Math.min(MAX_FIT_PX, full)
 
     // A column that gave no width takes what its content needs (the grid's
     // 150 px default is what pushed Lot, Stock and Location out). One that
     // gave a width keeps it unless its longest value needs more.
-    if (column.size === undefined) return { ...column, size: need }
-
-    return need > column.size ? { ...column, size: need } : column
+    return { ...column, meta, size: Math.max(column.size ?? 0, need) }
   })
 }

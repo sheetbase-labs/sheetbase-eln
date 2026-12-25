@@ -62,3 +62,54 @@ export function formatDataGridValue(
 
 /** The least width a name column keeps before the table scrolls. */
 export const GROW_MIN_PX = 224
+
+export interface FixedColumn {
+  id: string
+  size: number
+  grow?: boolean
+  /** The width that shows its longest value whole. */
+  fullSize?: number
+}
+
+/**
+ * Column widths for a table that fills its pane. Every column has its own
+ * width; what the pane has left once the name column can show its text goes to
+ * the columns whose text is still cut, in step with how much each is missing.
+ * The name column takes the rest, so the table always reaches the edge.
+ *
+ * `cqw` is the pane's own width, so a resize needs no measuring.
+ */
+export function fixedWidths(
+  columns: readonly FixedColumn[],
+): ReadonlyMap<string, string | number> {
+  const name = columns.find((column) => column.grow)
+
+  const missing = (column: FixedColumn) =>
+    column.grow ? 0 : Math.max(0, (column.fullSize ?? 0) - column.size)
+
+  const taken = columns.reduce(
+    (sum, column) =>
+      sum +
+      (column.grow ? Math.max(GROW_MIN_PX, column.fullSize ?? 0) : column.size),
+    0,
+  )
+
+  const short = columns.reduce((sum, column) => sum + missing(column), 0)
+
+  return new Map(
+    columns.map((column): [string, string | number] => {
+      if (column.grow) return [column.id, '100%']
+
+      const more = missing(column)
+
+      if (!name || more === 0) return [column.id, column.size]
+
+      const share = (more / short).toFixed(4)
+
+      return [
+        column.id,
+        `calc(${column.size}px + clamp(0px, (100cqw - ${taken}px) * ${share}, ${more}px))`,
+      ]
+    }),
+  )
+}

@@ -33,7 +33,7 @@ import type {
 } from '#/components/reui/data-grid/data-grid'
 import { flexRender, Subscribe } from '@tanstack/react-table'
 import type { Cell, Column, Header, Row, RowData } from '@tanstack/react-table'
-import { GROW_MIN_PX } from '#/lib/data-grid'
+import { GROW_MIN_PX, fixedWidths } from '#/lib/data-grid'
 import { cn } from '#/lib/utils'
 
 import {
@@ -804,6 +804,15 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
     !!props.tableLayout?.cellSelection &&
     readDataGridTableAtoms(table).cellSelection != null
 
+  const widths = fixedWidths(
+    table.getVisibleLeafColumns().map((column) => ({
+      id: column.id,
+      size: column.getSize(),
+      grow: column.columnDef.meta?.grow,
+      fullSize: column.columnDef.meta?.fullSize,
+    })),
+  )
+
   return (
     <table
       data-slot="data-grid-table"
@@ -856,11 +865,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
               props.tableLayout?.columnsResizable
                 ? { width: `calc(var(--col-${column.id}-size) * 1px)` }
                 : props.tableLayout?.width === 'fixed'
-                  ? column.columnDef.meta?.grow
-                    ? // The grow column takes everything the others leave, so
-                      // the table always reaches the edge of the pane.
-                      { width: '100%' }
-                    : { width: column.getSize() }
+                  ? { width: widths.get(column.id) }
                   : undefined
             }
           />
@@ -874,11 +879,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
               props.tableLayout?.columnsResizable
                 ? { width: `calc(var(--col-${column.id}-size) * 1px)` }
                 : props.tableLayout?.width === 'fixed'
-                  ? column.columnDef.meta?.grow
-                    ? // The grow column takes everything the others leave, so
-                      // the table always reaches the edge of the pane.
-                      { width: '100%' }
-                    : { width: column.getSize() }
+                  ? { width: widths.get(column.id) }
                   : undefined
             }
           />

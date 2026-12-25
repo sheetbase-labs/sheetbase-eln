@@ -371,7 +371,7 @@ function OpenCount({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-auto">
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 px-4 py-4 md:px-6">
+      <div className="flex flex-col gap-3 px-4 py-4 md:grid md:grid-cols-2 md:gap-x-8 md:px-6">
         <StandingAtHeader
           stocktake={stocktake}
           boxes={boxes}
@@ -457,7 +457,7 @@ function StandingAtHeader({
   extra: number
 }) {
   return (
-    <>
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-[200px] flex-1 flex-col gap-1">
           <span className="text-label font-medium text-fg-muted">
@@ -508,7 +508,7 @@ function StandingAtHeader({
           })}
         />
       ) : null}
-    </>
+    </div>
   )
 }
 
@@ -534,6 +534,7 @@ function ScanPanel({
   return (
     <>
       <CameraScanner
+        className="md:col-start-2 md:row-span-2 md:row-start-1"
         value={code}
         onValueChange={onCodeChange}
         busy={busy}
@@ -556,7 +557,7 @@ function ScanPanel({
         )}
       </CameraScanner>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         <Button variant="primary" onClick={onFinish}>
           {t('library.stocktake.count.finish')}
         </Button>

@@ -83,13 +83,14 @@ import { t } from '#/copy'
 type ExperimentRow = NonNullable<ReturnType<typeof useExperimentRecord>['data']>
 
 const AUTHOR_ACTIONS: ReadonlySet<string> = new Set([
+  'submit',
   'link-records',
   'withdraw',
   'duplicate',
 ])
 
 function groupOfOffered(action: RecordAction): 'do' | 'share' | 'manage' {
-  if (['open-review', 'link-records', 'withdraw'].includes(action.id))
+  if (['submit', 'open-review', 'link-records', 'withdraw'].includes(action.id))
     return 'do'
 
   if (action.id === 'duplicate') return 'manage'
@@ -159,6 +160,14 @@ export function ExperimentLifecycleActions({
     enabled: dialog === 'move',
   })
 
+  const openSubmit = () =>
+    navigate({
+      to: '/experiments/$expId/notebook',
+      params: { expId: e.id },
+      // SAFETY: the notebook route declares no search schema for one-shot
+      search: { reopen: 'submit' } as never,
+    })
+
   const close = () => {
     setDialog(null)
     setReason('')
@@ -197,6 +206,9 @@ export function ExperimentLifecycleActions({
   const locked = Boolean(e.locked_at)
   const { primary, secondary } = nextStep
 
+  const submitAfterStart = () =>
+    startAndSubmit.mutate(undefined, { onSuccess: openSubmit })
+
   const submitFromHere =
     !hosted && !locked && (primary === 'submit' || secondary.includes('submit'))
 
@@ -225,17 +237,7 @@ export function ExperimentLifecycleActions({
         holdPending={hold.isPending}
         startPending={start.isPending || startAndSubmit.isPending}
         onStart={() => start.mutate()}
-        onStartAndSubmit={() =>
-          startAndSubmit.mutate(undefined, {
-            onSuccess: () =>
-              navigate({
-                to: '/experiments/$expId/notebook',
-                params: { expId: e.id },
-                // SAFETY: the notebook route declares no search schema for one-shot
-                search: { reopen: 'submit' } as never,
-              }),
-          })
-        }
+        onStartAndSubmit={submitAfterStart}
         onHold={hold.mutate}
       />
       {/* Submit and Sign, handed up by the notebook while it is open. */}
@@ -261,6 +263,14 @@ export function ExperimentLifecycleActions({
           start: () => makeSeries.mutate(),
         }}
         onDialog={setDialog}
+        onSubmit={
+          submitFromHere && secondary.includes('submit')
+            ? primary === 'start'
+              ? submitAfterStart
+              : () => void openSubmit()
+            : undefined
+        }
+        submitPending={startAndSubmit.isPending}
         onBookInstrument={() => void navigate(bookInstrumentLink(e.id))}
         onRequestChanges={() =>
           void navigate({
@@ -671,6 +681,7 @@ function LifecycleHeaderButtons({
     return (
       <Button
         variant={variant}
+        className={cn(variant === 'secondary' && 'max-md:hidden')}
         nativeButton={false}
         render={
           <Link
@@ -725,7 +736,11 @@ function LifecycleHeaderButtons({
         </Button>
       ) : null}
       {secondary.includes('submit') && submitFromHere && primary === 'start' ? (
-        <Button disabled={startPending} onClick={onStartAndSubmit}>
+        <Button
+          className="max-md:hidden"
+          disabled={startPending}
+          onClick={onStartAndSubmit}
+        >
           <SubmitLabel status={e.status} />
         </Button>
       ) : null}
@@ -738,8 +753,12 @@ function LifecycleHeaderButtons({
           icon="play"
           disabled={startPending}
           onClick={onStart}
+          aria-label={t('projects.lifecycle.start')}
         >
-          {t('projects.lifecycle.start')}
+          <ShortOnPhone
+            short={t('projects.lifecycle.startShort')}
+            full={t('projects.lifecycle.start')}
+          />
         </Button>
       ) : null}
       {primary === 'finish' ? (
@@ -748,8 +767,12 @@ function LifecycleHeaderButtons({
           icon="check"
           disabled={holdPending}
           onClick={() => onHold('completed')}
+          aria-label={t('projects.lifecycle.finish')}
         >
-          {t('projects.lifecycle.finish')}
+          <ShortOnPhone
+            short={t('projects.lifecycle.finishShort')}
+            full={t('projects.lifecycle.finish')}
+          />
         </Button>
       ) : null}
       {primary === 'resume' ? (
@@ -763,7 +786,16 @@ function LifecycleHeaderButtons({
         </Button>
       ) : null}
       {primary === 'submit' && submitFromHere ? submitLink('primary') : null}
-      <RecordMainActionsSlot />
+    </>
+  )
+}
+
+/** The page already says which experiment it is, so a phone needs the verb only. */
+function ShortOnPhone({ short, full }: { short: string; full: string }) {
+  return (
+    <>
+      <span className="max-md:hidden">{full}</span>
+      <span className="md:hidden">{short}</span>
     </>
   )
 }
@@ -782,6 +814,8 @@ function LifecycleMenu({
   seriesHead,
   makeSeries,
   onDialog,
+  onSubmit,
+  submitPending,
   onBookInstrument,
   onRequestChanges,
 }: {
@@ -802,6 +836,8 @@ function LifecycleMenu({
   seriesHead: { isHead: boolean }
   makeSeries: { pending: boolean; start: () => void }
   onDialog: (kind: DialogKind) => void
+  onSubmit?: () => void
+  submitPending: boolean
   onBookInstrument: () => void
   onRequestChanges: () => void
 }) {
@@ -832,6 +868,16 @@ function LifecycleMenu({
               onClick={onRequestChanges}
             >
               {t('projects.lifecycle.requestChanges')}
+            </DropdownMenuItem>
+          ) : null}
+          {onSubmit ? (
+            <DropdownMenuItem
+              icon="check"
+              className="md:hidden"
+              disabled={submitPending}
+              onClick={onSubmit}
+            >
+              {t('projects.lifecycle.submitForReview')}
             </DropdownMenuItem>
           ) : null}
           <RecordActionItems actions={items('do')} />

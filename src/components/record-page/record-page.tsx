@@ -413,6 +413,7 @@ export function FollowMenuItem({
 
   return (
     <DropdownMenuItem
+      icon="bell"
       className="md:hidden"
       disabled={pending || !ready}
       onClick={() => {

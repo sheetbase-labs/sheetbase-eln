@@ -33,6 +33,9 @@ export interface RecordAction {
 
   to?: string
   onSelect?: () => void
+
+  /** Already a button in the header on a wide screen, so only a phone lists it. */
+  phoneOnly?: boolean
 }
 
 interface RecordActionsValue {
@@ -185,6 +188,7 @@ export function RecordActionItems({
           <DropdownMenuItem
             key={action.id}
             icon={action.icon}
+            className={action.phoneOnly ? 'md:hidden' : undefined}
             onClick={() =>
               action.to ? void navigate({ to: action.to }) : action.onSelect?.()
             }

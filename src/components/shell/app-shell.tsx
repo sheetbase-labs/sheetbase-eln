@@ -704,6 +704,12 @@ function TopBar({
 }) {
   const platform = usePlatform()
 
+  // The search page has its own search box; a second one above it says the
+  // same thing. Ctrl+K still opens the palette from anywhere.
+  const onSearchPage = useRouterState({
+    select: (state) => state.location.pathname === '/search',
+  })
+
   return (
     <header
       data-print-hide
@@ -762,6 +768,7 @@ function TopBar({
           type="button"
           onClick={onSearch}
           aria-keyshortcuts="Meta+K Control+K"
+          hidden={onSearchPage}
           className="flex h-[30px] w-[460px] max-w-full max-md:hidden cursor-pointer items-center gap-2 rounded-md border border-border bg-surface-muted pl-2.5 pr-2 text-left font-[inherit] text-body text-fg-muted hover:border-border-strong"
         >
           <Icon name="search" size={14} />
@@ -918,6 +925,8 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
 
   // Inviting people is only offered where the members page can do it.
   if (primary.kind === 'invite' && !inPlace) return null
+
+  if (primary.hidden) return null
 
   const label = <span className="max-md:hidden">{primary.label}</span>
 
@@ -1573,7 +1582,7 @@ function FoldHeading({
         { group: label },
       )}
       onClick={onToggle}
-      className="group/fold flex h-[26px] shrink-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 pt-2.5 pb-1 text-left text-label leading-[normal] font-medium text-fg-muted hover:text-fg"
+      className="group/fold flex h-[26px] md:h-[22px] shrink-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 pt-2.5 md:pt-1.5 pb-1 md:pb-0.5 text-left text-label leading-[normal] font-medium text-fg-muted hover:text-fg"
     >
       {label}
       <Icon
@@ -1601,7 +1610,7 @@ function NavLink({ item }: { item: NavItem }) {
       data-pane-link=""
       onClick={openAnchorBesideOnAlt}
       activeOptions={{ exact: item.label === 'Home' }}
-      className="flex h-[30px] shrink-0 items-center gap-2 rounded-md px-2 text-body leading-[normal] text-fg no-underline hover:bg-surface-hover active:bg-surface-hover hover:text-fg hover:no-underline [&_svg]:text-fg-muted"
+      className="flex h-[30px] md:h-[26px] shrink-0 items-center gap-2 rounded-md px-2 text-body leading-[normal] text-fg no-underline hover:bg-surface-hover active:bg-surface-hover hover:text-fg hover:no-underline [&_svg]:text-fg-muted"
       activeProps={selectedProps}
       inactiveProps={
         item.label === 'Home' && homeSelected ? selectedProps : undefined
@@ -1647,7 +1656,7 @@ function NavEntry({
             { page: item.label },
           )}
           onClick={onToggle}
-          className="absolute top-[5px] right-1 flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-fg-muted hover:bg-surface-hover hover:text-fg"
+          className="absolute top-[5px] md:top-[3px] right-1 flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-fg-muted hover:bg-surface-hover hover:text-fg"
         >
           <Icon name={folded ? 'chevronRight' : 'chevronDown'} size={12} />
         </button>
@@ -1664,7 +1673,7 @@ function NavEntry({
                 data-pane-link=""
                 onClick={openAnchorBesideOnAlt}
                 title={pin.name}
-                className="flex h-[28px] min-w-0 flex-1 items-center rounded-md px-2 text-body leading-[normal] text-fg-muted no-underline hover:bg-surface-hover active:bg-surface-hover hover:text-fg hover:no-underline"
+                className="flex h-[28px] md:h-[24px] min-w-0 flex-1 items-center rounded-md px-2 text-body leading-[normal] text-fg-muted no-underline hover:bg-surface-hover active:bg-surface-hover hover:text-fg hover:no-underline"
                 activeProps={{
                   className: 'bg-nav-selected text-fg hover:bg-nav-selected',
                   'aria-current': 'page',
@@ -1727,7 +1736,7 @@ function SideNav({
       data-print-hide
       aria-label={t('settings.shell.appShell.mainAria')}
       className={cn(
-        'flex w-nav shrink-0 flex-col gap-px overflow-y-auto border-r border-border bg-surface p-2.5',
+        'flex w-nav shrink-0 flex-col gap-px overflow-y-auto border-r border-border bg-surface p-2.5 md:p-2',
         className,
       )}
     >
@@ -1771,7 +1780,7 @@ function SideNav({
         to={settingsTo}
         data-pane-link=""
         onClick={openAnchorBesideOnAlt}
-        className="flex h-[30px] shrink-0 items-center gap-2 rounded-md px-2 text-body leading-[normal] text-fg no-underline hover:bg-surface-hover hover:text-fg hover:no-underline [&_svg]:text-fg-muted"
+        className="flex h-[30px] md:h-[26px] shrink-0 items-center gap-2 rounded-md px-2 text-body leading-[normal] text-fg no-underline hover:bg-surface-hover hover:text-fg hover:no-underline [&_svg]:text-fg-muted"
         activeProps={{
           className: 'bg-nav-selected font-medium hover:bg-nav-selected',
           'aria-current': 'page',

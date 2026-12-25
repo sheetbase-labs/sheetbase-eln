@@ -1814,7 +1814,7 @@ export const notebook = {
       'Review workflows couldn’t be loaded. Submission is unavailable.',
     reviewers: 'Reviewers',
     noReviewAccessTo: '· no review access to this project',
-    dueDateOptionalLabel: 'Due date (optional)',
+    dueDateLabel: 'Due date',
     hint: 'Leave empty to use the project’s default review period.',
     ariaLabel: 'Review due date',
     authoredSignature: 'Authored signature',

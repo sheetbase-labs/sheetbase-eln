@@ -5,6 +5,7 @@ import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input, Field } from '#/components/ui/input'
 import { t } from '#/copy'
+import { cn } from '#/lib/utils'
 import { SaveAndAddButton } from './save-and-add-button'
 import { ANALYSIS_KINDS } from '#/lib/analysis-definition'
 import { AnalysisDefinitionControls } from './analysis-controls'
@@ -65,7 +66,7 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
             className="bg-surface"
           />
         </Field>
-        <fieldset className="m-0 min-w-40 flex-1 border-0 p-0">
+        <fieldset className="m-0 min-w-40 flex-none border-0 p-0">
           <legend className="mb-1 p-0 text-label text-fg-muted">
             {t('data.analysisPanel.analysis')}
           </legend>
@@ -75,9 +76,11 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
                 key={kind}
                 type="button"
                 size="sm"
-                variant={
-                  draft.definition?.kind === kind ? 'primary' : 'secondary'
-                }
+                variant="secondary"
+                className={cn(
+                  draft.definition?.kind === kind &&
+                    'border-border-strong bg-nav-selected font-medium hover:bg-nav-selected',
+                )}
                 disabled={!selectedDataset}
                 aria-pressed={draft.definition?.kind === kind}
                 onClick={() => startDraft(kind)}
@@ -107,7 +110,7 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
         </Button>
         <Field
           label={t('data.analysisPanel.nameLabel')}
-          className="items-center gap-2"
+          className="flex-row items-center gap-2"
         >
           <Input
             aria-label={t('data.analysisPanel.ariaAnalysisName')}

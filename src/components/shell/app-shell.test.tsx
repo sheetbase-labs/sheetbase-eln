@@ -283,7 +283,7 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
     )
   })
 
-  it('sets Settings apart, after a rule and outside every group', () => {
+  it('keeps Settings below the list that scrolls, outside every group', () => {
     const { container } = renderShell()
 
     const sidebar = Array.from(container.querySelectorAll('nav')).find((n) =>
@@ -293,7 +293,9 @@ describe('v3 AppShell navigation (SHELL-01)', () => {
     const settings = within(sidebar).getByRole('link', { name: 'Settings' })
     expect(settings.closest('[role="group"]')).toBeNull()
 
-    expect(settings.previousElementSibling?.tagName).toBe('HR')
+    const home = within(sidebar).getByRole('link', { name: 'Home' })
+    expect(home.closest('.overflow-y-auto')).not.toBeNull()
+    expect(settings.closest('.overflow-y-auto')).toBeNull()
   })
 
   it('lists each pin under its own page, and folds them per page', async () => {

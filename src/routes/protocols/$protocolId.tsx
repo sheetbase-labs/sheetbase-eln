@@ -1,4 +1,3 @@
-import { objectLinkClass } from '#/components/ui/object-link'
 import { cn } from '#/lib/utils'
 import { useState } from 'react'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
@@ -14,7 +13,7 @@ import {
 } from '#/components/protocols/protocol-versions-panel'
 import { ProtocolTrainingRoster } from '#/components/protocols/protocol-training-roster'
 import { ProtocolVersionTraining } from '#/components/protocols/protocol-version-training'
-import { ObjectLink } from '#/components/ui/object-link'
+import { ObjectLink, objectLinkClass } from '#/components/ui/object-link'
 import type { TabsProps } from '#/components/ui/tabs'
 import {
   DropdownMenuItem,

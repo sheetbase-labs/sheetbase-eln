@@ -522,21 +522,23 @@ const GENERIC_KIND: PaneKind = {
 }
 
 // Pane kinds whose key is not the sidebar entry's key.
-const NAV_KEY: Record<string, string> = {
-  analyses: 'analysis',
-  analysis: 'analysis',
-  experiment: 'experiments',
-  dataset: 'datasets',
-  sample: 'samples',
-  material: 'materials',
-  protocol: 'protocols',
-  template: 'templates',
-  project: 'projects',
-  instrument: 'instruments',
-  pipeline: 'pipelines',
-  shipment: 'shipments',
-  model: 'models',
-}
+const NAV_KEY = new Map(
+  Object.entries({
+    analyses: 'analysis',
+    analysis: 'analysis',
+    experiment: 'experiments',
+    dataset: 'datasets',
+    sample: 'samples',
+    material: 'materials',
+    protocol: 'protocols',
+    template: 'templates',
+    project: 'projects',
+    instrument: 'instruments',
+    pipeline: 'pipelines',
+    shipment: 'shipments',
+    model: 'models',
+  }),
+)
 
 const NAV_ICON = new Map<string, IconName>(
   recordNav.map((item) => [item.key, item.icon]),
@@ -544,7 +546,7 @@ const NAV_ICON = new Map<string, IconName>(
 
 /** The pane bar draws the icon of the sidebar entry for the same area. */
 function withNavIcon(kind: PaneKind): PaneKind {
-  const icon = NAV_ICON.get(NAV_KEY[kind.key] ?? kind.key)
+  const icon = NAV_ICON.get(NAV_KEY.get(kind.key) ?? kind.key)
 
   return icon && icon !== kind.icon ? { ...kind, icon } : kind
 }

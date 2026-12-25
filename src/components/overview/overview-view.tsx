@@ -1,4 +1,3 @@
-import { objectLinkClass } from '#/components/ui/object-link'
 import { cn } from '#/lib/utils'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
@@ -25,7 +24,7 @@ import type {
   RegistryColumn,
   RegistryRow,
 } from '#/components/inventory/registry-grid'
-import { ObjectLink } from '#/components/ui/object-link'
+import { ObjectLink, objectLinkClass } from '#/components/ui/object-link'
 import { experimentStatus } from '#/components/experiments/experiments-data'
 import { formatPartDate, partDate } from '#/lib/experiment-parts'
 import type { PartSummary } from '#/lib/experiment-parts'

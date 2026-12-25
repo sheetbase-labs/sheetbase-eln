@@ -176,3 +176,43 @@ it('renders a recorded protocol deviation with its frozen and recorded text', ()
   expect(details.getByText('Hold at 2-8 C for 14 days.')).toBeTruthy()
   expect(details.getByText('Hold at 2-8 C for 21 days.')).toBeTruthy()
 })
+
+it('names a moved item, and leaves out what an entry does not hold', () => {
+  const folder = '0198d970-e266-4000-8000-0000000000f1'
+  const unknown = '0198d970-e266-4000-8000-0000000000f2'
+
+  const moved = (id: string, sequence: number, to: string) =>
+    event({
+      id,
+      sequence,
+      entityType: 'record',
+      operation: 'move',
+      clientId: null,
+      payload: { title: 'Harvest', changes: { folderId: { from: null, to } } },
+    })
+
+  render(
+    <ExperimentHistoryView
+      recordId="record-1"
+      identifier="EXP-0142"
+      events={[moved('known', 12, folder), moved('unknown', 11, unknown)]}
+      snapshotBefore={13}
+      timeZone="Europe/London"
+      itemNames={new Map([[folder, 'Upstream']])}
+    />,
+  )
+
+  const table = screen.getByRole('table')
+  expect(table.textContent).toContain('→ Upstream')
+  expect(table.textContent).not.toContain(unknown)
+  expect(table.textContent).not.toMatch(/another item|Not captured/)
+  expect(screen.queryByRole('columnheader', { name: 'Reason' })).toBeNull()
+
+  fireEvent.click(
+    screen.getByRole('button', { name: /Inspect audit entry 11/ }),
+  )
+
+  const details = screen.getByRole('complementary', { name: 'Entry details' })
+  expect(details.textContent).toContain(unknown)
+  expect(details.textContent).not.toMatch(/Session|Client|Reason/)
+})

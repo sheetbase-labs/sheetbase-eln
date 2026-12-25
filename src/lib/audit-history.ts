@@ -705,9 +705,11 @@ export function describeAuditEvent(event: AuditEventWire): DescribedAuditEvent {
     const style: FieldStyle | undefined =
       key === 'payload' && event.payload.type === 'rich_text'
         ? { label: 'Text' }
-        : hasKey(FIELD_STYLES, key)
-          ? FIELD_STYLES[key]
-          : undefined
+        : key === 'payload'
+          ? { label: 'Content' }
+          : hasKey(FIELD_STYLES, key)
+            ? FIELD_STYLES[key]
+            : undefined
 
     const fromValue = 'from' in value ? value.from : null
     const toValue = 'to' in value ? value.to : null

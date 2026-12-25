@@ -421,6 +421,26 @@ export function scheduleToDraft(
   return draft
 }
 
+/**
+ * The trigger as a list column says it. A new version of one dataset is named
+ * by the dataset alone, under "Starts on"; the full sentence is too long for a
+ * row and hides the name, so it belongs in the tooltip.
+ */
+export function describeScheduleBriefly(
+  kind: PipelineScheduleKind,
+  stored: ScheduleSpecWire,
+  datasetNames: Map<string, string>,
+): string {
+  const spec = storedSpec(stored)
+
+  const dataset =
+    kind === 'event' && spec.eventType === 'dataset.versioned' && spec.datasetId
+      ? datasetNames.get(spec.datasetId)
+      : undefined
+
+  return dataset ?? describeSchedule(kind, stored, datasetNames)
+}
+
 export function describeSchedule(
   kind: PipelineScheduleKind,
   stored: ScheduleSpecWire,

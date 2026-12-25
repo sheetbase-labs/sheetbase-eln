@@ -244,14 +244,17 @@ export function useListArrange<T extends RowData>({
   rows,
   columns,
   view: remembered,
+  defaultGroup,
 }: {
   rows: readonly T[]
   columns: readonly RegistryColumn<T>[]
   view?: ListView
+  /** A column id to group by until the person picks another (or none). */
+  defaultGroup?: string
 }): ListArrange<T> {
   const visit = useLocalListView()
   const view = remembered ?? visit
-  const [groupId, setGroupId] = useState<string>()
+  const [groupId, setGroupId] = useState<string | undefined>(defaultGroup)
 
   const sortable = useMemo(() => arrangeColumns(columns), [columns])
 

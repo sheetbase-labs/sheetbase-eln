@@ -46,11 +46,11 @@ import { toast } from '#/components/ui/sonner'
 import { hasCapability } from '#/lib/capability'
 import { createDatasetSchemaDefinition } from '#/lib/dataset-schema-definition-rpc'
 import { returnWithContext, safeReturnTo } from '#/lib/create-context-search'
-import { notebookDataClient } from '#/lib/notebook-data'
 import { returnLabel } from '#/lib/return-to'
 import { countOf } from '#/lib/plural'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { useListView } from '#/lib/list-views'
+import { notebookDataClient } from '#/lib/notebook-data'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import type { ListArrange } from '#/components/inventory/list-arrange'
 import { z } from 'zod'
@@ -372,7 +372,7 @@ function ModelsListBody({
 
           return {
             key: m.id,
-            id: `${m.display_id ?? m.key} · ${modelVersionLabel(m)}`,
+            id: `${m.display_id ?? m.idPattern ?? m.key} · ${modelVersionLabel(m)}`,
             title: m.name,
             sub: `${captureLabel(m)} · ${countOf(m.fieldCount, 'field')} · ${usedByLabel(m)}${m.kind === 'builtin' ? '' : ` · ${ownerName(m.created_by_user_id)}`}`,
             status: <Status tone={status.tone}>{status.label}</Status>,
@@ -436,7 +436,7 @@ function ModelsList() {
 
   const tab: ModelTab = search.tab ?? 'all'
   const [selected, setSelected] = useState<string | null>(null)
-  const view = useListView('models')
+  const view = useListView('models', notebookDataClient, ['status', 'owner'])
   const { context } = Route.useRouteContext()
   const queryClient = useQueryClient()
   const workspaceId = context.workspace?.id ?? null
@@ -558,7 +558,12 @@ function ModelsList() {
   )
 
   const sel = visible.find((m) => m.id === (selected ?? search.selected))
-  const arrange = useListArrange({ rows: visible, columns, view })
+  const arrange = useListArrange({
+    rows: visible,
+    columns,
+    view,
+    defaultGroup: 'kind',
+  })
 
   const { rowSelection, onRowSelectionChange } = useRowFocus(
     sel?.id ?? null,

@@ -20,6 +20,13 @@ import { Tabs } from '#/components/ui/tabs'
 import { Status } from '#/components/ui/status'
 import { Button } from '#/components/ui/button'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { IconButton } from '#/components/ui/icon-button'
+import {
   BUILT_IN_KIND_SURFACES,
   modelStatus,
   useBuiltInModelKind,
@@ -427,26 +434,39 @@ function WorkspaceRecordModelLayout({
           <>
             {canEdit ? (
               <>
-                <Button onClick={() => setBasedOnOpen(true)}>
-                  {t('library.models.overview.basedOn')}
-                </Button>
-                <Button onClick={() => setSubtypeOpen(true)}>
-                  {t('library.models.overview.newSubtype')}
-                </Button>
-                <Button onClick={() => setRegistryOpen(true)}>
-                  {m.is_registry
-                    ? t('registry.settings.buttonOn')
-                    : t('registry.settings.button')}
-                </Button>
-                <Button onClick={() => setSuppliersOpen(true)}>
-                  {t('spend.suppliers.listDialog.button')}
-                </Button>
-                <Button onClick={() => setQualityOpen(true)}>
-                  {t('quality.limits.button')}
-                </Button>
-                <Button onClick={() => setRequestsOpen(true)}>
-                  {t('requests.settings.button')}
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <IconButton
+                        variant="secondary"
+                        icon="more"
+                        label={t('common.actions.more')}
+                      />
+                    }
+                  />
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setBasedOnOpen(true)}>
+                      {t('library.models.overview.basedOn')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSubtypeOpen(true)}>
+                      {t('library.models.overview.newSubtype')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setRegistryOpen(true)}>
+                      {m.is_registry
+                        ? t('registry.settings.buttonOn')
+                        : t('registry.settings.button')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSuppliersOpen(true)}>
+                      {t('spend.suppliers.listDialog.button')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setQualityOpen(true)}>
+                      {t('quality.limits.button')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setRequestsOpen(true)}>
+                      {t('requests.settings.button')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </>
             ) : null}
             <Button

@@ -1444,7 +1444,7 @@ export const projects = {
       mediaType: 'Media type',
       size: 'Size',
       protocol: 'Protocol',
-      protocolId: 'Protocol id',
+      protocolId: 'Protocol ID',
       approval: 'Approval',
       analysis: 'Analysis',
       run: 'Run',

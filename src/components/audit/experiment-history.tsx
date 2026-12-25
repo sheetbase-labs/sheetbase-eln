@@ -1,7 +1,7 @@
 import { Select } from '#/components/ui/select'
 import { Person } from '#/components/ui/person'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { clockOption } from '#/lib/display-clock'
 import { useQuery } from '@tanstack/react-query'
@@ -26,9 +26,14 @@ import {
   describeAuditEvent,
   fetchRecordAuditHistory,
   groupAuditEventsByDay,
-  readableChangeValue,
+  isItemId,
 } from '#/lib/audit-history'
-import type { AuditEventWire, AuditHistoryCategory } from '#/lib/audit-history'
+import type {
+  AuditEventWire,
+  AuditHistoryCategory,
+  FieldChange,
+} from '#/lib/audit-history'
+import { linkifyIdentifiers } from '#/components/ui/linked-ids'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { Tabs } from '#/components/ui/tabs'
 import { SavedTrails } from './saved-trails'
@@ -56,12 +61,58 @@ function actor(event: AuditEventWire) {
 
 const capturedText = z.string()
 
-function captured(event: AuditEventWire, key: string) {
-  const value = capturedText.safeParse(event.payload[key])
+function captured(event: AuditEventWire, key: string): string {
+  return capturedText.safeParse(event.payload[key]).data?.trim() ?? ''
+}
 
-  return value.success
-    ? value.data
-    : t('projects.experimentHistory.notCaptured')
+/** What moved items are called, by id. */
+type ItemNames = ReadonlyMap<string, string>
+
+const NO_NAMES: ItemNames = new Map()
+
+/** A change with its ids named. One whose ids have no name says only which
+ *  field changed. */
+function readableChange(change: FieldChange, names: ItemNames) {
+  const read = (value: string | undefined) =>
+    value === undefined
+      ? '—'
+      : isItemId(value)
+        ? (names.get(value) ?? null)
+        : value
+
+  const from = read(change.from)
+  const to = read(change.to)
+
+  return from === null || to === null ? null : { label: change.label, from, to }
+}
+
+function useFolderNames(events: readonly AuditEventWire[]): ItemNames {
+  const ids = [
+    ...new Set(
+      events.flatMap((event) =>
+        describeAuditEvent(event)
+          .changes.flatMap((change) => [change.from, change.to])
+          .filter((value) => value !== undefined)
+          .filter(isItemId),
+      ),
+    ),
+  ].sort()
+
+  const folders = useQuery({
+    queryKey: ['record-audit-history', 'folders', ids],
+    queryFn: () =>
+      notebookDataClient.list<{ id: string; name: string }>(
+        'folders',
+        `?id=in.(${ids.join(',')})&select=id,name`,
+      ),
+    enabled: ids.length > 0,
+    staleTime: 60_000,
+  })
+
+  return useMemo(
+    () => new Map(folders.data?.map((folder) => [folder.id, folder.name])),
+    [folders.data],
+  )
 }
 
 export function ExperimentHistory({
@@ -81,6 +132,7 @@ export function ExperimentHistory({
     queryFn: () => fetchWorkspaceGeneral(),
   })
 
+  const itemNames = useFolderNames(history.data?.events ?? [])
   const displayZone = useDisplayTimeZone(workspace.data?.timezone)
 
   if (history.isPending || workspace.isPending)
@@ -121,6 +173,7 @@ export function ExperimentHistory({
       events={history.data.events}
       snapshotBefore={history.data.snapshotBefore}
       timeZone={displayZone}
+      itemNames={itemNames}
       extra={<SavedTrails recordId={recordId} />}
     />
   )
@@ -132,6 +185,7 @@ export function ExperimentHistoryView({
   events,
   snapshotBefore,
   timeZone,
+  itemNames = NO_NAMES,
   extra,
 }: {
   recordId: string
@@ -139,6 +193,7 @@ export function ExperimentHistoryView({
   events: AuditEventWire[]
   snapshotBefore: number
   timeZone: string
+  itemNames?: ItemNames
 
   extra?: React.ReactNode
 }) {
@@ -176,9 +231,7 @@ export function ExperimentHistoryView({
 
   const focus = useRowFocus(selectedId, setSelectedId)
 
-  const noReason = t('projects.experimentHistory.notCaptured')
-
-  const columns: RegistryColumn<AuditEventWire>[] = [
+  const allColumns: RegistryColumn<AuditEventWire>[] = [
     {
       id: 'time',
       header: t('projects.experimentHistory.fields.time'),
@@ -230,7 +283,8 @@ export function ExperimentHistoryView({
       id: 'object',
       header: t('projects.experimentHistory.fields.object'),
       accessorFn: (event) => describeAuditEvent(event).readableSubject,
-      cell: ({ row }) => describeAuditEvent(row.original).readableSubject,
+      cell: ({ row }) =>
+        linkifyIdentifiers(describeAuditEvent(row.original).readableSubject),
     },
     {
       id: 'field',
@@ -249,21 +303,21 @@ export function ExperimentHistoryView({
       header: t('projects.experimentHistory.fields.change'),
       enableSorting: false,
       cell: ({ row }) => {
-        const described = describeAuditEvent(row.original)
+        const changes = describeAuditEvent(row.original)
+          .changes.map((change) => readableChange(change, itemNames))
+          .filter((change) => change !== null)
 
-        return described.changes.length
-          ? described.changes.map((change, index) => (
+        return changes.length
+          ? changes.map((change, index) => (
               <span key={change.label}>
                 {index > 0 ? ', ' : null}
                 <span className="text-fg-muted line-through">
-                  {readableChangeValue(change.from)}
+                  {change.from}
                 </span>{' '}
-                → {readableChangeValue(change.to)}
+                → {change.to}
               </span>
             ))
-          : described.event.operation === 'update'
-            ? noReason
-            : '—'
+          : '—'
       },
     },
     {
@@ -273,16 +327,29 @@ export function ExperimentHistoryView({
       cell: ({ row }) => {
         const reason = captured(row.original, 'reason')
 
-        return reason === noReason ? (
-          '—'
-        ) : (
+        return reason ? (
           <span className="block max-w-80 truncate" title={reason}>
             {reason}
           </span>
+        ) : (
+          '—'
         )
       },
     },
   ]
+
+  // A column no entry of this record fills in is left out.
+  const anyChange = events.some(
+    (event) => describeAuditEvent(event).changes.length > 0,
+  )
+
+  const anyReason = events.some((event) => captured(event, 'reason') !== '')
+
+  const columns = allColumns.filter(
+    ({ id }) =>
+      (anyChange || (id !== 'field' && id !== 'change')) &&
+      (anyReason || id !== 'reason'),
+  )
 
   const exportQuery = new URLSearchParams({
     category,
@@ -389,6 +456,7 @@ export function ExperimentHistoryView({
             event={selected}
             events={events}
             timeZone={timeZone}
+            itemNames={itemNames}
             onClose={() => setSelectedId(null)}
           />
         )}
@@ -412,16 +480,25 @@ function EntryDetails({
   event,
   events,
   timeZone,
+  itemNames,
   onClose,
 }: {
   event: AuditEventWire
   events: AuditEventWire[]
   timeZone: string
+  itemNames: ItemNames
   onClose: () => void
 }) {
   const described = describeAuditEvent(event)
+
+  // The full entry keeps an id that has no name: it is the evidence.
+  const named = (value: string | undefined) =>
+    value === undefined ? '—' : (itemNames.get(value) ?? value)
+
   const effects = auditKnockOnEvents(event, events)
   const link = auditLinkFor(event)
+  const reason = captured(event, 'reason')
+  const session = captured(event, 'sessionId')
 
   return (
     <aside
@@ -477,39 +554,36 @@ function EntryDetails({
               [
                 t('projects.experimentHistory.details.oldValue'),
                 <span className="whitespace-pre-wrap">
-                  {change.from ?? '—'}
+                  {named(change.from)}
                 </span>,
               ],
               [
                 t('projects.experimentHistory.details.newValue'),
-                <span className="whitespace-pre-wrap">{change.to ?? '—'}</span>,
+                <span className="whitespace-pre-wrap">{named(change.to)}</span>,
               ],
             ],
           ),
-          ...(described.changes.length
-            ? []
-            : [
+          ...(reason
+            ? ([
+                [t('projects.experimentHistory.fields.reason'), reason],
+              ] satisfies [React.ReactNode, React.ReactNode][])
+            : []),
+          ...(session
+            ? ([
                 [
-                  t('projects.experimentHistory.details.values'),
-                  t('projects.experimentHistory.notCaptured'),
-                ] satisfies [React.ReactNode, React.ReactNode],
-              ]),
-          [
-            t('projects.experimentHistory.fields.reason'),
-            captured(event, 'reason'),
-          ],
-          [
-            t('projects.experimentHistory.details.session'),
-            <span className="mono text-label">
-              {captured(event, 'sessionId')}
-            </span>,
-          ],
-          [
-            t('projects.experimentHistory.details.client'),
-            <span className="mono text-label">
-              {event.clientId ?? t('projects.experimentHistory.notCaptured')}
-            </span>,
-          ],
+                  t('projects.experimentHistory.details.session'),
+                  <span className="mono text-label">{session}</span>,
+                ],
+              ] satisfies [React.ReactNode, React.ReactNode][])
+            : []),
+          ...(event.clientId
+            ? ([
+                [
+                  t('projects.experimentHistory.details.client'),
+                  <span className="mono text-label">{event.clientId}</span>,
+                ],
+              ] satisfies [React.ReactNode, React.ReactNode][])
+            : []),
         ]}
       />
       <section aria-label={t('projects.experimentHistory.knockOn.title')}>
@@ -526,7 +600,7 @@ function EntryDetails({
                   {item.action} {item.subject}
                   {item.changes.map((change) => (
                     <div key={change.label}>
-                      {change.label}: {change.from ?? '—'} → {change.to ?? '—'}
+                      {change.label}: {named(change.from)} → {named(change.to)}
                     </div>
                   ))}
                 </li>

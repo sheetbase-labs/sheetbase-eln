@@ -16,6 +16,7 @@ import { Status } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid, useRowFocus } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { RecordLinkValue } from '#/components/datasets/record-link-value'
 import {
   datasetValidation,
   useDatasetSummaries,
@@ -24,6 +25,7 @@ import type { DatasetListRow } from '#/components/datasets/datasets-data'
 import { fetchAnalysisViews } from '#/lib/analysis-studio-data'
 import { resolveDatasetRef } from '#/lib/chart-data'
 import { formatDate, notebookDataClient } from '#/lib/notebook-data'
+import { linkedRecordIds, useRecordLinkLabels } from '#/lib/record-link-labels'
 import { useUserNames } from '#/lib/user-names'
 import { CHART_ROW_ID_KEY } from '#/lib/visualisation-pipeline'
 import { useExperimentFiles } from './-files-tab'
@@ -78,6 +80,12 @@ function cellText(cause: unknown): string {
   return JSON.stringify(cause)
 }
 
+function hasValue(value: unknown): boolean {
+  return (
+    value != null && value !== '' && !(Array.isArray(value) && !value.length)
+  )
+}
+
 function sourceText(files: ExperimentFile[], identifier: string): string {
   const codes = files.flatMap((file) =>
     file.feeds
@@ -109,7 +117,6 @@ function DatasetRowsPreview({ dataset }: { dataset: DatasetListRow }) {
   })
 
   const allColumns = resolved.data?.source.columns ?? []
-  const columns = allColumns.slice(0, PREVIEW_COLUMNS)
   const flags = resolved.data?.flags ?? []
 
   const flagged = new Map(
@@ -131,6 +138,19 @@ function DatasetRowsPreview({ dataset }: { dataset: DatasetListRow }) {
 
   const shown = all.slice(start, start + PREVIEW_ROWS)
 
+  // Columns nobody filled in only push the measured ones out of sight.
+  const columns = allColumns
+    .filter((column) => all.some((row) => hasValue(row[column.id])))
+    .slice(0, PREVIEW_COLUMNS)
+
+  const labels = useRecordLinkLabels(
+    linkedRecordIds(
+      columns
+        .filter((column) => column.logicalType === 'reference')
+        .flatMap((column) => shown.map((row) => row[column.id])),
+    ),
+  )
+
   const rowIdOf = (row: (typeof shown)[number]) =>
     CELL_TEXT.safeParse(row[CHART_ROW_ID_KEY]).data
 
@@ -148,6 +168,14 @@ function DatasetRowsPreview({ dataset }: { dataset: DatasetListRow }) {
       header: column.label,
       accessorFn: (row) => cellText(row[column.id]),
       cell: ({ row }) => {
+        if (column.logicalType === 'reference')
+          return (
+            <RecordLinkValue
+              value={row.original[column.id]}
+              labels={labels.data ?? {}}
+            />
+          )
+
         const isFlagged = flagged.has(`${rowIdOf(row.original)}:${column.id}`)
 
         return (

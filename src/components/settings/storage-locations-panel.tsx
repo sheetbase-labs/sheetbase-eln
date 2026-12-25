@@ -193,9 +193,7 @@ export function StorageLocationsPanel({
           ) : null}
         </div>
         <OutOfRangeNotice tree={data} onSelect={setSelectedId} />
-        {!selected && sites.length > 0 ? (
-          <Muted>{t('settings.storageLocationsPanel.pickSiteRoom')}</Muted>
-        ) : null}
+        <PickHint show={!selected && sites.length > 0} />
         {sites.length === 0 ? (
           <EmptyState
             icon="box"
@@ -255,23 +253,15 @@ export function StorageLocationsPanel({
           />
         ) : null}
       </SettingsBody>
-      {selected ? (
-        <aside
-          aria-label={t('settings.storageLocationsPanel.locationDetailsAria')}
-          className="shrink-0 border-t border-border bg-surface p-4 lg:w-[320px] lg:border-l lg:border-t-0"
-        >
-          <LocationDetails
-            key={selected.id}
-            node={selected}
-            tree={data}
-            canManage={canManage}
-            client={client}
-            typeOptions={typeOptions}
-            onAdd={(level) => setAdding({ level, parent: selected })}
-            onChanged={refresh}
-          />
-        </aside>
-      ) : null}
+      <SelectedLocationAside
+        selected={selected}
+        tree={data}
+        canManage={canManage}
+        client={client}
+        typeOptions={typeOptions}
+        onAdd={(level, parent) => setAdding({ level, parent })}
+        onChanged={refresh}
+      />
       {adding ? (
         <AddLocationDialog
           level={adding.level}
@@ -292,6 +282,51 @@ export function StorageLocationsPanel({
         />
       ) : null}
     </div>
+  )
+}
+
+function PickHint({ show }: { show: boolean }) {
+  if (!show) return null
+
+  return <Muted>{t('settings.storageLocationsPanel.pickSiteRoom')}</Muted>
+}
+
+/** The details panel only exists once a location is picked. */
+function SelectedLocationAside({
+  selected,
+  tree,
+  canManage,
+  client,
+  typeOptions,
+  onAdd,
+  onChanged,
+}: {
+  selected: StorageNode | null
+  tree: React.ComponentProps<typeof LocationDetails>['tree']
+  canManage: boolean
+  client: DataClient
+  typeOptions: React.ComponentProps<typeof LocationDetails>['typeOptions']
+  onAdd: (level: StorageLevel, parent: StorageNode) => void
+  onChanged: () => void
+}) {
+  if (!selected) return null
+
+  return (
+    <aside
+      aria-label={t('settings.storageLocationsPanel.locationDetailsAria')}
+      className="shrink-0 border-t border-border bg-surface p-4 lg:w-[320px] lg:border-l lg:border-t-0"
+    >
+      <LocationDetails
+        key={selected.id}
+        node={selected}
+        tree={tree}
+        canManage={canManage}
+        client={client}
+        typeOptions={typeOptions}
+        onAdd={(level) => onAdd(level, selected)}
+        onChanged={onChanged}
+      />
+    </aside>
   )
 }
 

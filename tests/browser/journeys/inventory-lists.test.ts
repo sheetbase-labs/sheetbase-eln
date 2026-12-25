@@ -1,13 +1,15 @@
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
-import { DESIGN_USER, open, signIn, withAdminDb } from './helpers'
+import { open, signInAsNewPerson } from './helpers'
 
 test.setTimeout(120_000)
 test.use({ viewport: { width: 1440, height: 900 } })
 
+// A person of their own: lists remember their sort and filters per person, and
+// other journeys' pages, signed in as the design user, save over that.
 test.beforeEach(async ({ page }) => {
-  await signIn(page)
+  await signInAsNewPerson(page)
 })
 
 async function rowsLoaded(page: Page): Promise<void> {
@@ -199,6 +201,7 @@ test('INV-04 Instruments: no filter row, retire from the menu and back', async (
   await page.getByRole('link', { name: /^Retired/ }).click()
   await expect(page).toHaveURL(/tab=retired/)
   await rowsLoaded(page)
+
   const retiredId = (
     await page
       .getByRole('row')
@@ -209,6 +212,7 @@ test('INV-04 Instruments: no filter row, retire from the menu and back', async (
   )
     ?.split('/')
     .at(-1)
+
   await open(page, `/instruments?tab=retired&selected=${retiredId}`)
   await expect(inspector).toBeVisible()
   await inspector.getByRole('button', { name: 'More' }).click()
@@ -283,69 +287,59 @@ test('INV-02b Samples: with a sort, a Ctrl-click ticks the row that was clicked'
 }) => {
   // The table puts rows in its own order, which can differ from the order
   // they were read in; a tick once landed on the row at the same position in
-  // the read order instead. The sort is chosen on the page: a sort saved
-  // through the database is overwritten by other journeys' pages, which save
-  // this person's list view as they idle.
-  try {
-    await open(page, '/samples')
-    await rowsLoaded(page)
-    // Rows that show a sample; the table also holds spacer rows that don't.
-    const samples = page.getByRole('row').filter({ hasText: /SMP-\d+/ })
+  // the read order instead. The sort is chosen on the page, by a person of
+  // this journey's own, so no other page saves over this list view.
+  await open(page, '/samples')
+  await rowsLoaded(page)
+  // Rows that show a sample; the table also holds spacer rows that don't.
+  const samples = page.getByRole('row').filter({ hasText: /SMP-\d+/ })
 
-    await page.getByRole('button', { name: /^Sort/ }).first().click()
-    await page.getByRole('menuitem', { name: 'Name', exact: true }).click()
+  await page.getByRole('button', { name: /^Sort/ }).first().click()
+  await page.getByRole('menuitem', { name: 'Name', exact: true }).click()
 
-    // Sorted once the first name is on top; the seeded "A-100 filtrate"
-    // samples come before every name other journeys give theirs.
-    await expect(samples.first()).toContainText(/A-\d+ filtrate/)
-    await expect(samples.nth(2)).toBeVisible()
+  // Sorted once the first name is on top; the seeded "A-100 filtrate"
+  // samples come before every name other journeys give theirs.
+  await expect(samples.first()).toContainText(/A-\d+ filtrate/)
+  await expect(samples.nth(2)).toBeVisible()
 
-    const id = (await samples.nth(1).innerText()).match(/SMP-\d+/)?.[0]
+  const id = (await samples.nth(1).innerText()).match(/SMP-\d+/)?.[0]
 
-    expect(id).toBeTruthy()
-    // Found by its ID, not its place: other journeys change samples at the
-    // same time and the list follows their changes live. Their samples sort
-    // after the seeded "A-100 filtrate" ones, so the top rows stay put.
-    const clicked = samples.filter({ hasText: new RegExp(`${id}(?!\\d)`) })
-    await clicked.click({ modifiers: ['Control'] })
-    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
-    await expect(
-      page.getByRole('checkbox', { name: `Select ${id}` }),
-    ).toBeChecked()
+  expect(id).toBeTruthy()
+  // Found by its ID, not its place: other journeys change samples at the
+  // same time and the list follows their changes live. Their samples sort
+  // after the seeded "A-100 filtrate" ones, so the top rows stay put.
+  const clicked = samples.filter({ hasText: new RegExp(`${id}(?!\\d)`) })
+  await clicked.click({ modifiers: ['Control'] })
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
+  await expect(
+    page.getByRole('checkbox', { name: `Select ${id}` }),
+  ).toBeChecked()
 
-    // From the keyboard: Shift+Space ticks the focused row, the one shown
-    // there and not the one at that place in the read order. Plain Space
-    // peeks it instead and ticks nothing.
-    const focusedId = (await samples.nth(2).innerText()).match(/SMP-\d+/)?.[0]
+  // From the keyboard: Shift+Space ticks the focused row, the one shown
+  // there and not the one at that place in the read order. Plain Space
+  // peeks it instead and ticks nothing.
+  const focusedId = (await samples.nth(2).innerText()).match(/SMP-\d+/)?.[0]
 
-    const focused = samples.filter({
-      hasText: new RegExp(`${focusedId}(?!\\d)`),
-    })
+  const focused = samples.filter({
+    hasText: new RegExp(`${focusedId}(?!\\d)`),
+  })
 
-    await focused.focus()
-    await page.keyboard.press('Space')
-    // Escape closes the peek, but before the peek is open it clears the
-    // ticks instead, so wait for the peek itself.
-    await expect(
-      page.getByRole('dialog', { name: `Peek ${focusedId}` }),
-    ).toBeVisible()
-    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
-    await page.keyboard.press('Escape')
-    await expect(
-      page.getByRole('dialog', { name: `Peek ${focusedId}` }),
-    ).toBeHidden()
-    await focused.focus()
-    await page.keyboard.press('Shift+Space')
-    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)
-    await expect(
-      page.getByRole('checkbox', { name: `Select ${focusedId}` }),
-    ).toBeChecked()
-  } finally {
-    await withAdminDb(async (db) => {
-      await db.query(
-        "delete from api.list_views where user_id = $1 and list_key = 'samples'",
-        [DESIGN_USER],
-      )
-    })
-  }
+  await focused.focus()
+  await page.keyboard.press('Space')
+  // Escape closes the peek, but before the peek is open it clears the
+  // ticks instead, so wait for the peek itself.
+  await expect(
+    page.getByRole('dialog', { name: `Peek ${focusedId}` }),
+  ).toBeVisible()
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(
+    page.getByRole('dialog', { name: `Peek ${focusedId}` }),
+  ).toBeHidden()
+  await focused.focus()
+  await page.keyboard.press('Shift+Space')
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)
+  await expect(
+    page.getByRole('checkbox', { name: `Select ${focusedId}` }),
+  ).toBeChecked()
 })

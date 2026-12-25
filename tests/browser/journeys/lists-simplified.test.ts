@@ -1,14 +1,31 @@
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
-import { open, signIn, uniqueName, withAdminDb } from './helpers'
+import {
+  open,
+  signIn,
+  signInAsNewPerson,
+  uniqueName,
+  withAdminDb,
+} from './helpers'
 
 test.setTimeout(180_000)
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
-test.beforeEach(async ({ page }) => {
-  await signIn(page)
+// A person of their own: lists remember their sort and filters per person, and
+// other journeys' pages, signed in as the design user, save over that. The two
+// specs marked DESIGN_USER_ONLY read what is assigned to the design user.
+const DESIGN_USER_ONLY = {
+  annotation: { type: 'design-user', description: 'reads their assignments' },
+}
+
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.annotations.some((a) => a.type === 'design-user')) {
+    await signIn(page)
+  } else {
+    await signInAsNewPerson(page)
+  }
 })
 
 async function viewNames(nav: Locator): Promise<string[]> {
@@ -47,75 +64,80 @@ test('Projects: the default tab is Current, Lead has no doubled dash, and there 
   await expect(page.getByText('— —')).toHaveCount(0)
 })
 
-test('Experiments: four view tabs, no Open issues column, no Status column under a status grouping', async ({
-  page,
-}) => {
-  await open(page, '/experiments')
-  const nav = page.getByRole('navigation', { name: 'Experiment views' })
-  await expect(nav).toBeVisible()
-  expect(await viewNames(nav)).toEqual(['Open', 'Mine', 'All', 'Archived'])
+test(
+  'Experiments: four view tabs, no Open issues column, no Status column under a status grouping',
+  DESIGN_USER_ONLY,
+  async ({ page }) => {
+    await open(page, '/experiments')
+    const nav = page.getByRole('navigation', { name: 'Experiment views' })
+    await expect(nav).toBeVisible()
+    expect(await viewNames(nav)).toEqual(['Open', 'Mine', 'All', 'Archived'])
 
-  await expect(
-    page.getByText('In progress').locator('visible=true').first(),
-  ).toBeVisible()
-  await expect(headers(page).filter({ hasText: /^Status$/ })).toHaveCount(0)
-  await expect(headers(page).filter({ hasText: 'Open issues' })).toHaveCount(0)
+    await expect(
+      page.getByText('In progress').locator('visible=true').first(),
+    ).toBeVisible()
+    await expect(headers(page).filter({ hasText: /^Status$/ })).toHaveCount(0)
+    await expect(headers(page).filter({ hasText: 'Open issues' })).toHaveCount(
+      0,
+    )
 
-  await expect(page.getByText('Waiting for review')).toHaveCount(0)
-  await expect(page.getByText('Review it').first()).toBeVisible()
+    await expect(page.getByText('Waiting for review')).toHaveCount(0)
+    await expect(page.getByText('Review it').first()).toBeVisible()
 
-  await expect(page.getByText(/\d+ open issues?/).first()).toBeVisible()
+    await expect(page.getByText(/\d+ open issues?/).first()).toBeVisible()
 
-  await page.getByRole('button', { name: /^Group/ }).click()
-  await page.getByRole('menuitem', { name: /None|No grouping/i }).click()
-  await expect(headers(page).filter({ hasText: /^Status$/ })).toHaveCount(1)
+    await page.getByRole('button', { name: /^Group/ }).click()
+    await page.getByRole('menuitem', { name: /None|No grouping/i }).click()
+    await expect(headers(page).filter({ hasText: /^Status$/ })).toHaveCount(1)
 
-  await nav.getByRole('link', { name: /^Mine/ }).click()
-  await expect(page).toHaveURL(/tab=mine/)
-  await expect(nav.getByRole('link', { name: /^Mine/ })).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
+    await nav.getByRole('link', { name: /^Mine/ }).click()
+    await expect(page).toHaveURL(/tab=mine/)
+    await expect(nav.getByRole('link', { name: /^Mine/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
 
-  await open(page, '/experiments?tab=inreview')
-  const old = page.getByRole('navigation', { name: 'Experiment views' })
-  expect(await viewNames(old)).toEqual([
-    'Open',
-    'Mine',
-    'All',
-    'Archived',
-    'In review',
-  ])
-  await expect(old.getByRole('link', { name: /^In review/ })).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
-})
+    await open(page, '/experiments?tab=inreview')
+    const old = page.getByRole('navigation', { name: 'Experiment views' })
+    expect(await viewNames(old)).toEqual([
+      'Open',
+      'Mine',
+      'All',
+      'Archived',
+      'In review',
+    ])
+    await expect(old.getByRole('link', { name: /^In review/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  },
+)
 
-test('Requests: one kind of request hides the Form column, and your own requests have no Handle button', async ({
-  page,
-}) => {
-  await open(page, '/requests')
-  await expect(headers(page).first()).toBeVisible()
+test(
+  'Requests: one kind of request hides the Form column, and your own requests have no Handle button',
+  DESIGN_USER_ONLY,
+  async ({ page }) => {
+    await open(page, '/requests')
+    await expect(headers(page).first()).toBeVisible()
 
-  await expect(headers(page).filter({ hasText: /^Form$/ })).toHaveCount(0)
+    await expect(headers(page).filter({ hasText: /^Form$/ })).toHaveCount(0)
 
-  await page.getByRole('tab', { name: /^To handle/ }).click()
-  await expect(page.getByRole('tab', { name: /^To handle/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
-  await expect(
-    page.getByRole('button', { name: 'Handle' }).first(),
-  ).toBeVisible()
+    await page.getByRole('tab', { name: /^To handle/ }).click()
+    await expect(page.getByRole('tab', { name: /^To handle/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(
+      page.getByRole('button', { name: 'Handle' }).first(),
+    ).toBeVisible()
 
-  await page.getByRole('tab', { name: /^My requests/ }).click()
-  await expect(page.getByRole('tab', { name: /^My requests/ })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
-  await expect(page.getByRole('button', { name: 'Handle' })).toHaveCount(0)
-})
+    await page.getByRole('tab', { name: /^My requests/ }).click()
+    await expect(
+      page.getByRole('tab', { name: /^My requests/ }),
+    ).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('button', { name: 'Handle' })).toHaveCount(0)
+  },
+)
 
 test('Datasets: Import data is the one create action and Connect instrument is gone', async ({
   page,

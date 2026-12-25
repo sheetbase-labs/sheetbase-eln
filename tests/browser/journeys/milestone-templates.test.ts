@@ -97,6 +97,11 @@ async function addMilestone(
   await expect(dialog).toBeHidden()
 }
 
+async function planAction(page: Page, name: string) {
+  await page.getByRole('button', { name: 'More plan actions' }).click()
+  await page.getByRole('menuitem', { name }).click()
+}
+
 test('MILESTONES-01 phases are added, renamed, ordered and deleted from the timeline', async ({
   page,
 }) => {
@@ -115,7 +120,7 @@ test('MILESTONES-01 phases are added, renamed, ordered and deleted from the time
     .poll(async () => (await milestonesOf(projectId))[0]?.phase)
     .toBe('Upstream')
 
-  await page.getByRole('button', { name: 'Phases…' }).first().click()
+  await planAction(page, 'Phases…')
   const phases = page.getByRole('dialog', { name: 'Phases' })
   for (const name of ['Downstream', 'Release']) {
     await phases.getByLabel('New phase').fill(name)
@@ -178,7 +183,7 @@ test('MILESTONES-02 a plan is saved as a template, changed in Settings and start
   })
 
   const name = uniqueName('Tech transfer')
-  await page.getByRole('button', { name: 'Save as template…' }).click()
+  await planAction(page, 'Save as template…')
   const save = page.getByRole('dialog', { name: 'Save as template' })
   await save.getByLabel('Template name').fill(name)
   await save.getByRole('button', { name: 'Save template' }).click()

@@ -5,7 +5,9 @@ import { now as appNow } from '#/lib/clock'
 import { formatDate, formatDay, formatRange } from '#/lib/format-date'
 import {
   LABEL_ROW,
+  LABEL_WIDTH,
   MILESTONE_SCALES,
+  labelCentre,
   labelRows,
   phaseBands,
   timelineTicks,
@@ -17,6 +19,7 @@ import type {
   PlanMilestone,
   PlanPhase,
 } from './milestone-timeline-data'
+import { HelpHint } from '#/components/ui/help-text'
 import { Tabs } from '#/components/ui/tabs'
 
 const RISK_FILL: Record<PlanMilestone['risk'], string> = {
@@ -38,7 +41,7 @@ const RISK_KEY = {
 const riskLabel = (risk: PlanMilestone['risk']) =>
   t(`projects.milestoneTimeline.risk.${RISK_KEY[risk]}`)
 
-const BAND_HEIGHT = 66
+const BAND_HEIGHT = 72
 const HEADER_HEIGHT = 24
 
 const BAND_CENTRE = 22
@@ -47,30 +50,17 @@ function TimelineHeader({
   milestones,
   scale,
   onScaleChange,
+  actions,
 }: {
   milestones: PlanMilestone[]
-  scale: MilestoneScale
+  scale: MilestoneScale | null
   onScaleChange: (scale: MilestoneScale) => void
+  actions?: React.ReactNode
 }) {
   const finished = milestones.filter((m) => m.status === 'completed').length
 
   return (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-      <Tabs
-        mode="state"
-        variant="segment"
-        label={t('projects.milestoneTimeline.scaleLabel')}
-        value={scale}
-        onValueChange={(next) => {
-          const option = MILESTONE_SCALES.find((s) => s.value === next)
-
-          if (option) onScaleChange(option.value)
-        }}
-        items={MILESTONE_SCALES.map((option) => ({
-          key: option.value,
-          label: t(`projects.milestoneTimeline.scales.${option.value}`),
-        }))}
-      />
       <p className="m-0 text-label text-fg-muted">
         {t('projects.milestoneTimeline.summary', {
           finished,
@@ -78,7 +68,29 @@ function TimelineHeader({
           late: milestones.filter((m) => m.risk === 'late').length,
           atRisk: milestones.filter((m) => m.risk === 'at_risk').length,
         })}
+        <HelpHint>{t('projects.projectMilestones.countRules')}</HelpHint>
       </p>
+      <div className="flex items-center gap-2">
+        {scale ? (
+          <Tabs
+            className="max-md:hidden"
+            mode="state"
+            variant="segment"
+            label={t('projects.milestoneTimeline.scaleLabel')}
+            value={scale}
+            onValueChange={(next) => {
+              const option = MILESTONE_SCALES.find((s) => s.value === next)
+
+              if (option) onScaleChange(option.value)
+            }}
+            items={MILESTONE_SCALES.map((option) => ({
+              key: option.value,
+              label: t(`projects.milestoneTimeline.scales.${option.value}`),
+            }))}
+          />
+        ) : null}
+        {actions}
+      </div>
     </div>
   )
 }
@@ -93,6 +105,7 @@ export function MilestoneTimeline({
   onSelect,
   now = appNow().getTime(),
   laneName,
+  actions,
 }: {
   milestones: PlanMilestone[]
   phases: PlanPhase[]
@@ -104,10 +117,21 @@ export function MilestoneTimeline({
   now?: number
   /** What to call the lane of milestones that are in no phase. */
   laneName?: string
+
+  /** What can be done to the plan, at the end of the timeline's own controls. */
+  actions?: React.ReactNode
 }) {
   const dated = milestones.filter((m) => m.dueAt)
 
-  if (dated.length === 0) return null
+  if (dated.length === 0)
+    return (
+      <TimelineHeader
+        milestones={milestones}
+        scale={null}
+        onScaleChange={onScaleChange}
+        actions={actions}
+      />
+    )
 
   const { start, end } = timelineWindow(
     dated.map((m) => Date.parse(m.dueAt!)),
@@ -134,15 +158,16 @@ export function MilestoneTimeline({
   return (
     <section
       aria-label={t('projects.milestoneTimeline.label')}
-      className="mb-3 max-md:hidden"
+      className="mb-3"
     >
       <TimelineHeader
         milestones={milestones}
         scale={scale}
         onScaleChange={onScaleChange}
+        actions={actions}
       />
 
-      <div className="relative overflow-hidden rounded-md border border-border bg-surface-muted/40">
+      <div className="relative overflow-hidden rounded-md border border-border max-md:hidden">
         <div className="absolute top-0 bottom-0 right-3 left-[140px]">
           <div className="absolute inset-0">
             {ticks.map((tick) => (
@@ -267,13 +292,14 @@ export function MilestoneTimeline({
                     <span
                       key={`${milestone.id}-label`}
                       aria-hidden="true"
-                      className="pointer-events-none absolute max-w-[140px] -translate-x-1/2 truncate text-caption text-fg-muted"
+                      className="pointer-events-none absolute -translate-x-1/2 truncate bg-surface px-0.5 text-caption text-fg-muted"
                       style={{
                         top:
                           BAND_CENTRE +
                           12 +
                           (rows.get(milestone.id) ?? 0) * LABEL_ROW,
-                        left: `${at(Date.parse(milestone.dueAt))}%`,
+                        left: `${labelCentre(at(Date.parse(milestone.dueAt)))}%`,
+                        maxWidth: LABEL_WIDTH,
                       }}
                     >
                       {milestone.title}
@@ -319,7 +345,7 @@ export function MilestoneTimeline({
         })}
       </div>
 
-      <p className="mt-2 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-fg-muted">
+      <p className="mt-2 mb-0 flex flex-wrap items-center max-md:hidden gap-x-3 gap-y-1 text-caption text-fg-muted">
         <span className="flex items-center gap-1">
           <span className="size-2 rotate-45 bg-link" />{' '}
           {t('projects.milestoneTimeline.legend.onTrack')}

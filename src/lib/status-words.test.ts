@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STATUS_LADDER } from '#/components/ui/status-ladder'
+import { statusLadder } from '#/components/ui/status-ladder'
 import { statusTone, statusWord } from './status-words'
 
 describe('statusWord', () => {
@@ -26,7 +26,7 @@ describe('statusWord', () => {
   })
 
   it('maps every ladder tone to one distinct meaning', () => {
-    const tones = STATUS_LADDER.map((step) => step.tone)
+    const tones = statusLadder.map((step) => step.tone)
 
     expect(new Set(tones).size).toBe(tones.length)
   })

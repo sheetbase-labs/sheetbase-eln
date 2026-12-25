@@ -5,7 +5,7 @@ import type { Tone } from '#/components/ui/status'
  * tones, and Help draws this same list, so a dot never changes meaning
  * between pages.
  */
-export const STATUS_LADDER: readonly {
+export const statusLadder: readonly {
   tone: Tone
   name: string
   meaning: string

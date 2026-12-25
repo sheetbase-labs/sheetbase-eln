@@ -17,7 +17,7 @@ import { EmptyState } from '#/components/ui/empty-state'
 import { Section, PageHeader } from '#/components/ui/layout'
 import { Icon } from '#/components/icons'
 import { Dot } from '#/components/ui/status'
-import { STATUS_LADDER } from '#/components/ui/status-ladder'
+import { statusLadder } from '#/components/ui/status-ladder'
 import { CATEGORY_TONES } from '#/lib/record-workflows'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
@@ -228,7 +228,7 @@ function HelpCentre() {
                 aria-label={t('settings.help.index.statusDotsAria')}
                 className="m-0 grid list-none grid-cols-1 gap-x-6 gap-y-1 p-0 text-label sm:grid-cols-2"
               >
-                {STATUS_LADDER.map((l) => (
+                {statusLadder.map((l) => (
                   <li key={l.tone} className="flex items-center gap-1.5">
                     <Dot tone={l.tone} />
                     <span className="font-semibold">{l.name}</span>

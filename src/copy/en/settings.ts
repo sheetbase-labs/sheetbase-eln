@@ -500,7 +500,7 @@ export const settings = {
       deleteAria: 'Delete {secretName}',
       credentialsStoredYet: 'No credentials stored yet',
       listFailed:
-        'The stored names could not be loaded, so the list may be incomplete.',
+        'The stored names couldn’t be loaded, so the list may be incomplete.',
       tryAgain: 'Try again',
       secretName: 'Secret name',
       value: 'Value',

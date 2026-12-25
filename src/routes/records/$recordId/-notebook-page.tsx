@@ -62,6 +62,11 @@ import { ShareWithClientDialog } from '#/components/client-sharing/share-with-cl
 import { startExperimentRecord } from '#/lib/experiment-lifecycle'
 import { SubmitNotebookDialog } from '#/components/notebook/submit-notebook-dialog'
 import { CurrentStepCard } from '#/components/notebook/current-step-card'
+import {
+  BackToChecklist,
+  PhoneChecklist,
+} from '#/components/notebook/phone-checklist'
+import { usePhoneChecklist } from '#/components/notebook/phone-checklist-place'
 import { SeriesBar } from '#/components/experiments/series-bar'
 import {
   PartFooter,
@@ -801,6 +806,12 @@ function notebookReadyPage(
     !readingForReview &&
     projectEditable
 
+  const viewOnly =
+    !canWrite ||
+    notebookReviewActivity(review) === 'submitted' ||
+    statusIsIn(record.kind, record.status, 'done', ['approved']) ||
+    Boolean(shownPartNow?.signed)
+
   const displayRecord =
     historicalRevisionId && historicalRevisionQuery.data
       ? recordFromRevisionSnapshot(
@@ -1213,35 +1224,38 @@ function notebookReadyPage(
                       )}
                     />
                   ) : null}
-                  <NotebookCanvas
+                  <NotebookBody
                     record={record}
+                    allBlocks={blocks}
                     blocks={canvasBlocks}
-                    partId={shownPartNow?.id ?? null}
+                    part={shownPartNow}
                     isLoading={blocksQuery.isLoading || partsView.isLoading}
-                    error={blocksQuery.error}
-                    onRetry={() => blocksQuery.refetch()}
-                    client={notebookDataClient}
-                    queryClient={queryClient}
-                    collaborationWorkspaceId={context.workspace?.id}
-                    outline={outlineControls}
-                    collaborationRole={context.workspace?.role}
+                    canEdit={!viewOnly && !record.lockedAt && !isArchived}
+                    context={context}
+                  >
+                    <NotebookCanvas
+                      record={record}
+                      blocks={canvasBlocks}
+                      partId={shownPartNow?.id ?? null}
+                      isLoading={blocksQuery.isLoading || partsView.isLoading}
+                      error={blocksQuery.error}
+                      onRetry={() => blocksQuery.refetch()}
+                      client={notebookDataClient}
+                      queryClient={queryClient}
+                      collaborationWorkspaceId={context.workspace?.id}
+                      outline={outlineControls}
+                      collaborationRole={context.workspace?.role}
 
-                    submittedRevisionId={notebookReviewRevisionId({
-                      lockedByRevisionId: record.lockedByRevisionId,
-                      review,
-                    })}
-                    viewOnly={
-                      !canWrite ||
-                      notebookReviewActivity(review) === 'submitted' ||
-                      statusIsIn(record.kind, record.status, 'done', [
-                        'approved',
-                      ]) ||
-                      Boolean(shownPartNow?.signed)
-                    }
-                    partLocked={Boolean(shownPartNow?.signed)}
-                    onUnsavedWorkChange={setHasUnsavedWork}
-                    onCellSelectionChange={onCellSelectionChange}
-                  />
+                      submittedRevisionId={notebookReviewRevisionId({
+                        lockedByRevisionId: record.lockedByRevisionId,
+                        review,
+                      })}
+                      viewOnly={viewOnly}
+                      partLocked={Boolean(shownPartNow?.signed)}
+                      onUnsavedWorkChange={setHasUnsavedWork}
+                      onCellSelectionChange={onCellSelectionChange}
+                    />
+                  </NotebookBody>
                   {embedded && shownPartNow ? (
                     <PartFooter
                       expId={record.id}
@@ -1259,6 +1273,53 @@ function notebookReadyPage(
         </RouteShell>
       </CollaborationRoom>
     </OfflineEditsProvider>
+  )
+}
+
+/** The notebook's text, or on a phone the steps and sections it opens as. */
+function NotebookBody({
+  record,
+  allBlocks,
+  blocks,
+  part,
+  isLoading,
+  canEdit,
+  context,
+  children,
+}: {
+  record: NotebookRecord
+  allBlocks: NotebookBlockDomain[]
+  blocks: NotebookBlockDomain[]
+  part: PartProgress | null
+  isLoading: boolean
+  canEdit: boolean
+  context: RecordRouteContext
+  children: ReactNode
+}) {
+  const checklist = usePhoneChecklist()
+  const { edits } = useOfflineEdits()
+
+  if (!checklist?.open)
+    return (
+      <>
+        <BackToChecklist />
+        {children}
+      </>
+    )
+
+  return (
+    <PhoneChecklist
+      recordId={record.id}
+      allBlocks={overlayQueuedBlocks(allBlocks, edits)}
+      blocks={overlayQueuedBlocks(blocks, edits)}
+      part={part}
+      isLoading={isLoading}
+      canEdit={canEdit}
+      startedAt={record.createdAt}
+      workspaceId={context.workspace?.id}
+      currentUserId={context.user.id}
+      currentUserName={context.user.name}
+    />
   )
 }
 
@@ -1907,6 +1968,10 @@ export function StickyRecordHeader(
   const submitRecord = useSubmitRecord(record, () => setSubmitOpen(true))
 
   const submitInPhoneMenu = useSubmitInPhoneMenu()
+  const checklist = usePhoneChecklist()
+
+  // On a phone the checklist of steps says where the run stands.
+  const stepsListed = Boolean(checklist?.open || checklist?.behindText)
   const fromPlugins = usePluginRecordActions()
 
   const submitInMenu: RecordAction[] =
@@ -1986,7 +2051,7 @@ export function StickyRecordHeader(
       ) : null}
       {notices}
       {partsStrip}
-      {stepCardOn ? (
+      {stepCardOn && !stepsListed ? (
         <CurrentStepCard
           recordId={record.id}
           startedAt={record.createdAt}

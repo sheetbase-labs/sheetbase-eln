@@ -37,6 +37,11 @@ import { titleOfRow, useShownTitle } from '../records/$recordId/-record-title'
 import { useReportFrozen } from '#/components/workspace/workspace-navigation'
 import { hasCapability } from '#/lib/capability'
 import { RecordActionsProvider } from '#/components/notebook/record-actions'
+import {
+  PhoneChecklistProvider,
+  usePhoneChecklistState,
+} from '#/components/notebook/phone-checklist-place'
+import type { PhoneChecklist } from '#/components/notebook/phone-checklist-place'
 
 import {
   experimentQueryKeys,
@@ -72,6 +77,47 @@ function useCanWriteExperiment(
   return hasCapability(role, 'record.create') && projectEditable
 }
 
+/**
+ * On a phone's checklist, submitting and finishing come after the steps and
+ * wait quietly while some are left. Everything else comes before the steps.
+ */
+function actionsWithChecklist(
+  primary: ReturnType<typeof experimentNextStep>['primary'],
+  checklist: PhoneChecklist,
+) {
+  const submits = primary === 'submit'
+  const endsRun = submits || primary === 'finish'
+  const stepsLeft = checklist.open && checklist.done < checklist.total
+
+  return {
+    first: !endsRun,
+    submitVariant: submits && !stepsLeft ? 'primary' : 'secondary',
+    submitInPhoneMenu: checklist.open ? !endsRun : !submits,
+  } as const
+}
+
+function ExperimentMarks({
+  runningDay,
+  checklist,
+}: {
+  runningDay: React.ReactNode
+  checklist: PhoneChecklist
+}) {
+  return (
+    <>
+      {runningDay ? <span>{runningDay}</span> : null}
+      {checklist.open && checklist.total > 0 ? (
+        <span className="tabular-nums">
+          {t('notebook.stepList.doneOf', {
+            done: String(checklist.done),
+            total: String(checklist.total),
+          })}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
 export function ExperimentLayout() {
   const { expId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -86,6 +132,8 @@ export function ExperimentLayout() {
   const links = useExperimentLinks(expId)
   const seriesHead = useIsSeriesHead(expId)
   const partsQuery = useRecordParts(expId)
+
+  const checklist = usePhoneChecklistState(expId)
 
   const plateRunCount = useExperimentPlateRunCount(expId)
   const queryClient = useQueryClient()
@@ -193,85 +241,101 @@ export function ExperimentLayout() {
     parts: partsQuery.data ?? [],
   })
 
+  const tabs = experimentTabs({
+    expId: e.id,
+    seriesHead: Boolean(seriesHead.data),
+    links: rows,
+    plateRunCount,
+    status: e.status,
+  })
+
+  const actions = actionsWithChecklist(nextStep.primary, checklist)
+
   return (
-    <RecordActionsProvider
-      reviewing={nextStep.reviewing}
-      submitVariant={nextStep.primary === 'submit' ? 'primary' : 'secondary'}
-      submitInPhoneMenu={nextStep.primary !== 'submit'}
+    <PhoneChecklistProvider
+      checklist={checklist}
+      actionsFirst={actions.first}
+      pages={tabs.items.slice(1)}
     >
-      <RecordPage
-        recordId={e.id}
-        compact
-        fill
-        trail={experimentTrail(e, project.data?.title, project.isPending)}
-        title={<ExperimentTitle experiment={e} />}
-        paneTitle={shownTitle}
-        identifier={e.identifier}
-        status={experimentStatusFor(e.status)}
-        statusSlot={
-          <WorkflowStatusControl
-            record={{
-              id: e.id,
-              kind: 'experiment',
-              status: e.status,
-              lockedAt: e.locked_at,
-              archivedAt: e.archived_at,
-            }}
-            canWrite={canWrite}
-          />
-        }
-        facts={experimentFacts({
-          experiment: e,
-          ownerName: userLabel(e.created_by_user_id),
-          reviewerName,
-          viewerId: userId,
-          protocolLink,
-        })}
-        marks={runningDay ? <span>{runningDay}</span> : null}
-        actionsOwnMenu
-        actions={
-          <ExperimentActions
-            experiment={e}
-            canWrite={canWrite}
-            nextStep={nextStep}
-            reviewRevisionId={reviewRevisionId}
-            workspaceId={context.workspace?.id ?? ''}
-          />
-        }
-        stateLine={
-          <ExperimentStateLine
-            reviewing={nextStep.reviewing}
-            inReview={statusIsIn('experiment', e.status, 'in_review', [
-              'in_review',
-            ])}
-            ownerName={userLabel(e.created_by_user_id)}
-            isAuthor={e.created_by_user_id === userId}
-            submittedAt={review.data?.submission?.submitted_at}
-            revisionId={reviewRevisionId}
-            waitingNames={waitingNames}
-            needsSomeoneElse={needsSomeoneElse}
-            locked={experimentLock(
-              e,
-              canWrite,
-              () =>
-                void queryClient.invalidateQueries({
-                  queryKey: experimentQueryKeys.record(e.id),
-                }),
-            )}
-          />
-        }
-        aboveTabs={<SeriesBar recordId={e.id} placement="header" />}
-        tabs={experimentTabs({
-          expId: e.id,
-          seriesHead: Boolean(seriesHead.data),
-          links: rows,
-          plateRunCount,
-          status: e.status,
-        })}
+      <RecordActionsProvider
+        reviewing={nextStep.reviewing}
+        submitVariant={actions.submitVariant}
+        submitInPhoneMenu={actions.submitInPhoneMenu}
       >
-        <Outlet />
-      </RecordPage>
-    </RecordActionsProvider>
+        <RecordPage
+          recordId={e.id}
+          compact
+          fill
+          trail={experimentTrail(e, project.data?.title, project.isPending)}
+          title={<ExperimentTitle experiment={e} />}
+          paneTitle={shownTitle}
+          identifier={e.identifier}
+          status={experimentStatusFor(e.status)}
+          statusSlot={
+            <WorkflowStatusControl
+              record={{
+                id: e.id,
+                kind: 'experiment',
+                status: e.status,
+                lockedAt: e.locked_at,
+                archivedAt: e.archived_at,
+              }}
+              canWrite={canWrite}
+            />
+          }
+          facts={
+            checklist.open
+              ? []
+              : experimentFacts({
+                  experiment: e,
+                  ownerName: userLabel(e.created_by_user_id),
+                  reviewerName,
+                  viewerId: userId,
+                  protocolLink,
+                })
+          }
+          marks={
+            <ExperimentMarks runningDay={runningDay} checklist={checklist} />
+          }
+          actionsOwnMenu
+          actions={
+            <ExperimentActions
+              experiment={e}
+              canWrite={canWrite}
+              nextStep={nextStep}
+              reviewRevisionId={reviewRevisionId}
+              workspaceId={context.workspace?.id ?? ''}
+            />
+          }
+          stateLine={
+            <ExperimentStateLine
+              reviewing={nextStep.reviewing}
+              inReview={statusIsIn('experiment', e.status, 'in_review', [
+                'in_review',
+              ])}
+              ownerName={userLabel(e.created_by_user_id)}
+              isAuthor={e.created_by_user_id === userId}
+              submittedAt={review.data?.submission?.submitted_at}
+              revisionId={reviewRevisionId}
+              waitingNames={waitingNames}
+              needsSomeoneElse={needsSomeoneElse}
+              locked={experimentLock(
+                e,
+                canWrite,
+                () =>
+                  void queryClient.invalidateQueries({
+                    queryKey: experimentQueryKeys.record(e.id),
+                  }),
+              )}
+            />
+          }
+          aboveTabs={<SeriesBar recordId={e.id} placement="header" />}
+          tabs={checklist.open ? undefined : tabs}
+        >
+          <Outlet />
+        </RecordPage>
+      </RecordActionsProvider>
+    </PhoneChecklistProvider>
   )
 }
 

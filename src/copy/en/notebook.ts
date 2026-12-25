@@ -1804,6 +1804,7 @@ export const notebook = {
     withdrawFromStock: 'Withdraw from stock',
   },
   submitNotebookDialog: {
+    submitted: 'Submitted for review',
     title: 'Submit for review',
     description:
       'Your reviewers get a frozen copy of this notebook. It stays exactly as it is while they review it.',

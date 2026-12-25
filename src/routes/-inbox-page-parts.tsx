@@ -464,8 +464,9 @@ export function InboxRow({
     <li
       className={cn(
         'flex items-center hover:bg-row-hover',
-        (selected === i || selection.has(key)) &&
-          'bg-selection hover:bg-selection',
+        selected === i &&
+          'group-data-[cursor]/inbox:bg-selection group-data-[cursor]/inbox:hover:bg-selection',
+        selection.has(key) && 'bg-selection hover:bg-selection',
         entry.repeat && 'bg-surface-muted',
       )}
       aria-current={selected === i ? true : undefined}
@@ -644,6 +645,7 @@ export function InboxList({
   selection,
   onSelectionChange,
   selected,
+  cursor,
   expandedRepeats,
   onExpandedRepeatsChange,
   onOpenItem,
@@ -663,6 +665,8 @@ export function InboxList({
   selection: Set<string>
   onSelectionChange: Dispatch<SetStateAction<Set<string>>>
   selected: WorkItem | undefined
+  /** The keyboard cursor shows only once someone has moved it. */
+  cursor: boolean
   expandedRepeats: Set<string>
   onExpandedRepeatsChange: Dispatch<SetStateAction<Set<string>>>
   onOpenItem: (item: WorkItem, where?: 'beside' | 'below') => Promise<void>
@@ -676,7 +680,10 @@ export function InboxList({
   const { page } = rows
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
+    <div
+      data-cursor={cursor || undefined}
+      className="group/inbox min-h-0 flex-1 overflow-auto max-md:pb-20"
+    >
       {query.isError && !page ? (
         <InboxLoadFailed query={query} />
       ) : orderedRowCount === 0 && rows.hiddenLater === 0 ? (

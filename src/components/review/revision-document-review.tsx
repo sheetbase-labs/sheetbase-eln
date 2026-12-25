@@ -37,15 +37,15 @@ import type {
   SuggestedEdit,
 } from '#/lib/sheet-comment-anchor'
 import { cn } from '#/lib/utils'
-import { t } from '#/copy'
-
-import { KindBadge, ChangeCard } from './revision-diff-review'
 import {
-  FrozenFacts,
   LIVE_PREVIEW_BLOCK_TYPES,
   isEntity,
   toPreviewBlock,
-} from './stored-block'
+} from '#/lib/revision-stored-block'
+import { t } from '#/copy'
+
+import { KindBadge, ChangeCard } from './revision-diff-review'
+import { FrozenFacts } from './stored-block'
 import { focusChange } from './review-focus'
 import { SuggestionBody } from '#/components/comments/suggestion-body'
 import { Card } from '#/components/ui/card'

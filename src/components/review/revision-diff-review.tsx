@@ -20,9 +20,10 @@ import type {
 import { useRegisterShortcuts } from '#/components/shortcuts/shortcut-provider'
 import { reviewShortcuts } from '#/lib/shortcut-scopes'
 import { cn } from '#/lib/utils'
+import { isEntity, text } from '#/lib/revision-stored-block'
 import { t } from '#/copy'
 import { areaLabel, exactText } from './revision-change-data'
-import { StoredBlock, isEntity, text } from './stored-block'
+import { StoredBlock } from './stored-block'
 import {
   Collapsible,
   CollapsiblePanel,

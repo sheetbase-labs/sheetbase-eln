@@ -182,7 +182,13 @@ test('one list serves a sheet column and a dataset column, and a lab unit carrie
   // 2. A sheet column that takes its choices from the list.
   await page.goto(`/templates/${SHEET_TEMPLATE}`)
   await waitForHydration(page)
-  await page.getByRole('button', { name: 'Add column' }).first().click()
+  // The template has two sheets that load on their own, so whichever button is
+  // first can belong to the other one.
+  await page
+    .getByRole('group', { name: /^template_sheet block/ })
+    .filter({ hasText: 'Max ΔP' })
+    .getByRole('button', { name: 'Add column' })
+    .click()
 
   const dialog = page.getByRole('dialog')
 

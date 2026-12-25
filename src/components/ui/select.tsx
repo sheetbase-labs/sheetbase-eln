@@ -1,5 +1,6 @@
 import { Icon } from '#/components/icons'
 import { cn } from '#/lib/utils'
+import { useFieldInvalid } from '#/lib/field-invalid'
 
 const sizes = {
   md: {
@@ -26,11 +27,13 @@ export function Select({
   size?: SelectSize
   invalid?: boolean
 }) {
+  const fieldInvalid = useFieldInvalid()
+
   return (
     <span className={cn('relative block', sizes[size].wrapper, className)}>
       <select
         data-slot="select"
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || fieldInvalid}
         className={cn(
           'h-full w-full cursor-pointer appearance-none rounded-md border border-border bg-surface pl-2 text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus aria-invalid:border-danger aria-invalid:shadow-[0_0_0_1px_var(--danger)] disabled:cursor-default disabled:bg-surface-disabled disabled:text-fg-muted',
           sizes[size].select,

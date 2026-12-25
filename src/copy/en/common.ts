@@ -1,4 +1,8 @@
 export const common = {
+  timeOf: '{label}, time',
+
+  enterATime: 'Enter a time',
+
   helpText: {
     more: 'More detail',
   },

@@ -37,6 +37,7 @@ export function DateField({
   placeholder = 'Any date',
   min,
   max,
+  size = 'md',
   className,
 }: {
   value: string | undefined
@@ -47,6 +48,8 @@ export function DateField({
 
   min?: string
   max?: string
+  /** `sm` for a filter bar; a form keeps the default, as tall as an input. */
+  size?: 'md' | 'sm'
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -63,7 +66,10 @@ export function DateField({
             onPointerEnter={() => void loadCalendar()}
             onFocus={() => void loadCalendar()}
             className={cn(
-              'h-[26px] min-w-[116px] justify-between gap-2 px-2 text-label font-normal max-md:h-8',
+              'min-w-[116px] justify-between gap-2 px-2 font-normal',
+              size === 'sm'
+                ? 'h-[26px] text-label max-md:h-8'
+                : 'h-[30px] w-full text-body max-md:h-10',
               !selected && 'text-fg-muted',
               className,
             )}
@@ -71,7 +77,11 @@ export function DateField({
         }
       >
         {selected ? formatDate(value) : placeholder}
-        <Icon name="calendar" size={12} className="text-fg-muted" />
+        <Icon
+          name="calendar"
+          size={size === 'sm' ? 12 : 14}
+          className="text-fg-muted"
+        />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto">
         <Suspense fallback={<div className="h-[19rem] w-[16rem]" />}>

@@ -160,6 +160,17 @@ export const INDEX = [
   ],
   ['A menu of actions', 'DropdownMenu', 'src/components/ui/dropdown-menu.tsx'],
   ['A modal, or a yes/no question', 'Dialog', 'src/components/ui/dialog.tsx'],
+  [
+    'A form for making something new',
+    'CreateDialog',
+    'src/components/ui/create-dialog.tsx',
+  ],
+  ['A date', 'DateField', 'src/components/ui/date-field.tsx'],
+  [
+    'A time, or a date with a time',
+    'TimeField',
+    'src/components/ui/time-field.tsx',
+  ],
 ]
 
 /** The type scale (src/styles.css). Anything else is off the scale. */
@@ -360,7 +371,7 @@ export const RULES = [
   },
   {
     id: 'choice-input',
-    use: 'Checkbox, RadioGroup, DateField or Slider',
+    use: 'Checkbox, RadioGroup, DateField, TimeField or Slider',
     scope: 'structural',
     tag: ({ tag, attrs }) =>
       tag === 'input' && CHOICE_TYPES.has(inputType(attrs)),

@@ -96,7 +96,6 @@ export function LotSidePanel({
           </Button>
         </InspectorSection>
       }
-      aliasRecordId={recordId}
       links={{
         id: recordId,
         exclude: certificateId ? [certificateId] : undefined,

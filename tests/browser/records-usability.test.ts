@@ -140,7 +140,7 @@ test('a registry entry opens on the shared record page, registers another from t
   await expect(page).toHaveURL(/\/models\/aav_vector\/records\/new/)
 })
 
-test('a sample with no history shows no empty sections and a quiet way to add another name', async ({
+test('a sample with no history shows no empty sections and takes another name from its menu', async ({
   page,
 }) => {
   await page.goto('/samples')
@@ -156,9 +156,12 @@ test('a sample with no history shows no empty sections and a quiet way to add an
 
   const name = `Old ID ${randomUUID().slice(0, 6)}`
 
-  await page.getByRole('button', { name: 'Add another name' }).click()
+  await page.getByRole('button', { name: 'More sample actions' }).click()
+  await page.getByRole('menuitem', { name: 'Add another name' }).click()
 
-  const field = page.getByRole('textbox', { name: 'Add a name' })
+  const field = page
+    .getByRole('dialog', { name: 'Add another name' })
+    .getByRole('textbox', { name: 'Name' })
 
   await expect(field).toBeFocused()
   await page.keyboard.type(name)

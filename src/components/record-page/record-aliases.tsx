@@ -1,10 +1,19 @@
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Chip } from '#/components/ui/chip'
-import { Input } from '#/components/ui/input'
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+} from '#/components/ui/dialog'
+import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
+import { Field, Input } from '#/components/ui/input'
 import { InspectorSection } from '#/components/ui/layout'
 import { toast } from '#/components/ui/sonner'
 import { t } from '#/copy'
@@ -17,13 +26,21 @@ import {
 } from '#/lib/record-aliases'
 import { useHasCapability } from '#/lib/use-capability'
 
+import { RecordAliasContext } from './record-alias-context'
+
 const client = notebookDataClient
 
-/** A record's other names (supplier codes, old IDs). Scanning finds the record by any of them. */
+const failed = (error: Error) =>
+  toast.error(error.message || t('notebook.recordPage.aliases.couldNotChange'))
+
+/**
+ * A record's other names (supplier codes, old IDs). Scanning finds the record
+ * by any of them. Nothing shows until there is one: adding the first is in the
+ * page's ⋯ menu.
+ */
 export function RecordAliases({ recordId }: { recordId: string }) {
   const queryClient = useQueryClient()
   const canEdit = useHasCapability('record.create')
-  const [draft, setDraft] = useState('')
   const [adding, setAdding] = useState(false)
 
   const aliases = useQuery({
@@ -32,26 +49,12 @@ export function RecordAliases({ recordId }: { recordId: string }) {
     staleTime: 10_000,
   })
 
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: aliasKeys.record(recordId) })
-
-  const failed = (e: Error) =>
-    toast.error(e.message || t('notebook.recordPage.aliases.couldNotChange'))
-
-  const add = useMutation({
-    mutationFn: (alias: string) => addRecordAlias(client, recordId, alias),
-    onSuccess: (_, alias) => {
-      setDraft('')
-      void refresh()
-      toast.success(t('notebook.recordPage.aliases.added', { alias }))
-    },
-    onError: failed,
-  })
-
   const remove = useMutation({
     mutationFn: (alias: string) => removeRecordAlias(client, recordId, alias),
     onSuccess: (_, alias) => {
-      void refresh()
+      void queryClient.invalidateQueries({
+        queryKey: aliasKeys.record(recordId),
+      })
       toast.success(t('notebook.recordPage.aliases.removed', { alias }))
     },
     onError: failed,
@@ -59,72 +62,140 @@ export function RecordAliases({ recordId }: { recordId: string }) {
 
   const names = aliases.data ?? []
 
-  // The names section waits for the names, so the add field never swaps for the
-  // "Add another name" button under someone who is already typing in it.
-  if (aliases.isPending) return null
-
-  if (!canEdit && names.length === 0) return null
+  if (names.length === 0) return null
 
   return (
-    <InspectorSection title={t('notebook.recordPage.aliases.title')}>
-      <div className="flex flex-col gap-2" data-record-aliases>
-        {names.length > 0 ? (
-          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-            {names.map((alias) => (
-              <li key={alias}>
-                {canEdit ? (
-                  <Chip
-                    variant="remove"
-                    removeLabel={t('notebook.recordPage.aliases.remove', {
-                      alias,
-                    })}
-                    onRemove={() => remove.mutate(alias)}
-                  >
-                    {alias}
-                  </Chip>
-                ) : (
-                  <Badge variant="kind">{alias}</Badge>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {canEdit && names.length === 0 && !adding ? (
+    <InspectorSection
+      title={t('notebook.recordPage.aliases.title')}
+      action={
+        canEdit ? (
           <Button
             variant="quiet"
             size="sm"
-            className="self-start"
+            icon="plus"
             onClick={() => setAdding(true)}
           >
-            {t('notebook.recordPage.aliases.addAnother')}
+            {t('common.actions.add')}
           </Button>
-        ) : canEdit ? (
+        ) : null
+      }
+    >
+      <ul
+        data-record-aliases
+        className="m-0 flex list-none flex-wrap gap-1.5 p-0"
+      >
+        {names.map((alias) => (
+          <li key={alias}>
+            {canEdit ? (
+              <Chip
+                variant="remove"
+                removeLabel={t('notebook.recordPage.aliases.remove', {
+                  alias,
+                })}
+                onRemove={() => remove.mutate(alias)}
+              >
+                {alias}
+              </Chip>
+            ) : (
+              <Badge variant="kind">{alias}</Badge>
+            )}
+          </li>
+        ))}
+      </ul>
+      <AddAliasDialog
+        recordId={recordId}
+        open={adding}
+        onOpenChange={setAdding}
+      />
+    </InspectorSection>
+  )
+}
+
+/** The other names of the page's own record, in the one place they are shown. */
+export function PageAliases() {
+  const recordId = use(RecordAliasContext)
+
+  return recordId ? <RecordAliases recordId={recordId} /> : null
+}
+
+export function AddAliasMenuItem({ onOpen }: { onOpen: () => void }) {
+  const canEdit = useHasCapability('record.create')
+
+  if (!canEdit) return null
+
+  return (
+    <DropdownMenuItem onClick={onOpen}>
+      {t('notebook.recordPage.aliases.addAnother')}
+    </DropdownMenuItem>
+  )
+}
+
+export function AddAliasDialog({
+  recordId,
+  open,
+  onOpenChange,
+}: {
+  recordId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const queryClient = useQueryClient()
+  const [draft, setDraft] = useState('')
+
+  const add = useMutation({
+    mutationFn: (alias: string) => addRecordAlias(client, recordId, alias),
+    onSuccess: (_, alias) => {
+      setDraft('')
+      onOpenChange(false)
+      void queryClient.invalidateQueries({
+        queryKey: aliasKeys.record(recordId),
+      })
+      toast.success(t('notebook.recordPage.aliases.added', { alias }))
+    },
+    onError: failed,
+  })
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(420px,calc(100vw-32px))]">
+        <DialogHeader title={t('notebook.recordPage.aliases.dialogTitle')} />
+        <DialogBody>
           <form
-            className="flex items-center gap-1.5"
-            onSubmit={(e) => {
-              e.preventDefault()
+            id="add-alias-form"
+            onSubmit={(event) => {
+              event.preventDefault()
 
               if (draft.trim() && !add.isPending) add.mutate(draft)
             }}
           >
-            <Input
-              autoFocus={adding}
-              aria-label={t('notebook.recordPage.aliases.add')}
-              placeholder={t('notebook.recordPage.aliases.placeholder')}
-              value={draft}
-              maxLength={120}
-              onChange={(e) => setDraft(e.target.value)}
-            />
-            <Button
-              type="submit"
-              size="sm"
-              disabled={!draft.trim() || add.isPending}
+            <Field
+              label={t('notebook.recordPage.aliases.name')}
+              hint={t('notebook.recordPage.aliases.hint')}
             >
-              {t('notebook.recordPage.aliases.add')}
-            </Button>
+              <Input
+                autoFocus
+                placeholder={t('notebook.recordPage.aliases.placeholder')}
+                value={draft}
+                maxLength={120}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+            </Field>
           </form>
-        ) : null}
-      </div>
-    </InspectorSection>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button />}>
+            {t('common.actions.cancel')}
+          </DialogClose>
+          <Button
+            type="submit"
+            form="add-alias-form"
+            variant="primary"
+            disabled={!draft.trim() || add.isPending}
+          >
+            {t('notebook.recordPage.aliases.add')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

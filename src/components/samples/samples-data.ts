@@ -205,7 +205,19 @@ export const SAMPLE_FILTER_COLUMNS: PostgrestColumns = {
   name: 'title',
   type: 'properties->>sampleType',
   location: 'properties->>storageLocation',
-  status: { column: 'status', kind: 'exact' },
+  // An available sample reads Released, Stored or Not placed in the list (see
+  // sampleStatus), so the filter tells them apart the same way.
+  status: {
+    column: 'status',
+    kind: 'exact',
+    derived: {
+      released: 'status.eq.available,properties->>releasedAt.not.is.null',
+      stored:
+        'status.eq.available,properties->>releasedAt.is.null,properties->>storageLocation.not.is.null,properties->>storageLocation.neq.""',
+      not_placed:
+        'status.eq.available,properties->>releasedAt.is.null,or(properties->>storageLocation.is.null,properties->>storageLocation.eq."")',
+    },
+  },
   project: { column: 'project_id', kind: 'exact' },
   owner: { column: 'created_by_user_id', kind: 'exact' },
   created: { column: 'created_at', kind: 'date' },

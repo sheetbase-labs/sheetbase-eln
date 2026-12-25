@@ -1910,6 +1910,24 @@ function inXOrder(points: FrozenChartPoint[]): FrozenChartPoint[] {
     .map(({ point }) => point)
 }
 
+const NUMBERED_NAME = /^(\D*)\d+$/
+
+/**
+ * Vessels V01 to V04 are listed in number order whichever row came first. Any
+ * other names keep the order of the rows, which may mean something (low,
+ * medium, high).
+ */
+function inNumberOrder<Group>(groups: [string, Group][]): [string, Group][] {
+  const stems = groups.map(([name]) => NUMBERED_NAME.exec(name)?.[1])
+
+  if (stems.some((stem) => stem === undefined || stem !== stems[0]))
+    return groups
+
+  return [...groups].sort(([a], [b]) =>
+    a.localeCompare(b, undefined, { numeric: true }),
+  )
+}
+
 export function materialiseChart<Row>(
   spec: ChartSpec,
   columns: ChartColumn[],
@@ -2103,62 +2121,64 @@ export function materialiseChart<Row>(
     spec.display.series.map((s) => [s.identifier, s]),
   )
 
-  const series: MaterialisedSeries[] = Array.from(groups, ([key, group], i) => {
-    const configured = paletteLookup.get(key)
+  const series: MaterialisedSeries[] = inNumberOrder([...groups]).map(
+    ([key, group], i) => {
+      const configured = paletteLookup.get(key)
 
-    const color = (
-      configured?.color ?? CHART_PALETTE[i % CHART_PALETTE.length]
-    ).toLowerCase()
+      const color = (
+        configured?.color ?? CHART_PALETTE[i % CHART_PALETTE.length]
+      ).toLowerCase()
 
-    const label = configured?.label ?? key
+      const label = configured?.label ?? key
 
-    const points: FrozenChartPoint[] = group.map((row, rowIndex) => {
-      const x = xCol ? toNumber(row[xCol.id]) : rowIndex + 1
-      const y = toNumber(row[yCol.id])
-      const yError = errorCol ? toNumber(row[errorCol.id]) : undefined
+      const points: FrozenChartPoint[] = group.map((row, rowIndex) => {
+        const x = xCol ? toNumber(row[xCol.id]) : rowIndex + 1
+        const y = toNumber(row[yCol.id])
+        const yError = errorCol ? toNumber(row[errorCol.id]) : undefined
 
-      const lo =
-        spec.overlays.errorBars?.lowerFieldId !== undefined
-          ? toNumber(row[spec.overlays.errorBars.lowerFieldId])
-          : null
+        const lo =
+          spec.overlays.errorBars?.lowerFieldId !== undefined
+            ? toNumber(row[spec.overlays.errorBars.lowerFieldId])
+            : null
 
-      const hi =
-        spec.overlays.errorBars?.upperFieldId !== undefined
-          ? toNumber(row[spec.overlays.errorBars.upperFieldId])
-          : null
+        const hi =
+          spec.overlays.errorBars?.upperFieldId !== undefined
+            ? toNumber(row[spec.overlays.errorBars.upperFieldId])
+            : null
 
-      const sizeCol = resolveColumn(columns, spec.fields.size)
-      const size = sizeCol ? toNumber(row[sizeCol.id]) : undefined
+        const sizeCol = resolveColumn(columns, spec.fields.size)
+        const size = sizeCol ? toNumber(row[sizeCol.id]) : undefined
 
-      const rowId = isString(row[CHART_ROW_ID_KEY])
-        ? String(row[CHART_ROW_ID_KEY])
-        : undefined
+        const rowId = isString(row[CHART_ROW_ID_KEY])
+          ? String(row[CHART_ROW_ID_KEY])
+          : undefined
 
-      const recordId = isString(row[CHART_RECORD_ID_KEY])
-        ? String(row[CHART_RECORD_ID_KEY])
-        : undefined
+        const recordId = isString(row[CHART_RECORD_ID_KEY])
+          ? String(row[CHART_RECORD_ID_KEY])
+          : undefined
+
+        return {
+          x,
+          y,
+          yError: yError ?? null,
+          yErrorLo: lo,
+          yErrorHi: hi,
+          label: key,
+          rowId,
+          recordId,
+          size: size ?? undefined,
+        }
+      })
 
       return {
-        x,
-        y,
-        yError: yError ?? null,
-        yErrorLo: lo,
-        yErrorHi: hi,
-        label: key,
-        rowId,
-        recordId,
-        size: size ?? undefined,
+        identifier: key,
+        label,
+        color,
+        points: xCol && JOINED_IN_X_ORDER.has(type) ? inXOrder(points) : points,
+        visible: configured?.visible,
       }
-    })
-
-    return {
-      identifier: key,
-      label,
-      color,
-      points: xCol && JOINED_IN_X_ORDER.has(type) ? inXOrder(points) : points,
-      visible: configured?.visible,
-    }
-  })
+    },
+  )
 
   const droppedPoints = series.reduce(
     (acc, s) =>

@@ -393,6 +393,7 @@
   --series-a: var(--chart-1);
   --series-b: var(--chart-2);
   --series-c: var(--chart-3);
+  --series-d: var(--chart-4);
   --chart-label: var(--muted-foreground);
   --chart-anchor: var(--foreground);
 
@@ -1090,6 +1091,7 @@
   --color-series-a: var(--chart-1);
   --color-series-b: var(--chart-2);
   --color-series-c: var(--chart-3);
+  --color-series-d: var(--chart-4);
   --color-inverse: var(--inverse-bg);
   --color-inverse-foreground: var(--inverse-text);
 }

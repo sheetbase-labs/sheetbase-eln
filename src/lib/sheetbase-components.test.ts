@@ -62,6 +62,7 @@ const EXPECTED_BINDINGS = {
   '--series-a': '--chart-1',
   '--series-b': '--chart-2',
   '--series-c': '--chart-3',
+  '--series-d': '--chart-4',
   '--chart-label': '--muted-foreground',
   '--chart-anchor': '--foreground',
   '--shadow': '--shadow-overlay',

@@ -23,6 +23,8 @@ export interface PeekSummary {
 
   kindLabel?: string
   status?: string
+  /** For a record: whose workflow the status belongs to. */
+  recordKind?: string
 
   description?: string
   facts: PeekFact[]
@@ -149,6 +151,7 @@ async function loadRecord(
     title: row.title,
     kindLabel: kindNames.get(row.kind) ?? humanise(row.kind),
     status: row.status,
+    recordKind: row.kind,
     facts: [
       fact('Project', project),
       fact('Owner', names.get(row.created_by_user_id)),

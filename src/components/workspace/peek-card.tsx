@@ -2,7 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { Icon } from '#/components/icons'
-import { fetchPeekSummary, humanise } from '#/lib/peek-summary'
+import { fetchPeekSummary } from '#/lib/peek-summary'
+import type { PeekSummary } from '#/lib/peek-summary'
+import { Status } from '#/components/ui/status'
+import type { Tone } from '#/components/ui/status'
+import { ladderTone } from '#/lib/status-tone'
+import { statusTone, statusWord } from '#/lib/status-words'
 import { currentPlatform, formatShortcut } from '#/lib/shortcuts'
 import { paneKind } from '#/lib/workspace-state'
 import { t } from '#/copy'
@@ -18,23 +23,11 @@ export interface PeekTarget {
   rect: { left: number; top: number; bottom: number }
 }
 
-function statusTone(status: string): 'good' | 'wait' | 'bad' | 'none' {
-  const value = status.toLowerCase()
+/** A model or pipeline that is "active" is in force, not work under way. */
+function peekTone({ status = '', recordKind }: PeekSummary): Tone {
+  if (recordKind) return statusTone(status, recordKind)
 
-  if (/fail|error|reject|retire|overdue|expired|quarantine|issue/.test(value))
-    return 'bad'
-
-  if (/hold|review|draft|pending|waiting|returned|submitted/.test(value))
-    return 'wait'
-
-  if (
-    /progress|active|complete|signed|approved|publish|available|connect|effective|current|ready/.test(
-      value,
-    )
-  )
-    return 'good'
-
-  return 'none'
+  return ladderTone(status === 'active' ? 'in_force' : status) ?? 'none'
 }
 
 const key = (binding: string) => formatShortcut(binding, currentPlatform())
@@ -177,12 +170,9 @@ export function PeekCard({
         <div className="mx-peek-kind">
           <span>{data?.kindLabel ?? kind.label}</span>
           {data?.status ? (
-            <span
-              className="mx-peek-status"
-              data-tone={statusTone(data.status)}
-            >
-              {humanise(data.status)}
-            </span>
+            <Status tone={peekTone(data)}>
+              {statusWord(data.status, data.recordKind)}
+            </Status>
           ) : null}
         </div>
         {data?.description ? (

@@ -18,6 +18,11 @@ export interface BulkInstantSpec<T extends object> {
   move?: (draft: T, location: string) => void
 }
 
+interface BulkRunResult {
+  outcome: BulkOutcome | null
+  failure: Error | null
+}
+
 export function useBulkInstant<T extends object>(
   entity: InstantEntity<T>,
   spec: BulkInstantSpec<T>,
@@ -28,27 +33,29 @@ export function useBulkInstant<T extends object>(
     const runner =
       (apply: (draft: T) => void): BulkRun =>
       async (keys, save) => {
-        let outcome: BulkOutcome | null = null
-        let failure: Error | null = null
+        const result: BulkRunResult = { outcome: null, failure: null }
 
         await createInstantBulk(queryClient, entity, {
           keys,
           apply,
           save: async (rows) => {
             try {
-              outcome = await save(
+              result.outcome = await save(
                 new Map(
                   [...rows].map(([key, row]) => [key, spec.version(row)]),
                 ),
               )
             } catch (error) {
-              failure =
+              result.failure =
                 error instanceof Error ? error : new Error(String(error))
-              throw failure
+              throw result.failure
             }
 
             return new Map(
-              outcome.failed.map((failed) => [failed.id, failed.message]),
+              result.outcome.failed.map((failed) => [
+                failed.id,
+                failed.message,
+              ]),
             )
           },
           // The lists fetch again; the guesses go once they have.
@@ -61,9 +68,9 @@ export function useBulkInstant<T extends object>(
         }).run()
 
         // The bar reports a refused call itself.
-        if (failure) throw failure
+        if (result.failure) throw result.failure
 
-        return outcome ?? { doneIds: [], done: [], failed: [] }
+        return result.outcome ?? { doneIds: [], done: [], failed: [] }
       }
 
     return {

@@ -13,11 +13,32 @@ import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 import {
   ownerColumn,
+  statusColumn,
   updatedColumn,
   useOwnerNames,
 } from '#/components/inventory/list-columns'
 
 import { NARROW_HIDE } from './-materials-page-model'
+
+/** A lot's date is only coloured once it is close or past. */
+export function Expires({ lot }: { lot: MaterialListRow }) {
+  if (!lot.expiry) return <span className="text-fg-muted">—</span>
+
+  const day = formatDate(lot.expiry, { timeZone: 'UTC' })
+
+  const words = (
+    <>
+      <span className="md:hidden">{t('library.materials.page.expires')} </span>
+      {day}
+    </>
+  )
+
+  return lot.expiryTone ? (
+    <Status tone={lot.expiryTone}>{words}</Status>
+  ) : (
+    <span className="text-fg-muted">{words}</span>
+  )
+}
 
 function baseMaterialColumns(
   safetyMap: Map<string, MaterialSafety> | undefined,
@@ -69,18 +90,6 @@ function baseMaterialColumns(
       ),
     },
     {
-      id: 'expiry',
-      header: t('library.materials.page.expiry'),
-      accessorFn: (m) => m.expiry ?? undefined,
-      cell: ({ row }) =>
-        row.original.expiry ? (
-          formatDate(row.original.expiry)
-        ) : (
-          <span className="text-fg-muted">—</span>
-        ),
-      meta: { exportValue: (m: MaterialListRow) => m.expiry ?? '' },
-    },
-    {
       id: 'hazards',
       header: t('safety.badge.column'),
       enableSorting: false,
@@ -93,14 +102,16 @@ function baseMaterialColumns(
       ),
     },
     {
-      id: 'status',
-      header: 'Status',
-      accessorFn: (m) => m.status.label,
-      cell: ({ row }) => (
-        <Status tone={row.original.status.tone}>
-          {row.original.status.label}
-        </Status>
-      ),
+      id: 'expiry',
+      header: t('library.materials.page.expires'),
+      size: 150,
+      accessorFn: (m) => m.expiry ?? undefined,
+      cell: ({ row }) => <Expires lot={row.original} />,
+      meta: { exportValue: (m: MaterialListRow) => m.expiry ?? '' },
+    },
+    {
+      ...statusColumn<MaterialListRow>((m) => m.state),
+      meta: { hideWhenUniform: true },
     },
     ownerColumn((m) => m.ownerId, owners),
     updatedColumn((m) => m.updatedAt),

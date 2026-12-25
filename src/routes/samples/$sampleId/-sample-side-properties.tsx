@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 
+import { ObjectLink } from '#/components/ui/object-link'
 import { AddedFields } from '#/components/models/added-fields'
 import {
   EditPropertiesButton,
@@ -82,13 +82,9 @@ export function SampleSideProperties({
     {
       label: t('library.samples.record.projectFact'),
       value: project ? (
-        <Link
-          to="/projects/$projectId"
-          params={{ projectId: project.id }}
-          className="text-link"
-        >
+        <ObjectLink kind="project" id={project.id}>
           {project.title}
-        </Link>
+        </ObjectLink>
       ) : null,
     },
     ...[

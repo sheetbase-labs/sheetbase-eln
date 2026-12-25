@@ -91,6 +91,8 @@ export type ObjectKind =
   | 'review'
   | 'plate_run'
   | 'shipment'
+  | 'stocktake'
+  | 'notebook_template'
 
 const OBJECT_KIND_ALIASES = new Map<string, ObjectKind>([
   ['protocol', 'protocol_template'],
@@ -139,6 +141,10 @@ export function objectPath(kind: string, ref: string): string | null {
       return `/plates?run=${key}`
     case 'shipment':
       return `/shipments/${key}`
+    case 'stocktake':
+      return `/stocktake/${key}`
+    case 'notebook_template':
+      return `/templates/${key}`
     default:
       return null
   }

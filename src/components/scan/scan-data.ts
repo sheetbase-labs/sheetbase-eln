@@ -66,6 +66,9 @@ const KIND_LABELS: KindLabels = {
   sheet: 'Sheet',
   pipeline: 'Pipeline',
   analysis: 'Analysis',
+  plate_run: 'Plate run',
+  shipment: 'Shipment',
+  stocktake: 'Stocktake',
 }
 
 export function scanKindLabel(kind: string): string {

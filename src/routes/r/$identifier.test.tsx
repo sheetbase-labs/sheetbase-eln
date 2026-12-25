@@ -33,6 +33,7 @@ const targets = [
   '/instruments/$instrumentId',
   '/datasets/$datasetId',
   '/projects/$projectId',
+  '/plates',
   '/search',
 ]
 
@@ -135,6 +136,19 @@ describe('/r/<identifier>', () => {
     hoisted.resolve.mockResolvedValue(object)
     const router = renderRoute()
     await waitFor(() => expect(router.state.location.pathname).toBe(path))
+  })
+
+  it('opens the plate itself, not only the plates list', async () => {
+    hoisted.resolve.mockResolvedValue({
+      source: 'registry',
+      id: 'pl-1',
+      kind: 'plate_run',
+      identifier: 'PLR-0001',
+      title: 'Plate',
+    })
+    const router = renderRoute()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plates'))
+    expect(router.state.location.search).toEqual({ run: 'pl-1' })
   })
 
   it('says nothing matched, and offers search, rather than redirecting', async () => {

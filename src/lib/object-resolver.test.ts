@@ -66,6 +66,39 @@ describe('resolveObjectByIdentifier', () => {
     expect(resolvedObjectPath(project!)).toBe('/projects/p-1')
   })
 
+  it.each([
+    ['PLR-0001', 'plate_runs', { name: 'Capsid ELISA' }, '/plates?run=x-1'],
+    ['plr-1', 'plate_runs', { name: 'Capsid ELISA' }, '/plates?run=x-1'],
+    ['SHP-0001', 'shipments', { counterparty: 'CRO' }, '/shipments/x-1'],
+    ['ST-0001', 'stocktakes', { scope_name: 'Box 7' }, '/stocktake/x-1'],
+  ])('finds %s by its number', async (code, table, title, path) => {
+    const found = await resolveObjectByIdentifier(
+      client({
+        [table]: (q: string) =>
+          q.includes('number=eq.1&') ? [{ id: 'x-1', ...title }] : [],
+      }),
+      code,
+    )
+
+    expect(found?.identifier).toMatch(/^[A-Z]+-0001$/)
+    expect(found?.title).toBe(Object.values(title)[0])
+    expect(resolvedObjectPath(found!)).toBe(path)
+  })
+
+  it.each([
+    ['TPL-0001', 'notebook_templates', '/templates/x-1'],
+    ['AN-0004', 'analysis_definitions', '/analysis/x-1'],
+  ])('finds %s by display id', async (code, table, path) => {
+    const found = await resolveObjectByIdentifier(
+      client({
+        [table]: () => [{ id: 'x-1', display_id: code, name: 'Named' }],
+      }),
+      code,
+    )
+
+    expect(resolvedObjectPath(found!)).toBe(path)
+  })
+
   it('falls back to an alias and says which alias matched', async () => {
     const found = await resolveObjectByIdentifier(
       client({

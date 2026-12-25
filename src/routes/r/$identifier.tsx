@@ -42,7 +42,7 @@ function ResolveIdentifierRoute() {
   useEffect(() => {
     if (!destination) return
 
-    void navigate({ to: destination, replace: true })
+    void navigate({ href: destination, replace: true })
   }, [destination, navigate])
 
   if (lookup.isError) {

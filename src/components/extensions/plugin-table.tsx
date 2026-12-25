@@ -126,9 +126,7 @@ export function PluginTable({
 
   return (
     <TableBox
-      className={cn(
-        flush ? 'rounded-none border-x-0 border-b-0' : 'mt-3',
-      )}
+      className={cn(flush ? 'rounded-none border-x-0 border-b-0' : 'mt-3')}
     >
       {rows.length ? (
         <RegistryGrid

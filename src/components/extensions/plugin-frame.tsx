@@ -105,9 +105,7 @@ export function PluginFrame(props: PluginFrameProps) {
           style={{ height: fill && !table ? '100%' : height }}
         />
       </div>
-      {table ? (
-        <PluginTable table={table} flush={fill} />
-      ) : null}
+      {table ? <PluginTable table={table} flush={fill} /> : null}
       <ConfirmDialog
         open={asking !== null}
         onOpenChange={(open) => {

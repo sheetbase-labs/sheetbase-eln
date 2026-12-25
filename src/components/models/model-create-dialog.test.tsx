@@ -152,6 +152,18 @@ describe('ModelCreateDialog', () => {
     ).toBeTruthy()
   })
 
+  it('makes the key from the name until a key is typed', async () => {
+    renderDialog()
+    const name = screen.getByPlaceholderText('e.g. Cell bank reading')
+    const key = screen.getByPlaceholderText('cell_bank_reading')
+    await userEvent.type(name, 'Plasmid prep')
+    expect(key).toHaveProperty('value', 'plasmid_prep')
+    await userEvent.clear(key)
+    await userEvent.type(key, 'prep')
+    await userEvent.type(name, ' 2')
+    expect(key).toHaveProperty('value', 'prep')
+  })
+
   it('refuses an empty form, naming every missing field, and creates nothing', async () => {
     const onCreate = renderDialog()
     await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))

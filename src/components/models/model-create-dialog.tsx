@@ -13,6 +13,7 @@ import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Textarea } from '#/components/ui/textarea'
 import { t } from '#/copy'
+import { keyFromName } from '#/lib/key-from-name'
 import { modelCreateErrors } from './model-create-validation'
 import type { ModelCreateInput } from './model-create-validation'
 
@@ -25,16 +26,18 @@ interface ModelCreateDialogProps {
 }
 
 function useModelCreateDraft(onCreate: ModelCreateDialogProps['onCreate']) {
-  const [key, setKey] = useState('')
   const [name, setName] = useState('')
+  // The key follows the name until someone types their own.
+  const [typedKey, setKey] = useState<string | null>(null)
   const [description, setDescription] = useState('')
   const [kind, setKind] = useState<'record' | 'dataset'>('dataset')
   const [identifierPrefix, setIdentifierPrefix] = useState('')
   const [submitted, setSubmitted] = useState(false)
 
+  const key = typedKey ?? (name.trim() ? keyFromName(name) : '')
   const errors = modelCreateErrors({ key, name, description })
 
-  const showKey = submitted || key.length > 0
+  const showKey = submitted || typedKey !== null
   const showName = submitted || name.length > 0
   const showDescription = submitted || description.length > 0
 
@@ -62,7 +65,7 @@ function useModelCreateDraft(onCreate: ModelCreateDialogProps['onCreate']) {
   }
 
   function reset() {
-    setKey('')
+    setKey(null)
     setName('')
     setDescription('')
     setKind('dataset')
@@ -130,12 +133,7 @@ export function ModelCreateDialog({
       }}
     >
       <DialogContent className="w-[min(520px,calc(100vw-32px))]">
-        <DialogHeader
-          title={t('library.models.modelCreateDialog.newModel')}
-          description={t(
-            'library.models.modelCreateDialog.chooseWhatYouNeedTo',
-          )}
-        />
+        <DialogHeader title={t('library.models.modelCreateDialog.newModel')} />
         <DialogBody>
           <form
             id="new-model-form"
@@ -175,6 +173,36 @@ export function ModelCreateDialog({
                 </option>
               </Select>
             </Field>
+            <Field
+              label={t('library.models.modelCreateDialog.name')}
+              required
+              error={showName ? errors.name : undefined}
+            >
+              <Input
+                autoFocus
+                value={name}
+                placeholder={t(
+                  'library.models.modelCreateDialog.eGCellBankReading',
+                )}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Field>
+            <Field
+              label={t('library.models.modelCreateDialog.key')}
+              required
+              hint={t(
+                'library.models.modelCreateDialog.lowerCaseLettersDigitsAnd',
+              )}
+              error={showKey ? errors.key : undefined}
+            >
+              <Input
+                className="mono"
+                value={key}
+                aria-invalid={showKey && errors.key ? true : undefined}
+                placeholder="cell_bank_reading"
+                onChange={(e) => setKey(e.target.value)}
+              />
+            </Field>
             {kind === 'record' ? (
               <Field
                 label={t('library.models.modelCreateDialog.recordIdPrefix')}
@@ -198,36 +226,6 @@ export function ModelCreateDialog({
                 />
               </Field>
             ) : null}
-            <Field
-              label={t('library.models.modelCreateDialog.key')}
-              required
-              hint={t(
-                'library.models.modelCreateDialog.lowerCaseLettersDigitsAnd',
-              )}
-              error={showKey ? errors.key : undefined}
-            >
-              <Input
-                autoFocus
-                className="mono"
-                value={key}
-                aria-invalid={showKey && errors.key ? true : undefined}
-                placeholder="cell_bank_reading"
-                onChange={(e) => setKey(e.target.value)}
-              />
-            </Field>
-            <Field
-              label={t('library.models.modelCreateDialog.name')}
-              required
-              error={showName ? errors.name : undefined}
-            >
-              <Input
-                value={name}
-                placeholder={t(
-                  'library.models.modelCreateDialog.eGCellBankReading',
-                )}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
             <Field
               label={t('library.models.modelCreateDialog.description')}
               hint={t('common.states.optional')}

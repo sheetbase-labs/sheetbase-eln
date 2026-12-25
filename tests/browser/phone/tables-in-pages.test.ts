@@ -41,3 +41,16 @@ test('A history shows who, when and what without scrolling sideways', async ({
 
   expect(spill).toBeLessThanOrEqual(1)
 })
+
+test('Shipments: a late one says so, and its number says what it counts', async ({
+  page,
+}) => {
+  await open(page, '/shipments')
+
+  const late = page
+    .locator('[data-phone-rows] > li')
+    .filter({ hasText: 'SHP-0004' })
+
+  await expect(late).toContainText(/Expected.*Late/)
+  await expect(late).toContainText(/Manifest\s*\d/)
+})

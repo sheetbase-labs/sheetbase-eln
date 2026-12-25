@@ -2,10 +2,7 @@ import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { NotebookTemplateVersion } from '#/lib/notebook-template-data'
-import {
-  buildInUseMatrix,
-  countTemplateUse,
-} from '#/lib/notebook-template-usage'
+import { countTemplateUse } from '#/lib/notebook-template-usage'
 import type { TemplateUsageRecord } from '#/lib/notebook-template-usage'
 import { prepareTestDatabase, grantProjectAccess } from './helpers'
 
@@ -60,6 +57,9 @@ async function inUseRows(
   )
   return result.rows as TemplateUsageRecord[]
 }
+
+const onVersion = (rows: TemplateUsageRecord[], versionId: string) =>
+  rows.filter((row) => row.source_notebook_template_version_id === versionId)
 
 async function pinnedCounts(
   client: Client,
@@ -221,7 +221,10 @@ describe('R5-CONFIG-04 in-use matrix over pinned records', () => {
 
     const rows = await inUseRows(member, versionIds)
     const expected = await pinnedCounts(member, versionIds)
-    const matrix = buildInUseMatrix(rows, versions)
+    const matrix = versions.map((version) => ({
+      version,
+      ...countTemplateUse(onVersion(rows, version.id)),
+    }))
 
     expect(matrix).toHaveLength(2)
     for (const row of matrix) {
@@ -261,19 +264,13 @@ describe('R5-CONFIG-04 in-use matrix over pinned records', () => {
       'iu-b2',
     )
 
-    const versions = [
-      { id: version1, version: 1 } as NotebookTemplateVersion,
-      { id: version2, version: 2 } as NotebookTemplateVersion,
-    ]
     const memberRows = await inUseRows(member, [version1, version2])
     const ownerRows = await inUseRows(owner, [version1, version2])
 
     expect(memberRows.some((row) => row.id === hidden.id)).toBe(false)
     expect(ownerRows.some((row) => row.id === hidden.id)).toBe(true)
 
-    const memberMatrix = buildInUseMatrix(memberRows, versions)
-    const ownerMatrix = buildInUseMatrix(ownerRows, versions)
-    expect(memberMatrix[1].total).toBe(3)
-    expect(ownerMatrix[1].total).toBe(4)
+    expect(onVersion(memberRows, version1)).toHaveLength(3)
+    expect(onVersion(ownerRows, version1)).toHaveLength(4)
   })
 })

@@ -3515,10 +3515,6 @@ export const library = {
       inUse: 'In use',
     },
     inUse: {
-      signed: 'Signed',
-      inReview: 'In review',
-      draft: 'Draft',
-      inProgress: 'In progress',
       staysOnV: 'Stays on v{version}',
       updateAfterReview: 'Update after review',
       updateAvailable: 'Update available',
@@ -3529,7 +3525,6 @@ export const library = {
       pinnedSince: 'Pinned since',
       update: 'Update',
       version: 'Version',
-      total: 'Total',
       aRecordMadeFromThis:
         'A record made from this template isn’t listed here when you’re not a member of the project it was made in.',
       noRecordsYouCanAccess: 'No records you can access yet',
@@ -3558,27 +3553,11 @@ export const library = {
       noRecordsMatchTheseFilters: 'No records match these filters',
       tryAnotherVersionOrProject: 'Try another version or project.',
       version2: 'Version {version}',
-      current: 'Current',
-      published: 'Published',
       records: {
         one: '{count} record',
         other: '{count} records',
       },
       recordsOnVersion: 'Records on version {version}',
-      inUseDetails: 'In-use details',
-      recordsByVersion: 'Records by version',
-      recordsInTotalSignedIn: {
-        one: '{count} record in total · {signed} signed · {inReview} in review.',
-        other:
-          '{count} records in total · {signed} signed · {inReview} in review.',
-      },
-      whatUpdatingDoes: 'What updating does',
-      signedRecordsNeverChangeIn:
-        'Signed records never change. In-progress records can move to the current version by their owner, which only adds sections and fields; records in review update after the review returns or is signed.',
-      retiringAVersion: 'Retiring a version',
-      aVersionCanOnlyBe:
-        'A version can only be retired while no unsigned record is still on it. Retiring is blocked otherwise.',
-      openVersions: 'Open versions',
       unlistedNotice: {
         one: '{count} record made from this template isn’t listed here, because you’re not a member of the project it was made in.',
         other:
@@ -3694,7 +3673,7 @@ export const library = {
       draft: 'Draft',
       retired: 'Retired',
       current: 'Current',
-      publishedStillInUse: 'Published, still in use',
+      publishedStillInUse: 'Still in use',
       published: 'Published',
       version: 'Version',
       status: 'Status',

@@ -48,6 +48,19 @@ import type {
 } from './-instrument-page-state'
 import type { instrumentIntake } from './-instrument-summary-data'
 
+type RecordStatus = NonNullable<
+  React.ComponentProps<typeof RecordPage>['status']
+>
+
+function instrumentStatus(
+  instrument: InstrumentRow,
+  health: RecordStatus,
+): RecordStatus {
+  return isOutOfService(instrument)
+    ? { tone: 'warn', label: t('library.instruments.outOfService.status') }
+    : health
+}
+
 export function InstrumentRecord({
   instrument,
   intake,
@@ -233,14 +246,7 @@ export function InstrumentRecord({
       ]}
       title={i.name}
       identifier={i.displayId ?? i.id.slice(0, 8)}
-      status={
-        isOutOfService(i)
-          ? {
-              tone: 'warn',
-              label: t('library.instruments.outOfService.status'),
-            }
-          : intake.health
-      }
+      status={instrumentStatus(i, intake.health)}
       facts={instrumentFacts({
         instrument: i,
         latest,

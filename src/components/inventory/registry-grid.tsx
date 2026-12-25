@@ -300,54 +300,29 @@ function useStableRenderers<T extends RowData>(
   )
 }
 
-export function RegistryGrid<T extends RowData>({
-  label,
-  rows,
-  columns,
-  getRowId,
-  rowSelection = {},
-  onRowSelectionChange,
-  onRowClick,
-  selectable = true,
-  className,
-  sorting: sortingProp,
-  onSortingChange: onSortingChangeProp,
-  view: viewProp,
-  sortable: sortableProp = true,
-  exportName,
-  rowHeight = 33,
-  bulk,
-  rowLabel,
-  isLoading = false,
-  stableWidths = false,
-  fit,
-  keepColumns,
-  empty,
-  phoneRows = false,
-}: RegistryGridProps<T>) {
-  const phone = usePhone()
+/**
+ * The columns a list leaves out on its own: those that say nothing here, and
+ * (further down, in the fit hook) those that do not fit. A person can bring
+ * either kind back, one by name or all of the empty ones together.
+ */
+function useHiddenColumns<T extends RowData>(
+  columns: readonly RegistryColumn<T>[],
+  rows: readonly RegistryRow<T>[],
+  hidden: readonly string[] | undefined,
+) {
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set())
   const [forced, setForced] = useState<readonly string[]>([])
-  const view = useGridView(viewProp, sortingProp === undefined && sortableProp)
-
-  const sorting = sortingProp ?? view?.sorting
-
-  const onSortingChange: OnChangeFn<SortingState> | undefined =
-    onSortingChangeProp ?? view?.setSorting
-
-  const grouped = rows.some((row) => isBand(row))
-  const sortable = sortableProp && sorting !== undefined && !grouped
-  const hidden = view?.hidden
 
   const uniform = useMemo(
     () => uniformColumnIds(columns, rows),
     [columns, rows],
   )
 
-  const autoHidden = useMemo(
-    () => uniform.filter((id) => !shown.has(id) && !hidden?.includes(id)),
-    [uniform, shown, hidden],
-  )
+  const autoHidden = useMemo(() => {
+    const own = new Set(hidden)
+
+    return uniform.filter((id) => !shown.has(id) && !own.has(id))
+  }, [uniform, shown, hidden])
 
   const columnVisibility = useMemo<ColumnVisibilityState>(
     () =>
@@ -357,23 +332,91 @@ export function RegistryGrid<T extends RowData>({
     [hidden, autoHidden],
   )
 
-  const events = useRegistryEvents({
-    getRowId,
-    onRowClick,
-    onRowSelectionChange,
-    onSortingChange,
-    view,
-  })
+  const showEmpty = (id?: string) =>
+    setShown(new Set([...shown, ...(id ? [id] : autoHidden)]))
 
-  useLinkedRegistrySelection({
-    rows,
-    getRowId,
-    selectable,
-    rowSelection,
-    onRowSelectionChange,
-  })
-  const gridRef = useRegistryRowKeys(selectable, rows)
+  const showFit = (id: string) => setForced([...forced, id])
 
+  return { autoHidden, columnVisibility, forced, showEmpty, showFit }
+}
+
+function columnLabel<T extends RowData>(
+  columns: readonly RegistryColumn<T>[],
+  id: string,
+) {
+  const column = columns.find((c) => c.id === id)
+  const header = column?.header
+
+  return column?.meta?.headerTitle ?? (isFunction(header) ? id : (header ?? id))
+}
+
+/**
+ * A column's cell, except on a band row, where the first column paints the
+ * band's label and the last its action, and the rest only the band's colour.
+ */
+function bandAwareCell<T extends RowData>(
+  column: RegistryColumn<RegistryRow<T>>,
+  index: number,
+  count: number,
+  labelIndex: number,
+): RegistryColumn<RegistryRow<T>>['cell'] {
+  return (context) => {
+    const original = context.row.original
+
+    if (!isBand(original)) {
+      const cell = column.cell
+
+      return isFunction(cell)
+        ? cell(context)
+        : (context.getValue<ReactNode>() ?? null)
+    }
+
+    const left = index === 0 ? '-ml-6 pl-6' : '-ml-2.5'
+
+    const right = index === count - 1 ? '-mr-6' : '-mr-2.5'
+
+    const paint = `block h-[33px] bg-surface-muted ${left} ${right}`
+
+    const reach =
+      index === 0 ? 'min-w-[calc(100%+2.125rem)]' : 'min-w-[calc(100%+1.25rem)]'
+
+    if (index === labelIndex) {
+      return (
+        <span
+          data-band=""
+
+          className={`${paint} ${reach} relative flex w-max items-center gap-1.5 whitespace-nowrap font-sans text-label font-medium text-fg-muted`}
+        >
+          {original.__lead}
+          {original.__band}
+          {original.__count !== undefined ? (
+            <span className="num -ml-0.5 font-normal">{original.__count}</span>
+          ) : null}
+        </span>
+      )
+    }
+
+    if (index === count - 1 && original.__action) {
+      return (
+        <span
+          className={`${paint} flex items-center justify-end pr-6 text-label`}
+        >
+          {original.__action}
+        </span>
+      )
+    }
+
+    return <span className={paint} />
+  }
+}
+
+/** The record ids on screen and which of them are ticked for a bulk action. */
+function useRecordTicks<T extends RowData>(
+  rows: readonly RegistryRow<T>[],
+  getRowId: (row: T) => string,
+  bulk: RegistryGridProps<T>['bulk'],
+  isLoading: boolean,
+) {
   const recordIdKey = rows
     .flatMap((row) => (isBand(row) ? [] : [getRowId(row)]))
     .join('\u0000')
@@ -403,7 +446,167 @@ export function RegistryGrid<T extends RowData>({
   const allTicked = recordIds.length > 0 && ticked.length === recordIds.length
 
   const showTicks = Boolean(bulk) && ticked.length > 0
+
+  return { recordIds, recordIdsRef, ticked, allTicked, showTicks }
+}
+
+/** The leading column of tick boxes, shown once a row has been ticked. */
+function tickColumn<T extends RowData>(
+  bulk: NonNullable<RegistryGridProps<T>['bulk']>,
+  allTicked: boolean,
+  ticked: number,
+  recordIdsRef: RefObject<string[]>,
+): RegistryColumn<RegistryRow<T>> {
+  return {
+    id: '__bulk',
+    enableSorting: false,
+    enableResizing: false,
+
+    size: 48,
+    minSize: 48,
+    maxSize: 48,
+    meta: { headerClassName: 'w-9', cellClassName: 'w-9' },
+    header: () => (
+      <Checkbox
+        aria-label={t('library.bulk.selectAll')}
+        checked={allTicked}
+        indeterminate={ticked > 0 && !allTicked}
+        onCheckedChange={(on) => bulk.setMany(recordIdsRef.current, on)}
+        onClick={(event) => event.stopPropagation()}
+      />
+    ),
+    cell: ({ row }) => <RegistryTick bulk={bulk} rowId={row.id} />,
+  }
+}
+
+/** Sorting, the grow column and band rows, applied to every column. */
+function decorateColumns<T extends RowData>(
+  columns: RegistryColumn<RegistryRow<T>>[],
+  o: {
+    labelIndex: number
+    sortable: boolean
+    growId?: string
+    shrinkId?: string
+    stableWidths: boolean
+  },
+): RegistryColumn<RegistryRow<T>>[] {
+  return columns.map((column, index): RegistryColumn<RegistryRow<T>> => {
+    const result = { ...column }
+    Object.assign(result, sortingFor(column, o.sortable))
+
+    if (o.growId !== undefined && column.id === o.growId)
+      result.meta = { ...result.meta, grow: true }
+
+    // In a table that sizes itself, the name column gives up spare width
+    // before anything is hidden: it takes what the others leave and cuts
+    // its text, instead of its longest title forcing columns out.
+    if (!o.stableWidths && column.id !== undefined && column.id === o.shrinkId)
+      result.meta = {
+        ...result.meta,
+        headerClassName: cn(result.meta?.headerClassName, 'w-full min-w-56'),
+        cellClassName: cn(
+          result.meta?.cellClassName,
+          'w-full min-w-56 max-w-0 overflow-hidden text-ellipsis',
+        ),
+      }
+    result.cell = bandAwareCell(column, index, columns.length, o.labelIndex)
+
+    return result
+  })
+}
+
+/** Where sorting and hidden columns come from: the page, or the saved view. */
+function useGridSort<T extends RowData>(
+  rows: readonly RegistryRow<T>[],
+  given: {
+    view: RegistryGridProps<T>['view']
+    sorting?: SortingState
+    onSortingChange?: OnChangeFn<SortingState>
+  },
+  sortableProp: boolean,
+) {
+  const view = useGridView(
+    given.view,
+    given.sorting === undefined && sortableProp,
+  )
+
+  const sorting = given.sorting ?? view?.sorting
+
+  const onSortingChange: OnChangeFn<SortingState> | undefined =
+    given.onSortingChange ?? view?.setSorting
+
+  const grouped = rows.some((row) => isBand(row))
+  const sortable = sortableProp && sorting !== undefined && !grouped
+
+  return { view, sorting, onSortingChange, sortable, hidden: view?.hidden }
+}
+
+export function RegistryGrid<T extends RowData>({
+  label,
+  rows,
+  columns,
+  getRowId,
+  rowSelection = {},
+  onRowSelectionChange,
+  onRowClick,
+  selectable = true,
+  className,
+  sorting: sortingProp,
+  onSortingChange: onSortingChangeProp,
+  view: viewProp,
+  sortable: sortableProp = true,
+  exportName,
+  rowHeight = 33,
+  bulk,
+  rowLabel,
+  isLoading = false,
+  stableWidths = false,
+  fit,
+  keepColumns,
+  empty,
+  phoneRows = false,
+}: RegistryGridProps<T>) {
+  const phone = usePhone()
+
+  const { view, sorting, onSortingChange, sortable, hidden } = useGridSort(
+    rows,
+    {
+      view: viewProp,
+      sorting: sortingProp,
+      onSortingChange: onSortingChangeProp,
+    },
+    sortableProp,
+  )
+
+  const { autoHidden, columnVisibility, forced, showEmpty, showFit } =
+    useHiddenColumns(columns, rows, hidden)
+
+  const events = useRegistryEvents({
+    getRowId,
+    onRowClick,
+    onRowSelectionChange,
+    onSortingChange,
+    view,
+  })
+
+  useLinkedRegistrySelection({
+    rows,
+    getRowId,
+    selectable,
+    rowSelection,
+    onRowSelectionChange,
+  })
+  const gridRef = useRegistryRowKeys(selectable, rows)
+
+  const { recordIdsRef, ticked, allTicked, showTicks } = useRecordTicks(
+    rows,
+    getRowId,
+    bulk,
+    isLoading,
+  )
+
   useRegistryTickKeys(gridRef, bulk?.toggle, rows, getRowId)
+
   const hasView = Boolean(view)
 
   const rowById = useMemo(
@@ -425,113 +628,24 @@ export function RegistryGrid<T extends RowData>({
 
     if (!bulk || !showTicks) return [...body, ...tools]
 
-    const tick: RegistryColumn<RegistryRow<T>> = {
-      id: '__bulk',
-      enableSorting: false,
-      enableResizing: false,
-
-      size: 48,
-      minSize: 48,
-      maxSize: 48,
-      meta: { headerClassName: 'w-9', cellClassName: 'w-9' },
-      header: () => (
-        <Checkbox
-          aria-label={t('library.bulk.selectAll')}
-          checked={allTicked}
-          indeterminate={ticked.length > 0 && !allTicked}
-          onCheckedChange={(on) => bulk.setMany(recordIdsRef.current, on)}
-          onClick={(event) => event.stopPropagation()}
-        />
-      ),
-      cell: ({ row }) => <RegistryTick bulk={bulk} rowId={row.id} />,
-    }
+    const tick = tickColumn<T>(bulk, allTicked, ticked.length, recordIdsRef)
 
     return [tick, ...body, ...tools]
-  }, [columns, rows, bulk, showTicks, allTicked, ticked.length])
+  }, [columns, rows, bulk, showTicks, allTicked, ticked.length, recordIdsRef])
 
   const labelIndex = showTicks ? 1 : 0
 
   const growId = growColumnId(columns, stableWidths)
   const shrinkId = growColumnId(columns, true)
 
-  const fresh = useMemo<RegistryColumn<RegistryRow<T>>[]>(
+  const fresh = useMemo(
     () =>
-      allColumns.map((column, index): RegistryColumn<RegistryRow<T>> => {
-        const result = { ...column }
-        Object.assign(result, sortingFor(column, sortable))
-
-        if (growId !== undefined && column.id === growId)
-          result.meta = { ...result.meta, grow: true }
-
-        // In a table that sizes itself, the name column gives up spare width
-        // before anything is hidden: it takes what the others leave and cuts
-        // its text, instead of its longest title forcing columns out.
-        if (!stableWidths && column.id !== undefined && column.id === shrinkId)
-          result.meta = {
-            ...result.meta,
-            headerClassName: cn(
-              result.meta?.headerClassName,
-              'w-full min-w-56',
-            ),
-            cellClassName: cn(
-              result.meta?.cellClassName,
-              'w-full min-w-56 max-w-0 overflow-hidden text-ellipsis',
-            ),
-          }
-        result.cell = (context) => {
-          const original = context.row.original
-
-          if (!isBand(original)) {
-            const cell = column.cell
-
-            return isFunction(cell)
-              ? cell(context)
-              : (context.getValue<ReactNode>() ?? null)
-          }
-
-          const left = index === 0 ? '-ml-6 pl-6' : '-ml-2.5'
-
-          const right = index === allColumns.length - 1 ? '-mr-6' : '-mr-2.5'
-
-          const paint = `block h-[33px] bg-surface-muted ${left} ${right}`
-
-          const reach =
-            index === 0
-              ? 'min-w-[calc(100%+2.125rem)]'
-              : 'min-w-[calc(100%+1.25rem)]'
-
-          if (index === labelIndex) {
-            return (
-              <span
-                data-band=""
-
-                className={`${paint} ${reach} relative flex w-max items-center gap-1.5 whitespace-nowrap font-sans text-label font-medium text-fg-muted`}
-              >
-                {original.__lead}
-                {original.__band}
-                {original.__count !== undefined ? (
-                  <span className="num -ml-0.5 font-normal">
-                    {original.__count}
-                  </span>
-                ) : null}
-              </span>
-            )
-          }
-
-          if (index === allColumns.length - 1 && original.__action) {
-            return (
-              <span
-                className={`${paint} flex items-center justify-end pr-6 text-label`}
-              >
-                {original.__action}
-              </span>
-            )
-          }
-
-          return <span className={paint} />
-        }
-
-        return result
+      decorateColumns(allColumns, {
+        labelIndex,
+        sortable,
+        growId,
+        shrinkId,
+        stableWidths,
       }),
     [allColumns, labelIndex, sortable, growId, shrinkId, stableWidths],
   )
@@ -594,14 +708,7 @@ export function RegistryGrid<T extends RowData>({
     [exportName, label, view, dropped, rowById, rowLabel],
   )
 
-  const labelOf = (id: string) => {
-    const column = columns.find((c) => c.id === id)
-    const header = column?.header
-
-    return (
-      column?.meta?.headerTitle ?? (isFunction(header) ? id : (header ?? id))
-    )
-  }
+  const labelOf = (id: string) => columnLabel(columns, id)
 
   const showPhoneRows = phoneRows && phone && !isLoading
 
@@ -620,16 +727,14 @@ export function RegistryGrid<T extends RowData>({
       <RegistryTable
         hidden={showPhoneRows}
         footer={
-          (autoHidden.length > 0 || dropped.size > 0) && !phone ? (
+          phone ? null : (
             <HiddenColumns
               empty={autoHidden.map((id) => ({ id, label: labelOf(id) }))}
               fit={[...dropped].map((id) => ({ id, label: labelOf(id) }))}
-              onShowEmpty={(id) =>
-                setShown(new Set([...shown, ...(id ? [id] : autoHidden)]))
-              }
-              onShowFit={(id) => setForced([...forced, id])}
+              onShowEmpty={showEmpty}
+              onShowFit={showFit}
             />
-          ) : null
+          )
         }
         table={table}
         gridRef={gridRef}
@@ -761,6 +866,8 @@ function HiddenColumns({
   onShowEmpty: (id?: string) => void
   onShowFit: (id: string) => void
 }) {
+  if (empty.length === 0 && fit.length === 0) return null
+
   return (
     <div
       data-hidden-columns

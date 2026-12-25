@@ -126,7 +126,7 @@ function SettingsLayout() {
         {...i.link}
         aria-current={on ? 'page' : undefined}
         className={cn(
-          'group/item flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-body text-fg no-underline transition-colors hover:bg-surface-hover hover:text-fg hover:no-underline',
+          'group/item flex items-center gap-2 rounded-md px-2.5 py-1 text-body text-fg no-underline transition-colors hover:bg-surface-hover hover:text-fg hover:no-underline',
           on && 'bg-nav-selected font-medium hover:bg-nav-selected',
         )}
       >
@@ -172,7 +172,7 @@ function SettingsLayout() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
         <nav
           aria-label={t('settings.page.settingsSections')}
-          className="hidden w-[232px] shrink-0 flex-col gap-px overflow-y-auto border-r border-border-subtle px-3 py-4 lg:flex"
+          className="hidden w-[220px] shrink-0 flex-col gap-px overflow-y-auto border-r border-border-subtle px-2 py-3 lg:flex"
         >
           {sections.map((i, n) => (
             <div key={i.label} className="contents">
@@ -182,7 +182,7 @@ function SettingsLayout() {
                     'px-2.5 pb-1.5 text-caption font-medium text-fg-muted',
                     n === 0
                       ? 'pt-1'
-                      : 'mt-3 border-t border-border-subtle pt-4',
+                      : 'mt-2 border-t border-border-subtle pt-3',
                   )}
                 >
                   {i.cluster}

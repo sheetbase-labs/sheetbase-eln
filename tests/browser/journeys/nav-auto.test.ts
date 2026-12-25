@@ -34,6 +34,22 @@ test('NAV-02 search finds the records that mention a sample', async ({
   await expect(page.getByText(/SMP-2231/).first()).toBeVisible()
 })
 
+test('NAV-02 a word used in a comment on a record is found, and opens the record', async ({
+  page,
+}) => {
+  await open(page, '/search?q=titre')
+  const results = page.getByRole('table', { name: 'Search results' })
+  const comment = results.getByRole('link', {
+    name: 'Can we add a 120 h point? The titre may still be rising at 96 h.',
+  })
+  await expect(comment).toBeVisible({ timeout: 20_000 })
+  await expect(
+    results.getByRole('link', { name: /^Genome titre by ddPCR/ }),
+  ).toBeVisible()
+  await comment.click()
+  await expect(page).toHaveURL(/\/(experiments|records)\/[0-9a-f-]{36}/)
+})
+
 test('NAV-04 a pasted identifier resolves to its page', async ({ page }) => {
   await open(page, '/experiments/EXP-0142')
   await expect(page).toHaveURL(/\/experiments\/[0-9a-f-]{36}/)

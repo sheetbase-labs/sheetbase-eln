@@ -507,6 +507,9 @@ function CurrentApprovalNotice({
       </Notice>
     )
 
+  // Published with no request: there is nothing to do and nothing to say.
+  if (!isDraft) return null
+
   return (
     <Notice
       tone="info"
@@ -526,11 +529,7 @@ function CurrentApprovalNotice({
       }
     >
       <span className="text-fg-muted">
-        {isDraft
-          ? t('library.models.modelApprovalPanel.nameTheRolesThatMust')
-          : t(
-              'library.models.modelApprovalPanel.thisVersionWasPublishedWithout',
-            )}
+        {t('library.models.modelApprovalPanel.nameTheRolesThatMust')}
       </span>
     </Notice>
   )

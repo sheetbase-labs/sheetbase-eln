@@ -164,7 +164,10 @@ describe('model rules', () => {
     const user = userEvent.setup()
     await renderScreen()
     await screen.findByText('Range check')
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for Range check' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove' }))
     expect(
       requests.filter((request) => request.method === 'POST'),
     ).toHaveLength(0)
@@ -182,7 +185,10 @@ describe('model rules', () => {
     refuseRemoval = true
     await renderScreen()
     await screen.findByText('Range check')
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for Range check' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Remove' }))
     await user.click(await screen.findByRole('button', { name: 'Delete rule' }))
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Rule is in use.',

@@ -6,8 +6,12 @@ import { Button } from '#/components/ui/button'
 import { ContractImpactNotice } from '#/components/contracts/contract-impact-notice'
 import { storageUnitOf } from '#/components/contracts/field-storage-unit'
 import { Notice } from '#/components/ui/alert'
-import { Field, Input } from '#/components/ui/input'
-import { Inspector, InspectorSection, Muted } from '#/components/ui/layout'
+import {
+  Inspector,
+  InspectorSection,
+  Muted,
+  Section,
+} from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { TableBox } from '#/components/ui/table'
 import {
@@ -39,7 +43,7 @@ import { ModelApprovalPanel } from './model-approval-panel'
 import { useModelApprovalIndex } from './model-approval-data'
 import { approvalStatus, canPublishDraft } from './model-approval'
 import { FieldChangeList } from './field-changes'
-import { diffModelVersions } from './record-model-fields'
+import { diffModelVersions, startedDraftReason } from './record-model-fields'
 import { t } from '#/copy'
 import type { RecordModelVersion } from '#/lib/record-model-versions'
 
@@ -67,7 +71,6 @@ function useVersions({
   const model = useWorkspaceRecordModel(modelKey, client)
   const queryClient = useQueryClient()
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const modelId = model.data?.id
 
@@ -128,12 +131,11 @@ function useVersions({
 
       return createRecordModelVersion(client, {
         modelId,
-        reason: reason.trim(),
+        reason: startedDraftReason((rows[0]?.version ?? 0) + 1),
       })
     },
     onSuccess: (version) => {
       setSelectedId(version.id)
-      setReason('')
       invalidate()
     },
     onError,
@@ -162,8 +164,6 @@ function useVersions({
     draft,
     requests,
     canEdit,
-    reason,
-    setReason,
     error,
     startDraft,
     publish,
@@ -289,7 +289,6 @@ function VersionsContent({ state }: { state: Versions }) {
   return (
     <div className="flex min-w-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-        <VersionsToolbar state={state} current={current} />
         {error ? (
           <div role="alert" className="p-4 text-label text-danger-text">
             {error}
@@ -327,66 +326,31 @@ function VersionsContent({ state }: { state: Versions }) {
   )
 }
 
-function VersionsToolbar({
-  state,
-  current,
-}: {
-  state: Versions
-  current: RecordModelVersion | undefined
-}) {
-  const { draft, canEdit, reason, setReason, startDraft, rows, modelKey } =
-    state
+function VersionsAction({ state }: { state: Versions }) {
+  const { draft, canEdit, startDraft, rows, modelKey } = state
+
+  if (draft)
+    return (
+      <Button
+        nativeButton={false}
+        render={
+          <Link to="/models/$modelId/edit" params={{ modelId: modelKey }} />
+        }
+      >
+        {t('library.models.recordModelVersions.openDraftV', {
+          version: draft.version,
+        })}
+      </Button>
+    )
+
+  if (!canEdit) return null
 
   return (
-    <div className="flex flex-wrap items-end gap-3 border-b border-border-subtle px-4 py-3">
-      {current ? null : (
-        <Muted>
-          {t('library.models.recordModelVersions.noVersionIsPublishedYet')}
-        </Muted>
-      )}
-      {!draft && canEdit ? (
-        <form
-          className="ml-auto flex items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            startDraft.mutate()
-          }}
-        >
-          <Field
-            label={t('library.models.recordModelVersions.reasonForDraft')}
-            required
-          >
-            <Input
-              required
-              maxLength={500}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Field>
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!reason.trim() || startDraft.isPending}
-          >
-            {t('library.models.recordModelVersions.startDraftV', {
-              version: (rows[0]?.version ?? 0) + 1,
-            })}
-          </Button>
-        </form>
-      ) : draft ? (
-        <Button
-          className="ml-auto"
-          nativeButton={false}
-          render={
-            <Link to="/models/$modelId/edit" params={{ modelId: modelKey }} />
-          }
-        >
-          {t('library.models.recordModelVersions.openDraftV', {
-            version: draft.version,
-          })}
-        </Button>
-      ) : null}
-    </div>
+    <Button disabled={startDraft.isPending} onClick={() => startDraft.mutate()}>
+      {t('library.models.recordModelVersions.startDraftV', {
+        version: (rows[0]?.version ?? 0) + 1,
+      })}
+    </Button>
   )
 }
 
@@ -492,7 +456,7 @@ function VersionsTable({
 
           if (version.lifecycle === 'published') {
             return (
-              <Status tone={version.id === current?.id ? 'progress' : 'stored'}>
+              <Status tone={version.id === current?.id ? 'ok' : 'stored'}>
                 {version.id === current?.id
                   ? t('library.models.recordModelVersions.current')
                   : t('library.models.recordModelVersions.replaced')}
@@ -529,24 +493,34 @@ function VersionsTable({
     ],
   )
 
-  return !rows.length ? (
-    <p className="p-4 text-label text-fg-muted">
-      {t('library.models.recordModelVersions.noVersionsYetStartA')}
-    </p>
-  ) : (
-    <div className="p-4">
-      <TableBox>
-        <RegistryGrid
-          label={t('library.models.recordModelVersions.recordModelVersions')}
-          rows={rows}
-          columns={columns}
-          getRowId={(version) => version.id}
-          rowSelection={focus.rowSelection}
-          onRowSelectionChange={focus.onRowSelectionChange}
-          rowLabel={(version) => `v${version.version}`}
-        />
-      </TableBox>
-    </div>
+  return (
+    <Section
+      className="px-4 py-4 md:px-6"
+      title={t('library.models.recordModelVersions.versions')}
+      count={rows.length}
+      action={<VersionsAction state={state} />}
+    >
+      {current ? null : (
+        <Muted>
+          {rows.length
+            ? t('library.models.recordModelVersions.noVersionIsPublishedYet')
+            : t('library.models.recordModelVersions.noVersionsYetStartA')}
+        </Muted>
+      )}
+      {rows.length ? (
+        <TableBox>
+          <RegistryGrid
+            label={t('library.models.recordModelVersions.recordModelVersions')}
+            rows={rows}
+            columns={columns}
+            getRowId={(version) => version.id}
+            rowSelection={focus.rowSelection}
+            onRowSelectionChange={focus.onRowSelectionChange}
+            rowLabel={(version) => `v${version.version}`}
+          />
+        </TableBox>
+      ) : null}
+    </Section>
   )
 }
 
@@ -584,7 +558,9 @@ function VersionInspector({
           {modelKey} · v{selected.version}
         </span>
         <VersionAuthorship selected={selected} comparisons={comparisons} />
-        <p className="mt-1 text-label">{selected.reason}</p>
+        {selected.reason === startedDraftReason(selected.version) ? null : (
+          <p className="mt-1 text-label">{selected.reason}</p>
+        )}
         {selected.lifecycle === 'draft' ? (
           <ContractImpactNotice
             target={{ kind: 'record_model', key: modelKey }}

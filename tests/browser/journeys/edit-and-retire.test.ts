@@ -112,19 +112,25 @@ test('GAP-16 a model rule can be edited, not just added and removed', async ({
   const name = uniqueName('Passage cap')
 
   await open(page, '/models/cell_bank/rules')
-  await page.getByLabel('Rule name').fill(name)
+  await page.getByRole('button', { name: 'Add rule' }).click()
+
+  const form = page.getByRole('dialog')
+
+  await form.getByLabel('Rule name').fill(name)
   await page.getByLabel('Rule value').fill('30')
   await page.getByLabel('Rule message').fill('Passage is high')
-  await page.getByRole('checkbox').first().check()
-  await page.getByRole('button', { name: 'Add rule' }).click()
+  await form.getByRole('checkbox').first().check()
+  await form.getByRole('button', { name: 'Add rule' }).click()
+  await expect(form).toHaveCount(0)
   await expect
     .poll(async () => (await ruleRow(name))?.message)
     .toBe('Passage is high')
 
   await page
     .getByRole('row', { name: new RegExp(name) })
-    .getByRole('button', { name: 'Edit' })
+    .getByRole('button', { name: `Actions for ${name}` })
     .click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
   await expect(
     page.getByRole('heading', { name: `Edit ${name}` }),
   ).toBeVisible()
@@ -141,9 +147,9 @@ test('GAP-16 a model rule can be edited, not just added and removed', async ({
       return row && [row.effect, row.message, row.condition.value]
     })
     .toEqual(['block', 'Passage is over 25', 25])
-  // Still one rule with that name, and the form is back to adding.
+  // Still one rule with that name, and the form is out of the way.
   await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(1)
-  await expect(page.getByRole('heading', { name: 'Add a rule' })).toBeVisible()
+  await expect(form).toHaveCount(0)
 })
 
 async function retireAndRestore(

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { EmptyState } from '#/components/ui/empty-state'
+import { ObjectLink } from '#/components/ui/object-link'
 import { Muted, Section } from '#/components/ui/layout'
 import { TableBox } from '#/components/ui/table'
 import {
@@ -150,7 +151,11 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
                 </SectionHeading>
                 <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
                   {group.items.map((item) => (
-                    <li key={`${item.kind}-${item.id}`}>{item.label}</li>
+                    <li key={`${item.kind}-${item.id}`}>
+                      <ObjectLink kind={item.kind} id={item.id}>
+                        {item.label}
+                      </ObjectLink>
+                    </li>
                   ))}
                 </ul>
               </div>

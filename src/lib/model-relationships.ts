@@ -23,7 +23,11 @@ export function useModelRelationshipRules(
     staleTime: 60_000,
   })
 
-  return { rules: rulesQuery.data ?? [], isLoading: rulesQuery.isLoading }
+  return {
+    rules: rulesQuery.data ?? [],
+    isLoading: rulesQuery.isLoading,
+    isSuccess: rulesQuery.isSuccess,
+  }
 }
 
 export function useRelationshipTypeLabels(

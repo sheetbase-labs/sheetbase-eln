@@ -425,7 +425,17 @@ const REQUEST_MODEL = {
   fields: [
     { field_name: 'assay', label: 'Assay', show_in_list: true },
     { field_name: 'samples', label: 'Samples', show_in_list: true },
-    { field_name: 'priority', label: 'Priority', show_in_list: true },
+    {
+      field_name: 'priority',
+      label: 'Priority',
+      logical_type: 'category',
+      show_in_list: true,
+      options: [
+        { key: 'high', label: 'High' },
+        { key: 'normal', label: 'Normal' },
+        { key: 'low', label: 'Low' },
+      ],
+    },
     { field_name: 'needed_by', label: 'Needed by', logical_type: 'date' },
     { field_name: 'comments', label: 'Comments' },
   ],
@@ -450,7 +460,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'AUC full/empty ratio',
       samples: 'SMP-2231',
-      priority: 'High',
+      priority: 'high',
       needed_by: dayOnly(-3),
       comments: 'Needed before we commit the lot to TFF.',
     },
@@ -463,7 +473,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'Capsid ELISA',
       samples: 'SMP-2240 to SMP-2248',
-      priority: 'Normal',
+      priority: 'normal',
       needed_by: dayOnly(-7),
       comments: 'Nine filtrates, two plates please.',
     },
@@ -482,7 +492,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'ddPCR genome titre',
       samples: 'SMP-2232 to SMP-2239',
-      priority: 'Normal',
+      priority: 'normal',
       needed_by: dayOnly(-10),
       comments: '',
     },
@@ -501,7 +511,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'qPCR residual HEK293 DNA',
       samples: 'SMP-2250',
-      priority: 'Low',
+      priority: 'low',
       needed_by: dayOnly(-21),
       comments: 'Fine to batch with other work.',
     },
@@ -520,7 +530,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'Mycoplasma PCR',
       samples: 'SMP-2227',
-      priority: 'High',
+      priority: 'high',
       needed_by: dayOnly(-1),
       comments: 'Bank is in quarantine until this is clear.',
     },
@@ -539,7 +549,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'LAL endotoxin',
       samples: 'VL-0004',
-      priority: 'High',
+      priority: 'high',
       needed_by: dayOnly(1),
       comments: 'Client shipment depends on this.',
     },
@@ -552,7 +562,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'DLS particle size',
       samples: 'SMP-2231',
-      priority: 'Normal',
+      priority: 'normal',
       needed_by: dayOnly(-4),
       comments: 'Aggregation check before TFF.',
     },
@@ -565,7 +575,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'qPCR residual plasmid',
       samples: 'VL-0004',
-      priority: 'Normal',
+      priority: 'normal',
       needed_by: dayOnly(-9),
       comments: 'Needed for the release panel.',
     },
@@ -584,7 +594,7 @@ const REQUESTS: ReadonlyArray<{
     fields: {
       assay: 'SEC-MALS',
       samples: 'VL-0005',
-      priority: 'Low',
+      priority: 'low',
       needed_by: dayOnly(-30),
       comments: 'Only if the instrument has a free week.',
     },

@@ -9,6 +9,7 @@ import {
   uniqueName,
   waitForHydration,
   withAdminDb,
+  withBuiltInExperimentWorkflow,
 } from './helpers'
 import { signInAsDesignUser } from '../../visual/sign-in'
 
@@ -23,30 +24,34 @@ async function submitFor(
   title: string,
   reviewer: RegExp = /Mei/,
 ): Promise<string> {
-  const id = await createExperiment(page, AAV9_PROJECT, title)
-  await waitForHydration(page)
+  // Start needs the built-in workflow, which a journey that swaps it would
+  // take away mid-way when both run in one shard.
+  return withBuiltInExperimentWorkflow(async () => {
+    const id = await createExperiment(page, AAV9_PROJECT, title)
+    await waitForHydration(page)
 
-  await page.getByRole('button', { name: 'Start experiment' }).click()
-  const starting = page.getByRole('dialog')
-  if (await starting.count()) {
-    await starting.getByRole('button', { name: /^start/i }).click()
-  }
-  await expect(
-    page.getByRole('button', { name: 'Submit for review', exact: true }),
-  ).toBeVisible()
-  await page.locator('[contenteditable="true"]').first().click()
-  await page.keyboard.type('Titre doubled at 72 h.')
-  await page
-    .getByRole('button', { name: 'Submit for review', exact: true })
-    .click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('checkbox', { name: reviewer }).check()
-  const send = dialog.getByRole('button', { name: 'Submit', exact: true })
-  await expect(send).toBeEnabled()
-  await send.click()
-  await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
-  return id
+    await page.getByRole('button', { name: 'Start experiment' }).click()
+    const starting = page.getByRole('dialog')
+    if (await starting.count()) {
+      await starting.getByRole('button', { name: /^start/i }).click()
+    }
+    await expect(
+      page.getByRole('button', { name: 'Submit for review', exact: true }),
+    ).toBeVisible()
+    await page.locator('[contenteditable="true"]').first().click()
+    await page.keyboard.type('Titre doubled at 72 h.')
+    await page
+      .getByRole('button', { name: 'Submit for review', exact: true })
+      .click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('checkbox', { name: reviewer }).check()
+    const send = dialog.getByRole('button', { name: 'Submit', exact: true })
+    await expect(send).toBeEnabled()
+    await send.click()
+    await expect(page).toHaveURL(/\/review\/[0-9a-f-]{36}/)
+    return id
+  })
 }
 
 test('REV-01 to REV-04 submit, review, return and see it come back', async ({

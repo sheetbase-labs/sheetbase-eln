@@ -93,12 +93,13 @@ test('a project is set up, planned and finished with plain words and no Save but
   await dialog.getByRole('button', { name: 'Add milestone' }).click()
   await expect(dialog).toBeHidden()
 
-  await expect(
-    page.getByText('Late means the due date has passed.'),
-  ).toBeVisible()
-  await expect(page.getByText(/At risk means due within 14 days/)).toHaveCount(
-    0,
-  )
+  const rule = page.getByText(/Late means the due date has passed/)
+
+  await expect(page.getByText(/1 late/i).first()).toBeVisible()
+  await expect(rule).toHaveCount(0)
+  await page.getByRole('button', { name: 'More detail' }).first().click()
+  await expect(rule).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect
     .poll(() => milestoneStatus(projectId, 'Cells banked'))
     .toBeTruthy()

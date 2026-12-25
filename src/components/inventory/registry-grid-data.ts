@@ -157,6 +157,20 @@ function cellText<T extends RowData>(
   return ''
 }
 
+function isBlank<T extends RowData>(
+  column: RegistryColumn<T>,
+  row: T,
+): boolean {
+  const value =
+    'accessorFn' in column
+      ? column.accessorFn(row, 0)
+      : Object.entries(row).find(
+          ([name]) => name === String('accessorKey' in column && column.accessorKey),
+        )?.[1]
+
+  return value === undefined || value === null || value === ''
+}
+
 /**
  * Columns that opted in with `meta.hideWhenUniform` and show one and the same
  * value on every row (an Owner that is always you, a Type that is always
@@ -170,10 +184,26 @@ export function uniformColumnIds<T extends RowData>(
 
   if (data.length < UNIFORM_MIN_ROWS) return []
 
-  return columns.flatMap((column) => {
+  return columns.flatMap((column, index) => {
+    if (!column.id) return []
+
     const rule = column.meta?.hideWhenUniform
 
-    if (!rule || !column.id) return []
+    if (!rule) {
+      // A column that is empty on every row says nothing, whatever it is.
+      // The first two columns (ID and name), status and actions stay.
+      const hasValue = 'accessorFn' in column || 'accessorKey' in column
+
+      const keeps =
+        index < 2 ||
+        column.enableHiding === false ||
+        ['status', 'actions', 'menu'].includes(column.id) ||
+        column.id.startsWith('__')
+
+      if (!hasValue || keeps) return []
+
+      return data.every((row) => isBlank(column, row)) ? [column.id] : []
+    }
 
     const read = (row: T) =>
       rule === true ? cellText(column, row) : String(rule(row) ?? '')

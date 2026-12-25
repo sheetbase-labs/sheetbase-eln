@@ -233,6 +233,7 @@ function ShipmentResults({
         <RegistryGrid
           label={t('shipments.tableLabel')}
           {...grid}
+          phoneRows
           columns={columns}
           getRowId={(shipment) => shipment.id}
           selectable

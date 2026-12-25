@@ -392,6 +392,7 @@ function RequestsRows({
       <RegistryGrid
         label={t('requests.tableLabel')}
         {...grid}
+        phoneRows
         columns={columns}
         getRowId={(request) => request.id}
         selectable

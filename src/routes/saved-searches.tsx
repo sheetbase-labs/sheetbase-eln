@@ -263,6 +263,7 @@ function SavedSearchesPage() {
           <RegistryGrid
             label={t('projects.savedSearches.title')}
             {...arrange.grid}
+            phoneRows
             columns={columns}
             getRowId={(s) => s.id}
             selectable={false}

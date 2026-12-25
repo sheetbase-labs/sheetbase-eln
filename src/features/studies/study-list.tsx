@@ -152,6 +152,7 @@ function StudyListBody({
       <RegistryGrid
         label={t('studies.tableLabel')}
         {...grid}
+        phoneRows
         columns={columns}
         getRowId={(study) => study.id}
         onRowClick={onOpen}

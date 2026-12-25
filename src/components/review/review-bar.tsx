@@ -56,7 +56,7 @@ export function ReviewBar({
           {t('projects.reviewRoom.back')}
         </Button>
         <span aria-hidden="true" className="h-5 w-px bg-border" />
-        <div className="min-w-0 flex-1 basis-60">
+        <div className="min-w-0 flex-1 basis-60 max-md:basis-32">
           <h1 className="m-0 truncate text-body font-semibold text-fg">
             {title}
           </h1>

@@ -555,7 +555,11 @@ function ReviewWorkspaceBar({
   return (
     <>
       <ReviewBar
-        title={record?.title ?? t('projects.revisionPage.header.untitled')}
+        title={
+          record
+            ? record.title || t('projects.revisionPage.header.untitled')
+            : ''
+        }
         identifier={record?.identifier ?? null}
         authorName={authorName}
         roundLabel={

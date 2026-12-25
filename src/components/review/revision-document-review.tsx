@@ -1,3 +1,4 @@
+import { blockTypeLabel } from '#/components/notebook/block-labels'
 import * as React from 'react'
 import { z } from 'zod'
 
@@ -130,6 +131,10 @@ function fieldValue(value: CanonicalRevisionEntity[string]): string | null {
   if (parsed.success) return String(parsed.data)
 
   return null
+}
+
+function sentenceCase(value: string | null): string | null {
+  return value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : null
 }
 
 const nativeNumber = z.union([
@@ -280,7 +285,7 @@ function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
     ],
     [
       t('projects.documentReview.facts.approval'),
-      fieldValue(payload.approvalStatus),
+      sentenceCase(fieldValue(payload.approvalStatus)),
     ],
     [t('projects.documentReview.facts.analysis'), fieldValue(payload.title)],
     [t('projects.documentReview.facts.run'), fieldValue(payload.runId)],
@@ -294,7 +299,9 @@ function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
     <Card padding="none" tone="muted" className="border-dashed px-3 py-2.5">
       <p className="text-caption font-semibold text-fg">
         {t('projects.documentReview.frozenAtSubmission', {
-          type: text(block.type) ?? t('projects.documentReview.block'),
+          type:
+            blockTypeLabel(text(block.type) ?? '') ||
+            t('projects.documentReview.block'),
         })}
       </p>
       {facts.length > 0 ? (

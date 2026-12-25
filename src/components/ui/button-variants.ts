@@ -1,20 +1,20 @@
 import { cva } from 'class-variance-authority'
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium no-underline transition-[color,background-color,border-color,scale] duration-150 ease-out hover:no-underline active:scale-[.97] disabled:active:scale-100 aria-disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-default disabled:border-border disabled:bg-surface-disabled disabled:text-fg-faint aria-disabled:cursor-default aria-disabled:border-border aria-disabled:bg-surface-disabled aria-disabled:text-fg-faint aria-expanded:border-border-strong aria-expanded:bg-surface-hover',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium no-underline transition-[color,background-color,border-color,scale] duration-150 ease-out hover:no-underline active:scale-[.97] disabled:active:scale-100 aria-disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-default disabled:text-fg-faint aria-disabled:cursor-default aria-disabled:text-fg-faint aria-expanded:border-border-strong aria-expanded:bg-surface-hover',
   {
     variants: {
       variant: {
         secondary:
-          'border-border bg-surface text-fg hover:bg-surface-hover hover:text-fg',
+          'border-border bg-surface text-fg hover:bg-surface-hover hover:text-fg disabled:border-border disabled:bg-surface-disabled aria-disabled:border-border aria-disabled:bg-surface-disabled',
         primary:
-          'border-primary bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground aria-expanded:bg-primary-hover',
+          'border-primary bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground aria-expanded:bg-primary-hover disabled:border-border disabled:bg-surface-disabled aria-disabled:border-border aria-disabled:bg-surface-disabled',
         quiet:
           'border-transparent bg-transparent text-fg hover:bg-surface-hover hover:text-fg',
         danger:
-          'border-border bg-surface text-danger-text hover:bg-danger-wash hover:text-danger-text',
+          'border-border bg-surface text-danger-text hover:bg-danger-wash hover:text-danger-text disabled:border-border disabled:bg-surface-disabled aria-disabled:border-border aria-disabled:bg-surface-disabled',
         'danger-fill':
-          'border-danger-text bg-danger-text text-on-accent hover:bg-danger hover:text-on-accent',
+          'border-danger-text bg-danger-text text-on-accent hover:bg-danger hover:text-on-accent disabled:border-border disabled:bg-surface-disabled aria-disabled:border-border aria-disabled:bg-surface-disabled',
       },
       size: {
         sm: 'h-6 px-2 text-label max-md:h-8 max-md:px-2.5',

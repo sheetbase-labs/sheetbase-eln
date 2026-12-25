@@ -19,6 +19,7 @@ import { Icon } from '#/components/icons'
 import { Dot } from '#/components/ui/status'
 import { statusLadder } from '#/components/ui/status-ladder'
 import { CATEGORY_TONES } from '#/lib/record-workflows'
+import { ladderTone } from '#/lib/status-words'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
 import { ReleaseCard } from '../help'
@@ -58,7 +59,7 @@ function HelpCentre() {
     ? [...workflow.data.statuses]
         .sort((a, b) => a.position - b.position)
         .map((status) => ({
-          tone: CATEGORY_TONES[status.category],
+          tone: ladderTone(status.key) ?? CATEGORY_TONES[status.category],
           label: status.label,
         }))
     : helpFlow

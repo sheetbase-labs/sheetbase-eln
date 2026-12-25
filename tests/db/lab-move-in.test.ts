@@ -474,4 +474,44 @@ describe('moving a lab in', () => {
 
     expect(again.rows[0].r).toEqual([])
   })
+  it('refuses a project the person can’t add to', async () => {
+    const closed = '00000000-0000-4000-8000-0000000004b9'
+
+    await migrator.query(
+      `INSERT INTO api.projects (id, workspace_id, key, title) VALUES ($1, $2, 'CLOSED', 'Closed project')`,
+      [closed, WS],
+    )
+    await migrator.query(
+      `DELETE FROM api.project_access WHERE project_id = $1`,
+      [closed],
+    )
+
+    const owner = await asUser(OWNER)
+
+    await expect(
+      owner.query(`SELECT api.create_lab_move('LabGuru', $1, $2)`, [
+        closed,
+        ROOM,
+      ]),
+    ).rejects.toMatchObject({ code: '42501' })
+
+    const { rows } = await owner.query<{ id: string }>(
+      `SELECT (m).id FROM (SELECT api.create_lab_move('LabGuru', NULL, $1) m) x`,
+      [ROOM],
+    )
+
+    await expect(
+      owner.query(`SELECT api.add_lab_move_items($1, $2::jsonb)`, [
+        rows[0].id,
+        JSON.stringify([
+          {
+            kind: 'samples',
+            key: 's:closed',
+            name: 'Tube for a closed project',
+            project: { kind: 'existing', id: closed },
+          },
+        ]),
+      ]),
+    ).rejects.toMatchObject({ code: '42501' })
+  })
 })

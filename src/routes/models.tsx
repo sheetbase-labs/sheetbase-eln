@@ -21,7 +21,6 @@ import {
   ListFooter,
   ListHeader,
   ListToolbar,
-  MobileList,
   hiddenCount,
   sortByName,
 } from '#/components/inventory/list'
@@ -223,19 +222,6 @@ function useModelColumns(
         cell: ({ row }) => captureLabel(row.original),
       },
       {
-        id: 'version',
-        header: t('library.models.list.version'),
-        accessorFn: (m) => modelVersionLabel(m),
-        meta: rightAligned<ModelRow>().meta,
-        cell: ({ row }) => modelVersionLabel(row.original),
-      },
-      {
-        id: 'fields',
-        header: t('library.models.list.fields'),
-        accessorFn: (m) => m.fieldCount,
-        meta: rightAligned<ModelRow>().meta,
-      },
-      {
         id: 'datasets',
         header: t('library.models.list.usedBy'),
         accessorFn: (m) =>
@@ -257,6 +243,19 @@ function useModelColumns(
             {usedByLabel(row.original)}
           </span>
         ),
+      },
+      {
+        id: 'version',
+        header: t('library.models.list.version'),
+        accessorFn: (m) => modelVersionLabel(m),
+        meta: rightAligned<ModelRow>().meta,
+        cell: ({ row }) => modelVersionLabel(row.original),
+      },
+      {
+        id: 'fields',
+        header: t('library.models.list.fields'),
+        accessorFn: (m) => m.fieldCount,
+        meta: rightAligned<ModelRow>().meta,
       },
       {
         id: 'status',
@@ -332,7 +331,6 @@ function ModelsListBody({
   q,
   searchQuery,
   tab,
-  ownerName,
 }: {
   isPending: boolean
   visible: ModelRow[]
@@ -348,15 +346,14 @@ function ModelsListBody({
   q: string
   searchQuery: string | undefined
   tab: ModelTab
-  ownerName: (id: string | null) => string
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
       {isPending || visible.length > 0 ? (
         <RegistryGrid
-          className="max-md:hidden"
           label={t('library.models.list.models')}
           {...grid}
+          phoneRows
           columns={columns}
           getRowId={(m) => m.id}
           rowSelection={rowSelection}
@@ -365,25 +362,6 @@ function ModelsListBody({
           isLoading={isPending}
         />
       ) : null}
-      <MobileList
-        label={t('library.models.list.models')}
-        items={visible.map((m) => {
-          const status = modelStatus(m.lifecycle)
-
-          return {
-            key: m.id,
-            id: `${m.display_id ?? m.idPattern ?? m.key} · ${modelVersionLabel(m)}`,
-            title: m.name,
-            sub: `${captureLabel(m)} · ${countOf(m.fieldCount, 'field')} · ${usedByLabel(m)}${m.kind === 'builtin' ? '' : ` · ${ownerName(m.created_by_user_id)}`}`,
-            status: <Status tone={status.tone}>{status.label}</Status>,
-            link: {
-              to: '/models/$modelId',
-              params: { modelId: m.id },
-              onClick: (event: React.MouseEvent) => openModel(m, event),
-            },
-          }
-        })}
-      />
       {!isPending && visible.length === 0 ? (
         <div role="status" className="flex justify-center px-6">
           <EmptyState
@@ -432,11 +410,9 @@ function ModelsList() {
   const rows = useMemo(() => query.data ?? [], [query.data])
   const members = useWorkspaceMemberNames()
 
-  const ownerName = (id: string | null) => modelOwnerName(id, members.data)
-
   const tab: ModelTab = search.tab ?? 'all'
   const [selected, setSelected] = useState<string | null>(null)
-  const view = useListView('models', notebookDataClient, ['status', 'owner'])
+  const view = useListView('models', notebookDataClient, ['owner'])
   const { context } = Route.useRouteContext()
   const queryClient = useQueryClient()
   const workspaceId = context.workspace?.id ?? null
@@ -558,9 +534,19 @@ function ModelsList() {
   )
 
   const sel = visible.find((m) => m.id === (selected ?? search.selected))
+
+  // Every row saying Published tells nobody anything, so the column appears
+  // once a draft or a retired model is in the list.
+  const showStatus = visible.some((m) => !inTab(m, 'published'))
+
+  const listColumns = useMemo(
+    () => (showStatus ? columns : columns.filter((c) => c.id !== 'status')),
+    [columns, showStatus],
+  )
+
   const arrange = useListArrange({
     rows: visible,
-    columns,
+    columns: listColumns,
     view,
     defaultGroup: 'kind',
   })
@@ -622,7 +608,7 @@ function ModelsList() {
         <ModelsListBody
           isPending={query.isPending}
           visible={visible}
-          columns={columns}
+          columns={listColumns}
           grid={arrange.grid}
           rowSelection={rowSelection}
           onRowSelectionChange={onRowSelectionChange}
@@ -630,7 +616,6 @@ function ModelsList() {
           q={q}
           searchQuery={search.q}
           tab={tab}
-          ownerName={ownerName}
         />
         <ListFooter hidden={hiddenCount(counts.get(tab), visible.length)} />
       </div>

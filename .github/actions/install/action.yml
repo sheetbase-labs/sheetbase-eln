@@ -6,8 +6,8 @@ description: >-
   and the built components checkout are cached between runs.
 inputs:
   components-ref:
-    description: Branch or tag of sheetbase-components to build
-    default: main
+    description: Branch, tag or full commit of sheetbase-components to build
+    default: 2de39499c091953b8b2e26f1b029d0545708ceaf
 runs:
   using: composite
   steps:
@@ -26,7 +26,12 @@ runs:
       id: components
       shell: bash
       run: |
-        sha="$(git ls-remote https://github.com/sheetbase-labs/sheetbase-components "${{ inputs.components-ref }}" | cut -f1 | head -n1)"
+        ref="${{ inputs.components-ref }}"
+        if [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+          sha="$ref"
+        else
+          sha="$(git ls-remote https://github.com/sheetbase-labs/sheetbase-components "$ref" | cut -f1 | head -n1)"
+        fi
         echo "sha=${sha:-unknown}" >> "$GITHUB_OUTPUT"
         echo "dir=$(realpath -m "$GITHUB_WORKSPACE/../sheetbase-components")" >> "$GITHUB_OUTPUT"
     - name: Restore the built component packages
@@ -38,10 +43,11 @@ runs:
     - name: Fetch the component packages
       if: steps.components-cache.outputs.cache-hit != 'true'
       shell: bash
-      run: >-
-        git clone --depth 1 --branch "${{ inputs.components-ref }}"
-        https://github.com/sheetbase-labs/sheetbase-components
-        "${{ steps.components.outputs.dir }}"
+      run: |
+        git init "${{ steps.components.outputs.dir }}"
+        cd "${{ steps.components.outputs.dir }}"
+        git fetch --depth 1 https://github.com/sheetbase-labs/sheetbase-components "${{ inputs.components-ref }}"
+        git checkout --detach FETCH_HEAD
     - name: Build the component packages
       if: steps.components-cache.outputs.cache-hit != 'true'
       shell: bash

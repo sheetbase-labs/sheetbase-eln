@@ -84,4 +84,35 @@ describe('useInstantRows', () => {
     rerender({ rows: server.filter(active) })
     await waitFor(() => expect(ids()).toEqual(['a', 'b', 'c']))
   })
+
+  it('shows a newer fetched row in the very first render after the fetch', () => {
+    const queryClient = new QueryClient()
+
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+
+    const seen: string[] = []
+
+    const { rerender } = renderHook(
+      ({ rows }: { rows: Row[] }) => {
+        const shown = useInstantRows(entity, rows)
+
+        seen.push(String(shown?.[0]?.version))
+
+        return shown
+      },
+      {
+        wrapper,
+        initialProps: { rows: [{ id: 'a', archived: false, version: 1 }] },
+      },
+    )
+
+    seen.length = 0
+    rerender({ rows: [{ id: 'a', archived: false, version: 2 }] })
+
+    // Never the old version in between.
+    expect(seen).not.toContain('1')
+    expect(seen.at(-1)).toBe('2')
+  })
 })

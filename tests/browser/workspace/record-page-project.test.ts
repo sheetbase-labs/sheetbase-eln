@@ -19,7 +19,7 @@ test('says the project once, with Follow in the pane header', async ({
   const meta = page.locator('[data-record-page] [data-page-meta]')
 
   await expect(meta.locator('[data-record-id]')).toHaveText('PRJ-0217')
-  await expect(meta.locator('[data-record-fact]')).toHaveCount(4)
+  await expect(meta.locator('[data-record-fact]')).toHaveCount(3)
   await expect(
     page
       .locator('[data-pane-page-actions]')

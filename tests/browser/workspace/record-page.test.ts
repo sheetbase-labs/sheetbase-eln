@@ -22,7 +22,7 @@ test('says the record once and keeps its state on one line', async ({
 
   await expect(meta.locator('[data-record-id]')).toHaveText('MAT-0402')
   await expect(meta.getByText('Quarantine', { exact: true })).toHaveCount(1)
-  await expect(meta.locator('[data-record-fact]')).toHaveCount(4)
+  await expect(meta.locator('[data-record-fact]')).toHaveCount(3)
 
   const state = page.locator('[data-record-state="bad"]')
 

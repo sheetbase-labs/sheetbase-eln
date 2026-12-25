@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   NO_LIMITS,
   describeLimits,
+  incidentSeverity,
   incidentSummary,
   keepTimeLabel,
   limitsProblem,
@@ -94,7 +95,7 @@ describe('incident lines', () => {
     expect(readableValue('2026-11-01')).toBe('2026-11-01')
     expect(readableValue(null)).toBe('')
   })
-  it('summarises the first three things filled in, leaving dates out', () => {
+  it('summarises the first three things filled in, leaving out dates and the severity', () => {
     const entry = {
       id: '1',
       identifier: 'INC-0001',
@@ -112,7 +113,8 @@ describe('incident lines', () => {
       },
     }
 
-    expect(incidentSummary(entry)).toBe('Deviation · Major · Door left open')
+    expect(incidentSummary(entry)).toBe('Deviation · Door left open · Tired')
+    expect(incidentSeverity(entry)).toBe('Major')
   })
 })
 

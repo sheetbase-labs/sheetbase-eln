@@ -28,6 +28,21 @@ describe('phoneSlots', () => {
     })
   })
 
+  it('puts the facts a list asked for first', () => {
+    const slots = phoneSlots(
+      [
+        { id: 'id' },
+        { id: 'with', meta: { grow: true } },
+        { id: 'direction' },
+        { id: 'carrier' },
+        { id: 'expected', meta: { phone: 'fact' } },
+      ],
+      always,
+    )
+
+    expect(slots.facts).toEqual(['expected', 'direction'])
+  })
+
   it('keeps every column of a table inside a page', () => {
     const slots = phoneSlots(
       [

@@ -19,7 +19,7 @@ describe('DueChip', () => {
 
   it('reads as a date from two days out, like every other date in the list', () => {
     render(<DueChip due="2026-12-15" now={now} />)
-    expect(screen.getByText('15 Dec')).toBeTruthy()
+    expect(screen.getByText('15 Dec 2026')).toBeTruthy()
     expect(screen.queryByText(/in 4 days/i)).toBeNull()
   })
 })

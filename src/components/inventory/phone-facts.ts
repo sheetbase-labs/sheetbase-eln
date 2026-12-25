@@ -41,6 +41,11 @@ export function factsLine(parts: readonly (string | null | undefined)[]) {
     .join(' · ')
 }
 
+/** A date says nothing until it says of what: expected, needed by, reported. */
+export function startsWithDate(text: string): boolean {
+  return /^\d{1,2} [A-Z][a-z]{2} \d{4}/.test(text.trim())
+}
+
 /** A number, or a yes or no, on its own says nothing without its column's name beside it. */
 const BARE_NUMBER = /^(?:[\d.,\s]+%?|yes|no)$/i
 

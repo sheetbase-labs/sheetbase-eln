@@ -69,6 +69,7 @@ export const quality = {
       kind: 'Log',
       details: 'Details',
       status: 'Status',
+      severity: 'Severity',
       reported: 'Reported',
     },
     archived: 'Archived',

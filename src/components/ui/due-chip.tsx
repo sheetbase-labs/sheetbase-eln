@@ -1,4 +1,4 @@
-import { formatListDate } from '#/lib/list-date'
+import { formatDate } from '#/lib/format-date'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
@@ -18,14 +18,17 @@ export function DueChip({
   done = false,
   className,
 }: {
-  due: string
+  /** No date reads as a dash. */
+  due: string | null | undefined
   now: Date
 
   done?: boolean
   className?: string
 }) {
+  if (!due) return <span className="text-fg-muted">—</span>
+
   const days = daysUntil(due, now.toISOString())
-  const date = formatListDate(due, now)
+  const date = formatDate(due)
 
   // Only what is late, due today or due tomorrow is worth words; further out
   // the column reads as dates, the same as every other date in a list.

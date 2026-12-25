@@ -31,7 +31,7 @@ import {
   pluginTrustQueryKey,
   removeTrustedKey,
 } from '#/lib/extensions/trust-client'
-import type { SignerRow } from '#/lib/extensions/trust-client'
+import type { PluginTrustView, SignerRow } from '#/lib/extensions/trust-client'
 
 /** Rows of the signers a lab trusts. A lab's own key can be removed; the install's own can't. */
 export function PluginSignerList({
@@ -101,15 +101,33 @@ export function PluginSignersDialog({
     enabled: open,
   })
 
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: pluginTrustQueryKey })
+  // A read that started before the write can still be on its way. Asking for
+  // a refetch while a first read is pending just joins it, so its pre-write
+  // answer (no signers) would stand. Drop what is in flight, show the stored
+  // result at once, then read again.
+  const settle = async (change: (signers: SignerRow[]) => SignerRow[]) => {
+    await queryClient.cancelQueries({ queryKey: pluginTrustQueryKey })
+    queryClient.setQueriesData<PluginTrustView>(
+      { queryKey: pluginTrustQueryKey },
+      (view) => (view ? { ...view, signers: change(view.signers) } : view),
+    )
+    await queryClient.invalidateQueries({ queryKey: pluginTrustQueryKey })
+  }
 
   const add = useMutation({
     mutationFn: () => addTrustedKey(name.trim(), publicKey.trim()),
-    onSuccess: async () => {
+    onSuccess: async (added) => {
       setName('')
       setPublicKey('')
-      await refresh()
+      await settle((signers) => [
+        ...signers.filter((signer) => signer.keyId !== added.keyId),
+        {
+          keyId: added.keyId,
+          name: added.name,
+          source: 'lab',
+          addedAt: new Date().toISOString(),
+        },
+      ])
       toast(t('plugins.admin.signers.added'))
     },
     onError: () => toast.error(t('plugins.admin.signers.addFailed')),
@@ -117,9 +135,11 @@ export function PluginSignersDialog({
 
   const remove = useMutation({
     mutationFn: (signer: SignerRow) => removeTrustedKey(signer.keyId),
-    onSuccess: async () => {
+    onSuccess: async (_result, signer) => {
       setRemoving(null)
-      await refresh()
+      await settle((signers) =>
+        signers.filter((entry) => entry.keyId !== signer.keyId),
+      )
       toast(t('plugins.admin.signers.removed'))
     },
     onError: () => toast.error(t('plugins.admin.signers.removeFailed')),

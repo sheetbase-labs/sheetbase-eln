@@ -42,6 +42,8 @@ const trustSchema = z.object({
   ),
 })
 
+export type PluginTrustView = z.infer<typeof trustSchema>
+
 export async function loadPluginTrust() {
   const response = await fetch('/api/plugins/trust')
 
@@ -52,11 +54,16 @@ export async function loadPluginTrust() {
 
 const client = createDataClient()
 
+const addedKeySchema = z.object({ keyId: z.string(), name: z.string() })
+
+/** The row the server stored, so a screen can show it before the list is read again. */
 export async function addTrustedKey(name: string, publicKey: string) {
-  await client.rpc('add_plugin_trusted_key', {
-    p_name: name,
-    p_public_key: publicKey,
-  })
+  return addedKeySchema.parse(
+    await client.rpc('add_plugin_trusted_key', {
+      p_name: name,
+      p_public_key: publicKey,
+    }),
+  )
 }
 
 export async function removeTrustedKey(keyId: string) {

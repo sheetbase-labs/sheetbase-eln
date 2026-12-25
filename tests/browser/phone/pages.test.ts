@@ -633,6 +633,98 @@ test.describe('phone sweep', () => {
     if (rows && rows.room >= 150) expect(rows.sameRow).toBe(true)
   })
 
+  test('a draft keeps Start beside its status and Submit in the menu', async ({
+    page,
+  }) => {
+    const draft = await withAdminDb(
+      async (db) =>
+        (
+          await db.query<{ id: string }>(
+            `SELECT id FROM api.records WHERE identifier = 'EXP-0145'`,
+          )
+        ).rows[0]?.id,
+    )
+
+    for (const tab of ['notebook', 'summary']) {
+      await openPage(page, `/experiments/${draft}/${tab}`)
+      const start = page.getByRole('button', { name: 'Start experiment' })
+      const status = page.locator('[data-page-meta]')
+
+      await expect(start).toBeVisible()
+      await expect(start.getByText('Start', { exact: true })).toBeVisible()
+      await expect(start.getByText('Start experiment')).toBeHidden()
+
+      const startBox = await start.boundingBox()
+      const statusBox = await status.boundingBox()
+
+      expect(
+        Math.abs((startBox?.y ?? 0) - (statusBox?.y ?? 999)),
+        `${tab}: Start is on the status line`,
+      ).toBeLessThan(24)
+
+      await page
+        .getByRole('button', { name: 'More experiment actions' })
+        .click()
+      await expect(
+        page.getByRole('menuitem', { name: 'Submit for review' }),
+      ).toHaveCount(1)
+      await page.keyboard.press('Escape')
+    }
+  })
+
+  test('opening a record from its list never blanks the screen', async ({
+    page,
+  }) => {
+    for (const [list, name] of [
+      ['/samples', 'sample'],
+      ['/experiments', 'experiment'],
+      ['/materials', 'lot'],
+    ] as const) {
+      await openPage(page, list)
+      const row = page
+        .locator(`main a[href^="${list}/"]:visible`)
+        .filter({ hasNotText: /new/i })
+        .first()
+
+      await expect(row).toBeVisible()
+      // A phone on lab wifi, where the gap is long enough to see.
+      await page.route('**/*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 150))
+        await route.continue().catch(() => undefined)
+      })
+      await page.evaluate(() => {
+        const main = document.querySelector('main')
+        let blankSince: number | null = null
+        let longest = 0
+
+        const look = (now: number) => {
+          const blank = !main?.innerText.trim()
+
+          if (blank) blankSince ??= now
+          else blankSince = null
+          if (blankSince !== null) longest = Math.max(longest, now - blankSince)
+          document.body.dataset.longestBlank = String(Math.round(longest))
+          requestAnimationFrame(look)
+        }
+
+        requestAnimationFrame(look)
+      })
+      await row.click()
+      await expect(page).toHaveURL(new RegExp(`${list}/.+`))
+      await expect(page.locator('[data-page-meta]').first()).toBeVisible()
+
+      const longest = Number(
+        await page.evaluate(() => document.body.dataset.longestBlank),
+      )
+
+      expect(
+        longest,
+        `ms with nothing on screen, opening a ${name}`,
+      ).toBeLessThan(100)
+      await page.unroute('**/*')
+    }
+  })
+
   test('a long message wraps inside the screen and shows one marker', async ({
     page,
   }) => {
@@ -747,6 +839,13 @@ test.describe('phone sweep', () => {
         { intervals: [300] },
       )
       .toBe(true)
+
+    const title = await page.locator('main h1').first().boundingBox()
+
+    expect(
+      box?.y ?? 0,
+      'the message is below the title behind the sheet',
+    ).toBeGreaterThanOrEqual((title?.y ?? 0) + (title?.height ?? 0))
 
     for (const name of [/^Save/, 'Cancel']) {
       const button = await dialog.getByRole('button', { name }).boundingBox()

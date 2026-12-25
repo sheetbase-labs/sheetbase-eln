@@ -465,6 +465,7 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
           <RegistryGrid
             label={t('library.stocktake.tableLabel')}
             {...arrange.grid}
+            phoneRows
             columns={columns}
             getRowId={(count) => count.id}
             selectable

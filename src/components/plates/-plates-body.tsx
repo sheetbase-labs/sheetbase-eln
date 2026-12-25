@@ -123,6 +123,7 @@ function PlateRunsTab({
       <RegistryGrid
         label={t('plates.tableLabel')}
         {...grid}
+        phoneRows
         columns={columns}
         getRowId={(r) => r.id}
         selectable
@@ -175,6 +176,7 @@ function PlateWorklistsTab({
       <RegistryGrid
         label={t('plates.worklists.tableLabel')}
         {...grid}
+        phoneRows
         columns={columns}
         getRowId={(w) => w.id}
         selectable

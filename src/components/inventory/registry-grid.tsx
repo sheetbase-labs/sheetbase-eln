@@ -10,6 +10,9 @@ import {
 import { Icon } from '#/components/icons'
 import { useFittedColumns } from './registry-fit'
 import { ListViewMenu } from './list-view-menu'
+import { PhoneRows } from './phone-rows'
+import { usePhone } from '#/lib/use-phone'
+import { Button } from '#/components/ui/button'
 import { useLocalListView } from '#/lib/list-views'
 import type { ListView } from '#/lib/list-views'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
@@ -168,6 +171,9 @@ export interface RegistryGridProps<T extends RowData> {
 
   empty?: ReactNode
 
+  /** On a phone, show two-line rows built from the columns, not the table. */
+  phoneRows?: boolean
+
   rowHeight?: number
 
   rowClassName?: string
@@ -312,7 +318,10 @@ export function RegistryGrid<T extends RowData>({
   fit,
   keepColumns,
   empty,
+  phoneRows = false,
 }: RegistryGridProps<T>) {
+  const phone = usePhone()
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set())
   const view = useGridView(viewProp, sortingProp === undefined && sortableProp)
 
   const sorting = sortingProp ?? view?.sorting
@@ -329,12 +338,17 @@ export function RegistryGrid<T extends RowData>({
     [columns, rows],
   )
 
+  const autoHidden = useMemo(
+    () => uniform.filter((id) => !shown.has(id) && !hidden?.includes(id)),
+    [uniform, shown, hidden],
+  )
+
   const columnVisibility = useMemo<ColumnVisibilityState>(
     () =>
       Object.fromEntries(
-        [...(hidden ?? []), ...uniform].map((id) => [id, false]),
+        [...(hidden ?? []), ...autoHidden].map((id) => [id, false]),
       ),
-    [hidden, uniform],
+    [hidden, autoHidden],
   )
 
   const events = useRegistryEvents({
@@ -555,9 +569,37 @@ export function RegistryGrid<T extends RowData>({
     [exportName, label, view, dropped, rowById, rowLabel],
   )
 
+  const labelOf = (id: string) => {
+    const column = columns.find((c) => c.id === id)
+    const header = column?.header
+
+    return typeof header === 'string' ? header : (column?.meta?.headerTitle ?? id)
+  }
+
+  const showPhoneRows = phoneRows && phone && !isLoading
+
+  const hiddenIds = new Set([...(hidden ?? []), ...autoHidden])
+
   return (
     <RegistryRenderContext value={renderContext}>
+      {showPhoneRows ? (
+        <PhoneRows
+          table={table}
+          label={label}
+          onRowClick={events.onRowClick}
+          hiddenIds={hiddenIds}
+        />
+      ) : null}
       <RegistryTable
+        hidden={showPhoneRows}
+        footer={
+          autoHidden.length > 0 && !phone ? (
+            <HiddenColumns
+              labels={autoHidden.map(labelOf)}
+              onShow={() => setShown(new Set([...shown, ...autoHidden]))}
+            />
+          ) : null
+        }
         table={table}
         gridRef={gridRef}
         rowHeight={rowHeight}
@@ -586,7 +628,11 @@ function RegistryTable<T extends RowData>({
   label,
   onRowClick,
   menu,
+  hidden = false,
+  footer,
 }: {
+  hidden?: boolean
+  footer?: ReactNode
   table: DataGridTableInstance<T>
   gridRef: RefObject<HTMLDivElement | null>
   rowHeight: number
@@ -615,6 +661,7 @@ function RegistryTable<T extends RowData>({
       style={style}
       data-arriving={entering ? '' : undefined}
       className={cn(
+        hidden && 'hidden',
         'group/registry relative flex h-full min-h-0 flex-col [&_[data-pinned]]:shadow-none! [&>*]:min-h-0 [&>*]:flex-1',
         className,
       )}
@@ -661,6 +708,35 @@ function RegistryTable<T extends RowData>({
           />
         </DataGridScrollArea>
       </DataGrid>
+      {footer}
+    </div>
+  )
+}
+
+/**
+ * Columns a list left out because they say nothing in this view (empty, or
+ * the same on every row). Said once, under the table, with a way back.
+ */
+function HiddenColumns({
+  labels,
+  onShow,
+}: {
+  labels: string[]
+  onShow: () => void
+}) {
+  return (
+    <div
+      data-hidden-columns
+      className="flex h-7 flex-none! shrink-0 items-center gap-2 border-t border-border-subtle px-6 text-label text-fg-muted"
+    >
+      <span className="truncate">
+        {t('library.listView.hiddenEmpty', {
+          names: labels.join(', '),
+        })}
+      </span>
+      <Button size="sm" variant="quiet" onClick={onShow}>
+        {t('library.listView.showHidden')}
+      </Button>
     </div>
   )
 }

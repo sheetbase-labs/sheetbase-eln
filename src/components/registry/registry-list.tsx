@@ -201,6 +201,7 @@ function RegistryListTable({
         <RegistryGrid
           label={t('registry.tableLabel')}
           {...grid}
+          phoneRows
           columns={columns}
           getRowId={(entry) => entry.id}
           bulk={bulk}

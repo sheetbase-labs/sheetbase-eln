@@ -27,6 +27,7 @@ export const settings = {
     approveEditAccess: 'Approve edit access',
     deny: 'Deny',
     waitingApproval: 'Waiting for approval',
+    projectColumn: 'Project',
     whoOpenEach: 'Who can open each project.',
     projectAccess: 'Project access',
     addRule: 'Add rule',

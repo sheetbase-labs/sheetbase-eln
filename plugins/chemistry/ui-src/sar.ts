@@ -304,7 +304,7 @@ function render() {
               c.key,
               {
                 text: row.record.title,
-                link: { kind: 'record', id: row.record.id },
+                link: { kind: 'record', id: row.record.id, mono: false },
               },
             ]
           const value = valueFor(row, c.key)

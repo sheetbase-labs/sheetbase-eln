@@ -48,19 +48,23 @@ export function PluginTable({ table }: { table: FrameTable }) {
             <>
               {cell.svg ? (
                 <span
-                  className="inline-block h-14 align-middle [&>svg]:h-full [&>svg]:w-auto"
+                  className="inline-block h-12 align-middle [&>svg]:h-full [&>svg]:w-auto"
                   dangerouslySetInnerHTML={{ __html: cell.svg }}
                 />
               ) : null}
               {cell.image ? (
-                <img src={cell.image} alt="" className="h-14 w-auto" />
+                <img src={cell.image} alt="" className="h-12 w-auto" />
               ) : null}
               {cell.text !== undefined && !cell.link ? cell.text : null}
               {cell.status ? (
                 <Status tone={cell.status.tone}>{cell.status.label}</Status>
               ) : null}
               {cell.link ? (
-                <ObjectLink kind={cell.link.kind} id={cell.link.id}>
+                <ObjectLink
+                  kind={cell.link.kind}
+                  id={cell.link.id}
+                  mono={cell.link.mono ?? true}
+                >
                   {cell.link.label ?? cell.text ?? cell.link.id}
                 </ObjectLink>
               ) : null}
@@ -122,7 +126,7 @@ export function PluginTable({ table }: { table: FrameTable }) {
           columns={columns}
           getRowId={(row) => row.id}
           selectable={false}
-          rowHeight={pictures ? 72 : 33}
+          rowHeight={pictures ? 64 : 33}
           sorting={sort ? [{ id: sort.key, desc: sort.descending }] : []}
           onSortingChange={(updater) => {
             const current = sort

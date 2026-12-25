@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { cn } from '#/lib/utils'
 import {
+  followInPane,
   openBesideOnAlt,
   useWorkspaceNavigation,
 } from '#/components/workspace/workspace-navigation'
@@ -51,6 +52,8 @@ export type RowProps = Omit<
 
   href?: string
 
+  /** With `to`, a plain click runs this instead of leaving the page; the link
+      still opens in a new tab or beside. */
   onClick?: () => void
 
   detail?: string
@@ -149,14 +152,16 @@ export function Row({
       className={frame}
       title={tooltip}
       {...props}
-      onClick={(event) =>
-        openBesideOnAlt(
+      onClick={(event) => {
+        const beside = openBesideOnAlt(
           workspace,
           to,
           event,
           titleAsText.success ? titleAsText.data : undefined,
         )
-      }
+
+        if (!beside && onClick) followInPane(event, onClick)
+      }}
     >
       {body}
     </Link>

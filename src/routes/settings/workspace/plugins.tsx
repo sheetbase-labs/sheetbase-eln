@@ -30,7 +30,14 @@ import { toast } from '#/components/ui/sonner'
 import { Status } from '#/components/ui/status'
 import { Switch } from '#/components/ui/switch'
 import { TableBox } from '#/components/ui/table'
-import { Tooltip } from '#/components/ui/tooltip'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { IconButton } from '#/components/ui/icon-button'
 import { t } from '#/copy'
 import { cn } from '#/lib/utils'
 import type { ExtensionWire } from '#/lib/extensions/client'
@@ -106,29 +113,32 @@ function PluginsHeaderActions({
 }) {
   return (
     <>
-      <Button type="button" variant="secondary" onClick={onDevLink}>
-        {t('plugins.admin.devLink.button')}
-      </Button>
-      <Tooltip content={t('plugins.admin.kitHint')}>
-        <Button
-          variant="secondary"
-          icon="download"
-          nativeButton={false}
+      <DropdownMenu>
+        <DropdownMenuTrigger
           render={
-            <a
-              href="/api/plugins/kit"
-              download
-              aria-label={t('plugins.admin.kit')}
+            <IconButton
+              variant="secondary"
+              icon="more"
+              label={t('plugins.admin.moreLabel')}
             />
           }
-        >
-          {t('plugins.admin.kit')}
-        </Button>
-      </Tooltip>
-      <Button type="button" variant="secondary" onClick={onSigners}>
-        {t('plugins.admin.signers.button')}
-      </Button>
-      <Button type="button" onClick={onAdd}>
+        />
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={onDevLink}>
+            {t('plugins.admin.devLink.button')}
+          </DropdownMenuItem>
+          <DropdownMenuLinkItem
+            icon="download"
+            render={<a href="/api/plugins/kit" download />}
+          >
+            {t('plugins.admin.kit')}
+          </DropdownMenuLinkItem>
+          <DropdownMenuItem onClick={onSigners}>
+            {t('plugins.admin.signers.button')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button type="button" variant="primary" onClick={onAdd}>
         {t('plugins.admin.add')}
       </Button>
     </>

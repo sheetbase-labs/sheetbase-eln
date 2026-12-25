@@ -30,11 +30,16 @@ const RECORD_KIND_ICON = new Map<string, IconName>([
   ['notebook_template', 'template'],
 ])
 
+/** A row of the shared list; a record that can't be opened has no destination. */
+export type RelatedWorkRow = Omit<RelatedWorkItem, 'destination'> & {
+  destination: string | null
+}
+
 export function RelatedWorkList({
   items,
   typeInMeta = false,
 }: {
-  items: RelatedWorkItem[]
+  items: RelatedWorkRow[]
 
   typeInMeta?: boolean
 }) {
@@ -47,7 +52,7 @@ export function RelatedWorkList({
           type={relatedKindLabel(item.kind, item.recordKind)}
           title={item.label}
           meta={item.reason}
-          to={item.destination}
+          to={item.destination ?? undefined}
           typeInMeta={typeInMeta}
           icon={
             item.kind === 'record' && item.recordKind

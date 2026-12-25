@@ -43,6 +43,9 @@ export interface RelationshipRow {
 
   label: string
   otherRecordId: string | null
+
+  /** The kind of record at the other end, where it could be read. */
+  recordKind?: string | null
   state: RelationshipRowState
 
   title: string
@@ -259,6 +262,7 @@ function toRelationshipRow(
     linkType: link.linkType,
     label,
     otherRecordId,
+    recordKind: endpoint?.kind ?? null,
     state,
     title:
       state === 'permission-restricted'

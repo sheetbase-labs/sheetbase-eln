@@ -2,34 +2,98 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { EmptyHint, InspectorSection } from '#/components/record'
-import { RecordLineageList } from '#/components/knowledge/record-lineage-section'
 import { PinnedRelationshipPanel } from '#/components/knowledge/relationship-panel'
-import { Row, RowList } from '#/components/ui/row'
+import { RelatedWorkList } from '#/components/related-work/related-work-panel'
+import type { RelatedWorkRow } from '#/components/related-work/related-work-panel'
 import {
+  buildTableData,
   fetchLineageGraph,
   LINEAGE_MINI_DEPTH,
   lineageDataClient,
+  lineageNodeDestination,
   lineageQueryKeys,
 } from '#/lib/lineage-data'
+import type { LineageGraph, LineageNode } from '#/lib/lineage-data'
 import { useRelationshipTypeLabels } from '#/lib/model-relationships'
 import type { NotebookLink } from '#/lib/notebook-data'
 import { useRelationships } from '#/lib/relationships'
 import type { RelationshipRow } from '#/lib/relationships'
 import { t } from '#/copy'
 
-/** One record, once, with every way it is related to this one. */
-function mergeByRecord(rows: readonly RelationshipRow[]) {
-  const merged = new Map<string, { row: RelationshipRow; labels: string[] }>()
+/** The experiment's own review events: History and the review page cover them. */
+const OWN_EVENTS: ReadonlySet<LineageNode['entityType']> = new Set([
+  'review',
+  'approval',
+  'rejection',
+  'signature',
+])
+
+/** One record, once, as a row of the shared list: its name, its kind, one relation. */
+function directRows(rows: readonly RelationshipRow[]): RelatedWorkRow[] {
+  const seen = new Set<string>()
+  const items: RelatedWorkRow[] = []
 
   for (const row of rows) {
     const key = row.otherRecordId ?? row.linkId
-    const known = merged.get(key)
 
-    if (!known) merged.set(key, { row, labels: [row.label] })
-    else if (!known.labels.includes(row.label)) known.labels.push(row.label)
+    if (seen.has(key)) continue
+    seen.add(key)
+
+    items.push({
+      kind: 'record',
+      id: key,
+      recordKind: row.recordKind ?? null,
+      label: row.title,
+      identifier: row.identifier,
+      reason: row.label,
+      destination: row.destination,
+    })
   }
 
-  return [...merged.values()]
+  return items
+}
+
+/** What the record came from or led to, past the links already listed. */
+function lineageRows(
+  graph: LineageGraph,
+  seedId: string,
+  listed: ReadonlySet<string>,
+): RelatedWorkRow[] {
+  const items = new Map<string, RelatedWorkRow>()
+
+  for (const row of buildTableData(graph)) {
+    const node = graph.nodes.find(
+      (candidate) =>
+        candidate.id === row.id || row.id.startsWith(`${candidate.id}:`),
+    )
+
+    if (
+      !node ||
+      node.id === seedId ||
+      listed.has(node.id) ||
+      items.has(node.id) ||
+      OWN_EVENTS.has(node.entityType) ||
+      !node.accessible
+    )
+      continue
+
+    items.set(node.id, {
+      kind: 'record',
+      id: node.id,
+      recordKind: node.kind,
+      label: node.title,
+      identifier: node.identifier,
+      reason:
+        row.direction === 'upstream'
+          ? t('notebook.notebookPage.cameFrom')
+          : row.direction === 'downstream'
+            ? t('notebook.notebookPage.ledTo')
+            : t('notebook.notebookPage.linkedTo'),
+      destination: lineageNodeDestination(node),
+    })
+  }
+
+  return [...items.values()]
 }
 
 /**
@@ -71,20 +135,15 @@ export function RecordLinksSection({
     enabled: !isHistorical,
   })
 
-  const direct = useMemo(
-    () => mergeByRecord([...outgoing, ...incoming]),
-    [outgoing, incoming],
-  )
+  const rows = useMemo(() => {
+    const direct = directRows([...outgoing, ...incoming])
+    const listed = new Set(direct.map((item) => item.id))
 
-  const listed = useMemo(
-    () =>
-      new Set(
-        direct.flatMap(({ row }) =>
-          row.otherRecordId ? [row.otherRecordId] : [],
-        ),
-      ),
-    [direct],
-  )
+    return [
+      ...direct,
+      ...(lineage.data ? lineageRows(lineage.data, recordId, listed) : []),
+    ]
+  }, [outgoing, incoming, lineage.data, recordId])
 
   if (isHistorical)
     return (
@@ -104,37 +163,10 @@ export function RecordLinksSection({
     <InspectorSection title={t('notebook.notebookPage.linksTitle')}>
       {isLoading ? (
         <EmptyHint>{t('notebook.notebookPage.loadingLinks')}</EmptyHint>
-      ) : direct.length === 0 && !lineage.data ? (
+      ) : rows.length === 0 ? (
         <EmptyHint>{t('notebook.notebookPage.noLinkedRecordsIn')}</EmptyHint>
       ) : (
-        <div className="flex flex-col gap-2">
-          {direct.length > 0 ? (
-            <RowList>
-              {direct.map(({ row, labels }) => (
-                <Row
-                  key={row.linkId}
-                  href={row.destination ?? undefined}
-                  title={
-                    <span className="mono font-medium">
-                      {row.identifier ?? row.title}
-                    </span>
-                  }
-                  meta={[row.identifier ? row.title : null, ...labels]
-                    .filter(Boolean)
-                    .join(' · ')}
-                />
-              ))}
-            </RowList>
-          ) : null}
-          {lineage.data ? (
-            <RecordLineageList
-              graph={lineage.data}
-              seedRecordId={recordId}
-              exclude={listed}
-              hideEmpty
-            />
-          ) : null}
-        </div>
+        <RelatedWorkList items={rows} typeInMeta />
       )}
       {adder}
     </InspectorSection>

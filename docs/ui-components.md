@@ -71,6 +71,7 @@ Find the piece here before writing any layout. If it falls short, extend it in i
 | `form-label`       | Field for a form field, Choice for a checkbox or radio                                                                                |
 | `description-list` | DescriptionList, or StatList for figures with the label above                                                                         |
 | `raw-link`         | Link from the router, or ObjectLink for a record                                                                                      |
+| `record-link`      | ObjectLink (or objectLinkClass on a router Link that needs a search param)                                                            |
 | `segmented`        | Tabs variant="segment"                                                                                                                |
 | `skeleton`         | Skeleton or TableSkeleton                                                                                                             |
 | `load-error`       | ListLoadError (or Notice tone="bad" with an action)                                                                                   |

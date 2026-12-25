@@ -28,7 +28,7 @@ import {
 } from '#/lib/workspace-general'
 import { t } from '#/copy'
 
-const PREVIEW_ROWS = 5
+const PREVIEW_ROWS = 10
 const PREVIEW_COLUMNS = 6
 
 interface PreviewField {

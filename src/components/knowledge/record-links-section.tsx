@@ -28,6 +28,8 @@ const OWN_EVENTS: ReadonlySet<LineageNode['entityType']> = new Set([
   'signature',
 ])
 
+const NO_LINKS: NotebookLink[] = []
+
 /** One record, once, as a row of the shared list: its name, its kind, one relation. */
 function directRows(rows: readonly RelationshipRow[]): RelatedWorkRow[] {
   const seen = new Set<string>()
@@ -97,7 +99,7 @@ function lineageRows(
 }
 
 /**
- * The Links section of a notebook record: what it is linked to and what it
+ * The Links section of a record: what it is linked to and what it
  * descends from, each linked record on one line with how it is related.
  * Adding a link sits at the foot of the section. Historical revisions show the
  * snapshot taken at the time instead.
@@ -105,19 +107,23 @@ function lineageRows(
 export function RecordLinksSection({
   recordId,
   sourceModelKey,
-  isHistorical,
-  pinnedLinks,
+  isHistorical = false,
+  pinnedLinks = NO_LINKS,
   pinnedPills,
   adder,
+  limit,
 }: {
   recordId: string
   sourceModelKey?: string
-  isHistorical: boolean
-  pinnedLinks: NotebookLink[]
+  isHistorical?: boolean
+  pinnedLinks?: NotebookLink[]
 
   /** Counts by kind, for a historical revision. */
   pinnedPills?: React.ReactNode
-  adder: React.ReactNode
+  adder?: React.ReactNode
+
+  /** Show this many links, with a button for the rest. */
+  limit?: number
 }) {
   const typeLabels = useRelationshipTypeLabels(sourceModelKey)
 
@@ -166,7 +172,7 @@ export function RecordLinksSection({
       ) : rows.length === 0 ? (
         <EmptyHint>{t('notebook.notebookPage.noLinkedRecordsIn')}</EmptyHint>
       ) : (
-        <RelatedWorkList items={rows} typeInMeta />
+        <RelatedWorkList items={rows} typeInMeta limit={limit} />
       )}
       {adder}
     </InspectorSection>

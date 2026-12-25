@@ -158,6 +158,9 @@ test('TRAIL-01 an experiment page shows its trail whole, so a click on it never 
 test('CORE-24 a dataset names the experiment that used it, and the link opens it', async ({
   page,
 }) => {
+  // Links sit in the side panel, which needs a wide window; on a narrow one
+  // the same panel opens from the More menu.
+  await page.setViewportSize({ width: 1440, height: 900 })
   await open(page, `/datasets/00000000-0000-4000-8000-000000000381`)
   await expect(
     page.getByRole('heading', {
@@ -169,8 +172,11 @@ test('CORE-24 a dataset names the experiment that used it, and the link opens it
 
   // The page keeps filling in for a second or two after its title shows, and a
   // click that lands while a part of it is drawn again is lost. Click the link
-  // the dataset's relationships name, and click again until it takes.
-  const link = page.locator(`a[href="/experiments/${experiment}"]`).first()
+  // in the dataset's Links, and click again until it takes.
+  const link = page
+    .locator('[data-local-inspector]')
+    .locator(`a[href="/experiments/${experiment}"]`)
+    .first()
 
   await expect(link).toBeVisible()
   await expect(async () => {

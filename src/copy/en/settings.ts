@@ -1847,26 +1847,8 @@ export const settings = {
     from: '{title} (from {extensionKey})',
     extensionsHeading: 'Extensions',
   },
-  knowledgeRecordLineageSection: {
-    lineageLinksYet: 'No lineage links yet',
-    lineage: 'Lineage',
-    loadingLineage: 'Loading lineage…',
-    couldLoadLineage: 'Couldn’t load lineage.',
-    direction: {
-      upstream: 'Comes before',
-      downstream: 'Comes after',
-      bidirectional: 'Both ways',
-    },
-  },
   knowledgeRelationshipPanel: {
-    linked: 'Linked {createdAt}{createdBy}{dupes}',
-    identicalLinksCollapsed:
-      '{duplicateCount} identical links collapsed into one row',
-    identicalLinksAria: '{duplicateCount} identical links',
-    outgoingHeading: 'Outgoing ({length})',
-    incomingHeading: 'Incoming ({length})',
     relationships: 'Relationships',
-    loadingRelationships: 'Loading relationships…',
   },
   shortcutsShortcutsDialog: {
     panesWorkspaces: 'Panes and workspaces',

@@ -1,0 +1,99 @@
+.editor-frame {
+  border: 1px solid var(--sb-border, #ccc);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--sb-surface, #fff);
+}
+.editor-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px;
+  /* The frame hides the rule in front of the first group of each row. */
+  margin-left: -9px;
+  border-bottom: 1px solid var(--sb-border, #ccc);
+}
+.editor-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-left: 8px;
+  border-left: 1px solid var(--sb-border, #ccc);
+}
+.editor-spacer + .editor-group {
+  border-left-color: transparent;
+}
+.editor-spacer {
+  flex: 1;
+}
+.editor-tools button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sb-muted, #666);
+  cursor: pointer;
+}
+.editor-tools button:hover {
+  color: var(--sb-fg, #1d1d1f);
+  background: color-mix(in srgb, var(--sb-fg, #1d1d1f) 6%, transparent);
+}
+.editor-tools button[aria-pressed='true'] {
+  color: var(--sb-fg, #1d1d1f);
+  background: color-mix(in srgb, var(--sb-fg, #1d1d1f) 12%, transparent);
+}
+.editor-tools button:focus-visible {
+  outline: 2px solid var(--sb-focus, var(--sb-primary, #2563eb));
+  outline-offset: -2px;
+}
+.editor-canvas {
+  position: relative;
+  height: 340px;
+}
+/* The library paints the drawing on white. */
+[data-theme='dark'] .editor-canvas {
+  background: #1a1a1a;
+}
+
+@media (max-width: 640px) {
+  .editor-tools button {
+    min-width: 36px;
+    height: 36px;
+  }
+  .editor-tools {
+    margin-left: 0;
+  }
+  .editor-group {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* The structure search page: the same edges as the title above it. */
+.search-page {
+  padding: 16px 24px;
+}
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1080px;
+}
+.search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 767px) {
+  .search-page {
+    padding: 12px 16px;
+  }
+}

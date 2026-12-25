@@ -63,3 +63,38 @@ test('PLUG-03 the SAR page loads, a select shades a measurement, and a compound 
   await link.click()
   await expect(page).toHaveURL(/\/records\//)
 })
+
+// Drawing is on a canvas, so this follows a person's own clicks: pick a ring,
+// put it down, choose the kind of match and search.
+test('PLUG-04 a drawn structure is searched for from the structure search page', async ({
+  page,
+}) => {
+  await open(page, '/plugins/chemistry/structure-search')
+
+  const frame = page.frameLocator('iframe')
+  const search = frame.getByRole('button', { name: 'Search', exact: true })
+
+  // Nothing drawn: it says so and stays.
+  await search.click({ timeout: 30_000 })
+  await expect(frame.getByRole('alert')).toHaveText('Draw a structure first.')
+
+  const ring = frame.getByRole('button', { name: 'Benzene ring' })
+
+  await ring.click()
+  await expect(ring).toHaveAttribute('aria-pressed', 'true')
+  await frame
+    .getByLabel('Structure drawing')
+    .click({ position: { x: 160, y: 150 } })
+  await expect(frame.getByRole('alert')).toHaveText('')
+
+  await frame.getByRole('radio', { name: 'Contains' }).press('ArrowRight')
+  await expect(frame.getByRole('radio', { name: 'Similar' })).toBeChecked()
+  await search.click()
+
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get('q'))
+    .toBe('sim:c1ccccc1')
+  await expect(
+    page.getByText('Results for “sim:c1ccccc1”').first(),
+  ).toBeVisible()
+})

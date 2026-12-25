@@ -6,6 +6,7 @@
     "build": "sheetbase-plugin-ui build .."
   },
   "dependencies": {
+    "@hugeicons/core-free-icons": "4.4.0",
     "openchemlib": "9.25.2"
   },
   "devDependencies": {

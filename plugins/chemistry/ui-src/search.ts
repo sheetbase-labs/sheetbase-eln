@@ -1,37 +1,47 @@
-import { app, molfileOf, OCL, pictureSvg, readStructure } from './common'
+import { app, readStructure } from './common'
+import { structureEditor } from './editor'
 
 // A page: draw a structure, then go to the search with it as a query.
 const root = app()
+document.body.classList.add('search-page')
 root.innerHTML = `
-  <div class="col">
-    <div id="canvas" class="canvas"></div>
-    <div class="row buttons">
-      <span data-sb-button="Contains this" data-primary id="sub"></span>
-      <span data-sb-button="Looks like this" id="sim"></span>
+  <div class="search">
+    <div id="editor"></div>
+    <div class="search-actions">
+      <span id="mode"></span>
+      <span data-sb-button="Search" data-primary id="go"></span>
+      <span id="error" class="err" role="alert"></span>
     </div>
-    <div class="muted">Draw part of a structure (or a whole one) and find the compounds in your registries that contain it or look like it.</div>
-    <div id="error" class="err" role="alert"></div>
   </div>`
 sheetbase.ui.buttons(root)
-const canvas = new OCL.CanvasEditor(
-  root.querySelector<HTMLElement>('#canvas')!,
-  {
-    initialMode: 'molecule',
-  },
-)
-void pictureSvg
+
+const mode = sheetbase.ui.segment({
+  label: 'Kind of match',
+  options: [
+    { value: 'sub', label: 'Contains' },
+    { value: 'sim', label: 'Similar' },
+  ],
+})
+root.querySelector('#mode')!.replaceWith(mode)
+
+const canvas = structureEditor(root.querySelector<HTMLElement>('#editor')!)
 const error = root.querySelector<HTMLElement>('#error')!
 
-function go(mode: 'sub' | 'sim') {
+root.querySelector('#editor')!.addEventListener('pointerup', () => {
+  error.textContent = ''
+})
+
+root.querySelector('#go')!.addEventListener('click', () => {
   const molecule = canvas.getMolecule()
+
   if (molecule.getAllAtoms() === 0 || !readStructure(molecule.toMolfile())) {
     error.textContent = 'Draw a structure first.'
+
     return
   }
   error.textContent = ''
-  const molfile = molfileOf(molecule.toMolfile())!
-  sheetbase.navigate(`/search?q=${encodeURIComponent(`${mode}:${molfile}`)}`)
-}
-root.querySelector('#sub')!.addEventListener('click', () => go('sub'))
-root.querySelector('#sim')!.addEventListener('click', () => go('sim'))
-sheetbase.onContext(() => sheetbase.resize(620))
+  // SMILES, not a molfile: it reads as a query and fits in an address.
+  const query = `${mode.value}:${molecule.toIsomericSmiles()}`
+
+  sheetbase.navigate(`/search?q=${encodeURIComponent(query)}`)
+})

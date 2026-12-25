@@ -1,4 +1,5 @@
-import { app, facts, molfileOf, OCL, pictureSvg, readStructure } from './common'
+import { app, facts, molfileOf, pictureSvg, readStructure } from './common'
+import { structureEditor } from './editor'
 
 // A structure field's input: a picture, a drawing tool, and a box for SMILES.
 const root = app()
@@ -16,7 +17,7 @@ root.innerHTML = `
     </div>
     <div id="error" class="err" role="alert"></div>
     <div id="editor" class="editor" hidden>
-      <div id="canvas" class="canvas"></div>
+      <div id="canvas"></div>
       <div class="row buttons">
         <span data-sb-button="Use drawing" data-primary id="done"></span>
         <span data-sb-button="Cancel" id="cancel"></span>
@@ -36,7 +37,7 @@ const removeButton = $<HTMLButtonElement>('remove')
 const smilesBox = $<HTMLInputElement>('smiles')
 
 let value = ''
-let canvas: InstanceType<typeof OCL.CanvasEditor> | null = null
+let canvas: ReturnType<typeof structureEditor> | null = null
 
 function show() {
   const molecule = readStructure(value)
@@ -50,7 +51,7 @@ function show() {
   }
   drawButton.textContent = molecule ? 'Change' : 'Draw'
   removeButton.hidden = !molecule
-  sheetbase.resize(editorBox.hidden ? document.body.scrollHeight : 520)
+  sheetbase.resize(document.body.scrollHeight)
 }
 
 function take(text: string) {
@@ -73,16 +74,17 @@ function take(text: string) {
 function closeEditor() {
   canvas?.destroy()
   canvas = null
+  canvasHost.innerHTML = ''
   editorBox.hidden = true
   show()
 }
 
 drawButton.addEventListener('click', () => {
   editorBox.hidden = false
-  canvas = new OCL.CanvasEditor(canvasHost, { initialMode: 'molecule' })
+  canvas = structureEditor(canvasHost)
   const molecule = readStructure(value)
   if (molecule) canvas.setMolecule(molecule)
-  sheetbase.resize(560)
+  sheetbase.resize(document.body.scrollHeight)
 })
 $('done').addEventListener('click', () => {
   const molecule = canvas?.getMolecule()

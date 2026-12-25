@@ -314,19 +314,32 @@ describe('RevisionDocumentReview', () => {
             byteSize: 2048,
           },
         },
+        {
+          id: 'block-protocol',
+          type: 'protocol_reference',
+          order: 7,
+          version: 1,
+          payloadSchemaVersion: 1,
+          payload: {
+            protocolTitle: 'Depth-filter clarification screen',
+            protocolIdentifier: 'PRT-021',
+            approvalStatus: 'active',
+          },
+        },
       ],
     }
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     renderDocument(<RevisionDocumentReview after={frozen} before={after} />)
 
-    expect(
-      screen.getByText(/no frozen Sheet evidence for this block/i),
-    ).toBeTruthy()
+    expect(screen.getByText(/weren’t saved with the submission/i)).toBeTruthy()
     expect(screen.getByText('Media type')).toBeTruthy()
     expect(screen.getByText('text/csv')).toBeTruthy()
+    expect(screen.getByText('Protocol, as submitted')).toBeTruthy()
+    expect(screen.getByText('Active')).toBeTruthy()
+    expect(screen.queryByText(/protocol_reference, as submitted/)).toBeNull()
     expect(
-      screen.getAllByText(/A frozen revision never loads live content/i).length,
+      screen.getAllByText(/This is the copy sent for review/i).length,
     ).toBeGreaterThan(0)
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()

@@ -32,6 +32,13 @@ describe('display time zone', () => {
     )
   })
 
+  it('writes London winter time as GMT, never GMT+0', () => {
+    setDisplayTimeZone('Europe/London')
+    expect(
+      formatNotebookDateTime('2026-12-25T08:30:00.000Z', { zone: true }),
+    ).toBe('25 Dec 2026, 08:30 GMT')
+  })
+
   it('formats dates on the display zone’s calendar day', () => {
     setDisplayTimeZone('Pacific/Auckland')
     expect(formatInstant(INSTANT, { day: 'numeric', month: 'short' })).toBe(

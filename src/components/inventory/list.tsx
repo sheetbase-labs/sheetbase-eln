@@ -137,11 +137,15 @@ export function MoreListActions({ children }: { children: React.ReactNode }) {
   useLayoutEffect(() => {
     if (!root) return
 
+    // A page that brings its own "..." menu holds its secondary actions
+    // there, so a second menu beside it would only repeat it.
     const measure = () =>
       setCount(
-        [...root.querySelectorAll<HTMLElement>(SECONDARY_ACTION)].filter(
-          (el) => getComputedStyle(el).display !== 'none',
-        ).length,
+        root.querySelector('[data-list-menu]')
+          ? 0
+          : [...root.querySelectorAll<HTMLElement>(SECONDARY_ACTION)].filter(
+              (el) => getComputedStyle(el).display !== 'none',
+            ).length,
       )
 
     measure()

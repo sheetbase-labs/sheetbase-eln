@@ -1,3 +1,4 @@
+import { replaceEqualDeep } from '@tanstack/react-router'
 import { describe, expect, it } from 'vitest'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 
@@ -65,6 +66,18 @@ describe('filter URL value', () => {
   it('reads the value whether the router handed it over parsed or as text', () => {
     const encoded = encodeFilter(tree)
     expect(decodeFilter(JSON.stringify(encoded))).toEqual(decodeFilter(encoded))
+  })
+
+  it('reads a changed value after the router merges it with the last one', () => {
+    const picked = (v: string) => ({
+      g: 'AND',
+      k: [{ f: 'status', o: 'eq', v }],
+    })
+
+    const merged = replaceEqualDeep(picked('stored'), picked('released'), true)
+
+    expect(decodeFilter(merged)).toEqual(decodeFilter(picked('released')))
+    expect(decodeFilter(merged)).toBeDefined()
   })
 
   it('drops links it cannot trust rather than breaking the page', () => {

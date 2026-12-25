@@ -248,7 +248,11 @@ describe('dataset detail tab search parameter', () => {
 
     expect(screen.queryByText('Open all rows')).toBeNull()
     expect(screen.getByText('Checks')).toBeTruthy()
-    expect(screen.getByText('None open')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'No value flags, nothing out of limits, no missing units.',
+      ),
+    ).toBeTruthy()
   })
 
   it('says so when the dataset has no rows yet', async () => {

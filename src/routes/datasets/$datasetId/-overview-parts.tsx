@@ -171,6 +171,35 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
   )
 }
 
+function checkItems(
+  dataset: DatasetListRow,
+): [React.ReactNode, React.ReactNode][] {
+  // The header colours the problem from datasetValidation; the checks use the
+  // same tone so one problem is never red in one place and amber in another.
+  const tone = datasetValidation(dataset).tone
+
+  const flagged = (value: React.ReactNode, none: string) =>
+    value ? <Status tone={tone}>{value}</Status> : none
+
+  return [
+    [
+      t('data.datasetOverview.valueFlags'),
+      flagged(dataset.issues, t('data.datasetOverview.noneOpen')),
+    ],
+    [
+      t('data.datasetOverview.outOfLimits'),
+      flagged(dataset.outOfRange, t('data.datasetOverview.none')),
+    ],
+    [
+      t('data.datasetOverview.missingUnits'),
+      flagged(
+        dataset.missingUnitFields.join(', '),
+        t('data.datasetOverview.none'),
+      ),
+    ],
+  ]
+}
+
 export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
   const imports = useQuery({
     queryKey: importQueryKeys.imports(dataset.uuid),
@@ -180,36 +209,13 @@ export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
   const last = imports.data?.at(0)
   const lastRow = last ? toDatasetImportRow(last) : null
 
-  // The header colours the problem from datasetValidation; the checks use the
-  // same tone so one problem is never red in one place and amber in another.
-  const checkTone = datasetValidation(dataset).tone
+  const clear =
+    !dataset.issues &&
+    !dataset.outOfRange &&
+    dataset.missingUnitFields.length === 0
 
-  const items: [React.ReactNode, React.ReactNode][] = [
-    [
-      t('data.datasetOverview.valueFlags'),
-      dataset.issues ? (
-        <Status tone={checkTone}>{dataset.issues}</Status>
-      ) : (
-        t('data.datasetOverview.noneOpen')
-      ),
-    ],
-    [
-      t('data.datasetOverview.outOfLimits'),
-      dataset.outOfRange ? (
-        <Status tone={checkTone}>{dataset.outOfRange}</Status>
-      ) : (
-        t('data.datasetOverview.none')
-      ),
-    ],
-    [
-      t('data.datasetOverview.missingUnits'),
-      dataset.missingUnitFields.length ? (
-        <Status tone={checkTone}>{dataset.missingUnitFields.join(', ')}</Status>
-      ) : (
-        t('data.datasetOverview.none')
-      ),
-    ],
-  ]
+  // Three rows that all say "None" are one line when nothing needs a look.
+  const items = clear ? [] : checkItems(dataset)
 
   if (lastRow)
     items.push([
@@ -231,7 +237,8 @@ export function DatasetChecks({ dataset }: { dataset: DatasetListRow }) {
       title={t('data.datasetOverview.checks')}
       count={dataset.issues || undefined}
     >
-      <DescriptionList items={items} />
+      {clear ? <Muted>{t('data.datasetOverview.allClear')}</Muted> : null}
+      {items.length ? <DescriptionList items={items} /> : null}
       {dataset.issues ? <DatasetIssueActions dataset={dataset} /> : null}
     </Section>
   )

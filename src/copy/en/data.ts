@@ -655,6 +655,7 @@ export const data = {
     checks: 'Checks',
     valueFlags: 'Value flags',
     noneOpen: 'None open',
+    allClear: 'No value flags, nothing out of limits, no missing units.',
     outOfLimits: 'Out of limits',
     missingUnits: 'Missing units',
     none: 'None',

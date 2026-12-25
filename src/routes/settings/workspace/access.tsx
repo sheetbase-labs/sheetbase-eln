@@ -13,7 +13,7 @@ import {
   projectOption,
 } from '#/components/record-picker/entity-options'
 import { Select } from '#/components/ui/select'
-import { Muted, Section } from '#/components/ui/layout'
+import { DescriptionList, Muted, Section } from '#/components/ui/layout'
 import {
   Dialog,
   DialogBody,
@@ -24,6 +24,15 @@ import {
 } from '#/components/ui/dialog'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
+import { usePhone } from '#/lib/use-phone'
 import { toast } from '#/components/ui/sonner'
 import {
   SettingsBody,
@@ -69,6 +78,8 @@ const columns = [
   { key: 'can_view', label: t('common.actions.view') },
   { key: 'client_portal', label: t('settings.access.clientPortal') },
 ] as const
+
+type AccessKey = (typeof columns)[number]['key']
 
 function useProjectAccessRules() {
   const { context } = Route.useRouteContext()
@@ -416,7 +427,7 @@ function AccessProjects({
   'rules' | 'projects' | 'visibleProjects' | 'permissions' | 'groupFilter'
 > & { onEdit: (rule: ProjectAccessRule) => void }) {
   return (
-    <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
+    <div className="shrink-0 overflow-x-auto">
       <AccessMatrix
         projects={visibleProjects}
         rules={rules.data ?? []}
@@ -465,6 +476,8 @@ function AccessMatrix({
   onRetry: () => void
   onEdit: (rule: ProjectAccessRule) => void
 }) {
+  const phone = usePhone()
+
   if (failed) {
     return (
       <SettingsBody>
@@ -484,57 +497,113 @@ function AccessMatrix({
 
   if (!projects.length) return null
 
-  const matrixColumns: RegistryColumn<(typeof projects)[number]>[] = [
-    { id: 'project', header: 'Project', cell: ({ row }) => row.original.title },
-    ...columns.map((column): RegistryColumn<(typeof projects)[number]> => ({
-      id: column.key,
-      header: column.label,
-      cell: ({ row }) => {
-        const activeRules = rules.filter(
-          (rule) =>
-            rule.project_id === row.original.id &&
-            rule[column.key] &&
-            (!groupFilter || rule.group_id === groupFilter),
-        )
-
-        if (!activeRules.length) return '—'
-        const editable = permissions?.get(row.original.id)?.can_manage
-
-        return (
-          <span
-            className="block max-w-36 truncate"
-            title={activeRules.map((rule) => rule.principal_name).join(', ')}
-          >
-            {activeRules.map((rule, index) => (
-              <span key={rule.id}>
-                {index ? ', ' : ''}
-                {editable ? (
-                  <button
-                    className="text-left hover:underline focus-visible:outline focus-visible:outline-2"
-                    onClick={() => onEdit(rule)}
-                  >
-                    {rule.principal_name}
-                  </button>
-                ) : (
-                  rule.principal_name
-                )}
-              </span>
-            ))}
-          </span>
-        )
-      },
-    })),
-  ]
-
-  return (
-    <RegistryGrid
-      label={t('settings.access.projectAccessMatrix')}
-      rows={projects}
-      columns={matrixColumns}
-      getRowId={(project) => project.id}
-      selectable={false}
+  const names = (project: (typeof projects)[number], key: AccessKey) => (
+    <RuleNames
+      rules={rules.filter(
+        (rule) =>
+          rule.project_id === project.id &&
+          rule[key] &&
+          (!groupFilter || rule.group_id === groupFilter),
+      )}
+      onEdit={
+        permissions?.get(project.id)?.can_manage
+          ? (rule) => onEdit(rule)
+          : undefined
+      }
     />
   )
+
+  if (phone) {
+    return (
+      <ul
+        aria-label={t('settings.access.projectAccessMatrix')}
+        className="m-0 list-none p-0"
+      >
+        {projects.map((project) => (
+          <li
+            key={project.id}
+            className="flex flex-col gap-1.5 border-b border-border-subtle px-4 py-3"
+          >
+            <span className="text-body font-medium">{project.title}</span>
+            <DescriptionList
+              className="gap-y-1"
+              labelWidth={72}
+              items={columns.flatMap((column): [string, React.ReactNode][] =>
+                rules.some(
+                  (rule) => rule.project_id === project.id && rule[column.key],
+                )
+                  ? [[column.label, names(project, column.key)]]
+                  : [],
+              )}
+            />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  // A column nobody uses in any project says nothing, so it stays out.
+  const used = columns.filter((column) =>
+    rules.some((rule) => rule[column.key]),
+  )
+
+  return (
+    <Table aria-label={t('settings.access.projectAccessMatrix')}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('settings.access.projectColumn')}</TableHead>
+          {used.map((column) => (
+            <TableHead key={column.key}>{column.label}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {projects.map((project) => (
+          <TableRow key={project.id}>
+            <TableCell className="whitespace-normal py-1.5 align-top font-medium">
+              {project.title}
+            </TableCell>
+            {used.map((column) => (
+              <TableCell
+                key={column.key}
+                className="whitespace-normal py-1.5 align-top"
+              >
+                {names(project, column.key)}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+/** Who a set of rules names, in full. Each name opens its rule to edit. */
+function RuleNames({
+  rules,
+  onEdit,
+}: {
+  rules: ProjectAccessRule[]
+  onEdit?: (rule: ProjectAccessRule) => void
+}) {
+  if (!rules.length) return '—'
+
+  return rules.map((rule, index) => (
+    <span key={rule.id}>
+      {index ? ', ' : ''}
+      {onEdit ? (
+        <button
+          type="button"
+          className="text-left hover:underline focus-visible:outline focus-visible:outline-2"
+          onClick={() => onEdit(rule)}
+        >
+          {rule.principal_name}
+        </button>
+      ) : (
+        rule.principal_name
+      )}
+    </span>
+  ))
 }
 
 function AccessRequestDecision({

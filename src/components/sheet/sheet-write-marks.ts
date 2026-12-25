@@ -118,5 +118,17 @@ export function useCellWriteMarks() {
     [writes],
   )
 
-  return { track, writeFor, pending }
+  // The refused writes. The same list until one fails, is retried or is
+  // replaced, so a screen drawing them is not redrawn as other saves come and go.
+  const failedList = pending.filter((write) => write.state === 'failed')
+  const failedSignature = failedList.map((w) => `${w.key}=${w.after}`).join()
+  const [failed, setFailed] = useState(failedList)
+  const [seen, setSeen] = useState(failedSignature)
+
+  if (seen !== failedSignature) {
+    setSeen(failedSignature)
+    setFailed(failedList)
+  }
+
+  return { track, writeFor, pending, failed }
 }

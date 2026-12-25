@@ -3,7 +3,7 @@ import { expect, test } from 'playwright/test'
 import {
   DESIGN_USER,
   open,
-  signIn,
+  signInAsNewPerson,
   uniqueName,
   waitForHydration,
   withAdminDb,
@@ -39,7 +39,8 @@ test('BG-01 archiving 60 samples runs in the background, shows in the bell, and 
     await db.query('COMMIT')
   })
 
-  await signIn(page)
+  // A person of their own, so the tray holds only this journey's work.
+  const person = await signInAsNewPerson(page)
   await open(page, '/samples')
   await waitForHydration(page)
 
@@ -73,7 +74,8 @@ test('BG-01 archiving 60 samples runs in the background, shows in the bell, and 
 
   await withAdminDb(async (db) => {
     const { rows: found } = await db.query(
-      `SELECT state, total, done_count, failed_count FROM api.background_tasks WHERE kind = 'archive' ORDER BY created_at DESC LIMIT 1`,
+      `SELECT state, total, done_count, failed_count FROM api.background_tasks WHERE kind = 'archive' AND started_by_user_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      [person.id],
     )
 
     expect(found[0]).toMatchObject({
@@ -97,7 +99,8 @@ test('BG-01 archiving 60 samples runs in the background, shows in the bell, and 
       async () =>
         withAdminDb(async (db) => {
           const { rows: back } = await db.query(
-            `SELECT count(*)::int AS n FROM api.background_tasks WHERE undo_of_task_id IS NOT NULL AND state = 'done'`,
+            `SELECT count(*)::int AS n FROM api.background_tasks WHERE undo_of_task_id IS NOT NULL AND state = 'done' AND started_by_user_id = $1`,
+            [person.id],
           )
 
           return back[0].n

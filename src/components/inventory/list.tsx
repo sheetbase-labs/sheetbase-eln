@@ -667,7 +667,7 @@ export type MobileItem = {
 
 /** The one phone row: every list on a phone looks like this. */
 export const PHONE_ROW_CLASS =
-  'flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-0.5 border-0 border-b border-border-subtle bg-transparent px-3 py-1.5 text-left text-body text-fg no-underline hover:bg-row-hover hover:text-fg hover:no-underline active:bg-nav-selected [&_a]:no-underline [&_a]:decoration-transparent'
+  'flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-0.5 border-0 border-b border-border-subtle bg-transparent px-3 py-1.5 text-left text-body text-fg no-underline hover:bg-row-hover hover:text-fg hover:no-underline active:bg-nav-selected [&_a]:no-underline! [&_a]:decoration-transparent!'
 
 export function MobileList({
   items,

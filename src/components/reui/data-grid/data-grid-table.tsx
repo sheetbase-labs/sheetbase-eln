@@ -32,7 +32,7 @@ import type {
   DataGridTableInstance,
 } from '#/components/reui/data-grid/data-grid'
 import { flexRender, Subscribe } from '@tanstack/react-table'
-import type { Cell, Column, Header, Row } from '@tanstack/react-table'
+import type { Cell, Column, Header, Row, RowData } from '@tanstack/react-table'
 import { cn } from '#/lib/utils'
 
 import {
@@ -842,7 +842,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
               table
                 .getVisibleLeafColumns()
                 .some((column) => column.columnDef.meta?.grow)
-            ? { minWidth: table.getTotalSize() }
+            ? { minWidth: fixedMinWidth(table) }
             : undefined
       }
     >
@@ -887,6 +887,27 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
       {children}
     </table>
   )
+}
+
+/** The least width a name column keeps before the table scrolls. */
+const GROW_MIN_PX = 224
+
+/**
+ * A fixed table needs its columns' widths, except the name column, which is
+ * only given what the others leave: it counts for no more than its minimum,
+ * so a wide name does not push out columns that would otherwise fit.
+ */
+function fixedMinWidth<T extends RowData>(table: DataGridTableInstance<T>) {
+  return table
+    .getVisibleLeafColumns()
+    .reduce(
+      (sum, column) =>
+        sum +
+        (column.columnDef.meta?.grow
+          ? Math.min(column.getSize(), GROW_MIN_PX)
+          : column.getSize()),
+      0,
+    )
 }
 
 function DataGridTableViewport({

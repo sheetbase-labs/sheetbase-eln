@@ -104,14 +104,14 @@ export function PhoneRows<T extends RowData>({
               )}
             >
               <span className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-body font-medium [&_a]:text-fg [&_a]:no-underline">
+                <span className="min-w-0 flex-1 truncate text-body font-medium [&_a]:text-fg [&_a]:no-underline!">
                   {cellOf(row, slots.name)}
                 </span>
                 {status ? (
                   <span className="shrink-0 text-label">{status}</span>
                 ) : null}
               </span>
-              <span className="flex min-w-0 items-center gap-1.5 truncate text-label text-fg-muted [&_a]:text-fg-muted [&_a]:no-underline">
+              <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-label text-fg-muted [&_a]:text-fg-muted [&_a]:no-underline!">
                 {slots.id ? (
                   <span className="mono shrink-0">{cellOf(row, slots.id)}</span>
                 ) : null}
@@ -122,9 +122,7 @@ export function PhoneRows<T extends RowData>({
                     // last fact gives way.
                     className={cn(
                       'flex items-center gap-1.5',
-                      index > 0 && index === shown.length - 1
-                        ? 'min-w-0'
-                        : 'shrink-0',
+                      index === shown.length - 1 ? 'min-w-0' : 'shrink-0',
                     )}
                   >
                     {slots.id || index > 0 ? <span aria-hidden>·</span> : null}

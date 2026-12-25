@@ -42,7 +42,12 @@ import { Checkbox } from '#/components/ui/checkbox'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import type { BulkSelection } from './bulk-selection'
-import { compareCells, isBand, uniformColumnIds } from './registry-grid-data'
+import {
+  compareCells,
+  isBand,
+  sizedFromContent,
+  uniformColumnIds,
+} from './registry-grid-data'
 import type { RegistryColumn, RegistryRow } from './registry-grid-data'
 import {
   useLinkedRegistrySelection,
@@ -412,7 +417,8 @@ export function RegistryGrid<T extends RowData>({
 
   const allColumns = useMemo<RegistryColumn<RegistryRow<T>>[]>(() => {
     // SAFETY: The decorated cell below intercepts every band before invoking a record column's renderer.
-    const body = columns as RegistryColumn<RegistryRow<T>>[]
+    const sized = stableWidths ? sizedFromContent(columns, rows) : columns
+    const body = sized as RegistryColumn<RegistryRow<T>>[]
 
     const tools: RegistryColumn<RegistryRow<T>>[] = []
 
@@ -440,7 +446,7 @@ export function RegistryGrid<T extends RowData>({
     }
 
     return [tick, ...body, ...tools]
-  }, [columns, bulk, showTicks, allTicked, ticked.length])
+  }, [columns, rows, stableWidths, bulk, showTicks, allTicked, ticked.length])
 
   const labelIndex = showTicks ? 1 : 0
 
@@ -573,7 +579,9 @@ export function RegistryGrid<T extends RowData>({
     const column = columns.find((c) => c.id === id)
     const header = column?.header
 
-    return typeof header === 'string' ? header : (column?.meta?.headerTitle ?? id)
+    return typeof header === 'string'
+      ? header
+      : (column?.meta?.headerTitle ?? id)
   }
 
   const showPhoneRows = phoneRows && phone && !isLoading

@@ -26,7 +26,7 @@ export const shipments = {
     inbound: 'Received',
   },
   columns: {
-    number: 'Number',
+    number: 'ID',
     direction: 'Direction',
     counterparty: 'With',
     items: 'Manifest',

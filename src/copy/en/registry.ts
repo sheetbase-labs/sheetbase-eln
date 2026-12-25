@@ -16,7 +16,7 @@ export const registry = {
     retired: 'Retired',
   },
   columns: {
-    number: 'Number',
+    number: 'ID',
     name: 'Name',
     kind: 'Registry',
     summary: 'Details',
@@ -144,7 +144,7 @@ export const registry = {
     noAncestors: 'Nothing recorded. This is an original.',
     noDescendants: 'Nothing has been made from this yet.',
     lineageColumns: {
-      number: 'Number',
+      number: 'ID',
       name: 'Name',
       registry: 'Registry',
       role: 'Part played',

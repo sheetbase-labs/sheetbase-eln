@@ -7,6 +7,7 @@ const WS = '00000000-0000-4000-8000-00000000f911'
 const OTHER_WS = '00000000-0000-4000-8000-00000000f912'
 const INSTRUMENT = '00000000-0000-4000-8000-00000000f913'
 const PIPELINE = '00000000-0000-4000-8000-00000000f914'
+const STATISTIC = '00000000-0000-4000-8000-00000000f915'
 const MEMBER = 'pin-member'
 const STRANGER = 'pin-stranger'
 
@@ -45,7 +46,9 @@ beforeAll(async () => {
     insert into api.instruments(id,workspace_id,name)
       values ('${INSTRUMENT}','${WS}','Plate reader 2');
     insert into api.pipeline_definitions(id,workspace_id,key,name)
-      values ('${PIPELINE}','${WS}','weekly','Weekly summary')`)
+      values ('${PIPELINE}','${WS}','weekly','Weekly summary');
+    insert into api.analysis_definitions(id,workspace_id,owner_user_id,name,definition)
+      values ('${STATISTIC}','${WS}','${MEMBER}','ELISA standard curve','{}')`)
   member = await actor(MEMBER, WS)
   stranger = await actor(STRANGER, OTHER_WS)
 })
@@ -95,6 +98,16 @@ describe('pinning instruments and pipelines', () => {
       [STRANGER],
     )
     expect(theirs.rows[0].n).toBe(0)
+  })
+})
+
+describe('pinning a saved statistic', () => {
+  it('pins it for a member and ignores another workspace', async () => {
+    const pin = `select api.set_record_favourite('analysis_definition', $1, true) as at`
+    const mine = await member.query(pin, [STATISTIC])
+    expect(mine.rows[0].at).not.toBeNull()
+    const theirs = await stranger.query(pin, [STATISTIC])
+    expect(theirs.rows[0].at).toBeNull()
   })
 })
 

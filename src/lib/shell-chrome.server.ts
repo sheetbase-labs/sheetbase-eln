@@ -51,7 +51,7 @@ export async function getShellPinned(
   const result = await db.$client.query<PinnedRow>(
     `select f.object_kind as kind, f.object_id as id, f.created_at,
             coalesce(r.title, r.identifier, p.title, d.name, s.name, t.name,
-                     i.name, pd.name, av.name) as name,
+                     i.name, pd.name, av.name, ad.name) as name,
             r.kind as record_kind,
             case f.object_kind
               when 'project' then 'projects'
@@ -61,6 +61,7 @@ export async function getShellPinned(
               when 'instrument' then 'instruments'
               when 'pipeline' then 'pipelines'
               when 'analysis_view' then 'analysis'
+              when 'analysis_definition' then 'analysis'
               when 'record' then case
                 when r.kind = 'experiment' then 'experiments'
                 when r.kind = 'sample' then 'samples'
@@ -97,6 +98,8 @@ export async function getShellPinned(
          on f.object_kind = 'pipeline' and pd.id = f.object_id
        left join api.analysis_views av
          on f.object_kind = 'analysis_view' and av.id = f.object_id
+       left join api.analysis_definitions ad
+         on f.object_kind = 'analysis_definition' and ad.id = f.object_id
       where f.workspace_id = $1
         and f.user_id = $2
       order by f.created_at desc, f.object_kind, f.object_id`,
@@ -134,6 +137,7 @@ function pinPath(row: PinnedRow): string | null {
     case 'notebook_template':
       return notebookTemplatePath(row.id)
     case 'analysis_view':
+    case 'analysis_definition':
       return objectPath('analysis', row.id)
     default:
       return objectPath(row.kind, row.id)

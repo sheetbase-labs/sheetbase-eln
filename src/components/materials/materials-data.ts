@@ -44,6 +44,12 @@ export interface MaterialListRow {
   unit: string | null
 
   expiryNote: string | null
+
+  /** What the lot is, whatever its date: available, quarantined, consumed. */
+  state: MaterialStatus
+
+  /** Worth a colour in a list: past its date, or close to it. */
+  expiryTone: 'bad' | 'warn' | null
 }
 
 const EMPTY_QUERY: RegistryQuery = {
@@ -169,6 +175,11 @@ export function toMaterialListRow(reagent: Reagent): MaterialListRow {
     initialQuantity: reagent.initialQuantity ?? null,
     unit: reagent.unit,
     expiryNote: expiryNote(reagent, attention),
+    state: STATUS[reagent.status] ?? {
+      tone: 'none',
+      label: statusWord(reagent.status),
+    },
+    expiryTone: expired ? 'bad' : attention.nearExpiry ? 'warn' : null,
     attention:
       attention.kind === 'low_stock'
         ? { tone: 'warn', label: 'Low stock' }

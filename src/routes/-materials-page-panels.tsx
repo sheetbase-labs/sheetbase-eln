@@ -71,6 +71,7 @@ import {
   tabLabel,
   tabs,
 } from './-materials-page-model'
+import { Expires } from './-materials-page-columns'
 import type { MaterialTab } from './-materials-page-model'
 import type { MaterialsReads } from './-materials-page-data'
 import { toneOf } from '#/lib/status-tone'
@@ -352,7 +353,7 @@ export function MaterialsBody({
             isLoading={page.isPending}
             // Where a lot is, how much is left and who supplied it matter
             // more than who owns the record and when it last changed.
-            keepColumns={['status', 'supplier', 'lot', 'stock', 'location']}
+            keepColumns={['expiry', 'supplier', 'lot', 'stock', 'location']}
           />
         ) : null}
         <MobileList
@@ -362,7 +363,12 @@ export function MaterialsBody({
             id: m.id,
             title: m.name,
             sub: factsLine([m.stock, m.location]),
-            status: <Status tone={m.status.tone}>{m.status.label}</Status>,
+            status:
+              m.state.tone === 'ok' ? (
+                <Expires lot={m} />
+              ) : (
+                <Status tone={m.state.tone}>{m.state.label}</Status>
+              ),
             link: {
               to: '/materials/$lotId',
               params: { lotId: m.uuid },

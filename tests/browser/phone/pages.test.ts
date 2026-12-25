@@ -6,7 +6,10 @@ import type { Locator, Page } from 'playwright/test'
 import { DESIGN_USER_IDS } from '../../visual/design-states'
 import { signInAsDesignUser } from '../../visual/sign-in'
 import {
+  createProject,
+  open,
   signIn,
+  uniqueName,
   waitForHydration,
   waitForSettled,
   withAdminDb,
@@ -595,6 +598,58 @@ test.describe('phone sweep', () => {
       ).toBeLessThan(300)
     })
   }
+
+  // One sheet for both widths: two tests making a project in the same moment
+  // would give it the same key.
+  test("a sheet's toolbar stays on one row and its buttons line up", async ({
+    page,
+  }) => {
+    const project = await createProject(page, uniqueName('Phone sheet'))
+
+    await open(page, `/sheets/new?project=${project.split('/').pop()}`)
+    await page.getByRole('button', { name: /create blank sheet/i }).click()
+    await expect(page).toHaveURL(/\/sheets\/[0-9a-f-]{36}/)
+    await waitForHydration(page)
+    await page.getByRole('button', { name: 'New column…' }).click()
+    await page.getByPlaceholder('Column name').fill('Reading')
+    await page.getByPlaceholder('Column name').press('Enter')
+    await expect(
+      page.getByRole('columnheader', { name: /Reading/ }),
+    ).toBeVisible()
+    await page.locator('.append-row').click()
+    await page.keyboard.type('v0')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: /^Chart/ })).toBeVisible()
+
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 800 })
+
+      const layout = await page.evaluate(() => {
+        const height = (el: Element | null | undefined) =>
+          Math.round(el?.getBoundingClientRect().height ?? 0)
+
+        const bar = document.querySelector('[role=toolbar]')
+        const actions = document.querySelector('[data-page-actions]')
+
+        return {
+          toolbar: height(bar),
+          tools: [...(bar?.children ?? [])]
+            .filter((el) => el.tagName === 'BUTTON')
+            .map(height),
+          actions: [...(actions?.children ?? [])].map(height),
+          title: height(document.querySelector('h1')),
+        }
+      })
+
+      expect(layout.toolbar, `toolbar at ${width}px`).toBeGreaterThan(0)
+      expect(layout.toolbar, `toolbar at ${width}px`).toBeLessThan(60)
+      expect(layout.tools).toHaveLength(3)
+      expect(new Set(layout.tools).size).toBe(1)
+      expect(layout.actions).toHaveLength(3)
+      expect(new Set(layout.actions).size).toBe(1)
+      expect(layout.title).toBeLessThan(50)
+    }
+  })
 
   test('the facts line shares a row with the actions when they fit', async ({
     page,

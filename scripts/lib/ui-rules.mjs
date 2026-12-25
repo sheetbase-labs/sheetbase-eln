@@ -55,6 +55,11 @@ export const INDEX = [
   ],
   ['A settings section with fields', 'Section', 'src/components/ui/layout.tsx'],
   [
+    'The item picked in a settings list',
+    'SettingsDetail',
+    'src/components/settings/settings-detail.tsx',
+  ],
+  [
     'A heading inside a page',
     'SectionHeading',
     'src/components/ui/section-heading.tsx',

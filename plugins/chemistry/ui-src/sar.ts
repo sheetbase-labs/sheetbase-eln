@@ -254,8 +254,8 @@ function render() {
   const high = Math.max(...values)
   const withReference = referenceBox.value !== ''
   const columns: { key: string; label: string; num: boolean }[] = [
+    { key: 'identifier', label: 'ID', num: false },
     { key: 'structure', label: 'Structure', num: false },
-    { key: 'identifier', label: 'Number', num: false },
     { key: 'title', label: 'Name', num: false },
     ...numeric.map((f) => ({
       key: `field:${f.field_name}`,

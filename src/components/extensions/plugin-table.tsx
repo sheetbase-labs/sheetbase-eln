@@ -35,6 +35,11 @@ export function PluginTable({
     [table.rows, sort],
   )
 
+  // On a phone the row is named by its words, not by a picture or a number.
+  const nameKey = table.columns.find(({ key }) =>
+    rows.some((row) => row.cells[key]?.link?.mono === false),
+  )?.key
+
   const columns = React.useMemo<RegistryColumn<FrameRow>[]>(
     () =>
       table.columns.map((column) => ({
@@ -44,10 +49,12 @@ export function PluginTable({
           row.cells[column.key]?.text ??
           row.cells[column.key]?.status?.label ??
           '',
-        meta:
-          column.align === 'right'
+        meta: {
+          ...(column.align === 'right'
             ? { headerClassName: 'text-right', cellClassName: 'text-right' }
-            : undefined,
+            : undefined),
+          phone: column.key === nameKey ? 'name' : undefined,
+        },
         cell: ({ row }) => {
           const cell = row.original.cells[column.key] ?? {}
 
@@ -117,7 +124,7 @@ export function PluginTable({
           )
         },
       })),
-    [table.columns, router],
+    [table.columns, nameKey, router],
   )
 
   const pictures = rows.some((row) =>

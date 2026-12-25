@@ -1992,8 +1992,11 @@ export const notebook = {
   recordPage: {
     aliases: {
       title: 'Also known as',
-      addAnother: 'Add another name',
-      add: 'Add a name',
+      addAnother: 'Add another name…',
+      dialogTitle: 'Add another name',
+      name: 'Name',
+      hint: 'Scanning or searching for it finds this record.',
+      add: 'Add name',
       placeholder: 'Supplier code, old ID…',
       remove: 'Remove {alias}',
       added: 'Added “{alias}”',

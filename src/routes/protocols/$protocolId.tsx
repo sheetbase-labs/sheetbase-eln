@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLinkItem,
 } from '#/components/ui/dropdown-menu'
+import { PageAliases } from '#/components/record-page/record-aliases'
 import { RecordPage } from '#/components/record-page/record-page'
 import type {
   RecordFact,
@@ -778,6 +779,7 @@ function ProtocolPage() {
             version={shownVersion}
             versions={versionRows}
           />
+          <PageAliases />
           <RecordLinks id={p.id} />
           <RecordActivity
             recordId={p.id}

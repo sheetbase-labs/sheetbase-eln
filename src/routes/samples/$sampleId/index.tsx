@@ -82,7 +82,6 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
         control={{
           open: fields.open,
           onOpenChange: fields.setOpen,
-          onEditableChange: fields.setEditable,
         }}
       />
 

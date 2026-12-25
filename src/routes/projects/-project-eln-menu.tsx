@@ -59,7 +59,9 @@ export function ProjectElnMenuItems({
         ) : (
           <DropdownMenuItem
             icon="download"
-            render={<a href={`/api/export/project/${projectId}/eln`} />}
+            onClick={() =>
+              window.location.assign(`/api/export/project/${projectId}/eln`)
+            }
           >
             {t('projects.projectOverview.experiments.export')}
           </DropdownMenuItem>

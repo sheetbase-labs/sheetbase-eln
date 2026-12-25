@@ -284,7 +284,7 @@ export function RecordResults({
       className={
         variant === 'panel'
           ? 'flex min-w-0 flex-col gap-4'
-          : 'flex min-w-0 flex-1 flex-col gap-6 px-4 py-[22px] md:px-8'
+          : 'flex min-w-0 flex-1 flex-col gap-6 px-4 py-[22px] md:px-6'
       }
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

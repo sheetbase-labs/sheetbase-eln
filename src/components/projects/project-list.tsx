@@ -71,7 +71,7 @@ export function ProjectList<T extends { key: string }>({
   )
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-auto px-4 py-[22px] md:px-8">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-auto px-4 py-[22px] md:px-6">
       <Section title={title} count={count} action={action}>
         {rows.length ? (
           <>
@@ -116,7 +116,7 @@ export function ProjectListOutOfRange({
   link: LinkProps
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-8">
+    <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-6">
       <Notice tone="info" title={t('projects.projectList.pastEnd.title')}>
         {rich('projects.projectList.pastEnd.body', {
           total,

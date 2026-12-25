@@ -1,11 +1,13 @@
 import { Button } from '#/components/ui/button'
 import { LoadMore } from '#/components/ui/load-more'
 import { Notice } from '#/components/ui/alert'
+import { TableSkeleton } from '#/components/ui/page-skeleton'
 import { EmptyState } from '#/components/ui/empty-state'
 import type { SearchResult } from '#/lib/search'
 import { t } from '#/copy'
 
 import { MeaningSection, PluginsSection } from './-search-hits'
+import { searchPageParts } from './-search-page-model'
 import type {
   SearchPageSearch,
   useSearchMeaning,
@@ -58,19 +60,43 @@ export function SearchResultsSection({
     )
   }
 
+  const pluginHits = plugins.pluginQuery.data?.hits ?? []
+  const pluginProblems = plugins.pluginQuery.data?.problems ?? []
+
+  const parts = searchPageParts({
+    missed:
+      !query.isError &&
+      !query.isLoading &&
+      results.length === 0 &&
+      !query.hasNextPage,
+    plugins: {
+      on: plugins.showPlugins,
+      pending: plugins.pluginQuery.isPending,
+      hits: pluginHits.length,
+      problems: pluginProblems.length,
+    },
+    meaning: {
+      on: meaning.showMeaning,
+      pending: meaning.meaningQuery.isPending,
+      hits: meaning.meaningExtras.length,
+    },
+  })
+
   return (
     <>
       <SearchErrorNotice query={query} />
 
-      <SearchMissState
-        query={query}
-        results={results}
-        q={q}
-        search={search}
-        suggestions={suggestions}
-        facetFilterCount={facetFilterCount}
-        setSearch={setSearch}
-      />
+      {parts.waiting ? <TableSkeleton /> : null}
+
+      {parts.noMatches ? (
+        <SearchMissState
+          q={q}
+          search={search}
+          suggestions={suggestions}
+          facetFilterCount={facetFilterCount}
+          setSearch={setSearch}
+        />
+      ) : null}
 
       <SearchWordResults
         results={results}
@@ -88,7 +114,7 @@ export function SearchResultsSection({
         onLoadMore={() => void query.fetchNextPage()}
       />
 
-      {meaning.showMeaning ? (
+      {parts.meaning ? (
         <MeaningSection
           pending={meaning.meaningQuery.isPending}
           extras={meaning.meaningExtras}
@@ -101,12 +127,8 @@ export function SearchResultsSection({
         />
       ) : null}
 
-      {plugins.showPlugins ? (
-        <PluginsSection
-          pending={plugins.pluginQuery.isPending}
-          hits={plugins.pluginQuery.data?.hits ?? []}
-          problems={plugins.pluginQuery.data?.problems ?? []}
-        />
+      {parts.plugins ? (
+        <PluginsSection hits={pluginHits} problems={pluginProblems} />
       ) : null}
     </>
   )
@@ -136,30 +158,18 @@ function SearchErrorNotice({ query }: { query: ResultsQuery }) {
 }
 
 function SearchMissState({
-  query,
-  results,
   q,
   search,
   suggestions,
   facetFilterCount,
   setSearch,
 }: {
-  query: ResultsQuery
-  results: SearchResult[]
   q: string
   search: SearchPageSearch
   suggestions: { kind: string; identifier: string; title: string }[]
   facetFilterCount: number
   setSearch: (patch: Partial<SearchPageSearch>) => void
 }) {
-  const nothingFound =
-    !query.isError &&
-    !query.isLoading &&
-    results.length === 0 &&
-    !query.hasNextPage
-
-  if (!nothingFound) return null
-
   return (
     <div className="px-4 md:px-6">
       <NoResults

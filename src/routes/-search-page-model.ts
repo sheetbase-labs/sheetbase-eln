@@ -306,6 +306,33 @@ export function useSearchPlugins({
   return { showPlugins, pluginQuery }
 }
 
+/**
+ * Which parts of the results page have something to say. A search that only a
+ * plugin can answer, such as a drawn structure, must not open with "No matches"
+ * and two empty sections above what the plugin found.
+ */
+export function searchPageParts({
+  missed,
+  plugins,
+  meaning,
+}: {
+  /** The search by words finished and found nothing. */
+  missed: boolean
+  plugins: { on: boolean; pending: boolean; hits: number; problems: number }
+  meaning: { on: boolean; pending: boolean; hits: number }
+}) {
+  const waiting = missed && plugins.on && plugins.pending
+  const answered = missed && plugins.on && plugins.hits > 0
+  const meaningEmpty = meaning.pending || meaning.hits === 0
+
+  return {
+    waiting,
+    noMatches: missed && !waiting && !answered,
+    meaning: meaning.on && !((waiting || answered) && meaningEmpty),
+    plugins: plugins.on && plugins.hits + plugins.problems > 0,
+  }
+}
+
 export function useSearchFacets(search: SearchPageSearch) {
   const treeFilter = useMemo(() => decodeFilter(search.filter), [search.filter])
   const filterCount = treeFilter ? countConditions(treeFilter) : 0

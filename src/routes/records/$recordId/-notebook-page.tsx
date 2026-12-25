@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useInstantSave } from '#/lib/instant'
 import { recordTitleEntity, useShownTitle } from './-record-title'
-import { fetchMyProjectPermissions } from '#/lib/workspace-access'
+import { useProjectEditable } from '#/lib/use-project-editable'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   getRouteApi,
@@ -576,20 +576,11 @@ function useNotebookPageModel(
 
   const navigate = useNavigate()
 
-  const projectPermissions = useQuery({
-    queryKey: ['workspace', 'my-project-permissions-map'],
-    queryFn: () => fetchMyProjectPermissions(notebookDataClient),
-    staleTime: 60_000,
-  })
-
   const recordProjectId = record?.projectId ?? null
 
-  // Only a loaded answer can take editing away, so the page never flickers
-  // read-only while it waits. Records outside a project follow the role alone.
-  const projectEditable =
-    !recordProjectId ||
-    !projectPermissions.data ||
-    projectPermissions.data.get(recordProjectId)?.can_edit === true
+  // Not editable when the person can't edit the project or it is archived, so
+  // Submit, the sheets and the tags aren't offered where the server refuses.
+  const projectEditable = useProjectEditable(recordProjectId)
 
   const shellContext = {
     workspace: context.workspace ? { name: context.workspace.name } : null,

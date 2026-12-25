@@ -290,3 +290,32 @@ test('INSTANT-EXP07 archiving a started experiment takes Submit away at once', a
   // The notebook under the header follows the guess, not only the header.
   await expect(submit).toHaveCount(0, { timeout: 1000 })
 })
+
+test('INSTANT-EXP08 an experiment in an archived project offers no changes', async ({
+  page,
+}) => {
+  const id = await newDraft(page, 'Archived project')
+  await startNow(page)
+  await expect(
+    page.getByRole('button', { name: 'Submit for review' }).first(),
+  ).toBeVisible()
+
+  await withAdminDb((db) =>
+    db.query(
+      `update api.projects set archived_at = now()
+        where id = (select project_id from api.records where id = $1)`,
+      [id],
+    ),
+  )
+  await open(page, `/experiments/${id}/notebook`)
+  await expect(
+    page.getByRole('button', { name: 'Request edit access' }),
+  ).toBeVisible()
+
+  await expect(
+    page.getByRole('button', { name: 'Submit for review' }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Start experiment' }),
+  ).toHaveCount(0)
+})

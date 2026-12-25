@@ -1528,7 +1528,7 @@ function AccountMenu({
             button in the bar or the sidebar, and is not offered twice. */}
         <DropdownMenuSeparator className="md:hidden" />
         <DropdownMenuLinkItem
-          icon="info"
+          icon="help"
           className="md:hidden"
           render={<Link to="/help" />}
         >

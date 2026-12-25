@@ -382,7 +382,7 @@ const KINDS: { match: RegExp; kind: PaneKind }[] = [
     kind: {
       key: 'help',
       label: t('projects.paneKinds.help'),
-      icon: 'info',
+      icon: 'help',
       record: false,
     },
   },

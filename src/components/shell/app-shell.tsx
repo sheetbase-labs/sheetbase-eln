@@ -83,15 +83,9 @@ import {
   useRunPageCreate,
   useSettingsAddLabel,
 } from './page-create'
-import { useWorkspaceRecordModel } from '#/components/models/models-data'
-import {
-  fetchRecord,
-  notebookDataClient,
-  notebookQueryKeys,
-} from '#/lib/notebook-data'
-import { fetchIncidentModels, qualityKeys } from '#/lib/result-quality'
+import { useOpenRecord } from '#/components/models/record-home'
 import { primaryCreate } from './primary-create'
-import type { OpenRecord, PrimaryCreate } from './primary-create'
+import type { PrimaryCreate } from './primary-create'
 import { ShellFoldContext } from './shell-fold'
 import { pluginIcon } from '#/components/extensions/plugin-icon'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
@@ -618,9 +612,7 @@ function NavRail({
   settingsTo: string
   switcher: React.ReactNode
 }) {
-  const homeSelected = useRouterState({
-    select: (state) => isHomePage(state.location.pathname),
-  })
+  const openPage = useOpenPage()
 
   const selectedProps = {
     className: 'bg-selection text-fg!',
@@ -649,9 +641,7 @@ function NavRail({
                 activeOptions={{ exact: i.label === 'Home' }}
                 className="flex size-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
                 activeProps={selectedProps}
-                inactiveProps={
-                  i.label === 'Home' && homeSelected ? selectedProps : undefined
-                }
+                inactiveProps={i.key === openPage ? selectedProps : undefined}
               >
                 <Icon name={i.icon} size={16} />
               </Link>
@@ -967,35 +957,6 @@ function PrimaryButton({ primary }: { primary: PrimaryCreate }) {
   )
 }
 
-/** The record open on the shared record page, and which list its model is in. */
-function useOpenRecord(pathname: string): OpenRecord | null {
-  const recordId = /^\/records\/([^/]+)/.exec(pathname)?.[1] ?? ''
-
-  const record = useQuery({
-    queryKey: notebookQueryKeys.record(recordId),
-    queryFn: () => fetchRecord(notebookDataClient, recordId),
-    enabled: Boolean(recordId),
-  })
-
-  const kind = record.data?.kind
-  const model = useWorkspaceRecordModel(kind ?? '')
-
-  const incidentLogs = useQuery({
-    queryKey: qualityKeys.incidentModels,
-    queryFn: () => fetchIncidentModels(notebookDataClient),
-    enabled: Boolean(kind),
-    staleTime: 60_000,
-  })
-
-  if (!kind) return null
-
-  if (model.data?.is_registry) return { kind, list: 'registry' }
-
-  return incidentLogs.data?.some((log) => log.key === kind)
-    ? { kind, list: 'incident' }
-    : { kind }
-}
-
 function NewMenu({
   open,
   onOpenChange,
@@ -1013,11 +974,8 @@ function NewMenu({
 
   const search = createMenuSearch(pathname)
 
-  const primary = primaryCreate(
-    pathname,
-    useOpenRecord(pathname),
-    useSettingsAddLabel(),
-  )
+  const { record } = useOpenRecord(pathname)
+  const primary = primaryCreate(pathname, record, useSettingsAddLabel())
 
   const href = useRouterState({ select: (state) => state.location.href })
   const previousHref = useRef(href)
@@ -1631,11 +1589,18 @@ function FoldHeading({
   )
 }
 
-function NavLink({ item }: { item: NavItem }) {
-  const homeSelected = useRouterState({
-    select: (state) => isHomePage(state.location.pathname),
+/** The page to mark as open where the address alone doesn't start with its link. */
+function useOpenPage(): string | null {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
   })
 
+  const { home } = useOpenRecord(pathname)
+
+  return isHomePage(pathname) ? 'home' : (home?.key ?? null)
+}
+
+function NavLink({ item, open }: { item: NavItem; open: boolean }) {
   const selectedProps = {
     className: 'bg-nav-selected font-medium hover:bg-nav-selected',
     'aria-current': 'page' as const,
@@ -1649,9 +1614,7 @@ function NavLink({ item }: { item: NavItem }) {
       activeOptions={{ exact: item.label === 'Home' }}
       className="flex h-[30px] md:h-[26px] shrink-0 items-center gap-2 rounded-md px-2 text-body leading-[normal] text-fg no-underline hover:bg-surface-hover active:bg-surface-hover hover:text-fg hover:no-underline [&_svg]:text-fg-muted"
       activeProps={selectedProps}
-      inactiveProps={
-        item.label === 'Home' && homeSelected ? selectedProps : undefined
-      }
+      inactiveProps={open ? selectedProps : undefined}
     >
       <Icon name={item.icon} size={16} />
       {item.label}
@@ -1666,22 +1629,24 @@ function NavLink({ item }: { item: NavItem }) {
 
 function NavEntry({
   item,
+  open,
   pins,
   folded,
   onToggle,
 }: {
   item: NavItem
+  open: boolean
   pins: ShellData['pinned']
   folded: boolean
   onToggle: () => void
 }) {
-  if (!pins.length) return <NavLink item={item} />
+  if (!pins.length) return <NavLink item={item} open={open} />
 
   return (
     <div className="flex shrink-0 flex-col gap-px">
       <div className="group/pins relative flex">
         <div className="min-w-0 flex-1 [&>a]:pr-8">
-          <NavLink item={item} />
+          <NavLink item={item} open={open} />
         </div>
         <button
           type="button"
@@ -1762,8 +1727,12 @@ function SideNav({
 
   const pinsByPage = (page: string) => pinned.filter((pin) => pin.page === page)
 
+  const openPage = useOpenPage()
+
   const isOpen = (item: NavItem) => {
     const to = String(item.link.to)
+
+    if (item.key === openPage) return true
 
     return pathname === to || pathname.startsWith(`${to}/`)
   }
@@ -1780,7 +1749,11 @@ function SideNav({
       <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto p-2.5 md:p-2">
         {switcher}
         {primaryItems.map((i) => (
-          <NavLink key={i.label} item={withCount(i)} />
+          <NavLink
+            key={i.label}
+            item={withCount(i)}
+            open={i.key === openPage}
+          />
         ))}
         {groups.map((g) => {
           const isFolded = folded.has(g.key)
@@ -1803,7 +1776,7 @@ function SideNav({
                 <NavEntry
                   key={i.label}
                   item={withCount(i)}
-
+                  open={i.key === openPage}
                   pins={isFolded ? [] : pinsByPage(i.key)}
                   folded={folded.has(pinsFoldKey(i.key))}
                   onToggle={() => onToggleFold(pinsFoldKey(i.key))}

@@ -124,7 +124,7 @@ test('DATA-15 a field added to the model after the record was made can be filled
   await open(page, `/models/cell_bank/records/${CELL_BANK_RECORD}`)
   await waitForHydration(page)
   const parent = uniqueName('CB-0010 HEK293 MCB')
-  await page.getByRole('button', { name: 'Edit details' }).click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Parent bank/).fill(parent)
   await dialog.getByRole('button', { name: /^save/i }).click()

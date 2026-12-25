@@ -141,6 +141,7 @@ export const registry = {
     lineage: 'Lineage',
     cameFrom: 'Came from',
     madeFromIt: 'Made from it',
+    noLineage: 'No lineage recorded yet.',
     noAncestors: 'Nothing recorded. This is an original.',
     noDescendants: 'Nothing has been made from this yet.',
     lineageColumns: {

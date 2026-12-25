@@ -292,7 +292,7 @@ async function vectorPath(): Promise<string> {
 }
 
 async function editApplication(page: Page, value: string) {
-  await page.getByRole('button', { name: 'Edit details' }).click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel(/^Application/).fill(value)
   await dialog.getByRole('button', { name: 'Save details' }).click()

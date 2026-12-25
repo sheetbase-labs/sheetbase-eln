@@ -21,6 +21,8 @@ import type { ListLayout } from '#/components/inventory/list-layout'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
+import { DueChip } from '#/components/ui/due-chip'
+import { now } from '#/lib/clock'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
@@ -48,6 +50,7 @@ import { RequestFormDialog, useRequestForms } from './request-form-dialog'
 import { RequestsBoard } from './requests-board'
 import {
   requestStatusWord,
+  requestNeededBy,
   requestSummary,
   requestText,
   statusTone,
@@ -60,6 +63,9 @@ const STARTER_REQUESTS_BY_KEY = new Map(
 )
 
 type RequestTab = (typeof REQUEST_TABS)[number]
+
+/** On a narrow screen the date and who asked outlast the long details. */
+const KEEP = ['neededBy', 'owner']
 
 function requestColumns({
   formByKey,
@@ -114,11 +120,26 @@ function requestColumns({
       id: 'summary',
       header: t('requests.columns.summary'),
       size: 220,
+      meta: { phone: 'fact' },
       accessorFn: requestSummary,
       cell: ({ row }) => (
         <span className="truncate text-fg-muted">
           {requestSummary(row.original)}
         </span>
+      ),
+    },
+    {
+      id: 'neededBy',
+      header: t('requests.columns.neededBy'),
+      size: 124,
+      meta: { phone: 'fact' },
+      accessorFn: requestNeededBy,
+      cell: ({ row }) => (
+        <DueChip
+          due={requestNeededBy(row.original)}
+          now={now()}
+          done={!isOpenRequest(row.original.status, row.original.kind)}
+        />
       ),
     },
     {
@@ -149,11 +170,10 @@ function requestColumns({
       ),
     },
     {
-      id: 'handle',
+      id: 'actions',
       header: '',
       size: 110,
       cell: ({ row }) =>
-        tab !== 'mine' &&
         handled.has(row.original.kind) &&
         isOpenRequest(row.original.status, row.original.kind) ? (
           <Button
@@ -169,9 +189,11 @@ function requestColumns({
     },
   ]
 
-  return formByKey.size > 1
-    ? columns
-    : columns.filter((column) => column.id !== 'form')
+  return columns.filter(
+    ({ id }) =>
+      (id !== 'form' || formByKey.size > 1) &&
+      (id !== 'actions' || tab !== 'mine'),
+  )
 }
 
 function emptyCopyFor(tab: RequestTab) {
@@ -390,6 +412,7 @@ function RequestsRows({
       <RegistryGrid
         label={t('requests.tableLabel')}
         {...grid}
+        keepColumns={KEEP}
         phoneRows
         columns={columns}
         getRowId={(request) => request.id}

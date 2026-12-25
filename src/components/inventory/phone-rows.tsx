@@ -15,7 +15,13 @@ import { cn } from '#/lib/utils'
 import { ACTION_STACK, PHONE_ROW_CLASS } from './list'
 import { isBand } from './registry-grid-data'
 import { phoneSlots } from './phone-slots'
-import { factOf, isBareNumber, isEmptyValue, isShort } from './phone-facts'
+import {
+  factOf,
+  isBareNumber,
+  isEmptyValue,
+  isShort,
+  startsWithDate,
+} from './phone-facts'
 import type { RegistryRow } from './registry-grid-data'
 
 const FIELD = 'input, select, textarea, [role=combobox]'
@@ -28,11 +34,14 @@ const FIELD = 'input, select, textarea, [role=combobox]'
 function Fact({
   id,
   label,
+  asked = false,
   className,
   children,
 }: {
   id: string
   label: string
+  /** The list chose this fact, so a date in it says what it is the date of. */
+  asked?: boolean
   className?: string
   children: ReactNode
 }) {
@@ -50,7 +59,7 @@ function Fact({
     const drawn = field || el.querySelector('button, svg, img') !== null
 
     setEmpty(!drawn && isEmptyValue(text))
-    setNamed(field || isBareNumber(text))
+    setNamed(field || isBareNumber(text) || (asked && startsWithDate(text)))
   })
 
   return (
@@ -156,6 +165,10 @@ export function PhoneRows<T extends RowData>({
     .filter((c) => !hiddenIds.has(c.id))
     .map((c) => ({ id: c.id, meta: c.columnDef.meta }))
 
+  const asked = new Set(
+    columns.flatMap((c) => (c.meta?.phone === 'fact' ? [c.id] : [])),
+  )
+
   const labels = new Map(
     columns.map(({ id, meta }) => [id, meta?.headerTitle ?? id]),
   )
@@ -253,6 +266,7 @@ export function PhoneRows<T extends RowData>({
                     key={fact}
                     id={fact}
                     label={labels.get(fact) ?? fact}
+                    asked={asked.has(fact)}
                     // Short facts (a kind, a date) stay whole; the long ones
                     // share what is left and end in an ellipsis when cut.
                     className={cn(

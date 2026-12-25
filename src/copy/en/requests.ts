@@ -18,6 +18,7 @@ export const requests = {
     summary: 'Details',
     asker: 'Asked by',
     status: 'Status',
+    neededBy: 'Needed by',
     asked: 'Asked',
     note: 'Note',
   },

@@ -4,7 +4,6 @@ const CONTROL_IDS = new Set([
   'menu',
   'remove',
   'move',
-  'handle',
   'download',
   'revoke',
   'release',
@@ -32,7 +31,7 @@ const ACTOR_IDS = new Set(['who', 'actor', 'by'])
 /** How many facts follow the ID on the second line of a list row. */
 const FACTS = 2
 
-export type PhonePart = 'name' | 'status' | 'control' | 'skip'
+export type PhonePart = 'name' | 'status' | 'fact' | 'control' | 'skip'
 
 export type Slots = {
   id?: string
@@ -55,6 +54,20 @@ function leadOf(columns: readonly SlotColumn[]): string | undefined {
   )
 
   return (named ?? columns.at(0))?.id
+}
+
+/** The facts a list asked for come first, then the columns in their order. */
+function firstFacts(columns: readonly SlotColumn[], facts: readonly string[]) {
+  const known = new Set(facts)
+
+  const asked = columns.flatMap((c) =>
+    c.meta?.phone === 'fact' && known.has(c.id) ? [c.id] : [],
+  )
+
+  const first = new Set(asked)
+  const others = facts.filter((id) => !first.has(id))
+
+  return [...asked, ...others].slice(0, FACTS)
 }
 
 /**
@@ -107,7 +120,7 @@ export function phoneSlots(
     id,
     name,
     status,
-    facts: all ? facts : facts.slice(0, FACTS),
+    facts: all ? facts : firstFacts(columns, facts),
     ticks: controls.filter((control) => TICK_IDS.has(control)),
     controls: controls.filter((control) => !TICK_IDS.has(control)),
   }

@@ -4,6 +4,6 @@
     <input id="name" type="text" />
     <label for="seq">Sequence</label>
     <textarea id="seq" rows="4" spellcheck="false"></textarea>
-    <button id="go">Summarise</button>
+    <span id="go" data-sb-button="Summarise"></span>
     <div id="note" class="muted"></div>
-  </div>`;var c=r.querySelector("#name"),p=r.querySelector("#seq"),l=r.querySelector("#note");r.querySelector("#go").addEventListener("click",async()=>{try{let t=await a(o(p.value));sheetbase.setSection({title:`Sequence summary: ${c.value.trim()||"unnamed"}`,text:s(t)}),l.textContent=""}catch(t){l.innerHTML=`<span class="err">${t.message}</span>`}});})();
+  </div>`;sheetbase.ui.buttons(r);var c=r.querySelector("#name"),p=r.querySelector("#seq"),l=r.querySelector("#note");r.querySelector("#go").addEventListener("click",async()=>{try{let t=await a(o(p.value));sheetbase.setSection({title:`Sequence summary: ${c.value.trim()||"unnamed"}`,text:s(t)}),l.textContent=""}catch(t){l.innerHTML=`<span class="err">${t.message}</span>`}});})();

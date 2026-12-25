@@ -19,8 +19,7 @@ import {
 import { toExperimentListRow } from '#/components/experiments/experiments-data'
 import { useUserNames } from '#/lib/user-names'
 import { signInRedirect } from '#/lib/sign-in-redirect'
-import { now } from '#/lib/clock'
-import { formatListDate } from '#/lib/list-date'
+import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
 export const Route = createFileRoute('/projects/$projectId/experiments')({
@@ -149,7 +148,7 @@ function ProjectExperimentsTab() {
           label: t('projects.projectExperiments.columns.updated'),
           align: 'right',
           className: 'text-fg-muted',
-          cell: (e) => formatListDate(e.updatedAt, now()),
+          cell: (e) => formatDate(e.updatedAt),
         },
       ]}
       rows={display}
@@ -159,7 +158,7 @@ function ProjectExperimentsTab() {
         meta: (
           <>
             <span className="mono">{e.id}</span> · {e.owner} ·{' '}
-            {formatListDate(e.updatedAt, now())}
+            {formatDate(e.updatedAt)}
           </>
         ),
         status: e.status,

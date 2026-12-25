@@ -28,7 +28,6 @@ import { ObjectLink } from '#/components/ui/object-link'
 import { useUserNames } from '#/lib/user-names'
 import { now } from '#/lib/clock'
 import { daysUntilDate } from '#/lib/calendar-days'
-import { formatListDate } from '#/lib/list-date'
 import { t } from '#/copy'
 import { useHasCapability } from '#/lib/use-capability'
 import { useCanManageProject } from '#/lib/project-permissions'
@@ -177,7 +176,7 @@ function ProjectOverview() {
       header: t('projects.projectOverview.columns.updated'),
       cell: ({ row }) => (
         <span className="text-fg-muted">
-          {formatListDate(row.original.updatedAt, now())}
+          {formatDate(row.original.updatedAt)}
         </span>
       ),
       meta: {

@@ -179,7 +179,7 @@ describe('CameraScanner', () => {
     const onScan = vi.fn()
     render(<Harness onScan={onScan} />)
 
-    fireEvent.change(screen.getByLabelText(/Type the ID/), {
+    fireEvent.change(screen.getByLabelText(/type an ID/), {
       target: { value: 'SMP-0001' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Find' }))
@@ -239,7 +239,7 @@ describe('CameraScanner', () => {
 
     expect(screen.getByText(/can’t read labels from the camera/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
-    expect(screen.getByLabelText(/Type the ID/)).toBeTruthy()
+    expect(screen.getByLabelText(/type an ID/)).toBeTruthy()
   })
 
   it('reports a refused camera permission honestly', async () => {
@@ -300,9 +300,9 @@ describe('CameraScanner', () => {
 
     expect(screen.getByText(/can read QR codes only/)).toBeTruthy()
     expect(
-      screen.getByText(/Type a Data Matrix or Code 128 ID below/),
+      screen.getByText(/Type a Data Matrix or Code 128 ID instead/),
     ).toBeTruthy()
-    expect(screen.getByLabelText(/Type the ID/)).toBeTruthy()
+    expect(screen.getByLabelText(/type an ID/)).toBeTruthy()
   })
 
   it('reports nothing when the frame holds no readable code', async () => {
@@ -348,7 +348,7 @@ describe('CameraScanner', () => {
       await vi.advanceTimersByTimeAsync(300)
     })
 
-    fireEvent.change(screen.getByLabelText(/Type the ID/), {
+    fireEvent.change(screen.getByLabelText(/type an ID/), {
       target: { value: 'SMP-0001' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Find' }))

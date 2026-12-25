@@ -167,10 +167,7 @@ describe('Scan route', () => {
   it('resolves a typed identifier and shows the record', async () => {
     await renderScan()
 
-    await userEvent.type(
-      await screen.findByLabelText(/Type the ID/),
-      'SMP-2231',
-    )
+    await userEvent.type(await screen.findByLabelText(/type an ID/), 'SMP-2231')
     await userEvent.click(screen.getByRole('button', { name: 'Find' }))
 
     await waitFor(() =>
@@ -191,10 +188,7 @@ describe('Scan route', () => {
   it('offers suggestions when the identifier is unknown', async () => {
     await renderScan()
 
-    await userEvent.type(
-      await screen.findByLabelText(/Type the ID/),
-      'SMP-9999',
-    )
+    await userEvent.type(await screen.findByLabelText(/type an ID/), 'SMP-9999')
     await userEvent.click(screen.getByRole('button', { name: 'Find' }))
 
     await waitFor(() =>
@@ -253,10 +247,7 @@ describe('Scan route', () => {
     failCode = 'SMP-2231'
     await renderScan()
 
-    await userEvent.type(
-      await screen.findByLabelText(/Type the ID/),
-      'SMP-2231',
-    )
+    await userEvent.type(await screen.findByLabelText(/type an ID/), 'SMP-2231')
     await userEvent.click(screen.getByRole('button', { name: 'Find' }))
 
     await waitFor(() =>
@@ -271,10 +262,7 @@ describe('Scan route', () => {
 describe('Scan route actions', () => {
   it('offers Withdraw, Move and Record reading on a scanned sample, returning to this scan', async () => {
     await renderScan()
-    await userEvent.type(
-      await screen.findByLabelText(/Type the ID/),
-      'SMP-2231',
-    )
+    await userEvent.type(await screen.findByLabelText(/type an ID/), 'SMP-2231')
     await userEvent.click(screen.getByRole('button', { name: 'Find' }))
 
     expect(await screen.findByRole('button', { name: 'Withdraw' })).toBeTruthy()
@@ -303,10 +291,7 @@ describe('Scan route actions', () => {
 
   it('offers booking on a scanned instrument, returning to this scan', async () => {
     await renderScan()
-    await userEvent.type(
-      await screen.findByLabelText(/Type the ID/),
-      'INS-0007',
-    )
+    await userEvent.type(await screen.findByLabelText(/type an ID/), 'INS-0007')
     await userEvent.click(screen.getByRole('button', { name: 'Find' }))
     expect(await screen.findByText('Book this instrument')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull()

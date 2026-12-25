@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   isPastSubmission,
@@ -267,7 +269,7 @@ function LinkedExperimentRow({
         <Link
           to="/experiments/$expId"
           params={{ expId: experiment.id }}
-          className="text-link"
+          className={cn(objectLinkClass)}
         >
           <span className="mono">{experiment.identifier}</span>
         </Link>
@@ -720,7 +722,7 @@ function renderProtocolSection({
                 key={link.id}
                 to="/protocols/$protocolId"
                 params={{ protocolId: link.targetRecordId ?? '' }}
-                className="text-link mono"
+                className={cn('mono', objectLinkClass)}
               >
                 {link.targetIdentifier}
               </Link>
@@ -961,15 +963,13 @@ function renderKeyResultsSection({
                         <span key={link.id}>
                           {index ? ', ' : ''}
                           {link.targetRecordId ? (
-                            <Link
-                              to="/datasets/$datasetId"
-                              params={{
-                                datasetId: link.targetRecordId,
-                              }}
-                              className="text-link mono"
+                            <ObjectLink
+                              kind="dataset"
+                              id={link.targetRecordId}
+                              mono={true}
                             >
                               {link.targetIdentifier}
-                            </Link>
+                            </ObjectLink>
                           ) : (
                             <span className="mono">
                               {link.targetIdentifier}

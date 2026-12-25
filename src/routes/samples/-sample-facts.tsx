@@ -1,6 +1,5 @@
-import { Link } from '@tanstack/react-router'
-
 import type { RecordFact } from '#/components/record-page/record-page'
+import { ObjectLink } from '#/components/ui/object-link'
 import type { SampleRecord } from '#/lib/samples'
 import { t } from '#/copy'
 
@@ -33,13 +32,9 @@ export function sampleFacts(
       ? {
           label: t('library.samples.record.projectFact'),
           value: (
-            <Link
-              to="/projects/$projectId"
-              params={{ projectId: project.id }}
-              className="text-link"
-            >
+            <ObjectLink kind="project" id={project.id}>
               {project.title}
-            </Link>
+            </ObjectLink>
           ),
         }
       : null,

@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
@@ -112,7 +114,7 @@ function ProjectSamplesTab() {
             <Link
               to="/samples/$sampleId"
               params={{ sampleId: s.key }}
-              className="mono text-link"
+              className={cn('mono', objectLinkClass)}
             >
               {s.id}
             </Link>

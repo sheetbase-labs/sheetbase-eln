@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -492,7 +494,7 @@ function BookingRefusal({
           to="/instruments/$instrumentId"
           params={{ instrumentId: instrument.id }}
           search={qualification ? undefined : { record: 1 }}
-          className="underline"
+          className={cn(objectLinkClass)}
         >
           {qualification
             ? t('projects.bookDialog.refusal.open')
@@ -533,7 +535,7 @@ function TrainingNotice({ instrumentId }: { instrumentId: string }) {
             <Link
               to="/protocols/$protocolId"
               params={{ protocolId: gap.protocol_record_id }}
-              className="underline"
+              className={cn(objectLinkClass)}
             >
               <span className="mono">{gap.identifier}</span> {gap.title}
             </Link>

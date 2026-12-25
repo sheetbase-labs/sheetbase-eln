@@ -1,3 +1,5 @@
+import { objectLinkClass } from '#/components/ui/object-link'
+import { cn } from '#/lib/utils'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
@@ -92,7 +94,7 @@ function ProjectDatasetsTab() {
             <Link
               to="/datasets/$datasetId"
               params={{ datasetId: d.key }}
-              className="mono text-link"
+              className={cn('mono', objectLinkClass)}
             >
               {d.id}
             </Link>

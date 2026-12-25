@@ -594,6 +594,24 @@ export const RULES = [
     pastCases: ['<a href="/settings/workspace/integrations">'],
   },
   {
+    id: 'record-link',
+    use: 'ObjectLink (or objectLinkClass on a router Link that needs a search param)',
+    why: 'Links to a record came in four looks.',
+    scope: 'structural',
+    tag: ({ tag, attrs }) =>
+      tag === 'Link' &&
+      /\bto=(?:"|\{\s*['"`])\/(?:experiments|samples|projects|materials|datasets|protocols|templates|instruments|shipments|analysis|reports)\/\$\w+["'`]/.test(
+        attrs,
+      ) &&
+      /\bclassName="[^"]*(?:(?<![:\w-])text-link|(?<![:\w-])underline(?![-\w]))/.test(
+        attrs,
+      ),
+    pastCases: [
+      '<Link to="/samples/$sampleId" params={{ sampleId: id }} className="mono text-link">',
+      '<Link to="/projects/$projectId" params={{ projectId }} className="underline">',
+    ],
+  },
+  {
     id: 'segmented',
     use: 'Tabs variant="segment"',
     why: 'Switches were drawn three different ways.',

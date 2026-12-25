@@ -1,3 +1,4 @@
+import { cn } from '#/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
@@ -135,7 +136,7 @@ function PeekExperiments({ project }: { project: ProjectRow }) {
         <Link
           to="/projects/$projectId"
           params={{ projectId: project.uuid }}
-          className="ml-auto text-label text-link"
+          className={cn('ml-auto text-label', objectLinkClass)}
         >
           {t('projects.projectsPage.peek.all')}
         </Link>

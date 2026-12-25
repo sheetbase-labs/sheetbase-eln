@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { ObjectLink } from '#/components/ui/object-link'
 
 import { PublishControl } from '#/components/open-data/publish-control'
 import { Person } from '#/components/ui/person'
@@ -59,13 +60,9 @@ export function ExperimentProtocolLink({
   identifier: string
 }) {
   return (
-    <Link
-      to="/protocols/$protocolId"
-      params={{ protocolId: recordId }}
-      className="mono text-link"
-    >
+    <ObjectLink kind="protocol" id={recordId} mono={true}>
       {identifier}
-    </Link>
+    </ObjectLink>
   )
 }
 

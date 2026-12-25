@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router'
 
 import type { RecordWire } from '#/lib/notebook-data'
+import { ObjectLink } from '#/components/ui/object-link'
 
 export function PurposeLink({
   recordId,
@@ -17,23 +17,15 @@ export function PurposeLink({
 
   if (record.kind === 'sample') {
     return (
-      <Link
-        to="/samples/$sampleId"
-        params={{ sampleId: record.id }}
-        className="mono text-link"
-      >
+      <ObjectLink kind="sample" id={record.id} mono={true}>
         {record.identifier}
-      </Link>
+      </ObjectLink>
     )
   }
 
   return (
-    <Link
-      to="/experiments/$expId"
-      params={{ expId: record.id }}
-      className="mono text-link"
-    >
+    <ObjectLink kind="experiment" id={record.id} mono={true}>
       {record.identifier}
-    </Link>
+    </ObjectLink>
   )
 }

@@ -883,6 +883,17 @@ export function extractAllStrings<Value>(value: Value): string {
   return ''
 }
 
+// One row that cannot be read is left out; the rest are still worth showing.
+function readableResult(row: SearchResultWire): RpcSearchResult[] {
+  try {
+    return [toSearchResult(row)]
+  } catch (error) {
+    console.error('Left out a search result that could not be read', error)
+
+    return []
+  }
+}
+
 export function executeSearch(
   client: DataClient,
   filters: SearchFilters,
@@ -897,7 +908,7 @@ export function executeSearch(
     .then((raw) => {
       const rows = Array.isArray(raw) ? raw : [raw]
 
-      return rows.map(toSearchResult)
+      return rows.flatMap(readableResult)
     })
 }
 

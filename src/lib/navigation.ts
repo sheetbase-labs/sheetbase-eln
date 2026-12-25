@@ -173,6 +173,52 @@ export type CanonicalSearchResultType =
   | 'person'
   | 'shipment'
 
+const isUuid = (value: string | undefined) => z.uuid().safeParse(value).success
+
+/**
+ * A comment opens on the thing it is about: a sheet (at the comment), a record
+ * or a review. These are the links `internal.search_docs_comment` writes.
+ */
+function isCommentDestination(
+  commentId: string,
+  link: string | undefined,
+): link is string {
+  if (!link?.startsWith('/')) return false
+
+  const base = 'https://sheetbase.invalid'
+  const url = new URL(link, base)
+  const [, area, ownerId, ...rest] = url.pathname.split('/')
+
+  if (
+    url.origin !== base ||
+    url.hash ||
+    rest.length > 0 ||
+    !isUuid(ownerId) ||
+    !isUuid(commentId)
+  )
+    return false
+
+  const params = url.searchParams
+  const names = [...params.keys()].sort().join()
+  const atComment = params.get('commentId') === commentId
+
+  switch (area) {
+    case 'sheets':
+      return names === 'commentId' && atComment
+    case 'records':
+      return names === ''
+    case 'review':
+      return (
+        names === '' ||
+        (names === 'commentId,tab' &&
+          atComment &&
+          params.get('tab') === 'comments')
+      )
+    default:
+      return false
+  }
+}
+
 export function searchResultDestination(
   resultType: CanonicalSearchResultType,
   recordId: string,
@@ -180,23 +226,7 @@ export function searchResultDestination(
 ): string {
   switch (resultType) {
     case 'comment': {
-      const base = 'https://sheetbase.invalid'
-      const url = new URL(ownerScopedLink ?? '', base)
-      const path = url.pathname.split('/')
-      const frozen = path[1] === 'review'
-
-      if (
-        !ownerScopedLink?.startsWith('/') ||
-        url.origin !== base ||
-        url.hash ||
-        path.length !== 3 ||
-        (!frozen && path[1] !== 'sheets') ||
-        !z.uuid().safeParse(path[2]).success ||
-        !z.uuid().safeParse(recordId).success ||
-        url.searchParams.get('commentId') !== recordId ||
-        url.searchParams.size !== (frozen ? 2 : 1) ||
-        (frozen && url.searchParams.get('tab') !== 'comments')
-      )
+      if (!isCommentDestination(recordId, ownerScopedLink))
         throw new Error(
           'Comment search requires a valid owner-scoped destination.',
         )

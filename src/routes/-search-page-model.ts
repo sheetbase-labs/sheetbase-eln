@@ -105,9 +105,11 @@ export function useSearchResults({
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => {
       const total = lastPage.at(0)?.totalCount
-      const loaded = allPages.reduce((sum, page) => sum + page.length, 0)
 
-      return total !== undefined && loaded < total ? loaded : undefined
+      // By rows asked for: a page can hold fewer than the search returned.
+      const next = allPages.length * SEARCH_PAGE_SIZE
+
+      return total !== undefined && next < total ? next : undefined
     },
     enabled: active,
     staleTime: 10_000,

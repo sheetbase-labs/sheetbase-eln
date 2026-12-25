@@ -71,7 +71,7 @@ export function SavedSearchesPopover({
 
   return (
     <Popover>
-      <PopoverTrigger render={<Button />}>
+      <PopoverTrigger render={<Button variant="quiet" size="sm" />}>
         {t('projects.savedSearches.title')}
       </PopoverTrigger>
       <PopoverContent className="w-[360px] p-3">

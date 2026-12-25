@@ -1977,6 +1977,7 @@ export const settings = {
         request: 'New request',
         incident: 'Report incident',
         study: 'New study',
+        stocktake: 'Start a count',
         booking: 'Book instrument',
         registry: 'Register',
         analysis: 'New analysis',

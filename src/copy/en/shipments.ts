@@ -3,7 +3,7 @@ export const shipments = {
   paneLabel: 'Shipments',
   newShipment: 'New shipment',
   tableLabel: 'Shipments',
-  searchPlaceholder: 'Search shipments…',
+  searchPlaceholder: 'Search shipments',
   loadError: 'The shipments couldn’t be loaded.',
   readOnly: 'You can follow shipments here but not set them up.',
   tabs: {

@@ -360,11 +360,35 @@ function ToolbarSearch({
   query: string
   onChange: (value: string) => void
 }) {
+  const form = useRef<HTMLFormElement>(null)
+  const [short, setShort] = useState(false)
+
+  // A placeholder that would be cut gives way to a plain "Search".
+  useLayoutEffect(() => {
+    const el = form.current
+
+    if (!el) return
+
+    const measure = () =>
+      setShort(
+        el.clientWidth > 0 && el.clientWidth < placeholder.length * 7.2 + 44,
+      )
+
+    measure()
+
+    const resize = new ResizeObserver(measure)
+
+    resize.observe(el)
+
+    return () => resize.disconnect()
+  }, [placeholder])
+
   return (
     <form
+      ref={form}
       role="search"
       className={cn(
-        'relative min-w-0 flex-1 max-md:min-w-[10rem]',
+        'relative min-w-0 flex-1 max-md:min-w-[7rem]',
         slot
           ? 'md:w-[200px] md:min-w-[8rem] md:flex-[0_1_auto]'
           : 'md:w-[280px] md:flex-none',
@@ -380,7 +404,7 @@ function ToolbarSearch({
         />
         <Input
           type="search"
-          placeholder={placeholder}
+          placeholder={short ? t('common.actions.search') : placeholder}
           value={query}
           className="h-7 pl-7 max-md:h-9 max-md:text-body"
           onChange={(e) => onChange(e.target.value)}

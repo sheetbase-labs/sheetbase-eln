@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { usePageCreate } from '#/components/shell/page-create'
 import { ListHeader, ListToolbar } from '#/components/inventory/list'
 import { Textarea } from '#/components/ui/textarea'
 import { useListArrange } from '#/components/inventory/list-arrange'
@@ -305,6 +306,8 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
   const [filter, setFilter] = useState<Filter>('all')
   const [starting, setStarting] = useState(false)
 
+  usePageCreate('stocktake', canWrite ? () => setStarting(true) : null)
+
   const counts = useQuery({
     queryKey: stocktakeKeys.list,
     queryFn: () => fetchStocktakes(client),
@@ -354,7 +357,7 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
             <span className="truncate font-medium">
               {row.original.scopeName}
             </span>
-            <span className="truncate text-label text-fg-muted">
+            <span className="truncate text-label text-fg-muted max-md:hidden">
               {row.original.scopePath}
             </span>
           </span>
@@ -434,17 +437,6 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
                 : all.filter((c) => key === 'all' || c.status === key).length,
             }))}
           />
-        }
-        actions={
-          canWrite ? (
-            <Button
-              variant="primary"
-              icon="plus"
-              onClick={() => setStarting(true)}
-            >
-              {t('library.stocktake.startCount')}
-            </Button>
-          ) : null
         }
       />
       <ListToolbar

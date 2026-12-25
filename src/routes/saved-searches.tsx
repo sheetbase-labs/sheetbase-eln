@@ -224,6 +224,7 @@ function SavedSearchesPage() {
         arrange={arrange}
       >
         <Select
+          className="max-md:max-w-[9rem]"
           aria-label={t('projects.savedSearches.whoLabel')}
           value={who}
           onChange={(e) => setWho(parseWho(e.target.value))}

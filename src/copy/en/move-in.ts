@@ -26,15 +26,11 @@ export const moveIn = {
   },
   back: 'Back',
   files: {
-    noticeTitle: 'Drop every export at once',
-    noticeBody:
-      'Sheetbase works out what each file holds and brings them in the order that lets links resolve. Nothing is saved until you press Move in.',
     dropLabel: 'Drop exports here, or choose files',
     dropHint:
       'People, storage, projects, registry entries, samples and materials as CSV, TSV, Excel or JSON, and notebooks as .eln. A data file can have up to 3,000 rows. Up to 50,000 items in one move.',
     source: 'Where from',
     sourcePlaceholder: 'LabGuru',
-    sourceHint: 'The system these files came from, such as LabGuru.',
     columns: {
       whatItIs: 'What it is',
       file: 'File',

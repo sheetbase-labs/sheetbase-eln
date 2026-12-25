@@ -105,6 +105,7 @@ function RegistryTick({ bulk, rowId }: { bulk: BulkSelection; rowId: string }) {
   return (
     <Checkbox
       aria-label={t('library.bulk.selectRow', { id: labelForId(rowId) })}
+      data-row-tick
       checked={bulk.has(rowId)}
       onCheckedChange={() => bulk.toggle(rowId)}
       onClick={(event) => event.stopPropagation()}

@@ -185,7 +185,20 @@ export function SampleWorkflowPanel({
           })}
         </Status>
       ))}
-      {canMove && options.length > 0 ? (
+      {canMove && options.length === 1 && options[0] ? (
+        <div>
+          <Button
+            size="sm"
+            disabled={start.isPending}
+            onClick={() => start.mutate(options[0]?.id ?? '')}
+          >
+            {t('settings.sampleWorkflows.onSample.startNamed', {
+              name: options[0].name,
+            })}
+          </Button>
+        </div>
+      ) : null}
+      {canMove && options.length > 1 ? (
         <div className="flex gap-2">
           <Select
             aria-label={t('settings.sampleWorkflows.onSample.chooseWorkflow')}

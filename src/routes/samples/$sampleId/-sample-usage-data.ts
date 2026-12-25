@@ -34,6 +34,14 @@ export interface UsageEntry {
   cancel?: () => void
 }
 
+/** The experiments that name a sample, used or not. */
+export function useLinkedExperiments(sampleId: string) {
+  return useQuery({
+    queryKey: ['ui-port', 'sample-linked-experiments', sampleId],
+    queryFn: () => fetchLinkedExperiments(sampleId),
+  })
+}
+
 export function useSampleUsage(sampleId: string) {
   const queryClient = useQueryClient()
 
@@ -73,10 +81,7 @@ export function useSampleUsage(sampleId: string) {
     queryFn: () => fetchUsageExperiments(experimentIds),
   })
 
-  const linkedExperiments = useQuery({
-    queryKey: ['ui-port', 'sample-linked-experiments', sampleId],
-    queryFn: () => fetchLinkedExperiments(sampleId),
-  })
+  const linkedExperiments = useLinkedExperiments(sampleId)
 
   const names = useUserNames(
     [

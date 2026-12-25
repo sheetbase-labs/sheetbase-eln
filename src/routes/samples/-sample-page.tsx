@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { RecordUnavailable } from '#/components/ui/record-unavailable'
-import { Link, Outlet, getRouteApi, useNavigate } from '@tanstack/react-router'
+import {
+  Link,
+  Outlet,
+  getRouteApi,
+  linkOptions,
+  useLocation,
+  useNavigate,
+} from '@tanstack/react-router'
+import { useLinkedExperiments } from './$sampleId/-sample-usage-data'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ShortOnPhone } from '#/components/ui/short-on-phone'
@@ -1086,6 +1094,56 @@ export function SampleLayout({
   return <SampleRecordPage page={page} sample={sample} />
 }
 
+/**
+ * Lineage, usage and results have a tab once there is something in them. Until
+ * then Details says there is none yet; the tab stays for whoever has it open.
+ */
+function useSampleContentTabs(
+  page: SamplePage,
+  sample: SampleRecord,
+  usageCount: number,
+) {
+  const { derivedSamples, parents, events, reservations } = page
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const results = useRecordResults(sample.id).data?.total
+  const linked = useLinkedExperiments(sample.id).data?.length
+  const params = { sampleId: sample.id }
+
+  const lineage =
+    derivedSamples.data && parents.data
+      ? derivedSamples.data.length + parents.data.length
+      : undefined
+
+  const usage = events.data && reservations.data ? usageCount : undefined
+
+  const tabs = [
+    {
+      label: t('library.samples.record.lineage'),
+      count: lineage,
+      empty: lineage === 0,
+      link: linkOptions({ to: '/samples/$sampleId/lineage', params }),
+    },
+    {
+      label: t('library.samples.record.usage'),
+      count: usage || undefined,
+      empty: usage === 0 && linked === 0,
+      link: linkOptions({ to: '/samples/$sampleId/usage', params }),
+    },
+    {
+      label: t('library.samples.record.measurements'),
+      count: results,
+      empty: results === 0,
+      link: linkOptions({ to: '/samples/$sampleId/measurements', params }),
+    },
+  ]
+
+  return tabs.flatMap(({ empty, ...tab }) =>
+    empty && !pathname.endsWith(tab.link.to.replace('/samples/$sampleId', ''))
+      ? []
+      : [tab],
+  )
+}
+
 function SampleRecordPage({
   page,
   sample,
@@ -1093,11 +1151,11 @@ function SampleRecordPage({
   page: SamplePage
   sample: SampleRecord
 }) {
-  const { setDialog, events, names, derivedSamples, parents } = page
+  const { setDialog, events, names } = page
 
   const flags = samplePageFlags(page, sample)
   const { status, params, withdrawable, hasReading, usageCount } = flags
-  const resultCount = useRecordResults(sample.id).data?.total
+  const contentTabs = useSampleContentTabs(page, sample, usageCount)
   const live = !flags.terminal && !flags.archived
 
   const state = describeSampleState(sample, {
@@ -1164,24 +1222,7 @@ function SampleRecordPage({
                 activeOptions: { exact: true },
               },
             },
-            {
-              label: t('library.samples.record.lineage'),
-              count:
-                derivedSamples.data && parents.data
-                  ? derivedSamples.data.length + parents.data.length
-                  : undefined,
-              link: { to: '/samples/$sampleId/lineage', params },
-            },
-            {
-              label: t('library.samples.record.usage'),
-              count: usageCount,
-              link: { to: '/samples/$sampleId/usage', params },
-            },
-            {
-              label: t('library.samples.record.measurements'),
-              count: resultCount,
-              link: { to: '/samples/$sampleId/measurements', params },
-            },
+            ...contentTabs,
             {
               label: t('library.samples.record.sequences'),
               link: { to: '/samples/$sampleId/sequences', params },

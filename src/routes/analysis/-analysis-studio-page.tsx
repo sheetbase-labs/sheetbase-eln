@@ -51,8 +51,7 @@ import {
   buildDefaultChartSpec,
   datasetExplorerDataClient,
   fetchDatasetRowPage,
-  groupingColumnFromRows,
-  withGroupingColumn,
+  openingChartFromRows,
 } from '#/lib/dataset-explorer-data'
 import { buildDefaultComparativeViewConfig } from '#/lib/comparative-view'
 import type {
@@ -61,19 +60,14 @@ import type {
   useLiveChartDataset,
 } from '#/lib/chart-data'
 import {
-  AXIS_SCALES,
+  applyFilters,
   CHART_PALETTE,
   CHART_SPEC_VERSION,
   CHART_TYPE_LABELS,
   formatScientific,
 } from '#/lib/chart-spec'
 import { buildPackageDataset, supportsPackageFigure } from '#/lib/chart-package'
-import type {
-  AxisScale,
-  ChartRow,
-  ChartSpec,
-  MaterialisedChart,
-} from '#/lib/chart-spec'
+import type { ChartRow, ChartSpec, MaterialisedChart } from '#/lib/chart-spec'
 import {
   ANALYSIS_MAX_FILTERS,
   ANALYSIS_MAX_RESULT_ROWS,
@@ -129,8 +123,6 @@ import { ChoiceCheckbox } from '#/components/ui/choice'
 export { AnalysisStudioHeader, EmptyAnalysisState }
 
 const Route = getRouteApi('/analysis/new')
-
-const axisScaleSchema = z.enum(AXIS_SCALES)
 
 const exportFormatSchema = z.enum(['json', 'csv', 'svg', 'png'])
 
@@ -312,8 +304,8 @@ function useAnalysisStudio() {
     setViewName('')
     markClean(next, '', exportSettingsSnapshot.current)
 
-    // One number and no marked category: look at the rows for a column whose
-    // few repeated values are the groups, and open on those instead.
+    // One number and no marked category: look at the rows for the groups in
+    // them, or for the measurements that share the column, and open on those.
     if (next?.type === 'histogram' && !search.x && !search.y) {
       const sample = dataset
 
@@ -324,18 +316,16 @@ function useAnalysisStudio() {
         filters: [],
       })
         .then((page) => {
-          const column = groupingColumnFromRows(sample, page.rows)
+          const opening = openingChartFromRows(next, sample, page.rows)
 
-          if (!column || selectedDatasetSnapshot.current?.id !== sample.id)
+          if (!opening || selectedDatasetSnapshot.current?.id !== sample.id)
             return
-
-          const grouped = withGroupingColumn(next, column, sample)
 
           // Leave it alone if the person has already changed the chart.
           if (stableStringify(latestSpec.current) !== stableStringify(next))
             return
-          setSpec(grouped)
-          markClean(grouped, '', exportSettingsSnapshot.current)
+          setSpec(opening)
+          markClean(opening, '', exportSettingsSnapshot.current)
         })
         .catch(() => {})
     }
@@ -563,8 +553,9 @@ export function AnalysisStudio() {
             studio.selectedSource && studio.spec && studio.hasChart,
           )}
           inspectorOpen={studio.inspectorOpen}
-          onOpenInspector={() => studio.setInspectorOpen(true)}
+          onToggleInspector={() => studio.setInspectorOpen((open) => !open)}
           chartDirty={studio.chartDirty}
+          unsaved={studio.hasChart && !studio.selectedViewId}
           saving={studio.saveMutation.isPending}
           onDiscard={studio.discardChart}
           onSave={() => void studio.saveChart()}
@@ -650,6 +641,7 @@ function ChartModeSection({ studio }: { studio: AnalysisStudioState }) {
     <ChartConfigurator
       source={selectedSource}
       spec={spec}
+      rows={studio.datasetQuery.data?.rows}
       onSpecChange={studio.setSpec}
       idPrefix={studio.instanceId}
     />
@@ -715,6 +707,7 @@ function StudioInspector({ studio }: { studio: AnalysisStudioState }) {
   return (
     <InspectorPanel
       label={t('data.analysisStudio.chartSettings')}
+      onRequest
       open={studio.inspectorOpen}
       onOpenChange={studio.setInspectorOpen}
       className="w-[340px] gap-0 p-0"
@@ -936,79 +929,16 @@ function AnalysisInspector({
 
   experimentId?: string
 }) {
-  const id = useId()
-
-  function setScale(axis: 'x' | 'y', scale: AxisScale) {
-    onSpecChange({
-      ...spec,
-      display: {
-        ...spec.display,
-        axes: {
-          ...spec.display.axes,
-          [axis]: { ...spec.display.axes[axis], scale },
-        },
-      },
-    })
-  }
-
-  const settings = (
-    <InspectorSectionStack>
-      <InspectorSection title={t('data.analysisStudio.axisScaling')}>
-        <div className="grid gap-3">
-          {(['x', 'y'] as const).map((axis) => (
-            <Field
-              key={axis}
-              label={t('data.analysisStudio.axisScale', {
-                toUpperCase: axis.toUpperCase(),
-              })}
-            >
-              <Select
-                id={`${id}-inspector-${axis}-scale`}
-                value={spec.display.axes[axis].scale}
-                onChange={(event) => {
-                  const decoded = axisScaleSchema.safeParse(event.target.value)
-
-                  if (decoded.success) setScale(axis, decoded.data)
-                }}
-              >
-                {AXIS_SCALES.map((scale) => (
-                  <option key={scale} value={scale}>
-                    {scale === 'log'
-                      ? t('data.analysisStudio.logarithmic')
-                      : t('data.analysisStudio.linear')}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          ))}
-        </div>
-      </InspectorSection>
-      <FigureControls spec={spec} onSpecChange={onSpecChange} />
-      <InspectorSection title={t('data.analysisStudio.appearance')}>
-        <PropertyList>
-          <Property label={t('data.analysisStudio.palette')}>
-            {t('data.analysisStudio.publication')}
-          </Property>
-          <Property label={t('data.analysisStudio.font')}>
-            {t('data.analysisStudio.instrumentSans')}
-          </Property>
-          <Property label={t('data.analysisStudio.series')}>
-            {materialised.series.length}
-          </Property>
-        </PropertyList>
-      </InspectorSection>
-    </InspectorSectionStack>
-  )
-
   return (
     <Inspector
       title={t('data.analysisStudio.chartSettings')}
+      hideHeader
       state="loaded"
       tabs={[
         {
           id: 'settings',
           label: t('data.analysisStudio.settings'),
-          content: settings,
+          content: <FigureControls spec={spec} onSpecChange={onSpecChange} />,
         },
         {
           id: 'views',
@@ -1579,6 +1509,11 @@ export function AnalysisPreview({
   const resultRowCount = datasetQuery.data?.rows.length ?? 0
   const excessiveSize = resultRowCount > ANALYSIS_MAX_RESULT_ROWS
 
+  const shownRowCount = useMemo(
+    () => applyFilters(datasetQuery.data?.rows ?? [], spec.filters).length,
+    [datasetQuery.data?.rows, spec.filters],
+  )
+
   const errorCounts = new Map<string, number>()
 
   return (
@@ -1588,6 +1523,7 @@ export function AnalysisPreview({
           <PreviewSummaryBadges
             loading={datasetQuery.isLoading}
             rowCount={resultRowCount}
+            shownCount={shownRowCount}
             transformationCount={spec.transformations.length}
           />
         </div>
@@ -2238,16 +2174,26 @@ function ProvenanceToggle({
 function PreviewSummaryBadges({
   loading,
   rowCount,
+  shownCount,
   transformationCount,
 }: {
   loading: boolean
   rowCount: number
+  /** Rows left after the chart's filters. */
+  shownCount: number
   transformationCount: number
 }) {
   return (
     <div className="flex items-center gap-2 text-caption text-fg-muted">
       <Badge variant="kind">
-        {loading ? t('common.states.loading') : `${formatCount(rowCount)} rows`}
+        {loading
+          ? t('common.states.loading')
+          : shownCount < rowCount
+            ? t('data.analysisStudio.someRows', {
+                shown: formatCount(shownCount),
+                count: formatCount(rowCount),
+              })
+            : `${formatCount(rowCount)} rows`}
       </Badge>
       {transformationCount > 0 ? (
         <Badge variant="kind">

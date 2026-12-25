@@ -10,6 +10,7 @@ import { InspectorButtonContext } from './inspector-button'
 import { SectionLayoutContext } from './section-layout'
 import type { SectionLayoutMode } from './section-layout'
 import { Sheet, SheetContent } from './sheet'
+import { usePanelFits } from '#/lib/use-panel-fits'
 import { cn } from '#/lib/utils'
 
 export function PageHeader({
@@ -395,6 +396,56 @@ const INSPECTOR_SIZE = {
   wide: 'w-inspector-wide',
 } as const
 
+/**
+ * Opens the panel where it does not fit beside the page. It sits with the
+ * page's other actions, or floats on a page without an action row.
+ */
+function InspectorButton({
+  label,
+  headerSlot,
+  onOpen,
+}: {
+  label: string
+  headerSlot: HTMLElement | null
+  onOpen: () => void
+}) {
+  const tuckedAway = useTuckedAwayWhileScrollingDown(headerSlot === null)
+
+  if (headerSlot)
+    return createPortal(
+      <Button
+        data-local-inspector-trigger
+        type="button"
+        variant="secondary"
+        icon="info"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        aria-label={label}
+        title={label}
+        className="xl:hidden print:hidden"
+      />,
+      headerSlot,
+    )
+
+  return (
+    <Button
+      data-local-inspector-trigger
+      type="button"
+      size="lg"
+      variant="secondary"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-label={label}
+      title={label}
+      data-tucked={tuckedAway || undefined}
+      className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] right-4 z-30 rounded-full shadow-overlay transition-[opacity,translate] duration-200 data-[tucked]:pointer-events-none data-[tucked]:translate-y-24 data-[tucked]:opacity-0 data-[tucked]:focus-visible:pointer-events-auto data-[tucked]:focus-visible:translate-y-0 data-[tucked]:focus-visible:opacity-100 xl:hidden print:hidden"
+    >
+      <Icon name="info" size={14} />
+      {label}
+    </Button>
+  )
+}
+
 export function Inspector({
   className,
   children,
@@ -402,6 +453,7 @@ export function Inspector({
   width,
   size = 'default',
   flush = false,
+  onRequest = false,
   open: controlledOpen,
   onOpenChange,
   ...props
@@ -412,6 +464,11 @@ export function Inspector({
   size?: keyof typeof INSPECTOR_SIZE
   /** No padding: the panel starts with an `InspectorHeader` and `InspectorBody`. */
   flush?: boolean
+  /**
+   * Closed until the page sets `open`, on a wide screen too: a column there,
+   * a sheet on a narrower one.
+   */
+  onRequest?: boolean
 
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -424,6 +481,7 @@ export function Inspector({
   // The details button sits with the page's other actions, so it never floats
   // over the text. A page without an action row keeps the floating button.
   const anchor = useRef<HTMLSpanElement>(null)
+  const wide = usePanelFits(anchor)
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -436,10 +494,6 @@ export function Inspector({
     )
   }, [])
 
-  const tuckedAway = useTuckedAwayWhileScrollingDown(
-    controlledOpen === undefined,
-  )
-
   function setOpen(next: boolean) {
     setInternalOpen(next)
     onOpenChange?.(next)
@@ -447,55 +501,31 @@ export function Inspector({
 
   return (
     <>
-      <aside
-        data-local-inspector
-        aria-label={label}
-        style={width === undefined ? undefined : { width }}
-        className={cn(
-          'hidden shrink-0 flex-col overflow-auto border-l border-border bg-surface xl:flex',
-          INSPECTOR_SIZE[size],
-          flush ? 'gap-0 p-0' : 'gap-6 px-5 py-5',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </aside>
-      <span ref={anchor} hidden data-inspector-anchor />
-      {ownButton && headerSlot
-        ? createPortal(
-            <Button
-              data-local-inspector-trigger
-              type="button"
-              variant="secondary"
-              icon="info"
-              onClick={() => setOpen(true)}
-              aria-haspopup="dialog"
-              aria-label={label}
-              title={label}
-              className="xl:hidden print:hidden"
-            />,
-            headerSlot,
-          )
-        : null}
-      {ownButton && !headerSlot ? (
-        <Button
-          data-local-inspector-trigger
-          type="button"
-          size="lg"
-          variant="secondary"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
+      {onRequest && !open ? null : (
+        <aside
+          data-local-inspector
           aria-label={label}
-          title={label}
-          data-tucked={tuckedAway || undefined}
-          className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] right-4 z-30 rounded-full shadow-overlay transition-[opacity,translate] duration-200 data-[tucked]:pointer-events-none data-[tucked]:translate-y-24 data-[tucked]:opacity-0 data-[tucked]:focus-visible:pointer-events-auto data-[tucked]:focus-visible:translate-y-0 data-[tucked]:focus-visible:opacity-100 xl:hidden print:hidden"
+          style={width === undefined ? undefined : { width }}
+          className={cn(
+            'hidden shrink-0 flex-col overflow-auto border-l border-border bg-surface xl:flex',
+            INSPECTOR_SIZE[size],
+            flush ? 'gap-0 p-0' : 'gap-6 px-5 py-5',
+            className,
+          )}
+          {...props}
         >
-          <Icon name="info" size={14} />
-          {label}
-        </Button>
+          {children}
+        </aside>
+      )}
+      <span ref={anchor} hidden data-inspector-anchor />
+      {ownButton ? (
+        <InspectorButton
+          label={label}
+          headerSlot={headerSlot}
+          onOpen={() => setOpen(true)}
+        />
       ) : null}
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={open && !(onRequest && wide)} onOpenChange={setOpen}>
         <SheetContent title={label}>
           <div className={cn('flex flex-col', flush ? 'gap-0' : 'gap-5 p-4')}>
             {children}

@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import {
   CreateTrigger,
   useAutoOpenDialog,
@@ -14,7 +15,6 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -162,9 +162,7 @@ export const Route = createFileRoute('/pipelines')({
 })
 
 function PipelinesRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/pipelines',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <PipelinesList /> : <Outlet />
 }

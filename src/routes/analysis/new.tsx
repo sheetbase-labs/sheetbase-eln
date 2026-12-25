@@ -64,6 +64,8 @@ export const Route = createFileRoute('/analysis/new')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-analysis-studio-page'),
     'AnalysisStudio',

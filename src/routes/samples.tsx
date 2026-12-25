@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { factsLine } from '#/components/inventory/phone-facts'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { usePageCreate } from '#/components/shell/page-create'
@@ -13,13 +14,7 @@ import { addedFillFields } from '#/lib/assist-fill-fields'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { projectOption } from '#/components/record-picker/entity-options'
 import { Select } from '#/components/ui/select'
-import {
-  Link,
-  Outlet,
-  createFileRoute,
-  redirect,
-  useRouterState,
-} from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -195,9 +190,7 @@ export const Route = createFileRoute('/samples')({
 })
 
 function SamplesRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/samples',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <SamplesList /> : <Outlet />
 }

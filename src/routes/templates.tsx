@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import {
   CreateTrigger,
   useAutoOpenDialog,
@@ -11,7 +12,6 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -116,9 +116,7 @@ export const Route = createFileRoute('/templates')({
 })
 
 function TemplatesRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/templates',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <TemplatesList /> : <Outlet />
 }

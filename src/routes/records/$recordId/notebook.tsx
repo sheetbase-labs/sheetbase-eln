@@ -14,6 +14,8 @@ export const Route = createFileRoute('/records/$recordId/notebook')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-record-shell'),
     'RecordNotebookRoute',

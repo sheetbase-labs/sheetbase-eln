@@ -23,6 +23,8 @@ export const Route = createFileRoute('/pipelines/$pipelineId')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-pipeline-layout-page'),
     'PipelineLayout',

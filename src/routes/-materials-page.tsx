@@ -1,8 +1,9 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { usePageCreate } from '#/components/shell/page-create'
 
 import { useEffect } from 'react'
 
-import { Outlet, getRouteApi, useRouterState } from '@tanstack/react-router'
+import { Outlet, getRouteApi } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import type { DataClient } from '#/lib/data-client'
 
@@ -45,9 +46,7 @@ export function MaterialsRoute({
   client?: DataClient
   projects?: Map<string, string>
 } = {}) {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/materials',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? (
     <MaterialsList client={client} projects={projects} />

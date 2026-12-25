@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { filterSearch } from '#/lib/list-filter'
 import { statusIsIn, statusIsInAny } from '#/lib/workflow-words'
 import type { FilterParam } from '#/lib/search-filter'
@@ -10,7 +11,6 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { SortingState } from '@tanstack/react-table'
@@ -116,9 +116,7 @@ export const Route = createFileRoute('/reports')({
 })
 
 function ReportsRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/reports',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <ReportsList /> : <Outlet />
 }

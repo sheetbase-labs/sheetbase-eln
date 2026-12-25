@@ -10,6 +10,8 @@ export const Route = createFileRoute('/sheetbase-components')({
       throw redirect({ to: '/' })
     }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-sheetbase-components-page'),
     'SheetbaseComponentsDemo',

@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { useCallback, useMemo, useState } from 'react'
 import { ListLoadError } from '#/components/ui/list-load-error'
@@ -13,7 +14,6 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
@@ -179,9 +179,7 @@ export const Route = createFileRoute('/experiments')({
 })
 
 function ExperimentsRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/experiments',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <Experiments /> : <Outlet />
 }

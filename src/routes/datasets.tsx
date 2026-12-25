@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { filterParamSchema } from '#/lib/list-filter'
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { listFailed } from '#/lib/list-failed'
@@ -13,7 +14,6 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 
 import { t } from '#/copy'
@@ -138,9 +138,7 @@ export const Route = createFileRoute('/datasets')({
 })
 
 function DatasetsRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/datasets',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <DatasetsList /> : <Outlet />
 }

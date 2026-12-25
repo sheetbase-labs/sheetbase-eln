@@ -23,5 +23,7 @@ export const Route = createFileRoute('/materials/$lotId')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(() => import('./-lot-page'), 'LotPage'),
 })

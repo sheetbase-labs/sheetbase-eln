@@ -14,6 +14,8 @@ export const Route = createFileRoute('/projects/$projectId/milestones')({
     state:
       import.meta.env.PROD || search.state !== 'denied' ? undefined : 'denied',
   }),
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-milestones-page'),
     'Milestones',

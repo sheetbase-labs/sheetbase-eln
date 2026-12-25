@@ -44,7 +44,8 @@ test('BG-02 a project over 200 experiments exports in the background and downloa
 
   // The plain download refuses a project this big, so the button starts it
   // in the background instead.
-  await page.getByRole('button', { name: 'Export as .eln' }).first().click()
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Export as .eln' }).click()
   await expect(
     page.getByText(`Exporting ${COUNT} experiments in the background`),
   ).toBeVisible()

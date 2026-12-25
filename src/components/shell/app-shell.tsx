@@ -1265,7 +1265,7 @@ function Notifications({
           />
         ) : null}
       </PopoverTrigger>
-      <PopoverContent className="max-h-[min(85vh,720px)] w-[380px] max-w-[calc(100vw-16px)] overflow-y-auto">
+      <PopoverContent className="max-h-[min(var(--available-height),720px)] w-[380px] max-w-[calc(100vw-16px)]">
         <div className="border-b border-border">
           <BackgroundWork
             tasks={work.tasks}

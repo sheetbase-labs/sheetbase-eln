@@ -1,6 +1,10 @@
+import { randomUUID } from 'node:crypto'
+
 import { expect, test } from 'playwright/test'
 import type { Locator, Page } from 'playwright/test'
 
+import { DESIGN_USER_IDS } from '../../visual/design-states'
+import { signInAsDesignUser } from '../../visual/sign-in'
 import {
   signIn,
   waitForHydration,
@@ -669,6 +673,37 @@ test.describe('phone sweep', () => {
         page.getByRole('menuitem', { name: 'Submit for review' }),
       ).toHaveCount(1)
       await page.keyboard.press('Escape')
+    }
+  })
+
+  test('a full notifications popup stays on the screen', async ({ page }) => {
+    const tag = `Phone popup ${randomUUID().slice(0, 8)}`
+    const user = DESIGN_USER_IDS.mei!
+
+    await withAdminDb((db) =>
+      db.query(
+        `INSERT INTO internal.notifications
+           (workspace_id, user_id, event_type, title, body)
+         SELECT '00000000-0000-4000-8000-000000000300', $1, 'review_requested',
+                $2 || ' ' || n, 'Two lines of text, so that every row is tall.'
+           FROM generate_series(1, 12) AS n`,
+        [user, tag],
+      ),
+    )
+
+    try {
+      await signInAsDesignUser(page, user)
+      await openPage(page, '/samples')
+      await page.getByRole('button', { name: /^Notifications/ }).click()
+      await expect(page.getByText(`${tag} 12`).first()).toBeVisible()
+
+      expect(await popupProblems(page, 'notifications')).toEqual([])
+    } finally {
+      await withAdminDb((db) =>
+        db.query('DELETE FROM internal.notifications WHERE title LIKE $1', [
+          `${tag}%`,
+        ]),
+      )
     }
   })
 

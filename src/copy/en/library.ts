@@ -3752,6 +3752,8 @@ export const library = {
     },
   },
   listFilter: {
+    quickLabel: 'Quick filters',
+    anyValue: 'Any {field}',
     add: 'Filter',
     addCount: 'Filter ({count})',
     title: 'Filter this list',

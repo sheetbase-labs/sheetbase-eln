@@ -81,16 +81,21 @@ export function SearchBuilderPanel({
       id="search-filter-builder"
       className="sheetbase-scope border-b border-border-subtle px-4 py-3 md:px-6"
     >
-      <FilterBuilder
-        variant="inline"
-        node={treeFilter ?? null}
-        fields={filterFields}
-        focusId={focusId}
-        matchCount={matchCount}
-        onChange={onChange}
-        onApply={onApply}
-        onClear={onClear}
-      />
+      {/* The component paints Apply with --accent-ink, which the app keeps
+          near-black for neutral states. Apply is this screen's one forward
+          action, so it takes the app's primary like every other primary button. */}
+      <div className="[--accent-dark:var(--primary-hover)] [--accent-ink:var(--primary)]">
+        <FilterBuilder
+          variant="inline"
+          node={treeFilter ?? null}
+          fields={filterFields}
+          focusId={focusId}
+          matchCount={matchCount}
+          onChange={onChange}
+          onApply={onApply}
+          onClear={onClear}
+        />
+      </div>
     </div>
   )
 }

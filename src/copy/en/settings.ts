@@ -2472,6 +2472,7 @@ export const settings = {
     traceTitle: 'Requirements and what covers them',
     traceHint:
       'Each requirement lists the automated tests that exercise it and the checks above that look at your install.',
+    statement: 'What it asks',
     requirement: 'Requirement',
     tests: 'Automated tests',
     checks: 'Checks',

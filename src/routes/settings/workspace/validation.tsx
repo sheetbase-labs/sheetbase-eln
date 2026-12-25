@@ -1,3 +1,4 @@
+import { CHECK_TITLES } from '#/lib/validation/check-titles'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -23,6 +24,7 @@ import { formatDate } from '#/lib/format-date'
 import { canManageSettings } from '#/lib/settings-access'
 import { useRegulatedLab } from '#/lib/regulated-lab'
 import { REQUIREMENTS } from '#/lib/validation/requirements'
+import type { Requirement } from '#/lib/validation/requirements'
 import trace from '#/lib/validation/trace.generated.json'
 import {
   fetchCanRunValidation,
@@ -215,7 +217,7 @@ function ValidationEvidence({
       cell: ({ row }) => (
         <span
           title={row.original.detail}
-          className="block max-w-[44ch] truncate"
+          className="block max-w-[40ch] truncate"
         >
           {row.original.detail}
         </span>
@@ -256,8 +258,19 @@ function ValidationEvidence({
       id: 'requirement',
       header: t('settings.validation.requirement'),
       accessorFn: (req) => req.id,
+      cell: ({ row }) => <span className="mono">{row.original.id}</span>,
+    },
+    {
+      id: 'statement',
+      header: t('settings.validation.statement'),
+      accessorFn: (req) => req.statement,
       cell: ({ row }) => (
-        <span title={row.original.statement}>{row.original.id}</span>
+        <span
+          className="block max-w-[40ch] truncate"
+          title={row.original.statement}
+        >
+          {row.original.statement}
+        </span>
       ),
     },
     {
@@ -266,26 +279,38 @@ function ValidationEvidence({
       accessorFn: (req) => req.area,
     },
     {
-      id: 'tests',
-      header: t('settings.validation.tests'),
-      accessorFn: (req) => testCount(req.id),
-    },
-    {
       id: 'checks',
       header: t('settings.validation.checks'),
       enableSorting: false,
+      accessorFn: (req) => checkTitles(req.checks),
       cell: ({ row }) =>
-        row.original.checks.length === 0
-          ? '—'
-          : row.original.checks.map((id) => {
+        row.original.checks.length === 0 ? (
+          '—'
+        ) : (
+          <span
+            className="block max-w-[32ch] truncate"
+            title={checkTitles(row.original.checks)}
+          >
+            {row.original.checks.map((id) => {
               const r = resultById.get(id)
 
               return (
-                <span key={id} className="mr-2 inline-block">
-                  {r ? <Status tone={TONE[r.status]}>{r.title}</Status> : id}
+                <span key={id} className="mr-2">
+                  {r ? (
+                    <Status tone={TONE[r.status]}>{r.title}</Status>
+                  ) : (
+                    CHECK_TITLES[id]
+                  )}
                 </span>
               )
-            }),
+            })}
+          </span>
+        ),
+    },
+    {
+      id: 'tests',
+      header: t('settings.validation.tests'),
+      accessorFn: (req) => testCount(req.id),
     },
   ]
 
@@ -353,6 +378,7 @@ function ValidationEvidence({
         <Muted>{t('settings.validation.traceHint')}</Muted>
         <TableBox>
           <RegistryGrid
+            phoneRows
             label={t('settings.validation.traceTitle')}
             rows={REQUIREMENTS.map((req) => req)}
             columns={traceColumns}
@@ -363,4 +389,8 @@ function ValidationEvidence({
       </section>
     </SettingsBody>
   )
+}
+
+function checkTitles(ids: Requirement['checks']): string {
+  return ids.map((id) => CHECK_TITLES[id]).join(', ')
 }

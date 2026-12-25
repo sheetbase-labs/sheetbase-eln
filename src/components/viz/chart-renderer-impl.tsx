@@ -114,7 +114,10 @@ export function ChartRenderer({
 
   const legend =
     materialised.series.length && legendShown(spec) ? (
-      <ChartLegend series={materialised.series} />
+      <ChartLegend
+        series={materialised.series}
+        firstLook={materialised.firstSeriesLook}
+      />
     ) : null
 
   return (
@@ -883,11 +886,17 @@ function handlePlotKeyDown(
   selectionProps.onSelect({ seriesIdentifier: series.identifier, index: next })
 }
 
-function ChartLegend({ series }: { series: MaterialisedSeries[] }) {
+function ChartLegend({
+  series,
+  firstLook,
+}: {
+  series: MaterialisedSeries[]
+  firstLook?: boolean
+}) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
       {series.map((s, i) => {
-        const { marker, colour } = chartSeriesStyle(i)
+        const { marker, colour } = chartSeriesStyle(i, firstLook)
 
         return (
           <li key={s.identifier} className="flex items-center gap-1.5">

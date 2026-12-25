@@ -13,6 +13,7 @@ import {
   materialiseLiveChart,
 } from '#/lib/chart-data'
 import { filterRowsByFlags } from '#/lib/dataset-flags'
+import { keepsFirstSeriesLook } from '#/lib/chart-series-style'
 import { materialiseFacetedCharts } from '#/lib/chart-spec'
 import { CHART_ROW_ID_KEY } from '#/lib/visualisation-pipeline'
 import type { DatasetRowInput } from '#/lib/dataset-product'
@@ -103,27 +104,34 @@ async function analysisFigure(
     unit: c.unit,
   }))
 
-  const chart = materialiseLiveChart(spec, {
-    source: {
-      datasetId: pin.datasetId,
-      name: 'Pinned Dataset Version',
-      workspaceId: '',
-      schemaVersionId: '',
-      schemaVersionNumber: pin.schemaVersionNumber,
-      revision: pin.sourceDatasetRevision,
-      columns,
+  const firstLook = keepsFirstSeriesLook(frozen.data)
+
+  const chart = materialiseLiveChart(
+    spec,
+    {
+      source: {
+        datasetId: pin.datasetId,
+        name: 'Pinned Dataset Version',
+        workspaceId: '',
+        schemaVersionId: '',
+        schemaVersionNumber: pin.schemaVersionNumber,
+        revision: pin.sourceDatasetRevision,
+        columns,
+      },
+      rows,
+      flags,
+      truncated: false,
+      totalCount: pin.rowCount,
     },
-    rows,
-    flags,
-    truncated: false,
-    totalCount: pin.rowCount,
-  })
+    firstLook,
+  )
 
   const facets = spec.fields.facet
     ? materialiseFacetedCharts(
         spec,
         columns,
         filterRowsByFlags(rows, flags, chartUsedFieldIds(spec)),
+        firstLook,
       ).panels
     : null
 

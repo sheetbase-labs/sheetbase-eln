@@ -234,6 +234,7 @@ const frozenIdentity = {
   revisionId: z.string().nullable(),
   frozenAt: z.string(),
   frozenByUserId: z.string(),
+  chartStyle: z.number().optional(),
   exclusionPolicy: z
     .enum(['include_flagged', 'exclude_bound_fields'])
     .optional(),

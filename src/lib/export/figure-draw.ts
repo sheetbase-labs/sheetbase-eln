@@ -18,11 +18,16 @@ const grid = rgb(0.933, 0.941, 0.953)
 const axis = rgb(0.612, 0.639, 0.682)
 const muted = rgb(0.365, 0.392, 0.435)
 
-const SERIES = ['#00A3BB', '#006EDC', '#5D646F']
+// The same colours in the same order as the charts on screen.
+const SERIES = ['#00A3BB', '#006EDC', '#5D646F', '#9B61EA']
 const MARKERS = ['circle', 'square', 'triangle'] as const
 
-const seriesColour = (index: number) =>
-  colourOf(SERIES[index % SERIES.length] ?? '#006EDC')
+function seriesColourOf(figure: PdfFigure) {
+  const colours = figure.firstSeriesLook ? SERIES.slice(0, 3) : SERIES
+
+  return (index: number) =>
+    colourOf(colours[index % colours.length] ?? '#006EDC')
+}
 
 function drawMarker(
   page: PDFPage,
@@ -230,6 +235,8 @@ export function drawFigure(
 
     return
   }
+
+  const seriesColour = seriesColourOf(figure)
 
   const left = 46
   const bottom = 50

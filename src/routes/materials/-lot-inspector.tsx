@@ -4,9 +4,8 @@ import { Button } from '#/components/ui/button'
 import { InspectorSection } from '#/components/ui/layout'
 import { AddedFields } from '#/components/models/added-fields'
 import {
-  RecordActivity,
-  RecordLinks,
   RecordProperties,
+  RecordSide,
 } from '#/components/record-page/record-side-panel'
 import { SampleLabelCard } from '#/components/samples/sample-label-card'
 import type { useLabelTemplateChoice } from '#/components/samples/use-label-template-choice'
@@ -40,59 +39,68 @@ export function LotSidePanel({
   onShowHistory: () => void
 }) {
   return (
-    <>
-      <RecordProperties
-        items={[
-          {
-            label: t('library.materials.lot.catalogue'),
-            value: row.catalogNo,
-            mono: true,
-          },
-          {
-            label: t('library.materials.lot.received'),
-            value: row.received ? dayLabel(row.received) : null,
-          },
-          {
-            label: t('library.materials.lot.expiry'),
+    <RecordSide
+      properties={
+        <>
+          <RecordProperties
+            items={[
+              {
+                label: t('library.materials.lot.catalogue'),
+                value: row.catalogNo,
+                mono: true,
+              },
+              {
+                label: t('library.materials.lot.received'),
+                value: row.received ? dayLabel(row.received) : null,
+              },
+              {
+                label: t('library.materials.lot.expiry'),
 
-            value: row.expiry && !row.expiryNote ? dayLabel(row.expiry) : null,
-          },
-        ]}
-      />
-      <AddedFields
-        modelKey="material"
-        objectId={row.id}
-        labelWidth={104}
-        exclude={LOT_PAGE_FIELDS}
-      />
-      <InspectorSection title={t('safety.label.title')}>
-        <SampleLabelCard
-          record={{ identifier, title }}
-          template={labelChoice.chosen}
-          source={labelSource}
-          hazards={hazards}
-        />
-        <Button
-          size="sm"
-          className="mt-2"
-          data-print-hide
-          onClick={() => window.print()}
-        >
-          {t('safety.label.print')}
-        </Button>
-      </InspectorSection>
-      {replacement ? (
-        <InspectorSection title={t('library.materials.lot.replacementLot')}>
-          <p className="text-label text-fg-muted">
-            {`${replacement.targetIdentifier}${replacement.reason ? ` · ${replacement.reason}` : ''}`}
-          </p>
+                value:
+                  row.expiry && !row.expiryNote ? dayLabel(row.expiry) : null,
+              },
+            ]}
+          />
+          <AddedFields
+            modelKey="material"
+            objectId={row.id}
+            labelWidth={104}
+            exclude={LOT_PAGE_FIELDS}
+          />
+        </>
+      }
+      extra={
+        replacement ? (
+          <InspectorSection title={t('library.materials.lot.replacementLot')}>
+            <p className="text-label text-fg-muted">
+              {`${replacement.targetIdentifier}${replacement.reason ? ` · ${replacement.reason}` : ''}`}
+            </p>
+          </InspectorSection>
+        ) : null
+      }
+      label={
+        <InspectorSection title={t('safety.label.title')}>
+          <SampleLabelCard
+            record={{ identifier, title }}
+            template={labelChoice.chosen}
+            source={labelSource}
+            hazards={hazards}
+          />
+          <Button
+            size="sm"
+            className="mt-2"
+            data-print-hide
+            onClick={() => window.print()}
+          >
+            {t('safety.label.print')}
+          </Button>
         </InspectorSection>
-      ) : null}
-      <RecordLinks
-        id={recordId}
-        exclude={certificateId ? [certificateId] : undefined}
-      />
-      <RecordActivity recordId={recordId} onShowHistory={onShowHistory} />
-    </>
+      }
+      links={{
+        id: recordId,
+        exclude: certificateId ? [certificateId] : undefined,
+      }}
+      activity={{ recordId, onShowHistory }}
+    />
   )
 }

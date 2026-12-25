@@ -664,7 +664,19 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+
+  /* Whatever the keyboard reaches is outlined, also where a component sets no
+     outline of its own. Regions focused by script are not controls. */
+  :focus-visible:not([tabindex='-1']) {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  /* A row's outline sits inside it, or the table's edge cuts it off. */
+  tr:focus-visible {
+    outline-offset: -2px;
   }
 
   /*

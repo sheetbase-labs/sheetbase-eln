@@ -396,6 +396,15 @@ const KINDS: { match: RegExp; kind: PaneKind }[] = [
     },
   },
   {
+    match: /^\/saved-searches/,
+    kind: {
+      key: 'saved-searches',
+      label: t('projects.savedSearches.title'),
+      icon: 'search',
+      record: false,
+    },
+  },
+  {
     match: /^\/import/,
     kind: {
       key: 'import',

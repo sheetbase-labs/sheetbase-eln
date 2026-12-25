@@ -10,10 +10,7 @@ import { useRecentViewTracking } from '#/lib/recents'
 import { PageHeader, InspectorSection } from '#/components/ui/layout'
 import { RecordPage } from '#/components/record-page/record-page'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
-import {
-  RecordActivity,
-  RecordLinks,
-} from '#/components/record-page/record-side-panel'
+import { RecordSide } from '#/components/record-page/record-side-panel'
 import { useRecordResults } from '#/lib/record-results'
 import { Field, Input } from '#/components/ui/input'
 import {
@@ -103,6 +100,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
 import { downloadLineageCsv } from '#/routes/samples/-lineage-csv'
+import { SampleSideProperties } from '#/routes/samples/$sampleId/-sample-side-properties'
 import { sampleFacts } from '#/routes/samples/-sample-facts'
 import {
   sampleEventsQueryKey,
@@ -1092,8 +1090,7 @@ function SampleRecordPage({
   page: SamplePage
   sample: SampleRecord
 }) {
-  const { setDialog, events, names, derivedSamples, parentCount, project } =
-    page
+  const { setDialog, events, names, derivedSamples, parentCount } = page
 
   const flags = samplePageFlags(page, sample)
   const { status, params, withdrawable, hasReading, usageCount } = flags
@@ -1125,7 +1122,7 @@ function SampleRecordPage({
             ? t('library.samples.record.reserved')
             : status.label,
       }}
-      facts={sampleFacts(sample, project.data ?? null)}
+      facts={sampleFacts(sample)}
       actions={
         <SampleActions
           sample={sample}
@@ -1223,60 +1220,77 @@ function SampleSidePanel({
   sample: SampleRecord
   live: boolean
 }) {
-  const { labelChoice, setDialog, measurements, invalidate } = page
+  const { labelChoice, setDialog, measurements, invalidate, project } = page
   const { state, allowEdit } = samplePageFlags(page, sample)
 
   return (
-    <>
-      {live ? (
-        <>
-          <InspectorSection
-            title={t('library.samples.record.label')}
-            action={<PrintLabelButton record={sample} onPrinted={invalidate} />}
-          >
-            <SampleLabelCard record={sample} template={labelChoice.chosen} />
-          </InspectorSection>
-          {state === 'quarantined' ? (
-            <InspectorSection title={t('library.samples.record.releaseChecks')}>
-              <ReleaseChecksPanel
+    <RecordSide
+      properties={
+        <SampleSideProperties
+          sample={sample}
+          project={project.data ?? null}
+          onEdit={allowEdit && live ? () => setDialog('edit') : undefined}
+        />
+      }
+      extra={
+        live ? (
+          <>
+            {state === 'quarantined' ? (
+              <InspectorSection
+                title={t('library.samples.record.releaseChecks')}
+              >
+                <ReleaseChecksPanel
+                  sampleId={sample.id}
+                  client={page.client}
+                  measurementCount={measurements.data?.length}
+                />
+              </InspectorSection>
+            ) : null}
+            <InspectorSection
+              title={t('settings.sampleWorkflows.onSample.title')}
+            >
+              <SampleWorkflowPanel
                 sampleId={sample.id}
-                client={page.client}
-                measurementCount={measurements.data?.length}
+                sampleType={sample.sampleType ?? null}
+                canMove={allowEdit}
               />
             </InspectorSection>
-          ) : null}
-          <InspectorSection
-            title={t('settings.sampleWorkflows.onSample.title')}
-          >
-            <SampleWorkflowPanel
-              sampleId={sample.id}
-              sampleType={sample.sampleType ?? null}
-              canMove={allowEdit}
-            />
-          </InspectorSection>
-          <InspectorSection title={t('library.samples.record.holdTime')}>
-            <SampleHoldMeter record={sample} />
-            {allowEdit ? (
-              <Button
-                size="sm"
-                className="mt-2"
-                onClick={() => setDialog('hold')}
-              >
-                {t('library.samples.record.editHold')}
-              </Button>
-            ) : null}
-          </InspectorSection>
-        </>
-      ) : null}
-      <RecordLinks id={sample.id} />
-      <RecordActivity
-        recordId={sample.id}
-        historyLink={{
+            <InspectorSection title={t('library.samples.record.holdTime')}>
+              <SampleHoldMeter record={sample} />
+              {allowEdit ? (
+                <Button
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => setDialog('hold')}
+                >
+                  {t('library.samples.record.editHold')}
+                </Button>
+              ) : null}
+            </InspectorSection>
+          </>
+        ) : null
+      }
+      label={
+        <InspectorSection
+          title={t('library.samples.record.label')}
+          action={
+            live ? (
+              <PrintLabelButton record={sample} onPrinted={invalidate} />
+            ) : null
+          }
+        >
+          <SampleLabelCard record={sample} template={labelChoice.chosen} />
+        </InspectorSection>
+      }
+      links={{ id: sample.id }}
+      activity={{
+        recordId: sample.id,
+        historyLink: {
           to: '/samples/$sampleId/history',
           params: { sampleId: sample.id },
-        }}
-      />
-    </>
+        },
+      }}
+    />
   )
 }
 

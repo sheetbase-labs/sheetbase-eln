@@ -4,8 +4,8 @@ import { useState } from 'react'
 import type { DatasetListRow } from '#/components/datasets/datasets-data'
 import { RecordPickerDialog } from '#/components/record-picker/record-picker'
 import {
-  RecordLinks,
   RecordProperties,
+  RecordSide,
 } from '#/components/record-page/record-side-panel'
 import { Button } from '#/components/ui/button'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -37,39 +37,49 @@ export function DatasetSidePanel({
   const latest = versions.at(0)
 
   return (
-    <>
-      <RecordProperties
-        items={[
-          {
-            label: t('data.datasetOverview.project'),
-            value: dataset.projectId ? (
-              project.data?.title ? (
-                <ObjectLink kind="project" id={dataset.projectId} mono={false}>
-                  {project.data.title}
-                </ObjectLink>
-              ) : project.isLoading ? null : (
-                t('data.datasetOverview.restrictedProject')
-              )
-            ) : null,
-          },
-          {
-            label: t('data.datasetOverview.experiment'),
-            value: dataset.experimentId ? (
-              <ObjectLink kind="experiment" identifier={dataset.experimentId} />
-            ) : (
-              <LinkToExperiment dataset={dataset} />
-            ),
-          },
-          {
-            label: t('data.datasetOverview.snapshots'),
-            value: latest
-              ? `${versions.length} · latest ${latest.label}`
-              : null,
-          },
-        ]}
-      />
-      <RecordLinks kind="dataset" id={dataset.uuid} />
-    </>
+    <RecordSide
+      properties={
+        <RecordProperties
+          action={
+            dataset.experimentId ? null : <LinkToExperiment dataset={dataset} />
+          }
+          items={[
+            {
+              label: t('data.datasetOverview.project'),
+              value: dataset.projectId ? (
+                project.data?.title ? (
+                  <ObjectLink
+                    kind="project"
+                    id={dataset.projectId}
+                    mono={false}
+                  >
+                    {project.data.title}
+                  </ObjectLink>
+                ) : project.isLoading ? null : (
+                  t('data.datasetOverview.restrictedProject')
+                )
+              ) : null,
+            },
+            {
+              label: t('data.datasetOverview.experiment'),
+              value: dataset.experimentId ? (
+                <ObjectLink
+                  kind="experiment"
+                  identifier={dataset.experimentId}
+                />
+              ) : null,
+            },
+            {
+              label: t('data.datasetOverview.snapshots'),
+              value: latest
+                ? `${versions.length} · latest ${latest.label}`
+                : null,
+            },
+          ]}
+        />
+      }
+      links={{ kind: 'dataset', id: dataset.uuid }}
+    />
   )
 }
 
@@ -104,8 +114,13 @@ function LinkToExperiment({ dataset }: { dataset: DatasetListRow }) {
   })
 
   return (
-    <span className="flex items-center gap-2">
-      <Button size="sm" onClick={() => setOpen(true)}>
+    <>
+      <Button
+        variant="quiet"
+        size="sm"
+        icon="link"
+        onClick={() => setOpen(true)}
+      >
         {t('data.datasetOverview.linkExperiment')}
       </Button>
       {open ? (
@@ -118,6 +133,6 @@ function LinkToExperiment({ dataset }: { dataset: DatasetListRow }) {
           onPick={(items) => link.mutate(items)}
         />
       ) : null}
-    </span>
+    </>
   )
 }

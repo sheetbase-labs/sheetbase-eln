@@ -43,7 +43,7 @@ export interface RecordFact {
   mono?: boolean
 }
 
-export const RECORD_FACT_LIMIT = 4
+export const RECORD_FACT_LIMIT = 3
 
 export interface RecordPageProps {
   recordId: string | null | undefined

@@ -104,6 +104,15 @@ export function RecordProperties({
   )
 }
 
+/** The one way to edit a record's properties: a quiet button in their header. */
+export function EditPropertiesButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="quiet" size="sm" icon="edit" onClick={onClick}>
+      {t('notebook.recordPage.editProperties')}
+    </Button>
+  )
+}
+
 export const RECORD_LINKS_LIMIT = 5
 
 export function RecordLinks({
@@ -270,5 +279,45 @@ export function RecordHistoryTab({ recordId }: { recordId: string }) {
       onRefresh={() => void timeline.refetch()}
       refreshing={timeline.isFetching}
     />
+  )
+}
+
+/**
+ * The side panel of every record page, in one fixed order: Properties, what
+ * is particular to the kind, Label, Links, Activity. A page hands in the
+ * pieces and cannot move them.
+ */
+export function RecordSide({
+  properties,
+  extra,
+  label,
+  links,
+  activity,
+  children,
+}: {
+  properties?: React.ReactNode
+
+  /** Sections only this kind has (bookings this week, release checks...). */
+  extra?: React.ReactNode
+  label?: React.ReactNode
+  links?: { id: string; kind?: RelatedWorkKind; exclude?: readonly string[] }
+  activity?: {
+    recordId: string
+    historyLink?: LinkProps
+    onShowHistory?: () => void
+  }
+
+  /** An activity section of the page's own, where its feed is not a record's. */
+  children?: React.ReactNode
+}) {
+  return (
+    <>
+      {properties}
+      {extra}
+      {label}
+      {links ? <RecordLinks {...links} /> : null}
+      {activity ? <RecordActivity {...activity} /> : null}
+      {children}
+    </>
   )
 }

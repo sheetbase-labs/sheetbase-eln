@@ -1997,6 +1997,7 @@ export const notebook = {
     sidePanel: 'Details',
     moreActions: 'More actions',
     properties: 'Properties',
+    editProperties: 'Edit',
     emptyFields: { one: '{count} empty field', other: '{count} empty fields' },
     notSet: 'Not set',
     addTag: 'Add tag',

@@ -62,7 +62,7 @@ export const chartValueSchema: z.ZodType<ChartValue> = z.lazy(() =>
 
 const chartRowsSchema = z.array(chartRowSchema)
 
-function decodeChartRows<Row>(rows: Row[]): ChartRow[] {
+export function decodeChartRows<Row>(rows: Row[]): ChartRow[] {
   if (isInput(chartRowsSchema, rows)) return rows
 
   return chartRowsSchema.parse(rows)
@@ -1986,8 +1986,21 @@ function seriesChart<Row>(
   )
     missing.push('errorBars')
 
-  const xLabel = xCol?.label ?? spec.display.axes.x.label ?? 'x'
-  const yLabel = yCol?.label ?? spec.display.axes.y.label ?? 'y'
+  const { x: xAxis, y: yAxis } = spec.display.axes
+
+  const xLabel =
+    typedAxisTitle(xAxis.label, columns) ?? xCol?.label ?? xAxis.label ?? 'x'
+
+  // A histogram draws its values along X and counts them on Y.
+  const yLabel =
+    typedAxisTitle(
+      spec.type === 'histogram' ? xAxis.label : yAxis.label,
+      columns,
+    ) ??
+    yCol?.label ??
+    yAxis.label ??
+    'y'
+
   const xUnit = chartUnitSymbol(xCol?.unit) ?? spec.display.axes.x.unit
   const yUnit = chartUnitSymbol(yCol?.unit) ?? spec.display.axes.y.unit
 
@@ -2254,6 +2267,26 @@ function seriesChart<Row>(
     transformInvalidCount,
     transformInvalidReasons,
   })
+}
+
+/**
+ * An axis title that a person or the chart set, over the column's own name. A
+ * title that is just some column's name follows the column the axis shows.
+ */
+function typedAxisTitle(
+  title: string | undefined,
+  columns: readonly ChartColumn[],
+): string | undefined {
+  const typed = title?.trim()
+
+  if (!typed) return undefined
+
+  const names = columns.flatMap((column) => [
+    column.label,
+    `${column.label} (${chartUnitSymbol(column.unit) ?? ''})`,
+  ])
+
+  return names.includes(typed) ? undefined : typed
 }
 
 function finishMaterialised(

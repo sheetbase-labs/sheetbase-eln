@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { Icon } from '#/components/icons'
+import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
 
 export type FilterMenuOption = string | { value: string; label: string }
@@ -30,6 +31,7 @@ export function FilterMenu({
   onChange,
   anyLabel = 'any',
   text,
+  phoneIcon,
   className,
 }: {
   label: string
@@ -39,6 +41,8 @@ export function FilterMenu({
   anyLabel?: string
 
   text?: string
+  /** On a phone, show this icon alone, as Sort and Group do beside it. */
+  phoneIcon?: IconName
   className?: string
 }) {
   const options = rawOptions.map((o) =>
@@ -56,15 +60,25 @@ export function FilterMenu({
             size="sm"
             className={cn(
               current && 'bg-selection hover:bg-selection',
+              phoneIcon && 'max-md:size-10 max-md:px-0',
               className,
             )}
           />
         }
       >
-        {current
-          ? `${label}: ${current.label}`
-          : (text ?? `${label}: ${anyLabel}`)}
-        <Icon name="chevronDown" size={10} />
+        {phoneIcon ? (
+          <Icon name={phoneIcon} size={14} className="md:hidden" />
+        ) : null}
+        <span className={cn(phoneIcon && 'max-md:sr-only')}>
+          {current
+            ? `${label}: ${current.label}`
+            : (text ?? `${label}: ${anyLabel}`)}
+        </span>
+        <Icon
+          name="chevronDown"
+          size={10}
+          className={cn(phoneIcon && 'max-md:hidden')}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-[360px] w-[220px] overflow-auto">
         <DropdownMenuItem

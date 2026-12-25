@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
@@ -78,7 +79,7 @@ export function ListHeader({
         // On a wide screen the actions share the tab row, right aligned, so
         // the page does not start with a band of white space. A header with
         // neither tabs nor actions has nothing to show there at all.
-        'md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-x-3 md:gap-y-0',
+        'md:flex md:flex-row md:flex-wrap md:items-center md:gap-x-3 md:gap-y-0',
         !tabs && !actions && 'md:h-0 md:overflow-hidden md:border-0 md:p-0',
         !tabs && actions && 'md:pb-2',
       )}
@@ -97,7 +98,7 @@ export function ListHeader({
           <div
             data-list-actions
             className={cn(
-              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap md:col-start-2 md:row-start-1 md:pb-1',
+              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap md:order-3 md:pb-1',
 
               'max-md:has-[>p]:basis-full max-md:has-[>p]:shrink',
               'max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden',
@@ -110,13 +111,19 @@ export function ListHeader({
       </div>
       <PhoneTabsWidth value={DEFAULT_PHONE_TABS_WIDTH}>
         {tabs ? (
-          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:col-start-1 md:row-start-1 md:mx-0 md:px-0">
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:order-1 md:mx-0 md:min-w-0 md:flex-[1_1_auto] md:px-0">
             {tabs}
           </div>
         ) : (
           <div className="h-3 md:hidden" />
         )}
       </PhoneTabsWidth>
+      {tabs || actions ? (
+        <div
+          data-list-toolbar-slot
+          className="flex items-center gap-1 empty:hidden max-md:hidden md:order-2 md:pb-1"
+        />
+      ) : null}
     </header>
   )
 }
@@ -352,46 +359,70 @@ export function ListToolbar<T extends RowData>({
     onSearch,
   )
 
+  const phone = usePhone()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+
+  // On a wide screen the toolbar shares the header's row with the tabs, so
+  // the first record starts one row higher on every list. Without a header
+  // row to join (no tabs, no actions) it keeps its own row.
+  useLayoutEffect(() => {
+    setSlot(
+      phone
+        ? null
+        : (anchor?.parentElement?.querySelector<HTMLElement>(
+            '[data-list-header] [data-list-toolbar-slot]',
+          ) ?? null),
+    )
+  }, [anchor, phone])
+
+  const controls = (
+    <>
+      <form
+        role="search"
+        className={cn(
+          'relative min-w-0 flex-1 max-md:min-w-[10rem]',
+          slot ? 'md:w-[220px] md:flex-none' : 'md:w-[280px] md:flex-none',
+        )}
+        onSubmit={(e) => e.preventDefault()}
+      >
+        <label>
+          <span className="sr-only">{label}</span>
+          <Icon
+            name="search"
+            size={14}
+            className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-md:top-[13px]"
+          />
+          <Input
+            type="search"
+            placeholder={placeholder}
+            value={query}
+            className="h-7 pl-7 max-md:h-10 max-md:text-body"
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+      </form>
+      {/* Every list reads the same way: search first, in line with the first
+          column, then the view controls beside Filter. */}
+      {slot ? null : <ToolbarSpacer />}
+      {lead ? <PhoneToolbarRow>{lead}</PhoneToolbarRow> : null}
+      {lead && trailing ? <ToolbarDivider /> : null}
+      {fields?.length && onToggleField ? (
+        <FieldsButton
+          fields={fields}
+          hidden={views.hiddenFields}
+          onToggle={onToggleField}
+        />
+      ) : null}
+      {filter ? <ListFilterButton filter={filter} popover={popover} /> : null}
+      {right}
+    </>
+  )
+
   return (
     <>
-      <Toolbar>
-        <form
-          role="search"
-          className="relative min-w-0 flex-1 max-md:min-w-[10rem] md:w-[280px] md:flex-none"
-          onSubmit={(e) => e.preventDefault()}
-        >
-          <label>
-            <span className="sr-only">{label}</span>
-            <Icon
-              name="search"
-              size={14}
-              className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-md:top-[13px]"
-            />
-            <Input
-              type="search"
-              placeholder={placeholder}
-              value={query}
-              className="h-7 pl-7 max-md:h-10 max-md:text-body"
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-        </form>
-        {/* Every list reads the same way: search on the left, in line with
-            the first column, and the view controls gathered on the right
-            beside Filter, so the toolbar has one rhythm from page to page. */}
-        <ToolbarSpacer />
-        {lead ? <PhoneToolbarRow>{lead}</PhoneToolbarRow> : null}
-        {lead && trailing ? <ToolbarDivider /> : null}
-        {fields?.length && onToggleField ? (
-          <FieldsButton
-            fields={fields}
-            hidden={views.hiddenFields}
-            onToggle={onToggleField}
-          />
-        ) : null}
-        {filter ? <ListFilterButton filter={filter} popover={popover} /> : null}
-        {right}
-      </Toolbar>
+      <span ref={setAnchor} hidden />
+      {slot ? createPortal(controls, slot) : <Toolbar>{controls}</Toolbar>}
       {filter ? <ListFilterChips filter={filter} popover={popover} /> : null}
     </>
   )

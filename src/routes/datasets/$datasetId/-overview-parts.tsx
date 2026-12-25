@@ -82,6 +82,19 @@ function readsLeft(logicalType: string): boolean {
   return logicalType === 'text' || logicalType === 'reference'
 }
 
+function hasValues(
+  rows: PreviewPage['rows'],
+  columns: readonly PreviewField[],
+): boolean {
+  return rows.some((row) =>
+    columns.some((f) => {
+      const value = row.values[f.field_id]
+
+      return value !== null && value !== undefined && value !== ''
+    }),
+  )
+}
+
 export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
   const { page, fields } = useDatasetPreview(dataset.uuid)
   const rows = page.data?.rows ?? []
@@ -105,6 +118,16 @@ export function DatasetFirstRows({ dataset }: { dataset: DatasetListRow }) {
   const people = usePersonNames(
     columns.some((f) => f.logical_type === 'person'),
   )
+
+  // Planned rows with nothing filled in yet are one line, not a table of dashes.
+  if (rows.length && columns.length && !hasValues(rows, columns))
+    return (
+      <Section title={t('data.datasetOverview.firstRows')}>
+        <Muted>
+          {t('data.datasetOverview.rowsNotFilledIn', { count: dataset.rows })}
+        </Muted>
+      </Section>
+    )
 
   return (
     <Section

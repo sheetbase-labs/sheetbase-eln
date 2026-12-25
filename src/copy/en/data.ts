@@ -649,6 +649,8 @@ export const data = {
     link: 'Link',
     firstRows: 'First rows',
     firstRowsCount: '{shown} of {total}',
+    rowsNotFilledIn:
+      '{count} rows, none filled in yet. Add readings on the Data tab.',
     noRowsYet: 'No rows yet. Import a file or add rows in a sheet.',
     checks: 'Checks',
     valueFlags: 'Value flags',

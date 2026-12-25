@@ -282,6 +282,13 @@ function useNotebookSubmission({
     }
   }, [open, reviewerUserId])
 
+  const reviewersReady = useReviewersReady({
+    open,
+    reviewersSettled,
+    automaticReviewerKey,
+    choose: setSelectedReviewerIds,
+  })
+
   useEffect(() => {
     if (!open || reviewerTouched.current || !reviewersSettled) return
 
@@ -485,6 +492,7 @@ function useNotebookSubmission({
     canReview,
     selectedReviewers,
     toggleReviewer,
+    reviewersReady,
     reviewerNames,
     absences,
     dueDate,
@@ -625,6 +633,33 @@ function useSubmissionPreview({
     resetVerification,
     refuseVerification,
   }
+}
+
+// The reviewer boxes wait for the first answer: the automatic choice lands
+// with it, and a tick made a moment before would be turned back off. The
+// choice is made in the same render that turns the boxes on.
+function useReviewersReady({
+  open,
+  reviewersSettled,
+  automaticReviewerKey,
+  choose,
+}: {
+  open: boolean
+  reviewersSettled: boolean
+  automaticReviewerKey: string
+  choose: (ids: string[]) => void
+}): boolean {
+  const [ready, setReady] = useState(false)
+
+  if (open && reviewersSettled && !ready) {
+    setReady(true)
+
+    if (automaticReviewerKey) choose(automaticReviewerKey.split(','))
+  }
+
+  if (!open && ready) setReady(false)
+
+  return ready
 }
 
 function pickShownReviewers(
@@ -815,6 +850,7 @@ export function SubmitNotebookDialog(
     canReview,
     selectedReviewers,
     toggleReviewer,
+    reviewersReady,
     reviewerNames,
     absences,
     dueDate,
@@ -890,6 +926,7 @@ export function SubmitNotebookDialog(
                 className="items-center text-prose"
                 disabled={
                   submit.isPending ||
+                  !reviewersReady ||
                   (!canReview(member.userId) &&
                     !selectedReviewers.has(member.userId))
                 }

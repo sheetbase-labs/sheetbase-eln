@@ -22,7 +22,7 @@ test('says the dataset once, with Analyse first and the rest under ⋯', async (
   const meta = page.locator('[data-record-page] [data-page-meta]')
 
   await expect(meta.locator('[data-record-id]')).toHaveText('DS-0298')
-  await expect(meta.locator('[data-record-fact]')).toHaveCount(4)
+  await expect(meta.locator('[data-record-fact]')).toHaveCount(3)
   await expect(
     page.locator('[data-record-page]').getByRole('button', { name: 'Chart' }),
   ).toBeVisible()

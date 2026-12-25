@@ -18,8 +18,6 @@ import { pickerStatus } from '#/components/record-picker/record-picker-data'
 import { displayModelFieldValue } from '#/lib/model-fields'
 import { downloadTextFile } from '#/lib/download'
 import { toast } from '#/components/ui/sonner'
-import { HelpText } from '#/components/ui/help-text'
-import { Icon } from '#/components/icons'
 import { SpecVerdictBadge } from '#/components/results/spec-verdict'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
@@ -384,16 +382,6 @@ function RecordModelRecordList({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-4 md:px-6">
-      <p className="m-0 mb-3 flex items-center gap-1.5 text-label text-fg-muted">
-        <Icon name="schema" size={12} />
-        <span>
-          <HelpText>
-            {t('library.models.recordModelRecords.columnsAreThisModelsFields', {
-              name: model.data?.name ?? 'record',
-            })}
-          </HelpText>
-        </span>
-      </p>
       <PluginActionBar
         actions={plugin.actions}
         selected={selected}

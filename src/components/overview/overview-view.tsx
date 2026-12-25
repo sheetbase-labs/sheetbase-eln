@@ -497,7 +497,7 @@ export function ExperimentOverview({
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-auto px-4 py-5 md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-auto px-4 py-5 md:px-6">
         {/* The summary reads like a lab report: objective, method, results
             and conclusion, numbered in order, with what is still open before
             submission after the report. */}
@@ -657,7 +657,7 @@ function renderProtocolSection({
       header: t('projects.overview.protocol.columns.step'),
       accessorFn: (step) => step.text,
       cell: ({ row }) => (
-        <span className="block max-w-[44ch] truncate" title={row.original.text}>
+        <span className="block max-w-[34ch] truncate" title={row.original.text}>
           {row.original.text}
         </span>
       ),

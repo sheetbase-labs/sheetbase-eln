@@ -26,6 +26,7 @@ import { fetchAnalysisViews } from '#/lib/analysis-studio-data'
 import { resolveDatasetRef } from '#/lib/chart-data'
 import { formatDate, notebookDataClient } from '#/lib/notebook-data'
 import { linkedRecordIds, useRecordLinkLabels } from '#/lib/record-link-labels'
+import type { DatasetCellInput } from '#/lib/dataset-product'
 import { useUserNames } from '#/lib/user-names'
 import { CHART_ROW_ID_KEY } from '#/lib/visualisation-pipeline'
 import { useExperimentFiles } from './-files-tab'
@@ -67,7 +68,7 @@ function importFacts(
 }
 
 function cellText(cause: unknown): string {
-  if (cause == null) return '—'
+  if (cause == null || (Array.isArray(cause) && cause.length === 0)) return '—'
 
   const numeric = CELL_NUMBER.safeParse(cause).data
 
@@ -80,10 +81,8 @@ function cellText(cause: unknown): string {
   return JSON.stringify(cause)
 }
 
-function hasValue(value: unknown): boolean {
-  return (
-    value != null && value !== '' && !(Array.isArray(value) && !value.length)
-  )
+function hasValue(value: DatasetCellInput | undefined): boolean {
+  return cellText(value) !== '—' && cellText(value) !== ''
 }
 
 function sourceText(files: ExperimentFile[], identifier: string): string {
@@ -557,7 +556,7 @@ export function ExperimentDatasets({ expId }: { expId: string }) {
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-[26px] overflow-auto px-4 py-[22px] md:px-6">
         <Section
           title={t('projects.expDatasets.datasets')}
           count={datasets.length}

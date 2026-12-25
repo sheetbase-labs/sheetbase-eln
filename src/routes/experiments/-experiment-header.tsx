@@ -107,6 +107,41 @@ export function ExperimentActions({
   )
 }
 
+type Submission = Pick<ReviewSubmissionWire, 'submitted_at'>
+
+function waitingTitle(
+  reviewing: boolean,
+  waitingNames: readonly string[],
+): string {
+  if (reviewing) return t('projects.experimentPage.reviewBand.title')
+
+  return waitingNames.length > 0
+    ? t('projects.experimentPage.reviewBand.authorTitle', {
+        reviewers: waitingNames.join(', '),
+      })
+    : t('projects.experimentPage.reviewBand.waitingTitle')
+}
+
+function submittedSentence(
+  submission: Submission,
+  name: string,
+  isSubmitter: boolean,
+): string {
+  const date = formatDate(submission.submitted_at)
+
+  return isSubmitter
+    ? t('projects.experimentPage.reviewBand.youSubmitted', { date })
+    : t('projects.experimentPage.reviewBand.submitted', { name, date })
+}
+
+function whatHappensNext(reviewing: boolean, isSubmitter: boolean): string {
+  if (reviewing) return t('projects.experimentPage.reviewBand.reviewerHint')
+
+  return isSubmitter
+    ? t('projects.experimentPage.reviewBand.submitterHint')
+    : t('projects.experimentPage.reviewBand.othersHint')
+}
+
 export function ExperimentStateLine({
   reviewing,
   inReview,
@@ -124,7 +159,7 @@ export function ExperimentStateLine({
   isAuthor: boolean
 
   /** Who sent it in and when, which need not be the experiment's owner. */
-  submission?: Pick<ReviewSubmissionWire, 'submitted_at'> | null
+  submission?: Submission | null
   submitterName: string
   isSubmitter: boolean
   revisionId?: string
@@ -146,8 +181,6 @@ export function ExperimentStateLine({
   if (!reviewing && needsSomeoneElse && isAuthor)
     return <NeedsSomeoneElseLine submission={needsSomeoneElse} />
 
-  const date = submission ? formatDate(submission.submitted_at) : ''
-
   return (
     <RecordStateLine
       tone="review"
@@ -165,30 +198,15 @@ export function ExperimentStateLine({
       }
     >
       <strong className="font-medium">
-        {reviewing
-          ? t('projects.experimentPage.reviewBand.title')
-          : waitingNames.length > 0
-            ? t('projects.experimentPage.reviewBand.authorTitle', {
-                reviewers: waitingNames.join(', '),
-              })
-            : t('projects.experimentPage.reviewBand.waitingTitle')}
+        {waitingTitle(reviewing, waitingNames)}
       </strong>{' '}
       {submission ? (
         <span className="text-fg-muted">
-          {isSubmitter
-            ? t('projects.experimentPage.reviewBand.youSubmitted', { date })
-            : t('projects.experimentPage.reviewBand.submitted', {
-                name: submitterName,
-                date,
-              })}
+          {submittedSentence(submission, submitterName, isSubmitter)}
         </span>
       ) : null}{' '}
       <span className="text-fg-muted max-md:hidden">
-        {reviewing
-          ? t('projects.experimentPage.reviewBand.reviewerHint')
-          : isSubmitter
-            ? t('projects.experimentPage.reviewBand.submitterHint')
-            : t('projects.experimentPage.reviewBand.othersHint')}
+        {whatHappensNext(reviewing, isSubmitter)}
       </span>
     </RecordStateLine>
   )

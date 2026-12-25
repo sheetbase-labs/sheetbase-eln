@@ -4,10 +4,8 @@ import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { ObjectLink } from '#/components/ui/object-link'
 import { Muted } from '#/components/ui/layout'
 import { SectionHeading } from '#/components/ui/section-heading'
-import {
-  analysisStudioDataClient,
-  type AnalysisViewWire,
-} from '#/lib/analysis-studio-data'
+import { analysisStudioDataClient } from '#/lib/analysis-studio-data'
+import type { AnalysisViewWire } from '#/lib/analysis-studio-data'
 import { resolveChartDataset } from '#/lib/chart-data'
 import { t } from '#/copy'
 

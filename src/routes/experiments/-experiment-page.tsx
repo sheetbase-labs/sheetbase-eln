@@ -1,3 +1,4 @@
+import type { ExperimentRecordRow } from './-experiment-data'
 import {
   reviewsThisRecord,
   submissionNeedingSomeoneElse,
@@ -156,15 +157,10 @@ export function ExperimentLayout() {
 
   // The viewer's own name is known at once, so a record they just made shows
   // them as owner before the server's name lookup answers.
-  const { userLabel } = useUserNames(
-    [
-      e?.created_by_user_id,
-      e?.reviewer_user_id,
-      submission?.submitted_by_user_id,
-      ...(submission?.assigned_reviewer_user_ids ?? []),
-    ].filter((id): id is string => Boolean(id)),
-    { id: context.user.id, name: context.user.name },
-  )
+  const { userLabel } = useUserNames(peopleOnPage(e, submission), {
+    id: context.user.id,
+    name: context.user.name,
+  })
 
   const { regulated } = useRegulatedLab(e?.workspace_id)
   const workflow = useRecordWorkflow('experiment')
@@ -207,14 +203,7 @@ export function ExperimentLayout() {
     }),
   )
 
-  const project = useQuery({
-    queryKey: ['ui-port', 'experiment-project', e?.project_id ?? ''],
-    queryFn: () =>
-      e?.project_id
-        ? fetchProject(notebookDataClient, e.project_id)
-        : Promise.resolve(null),
-    enabled: Boolean(e?.project_id),
-  })
+  const project = useExperimentProject(e?.project_id)
 
   if (!e) return <ExperimentUnavailable record={record} />
 
@@ -318,10 +307,7 @@ export function ExperimentLayout() {
               inReview={inReview}
               isAuthor={e.created_by_user_id === userId}
               submission={submission}
-              submitterName={
-                submission ? userLabel(submission.submitted_by_user_id) : ''
-              }
-              isSubmitter={submission?.submitted_by_user_id === userId}
+              {...submitterOf(submission, userLabel, userId)}
               revisionId={reviewRevisionId}
               waitingNames={waitingNames}
               needsSomeoneElse={needsSomeoneElse}
@@ -343,6 +329,46 @@ export function ExperimentLayout() {
       </RecordActionsProvider>
     </PhoneChecklistProvider>
   )
+}
+
+function useExperimentProject(projectId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['ui-port', 'experiment-project', projectId ?? ''],
+    queryFn: () =>
+      projectId
+        ? fetchProject(notebookDataClient, projectId)
+        : Promise.resolve(null),
+    enabled: Boolean(projectId),
+  })
+}
+
+type Submission = NonNullable<
+  Awaited<ReturnType<typeof fetchNotebookReviewContext>>['submission']
+>
+
+function peopleOnPage(
+  e: ExperimentRecordRow | undefined,
+  submission: Submission | null,
+): string[] {
+  return [
+    e?.created_by_user_id,
+    e?.reviewer_user_id,
+    submission?.submitted_by_user_id,
+    ...(submission?.assigned_reviewer_user_ids ?? []),
+  ].filter((id): id is string => Boolean(id))
+}
+
+function submitterOf(
+  submission: Submission | null,
+  userLabel: (userId: string) => string,
+  viewerId: string,
+) {
+  const id = submission?.submitted_by_user_id
+
+  return {
+    submitterName: id ? userLabel(id) : '',
+    isSubmitter: id === viewerId,
+  }
 }
 
 function experimentLock(

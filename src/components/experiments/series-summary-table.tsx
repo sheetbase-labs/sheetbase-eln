@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { z } from 'zod'
 
 import {
   RegistryGrid,
@@ -9,17 +8,8 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { TableBox } from '#/components/ui/table'
 import { t } from '#/copy'
 
+import { measuredHeader } from './results-summary'
 import type { SeriesSummary, SeriesSummaryRow } from './results-summary'
-
-type SummaryColumn = SeriesSummary['columns'][number]
-
-export function measuredHeader(column: SummaryColumn): string {
-  const unit = z.string().safeParse(column.unit).data
-
-  return t('projects.resultsWorkspace.minMax', {
-    column: unit ? `${column.label} (${unit})` : column.label,
-  })
-}
 
 export function SeriesSummaryTable({
   summary,

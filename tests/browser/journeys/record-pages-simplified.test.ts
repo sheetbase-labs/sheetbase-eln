@@ -223,10 +223,14 @@ test('an instrument says how data arrives in one section', async ({ page }) => {
   const intake = page.getByRole('heading', { name: 'How data gets in' })
   await expect(intake).toBeVisible()
 
+  // Live readings is part of how data arrives, so it is a group heading
+  // inside the section, never a second top-level section.
   await expect(
-    page.getByRole('heading', { name: 'Live readings' }),
+    page.getByRole('heading', { name: 'Live readings', level: 2 }),
   ).toHaveCount(0)
-  await expect(page.getByText('Live readings').first()).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Live readings', level: 3 }).first(),
+  ).toBeVisible()
 })
 
 test('a sample has one Properties list, not Properties and Sample details', async ({

@@ -277,7 +277,7 @@ function pipelineColumns(
     },
     {
       id: 'startsOn',
-      size: 190,
+      size: 250,
       header: t('data.pipelinesList.startsOn'),
       enableSorting: false,
       cell: ({ row }) => {

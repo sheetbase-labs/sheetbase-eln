@@ -124,8 +124,11 @@ export function MaterialsHeader({
           />
           {canWrite ? (
             <>
-              {/* One menu for everything that is not a view: the list has
-                  no labelled action of its own, as on every other list. */}
+              {/* One labelled action, Receive lot; the rest sit in the menu,
+                  as on every other list. */}
+              <Button variant="secondary" onClick={onReceive}>
+                {t('library.materials.page.receiveLotTitle')}
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -137,9 +140,6 @@ export function MaterialsHeader({
                   }
                 />
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem onClick={onReceive}>
-                    {t('library.materials.page.receiveLotTitle')}
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={onSolution}>
                     {t('library.materials.solution.action')}
                   </DropdownMenuItem>
@@ -344,6 +344,9 @@ export function MaterialsBody({
             onRowSelectionChange={rowFocus.onRowSelectionChange}
             onRowClick={onOpenMaterial}
             isLoading={page.isPending}
+            // Where a lot is, how much is left and who supplied it matter
+            // more than who owns the record and when it last changed.
+            keepColumns={['status', 'supplier', 'lot', 'stock', 'location']}
           />
         ) : null}
         <MobileList

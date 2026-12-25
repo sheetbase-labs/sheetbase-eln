@@ -75,7 +75,7 @@ export function ListHeader({
     <header
       data-list-header
       className={cn(
-        'flex flex-col gap-1 border-b border-border bg-surface px-4 pt-3 md:px-6 md:pt-2',
+        'flex flex-col gap-0.5 border-b border-border bg-surface px-4 pt-2 md:gap-1 md:px-6 md:pt-2',
         // On a wide screen the actions share the tab row, right aligned, so
         // the page does not start with a band of white space. A header with
         // neither tabs nor actions has nothing to show there at all.
@@ -84,7 +84,7 @@ export function ListHeader({
         !tabs && actions && 'md:pb-2',
       )}
     >
-      <div className="flex min-h-7 flex-wrap items-center gap-2 max-md:min-h-10 max-md:flex-nowrap md:contents">
+      <div className="flex min-h-7 flex-wrap items-center gap-2 max-md:min-h-9 max-md:flex-nowrap md:contents">
         <h1 className="text-title max-md:min-w-0 max-md:truncate max-md:text-section md:sr-only">
           {title}
         </h1>
@@ -391,13 +391,13 @@ export function ListToolbar<T extends RowData>({
           <Icon
             name="search"
             size={14}
-            className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-md:top-[13px]"
+            className="pointer-events-none absolute left-[9px] top-[8px] text-fg-muted max-md:top-[11px]"
           />
           <Input
             type="search"
             placeholder={placeholder}
             value={query}
-            className="h-7 pl-7 max-md:h-10 max-md:text-body"
+            className="h-7 pl-7 max-md:h-9 max-md:text-body"
             onChange={(e) => search(e.target.value)}
           />
         </label>

@@ -416,7 +416,7 @@ export function RegistryGrid<T extends RowData>({
   )
 
   const allColumns = useMemo<RegistryColumn<RegistryRow<T>>[]>(() => {
-    const sized = stableWidths ? sizedFromContent(columns, rows) : columns
+    const sized = sizedFromContent(columns, rows)
     // SAFETY: The decorated cell below intercepts every band before invoking a record column's renderer.
     const body = sized as RegistryColumn<RegistryRow<T>>[]
 
@@ -446,7 +446,7 @@ export function RegistryGrid<T extends RowData>({
     }
 
     return [tick, ...body, ...tools]
-  }, [columns, rows, stableWidths, bulk, showTicks, allTicked, ticked.length])
+  }, [columns, rows, bulk, showTicks, allTicked, ticked.length])
 
   const labelIndex = showTicks ? 1 : 0
 
@@ -601,9 +601,10 @@ export function RegistryGrid<T extends RowData>({
       <RegistryTable
         hidden={showPhoneRows}
         footer={
-          autoHidden.length > 0 && !phone ? (
+          (autoHidden.length > 0 || dropped.size > 0) && !phone ? (
             <HiddenColumns
-              labels={autoHidden.map(labelOf)}
+              empty={autoHidden.map(labelOf)}
+              fit={[...dropped].map(labelOf)}
               onShow={() => setShown(new Set([...shown, ...autoHidden]))}
             />
           ) : null
@@ -726,25 +727,34 @@ function RegistryTable<T extends RowData>({
  * the same on every row). Said once, under the table, with a way back.
  */
 function HiddenColumns({
-  labels,
+  empty,
+  fit,
   onShow,
 }: {
-  labels: string[]
+  empty: string[]
+  fit: string[]
   onShow: () => void
 }) {
   return (
     <div
       data-hidden-columns
-      className="flex h-7 flex-none! shrink-0 items-center gap-2 border-t border-border-subtle px-6 text-label text-fg-muted"
+      className="flex h-7 flex-none! shrink-0 items-center gap-3 border-t border-border-subtle px-6 text-label text-fg-muted"
     >
-      <span className="truncate">
-        {t('library.listView.hiddenEmpty', {
-          names: labels.join(', '),
-        })}
-      </span>
-      <Button size="sm" variant="quiet" onClick={onShow}>
-        {t('library.listView.showHidden')}
-      </Button>
+      {fit.length > 0 ? (
+        <span className="truncate">
+          {t('library.listView.hiddenToFit')}: {fit.join(', ')}
+        </span>
+      ) : null}
+      {empty.length > 0 ? (
+        <>
+          <span className="truncate">
+            {t('library.listView.hiddenEmpty', { names: empty.join(', ') })}
+          </span>
+          <Button size="sm" variant="quiet" onClick={onShow}>
+            {t('library.listView.showHidden')}
+          </Button>
+        </>
+      ) : null}
     </div>
   )
 }

@@ -50,7 +50,6 @@ function baseMaterialColumns(
       id: 'supplier',
       header: 'Supplier',
       accessorFn: (m) => m.supplier,
-      meta: NARROW_HIDE,
     },
     { id: 'lot', header: 'Lot', accessorFn: (m) => m.lot },
     {

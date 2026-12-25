@@ -144,10 +144,17 @@ export function PhoneRows<T extends RowData>({
                 {slots.id ? (
                   <span className="mono shrink-0">{cellOf(row, slots.id)}</span>
                 ) : null}
-                {slots.facts.map((fact) => (
+                {slots.facts.map((fact, index) => (
                   <span
                     key={fact}
-                    className="flex min-w-0 items-center gap-1.5"
+                    // The ID and the first fact (the type) stay whole; the
+                    // last fact gives way.
+                    className={cn(
+                      'flex items-center gap-1.5',
+                      index > 0 && index === slots.facts.length - 1
+                        ? 'min-w-0'
+                        : 'shrink-0',
+                    )}
                   >
                     <span aria-hidden>·</span>
                     <span className="min-w-0 truncate">

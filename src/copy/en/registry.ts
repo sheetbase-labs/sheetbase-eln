@@ -7,7 +7,7 @@ export const registry = {
   registerChooseLabel: 'Registry',
   tableLabel: 'Registry entries',
   filterLabel: 'Registry',
-  searchPlaceholder: 'Search by number, name or details…',
+  searchPlaceholder: 'Search registry',
   readOnly: 'You can look things up here but not register new ones.',
   loadError: 'The registry couldn’t be loaded.',
   all: 'All',

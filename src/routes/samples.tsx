@@ -1164,6 +1164,12 @@ function RegisterSampleDialog({
   const [sampleType, setSampleType] = useState('')
   const [quantity, setQuantity] = useState('')
   const [quantityUnit, setQuantityUnit] = useState('mL')
+
+  const quantityProblem =
+    quantity.trim() !== '' &&
+    (!Number.isFinite(Number(quantity)) || Number(quantity) < 0)
+      ? t('library.samples.list.enterAnAmountOfZero')
+      : undefined
   const [place, setPlace] = useState<PlaceChoice | null>(null)
 
   const fillFields = [
@@ -1232,9 +1238,13 @@ function RegisterSampleDialog({
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={t('library.samples.list.quantity')}>
+            <Field
+              label={t('library.samples.list.quantity')}
+              error={quantityProblem}
+            >
               <Input
                 type="number"
+                min={0}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
               />
@@ -1280,7 +1290,7 @@ function RegisterSampleDialog({
             onClick={() => {
               setTried(true)
 
-              if (!addedFields.valid) return
+              if (!addedFields.valid || quantityProblem) return
               onRegister({
                 projectId: projectId || null,
                 title: title.trim(),

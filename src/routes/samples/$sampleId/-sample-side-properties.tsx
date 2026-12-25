@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { ObjectLink } from '#/components/ui/object-link'
@@ -12,18 +13,12 @@ import {
   formatHoldDate,
 } from '#/components/samples/sample-hold-data'
 import { describeReleaseChecks } from '#/components/samples/sample-state'
-import {
-  deriveSampleVolumeSummary,
-  fetchSampleEvents,
-  fetchSampleMeasurements,
-  sampleMeasurementsQueryKey,
-} from '#/lib/samples'
+import { deriveSampleVolumeSummary, fetchSampleEvents } from '#/lib/samples'
 import type { SampleRecord } from '#/lib/samples'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { t } from '#/copy'
 
-import { usePurposeRecords } from './-sample-details-data'
 import {
   samplePropertyItems,
   sampleStorageItems,
@@ -47,28 +42,17 @@ export function SampleSideProperties({
   project: { id: string; title: string } | null
   onEdit?: () => void
 }) {
+  const [fieldsOpen, setFieldsOpen] = useState(false)
+  const [fieldsEditable, setFieldsEditable] = useState(false)
+
   const events = useQuery({
     queryKey: sampleEventsQueryKey(sample.id),
     queryFn: () => fetchSampleEvents(notebookDataClient, sample.id),
   })
 
-  const measurements = useQuery({
-    queryKey: sampleMeasurementsQueryKey(sample.id),
-    queryFn: () => fetchSampleMeasurements(notebookDataClient, sample.id),
-  })
-
   const eventsList = events.data ?? []
 
-  const purposes = usePurposeRecords(
-    eventsList.map((event) => event.purposeRecordId ?? ''),
-  )
-
-  const capsid = measurements.data?.find((row) =>
-    /capsid/i.test(row.measurement),
-  )
-
   const volume = deriveSampleVolumeSummary(sample, eventsList)
-  const created = eventsList.find((event) => event.operation === 'create')
   const hold = computeSampleHold(sample)
 
   const holdLimit = hold
@@ -88,13 +72,7 @@ export function SampleSideProperties({
       ) : null,
     },
     ...[
-      ...samplePropertyItems({
-        volume,
-        capsid,
-        created,
-        purposes: purposes.data,
-        sample,
-      }),
+      ...samplePropertyItems({ volume }),
       ...sampleStorageItems({
         sample,
         holdLimit,
@@ -106,12 +84,35 @@ export function SampleSideProperties({
   ]
 
   return (
-    <>
-      <RecordProperties
-        items={items}
-        action={onEdit ? <EditPropertiesButton onClick={onEdit} /> : null}
+    <RecordProperties
+      items={items}
+      action={
+        onEdit ? (
+          <EditPropertiesButton
+            onClick={onEdit}
+            also={
+              fieldsEditable
+                ? {
+                    label: t('library.samples.record.editModelFields'),
+                    onClick: () => setFieldsOpen(true),
+                  }
+                : undefined
+            }
+          />
+        ) : null
+      }
+    >
+      <AddedFields
+        modelKey="sample"
+        objectId={sample.id}
+        variant="bare"
+        labelWidth={104}
+        control={{
+          open: fieldsOpen,
+          onOpenChange: setFieldsOpen,
+          onEditableChange: setFieldsEditable,
+        }}
       />
-      <AddedFields modelKey="sample" objectId={sample.id} labelWidth={104} />
-    </>
+    </RecordProperties>
   )
 }

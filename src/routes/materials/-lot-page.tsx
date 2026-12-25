@@ -126,7 +126,6 @@ export function LotPage({
   return (
     <RecordPage
       recordId={reagent.id}
-      aliasRecordId={reagent.id}
       trail={[
         {
           label: t('library.materials.lot.materials'),
@@ -290,6 +289,7 @@ export function LotPage({
         userLabel={userLabel}
         preparedWith={preparedWith.data}
         usage={usage}
+        onTab={setTab}
       />
     </RecordPage>
   )

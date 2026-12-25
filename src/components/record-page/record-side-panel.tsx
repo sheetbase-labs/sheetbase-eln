@@ -9,6 +9,12 @@ import { RelatedWorkPanel } from '#/components/related-work/related-work-panel'
 import { Property, PropertyList } from '#/components/scientific/property-list'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { InspectorSection } from '#/components/ui/layout'
 import type { RelatedWorkKind } from '#/lib/related-work'
 import { mergeActivityRuns } from '#/lib/record-activity'
@@ -19,6 +25,7 @@ import type {
 } from '#/lib/record-activity'
 import { t } from '#/copy'
 
+import { RecordAliases } from './record-aliases'
 import { useRecordActivity } from './use-record-activity'
 import { SectionHeading } from '#/components/ui/section-heading'
 
@@ -105,11 +112,38 @@ export function RecordProperties({
 }
 
 /** The one way to edit a record's properties: a quiet button in their header. */
-export function EditPropertiesButton({ onClick }: { onClick: () => void }) {
+export function EditPropertiesButton({
+  onClick,
+  also,
+}: {
+  onClick: () => void
+
+  /** A second thing to edit on the same record: the button then opens a menu. */
+  also?: { label: string; onClick: () => void }
+}) {
+  if (!also)
+    return (
+      <Button variant="quiet" size="sm" icon="edit" onClick={onClick}>
+        {t('notebook.recordPage.editProperties')}
+      </Button>
+    )
+
   return (
-    <Button variant="quiet" size="sm" icon="edit" onClick={onClick}>
-      {t('notebook.recordPage.editProperties')}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button variant="quiet" size="sm" icon="edit">
+            {t('notebook.recordPage.editProperties')}
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={onClick}>
+          {t('notebook.recordPage.editProperties')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={also.onClick}>{also.label}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -294,9 +328,13 @@ export function RecordSide({
   label,
   links,
   activity,
+  aliasRecordId,
   children,
 }: {
   properties?: React.ReactNode
+
+  /** Other names, kept with the properties. */
+  aliasRecordId?: string
 
   /** Sections only this kind has (bookings this week, release checks...). */
   extra?: React.ReactNode
@@ -314,6 +352,7 @@ export function RecordSide({
   return (
     <>
       {properties}
+      {aliasRecordId ? <RecordAliases recordId={aliasRecordId} /> : null}
       {extra}
       {label}
       {links ? <RecordLinks {...links} /> : null}

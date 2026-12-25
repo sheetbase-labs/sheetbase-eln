@@ -225,12 +225,8 @@ import { FavouriteToggle } from '#/components/favourites/favourite-toggle'
 import { FollowToggle } from '#/components/follow/follow-toggle'
 import { PluginRecordPanel } from '#/components/plugins/plugin-record-panel'
 import { RelatedWorkBeyondLinks } from '#/components/related-work/related-work-beyond-links'
-import {
-  PinnedRelationshipPanel,
-  RelationshipPanel,
-} from '#/components/knowledge/relationship-panel'
 import { RecordAliases } from '#/components/record-page/record-aliases'
-import { RecordLineageSection } from '#/components/knowledge/record-lineage-section'
+import { RecordLinksSection } from '#/components/knowledge/record-links-section'
 import { requiredSectionChecklist, validateBlock } from '#/lib/blocks'
 import type { ActionBlockContext } from '#/lib/notebook-action-blocks'
 import type { NotebookTemplateConfiguration } from '#/lib/notebook-template'
@@ -4260,9 +4256,14 @@ function notebookProperties({
         )}
       </InspectorSection>
 
-      {/* Link to — snapshot pills only in historical mode */}
-      <InspectorSection title={t('notebook.notebookPage.linkToTitle')}>
-        {isHistorical ? (
+      {isHistorical ? null : <RecordAliases recordId={record.id} />}
+
+      <RecordLinksSection
+        recordId={record.id}
+        sourceModelKey={record.kind}
+        isHistorical={isHistorical}
+        pinnedLinks={evidenceLinks}
+        pinnedPills={
           linkCounts.length > 0 ? (
             <LinkToPills
               items={linkCounts.map((lc) => ({
@@ -4270,29 +4271,18 @@ function notebookProperties({
                 count: lc.count,
               }))}
             />
-          ) : (
-            <EmptyHint>
-              {t('notebook.notebookPage.noLinkedRecordsIn')}
-            </EmptyHint>
-          )
-        ) : linksLoading ? (
-          <EmptyHint>{t('notebook.notebookPage.loadingLinks')}</EmptyHint>
-        ) : (
-          <>
-            <LinkToPills
-              items={linkCounts.map((lc) => ({
-                label: lc.label,
-                count: lc.count,
-              }))}
-            />
+          ) : null
+        }
+        adder={
+          isHistorical || linksLoading ? null : (
             <ScientificRecordLinker
               sourceRecordId={record.id}
               links={evidenceLinks}
               hideSummaries
             />
-          </>
-        )}
-      </InspectorSection>
+          )
+        }
+      />
       {/* FIND-03: contextual discovery across links, provenance and
               project membership. Silent when empty. */}
       {/* Plugin hooks: summaries, holds and sign-off steps. Silent when empty. */}
@@ -4305,20 +4295,6 @@ function notebookProperties({
       {isHistorical ? null : (
         <RelatedWorkBeyondLinks recordId={record.id} kind={record.kind} />
       )}
-      {/* KNOW-01: complete bidirectional typed traversal. Related work
-              above is ranked discovery with reasons; this panel is the full
-              incoming/outgoing edge list with lifecycle states. Historical
-              revisions show the pinned outgoing snapshot without actions. */}
-      {isHistorical ? (
-        <PinnedRelationshipPanel links={evidenceLinks} />
-      ) : (
-        <RelationshipPanel recordId={record.id} sourceModelKey={record.kind} />
-      )}
-      {/* KNOW-02: per-object lineage — the existing traversal BFS seeded
-              from this record at a bounded depth. Historical revisions show
-              pinned evidence only, so the live traversal stays hidden there. */}
-      {isHistorical ? null : <RecordLineageSection recordId={record.id} />}
-      {isHistorical ? null : <RecordAliases recordId={record.id} />}
 
       <InspectorSection title={t('notebook.notebookPage.filesTitle')}>
         <FileList items={fileItems} />

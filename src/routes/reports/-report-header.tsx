@@ -59,6 +59,8 @@ export function ReportActions({
           nextStatuses(report.status as ReportStatus).map((next) => (
             <Button
               key={next}
+              // A phone's row has no room for it, so the menu has it there.
+              className={next === 'draft' ? 'max-md:hidden' : undefined}
               disabled={changing}
               onClick={() => onChangeStatus(next)}
             >
@@ -87,11 +89,38 @@ export function ReportActions({
 }
 
 /** Rarer actions, kept out of the header's button row. */
-export function ReportMore({ onShare }: { onShare: () => void }) {
+export function ReportMore({
+  report,
+  changing,
+  onShare,
+  onChangeStatus,
+}: {
+  report: ReportDetail
+  changing: boolean
+  onShare: () => void
+  onChangeStatus: (status: ReportStatus) => void
+}) {
+  const ownWorkflow = useOwnReportWorkflow()
+
+  const reopens =
+    report.lockedAt === null && !ownWorkflow && report.status !== 'draft'
+
   return (
-    <DropdownMenuItem icon="share" onClick={onShare}>
-      {t('projects.reports.builder.shareWithClient')}
-    </DropdownMenuItem>
+    <>
+      {reopens ? (
+        <DropdownMenuItem
+          icon="undo"
+          className="md:hidden"
+          disabled={changing}
+          onClick={() => onChangeStatus('draft')}
+        >
+          {statusAction.draft}
+        </DropdownMenuItem>
+      ) : null}
+      <DropdownMenuItem icon="share" onClick={onShare}>
+        {t('projects.reports.builder.shareWithClient')}
+      </DropdownMenuItem>
+    </>
   )
 }
 

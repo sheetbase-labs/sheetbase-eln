@@ -643,13 +643,13 @@ describe('the run’s notification deliveries', () => {
 
   it('says a missing run was not found, and a failed read can be retried', async () => {
     renderRun()
-    expect(screen.getByText('This run wasn’t found.')).toBeTruthy()
+    expect(screen.getByText('The link may be wrong')).toBeTruthy()
     cleanup()
     state.runError = true
     const refetch = vi.fn()
     state.refetch = refetch
     renderRun()
-    expect(screen.queryByText('This run wasn’t found.')).toBeNull()
+    expect(screen.queryByText('The link may be wrong')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(refetch).toHaveBeenCalled())
   })

@@ -1,3 +1,4 @@
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { objectLinkClass } from '#/components/ui/object-link'
 import { cn } from '#/lib/utils'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
@@ -7,7 +8,6 @@ import { Status } from '#/components/ui/status'
 import { Pager } from '#/components/ui/pager'
 import {
   ProjectList,
-  ProjectListFailure,
   ProjectListOutOfRange,
 } from '#/components/projects/project-list'
 import {
@@ -52,10 +52,10 @@ function ProjectDatasetsTab() {
   if (query.isError) {
     return (
       <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={query.error}
           onRetry={() => void query.refetch()}
-          what={t('projects.projectDatasets.what')}
+          list={t('projects.projectDatasets.what')}
         />
       </div>
     )

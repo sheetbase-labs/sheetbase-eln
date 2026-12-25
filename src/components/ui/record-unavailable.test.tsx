@@ -66,7 +66,7 @@ describe('RecordUnavailable', () => {
       <RecordUnavailable query={query()} what="sample" back={back} />,
     )
 
-    expect(await screen.findByText('This sample wasn’t found.')).toBeTruthy()
+    expect(await screen.findByText('The link may be wrong')).toBeTruthy()
     expect(
       screen.getByText('Back to samples').closest('a')?.getAttribute('href'),
     ).toBe('/samples')
@@ -81,7 +81,7 @@ describe('RecordUnavailable', () => {
         back={back}
       />,
     )
-    expect(await screen.findByText('Couldn’t load sample.')).toBeTruthy()
+    expect(await screen.findByText('Couldn’t load this sample')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(refetch).toHaveBeenCalled()
   })
@@ -95,7 +95,7 @@ describe('RecordUnavailable', () => {
       </PaneContext.Provider>,
     )
 
-    expect(await screen.findByText('This sample wasn’t found.')).toBeTruthy()
+    expect(await screen.findByText('The link may be wrong')).toBeTruthy()
     expect(reportMissing).toHaveBeenLastCalledWith(true)
     unmount()
     expect(reportMissing).toHaveBeenLastCalledWith(false)

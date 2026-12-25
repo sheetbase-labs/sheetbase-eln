@@ -2,12 +2,12 @@ import { useMemo } from 'react'
 import { z } from 'zod'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Status } from '#/components/ui/status'
 import { Pager } from '#/components/ui/pager'
 import { ObjectLink } from '#/components/ui/object-link'
 import {
   ProjectList,
-  ProjectListFailure,
   ProjectListOutOfRange,
 } from '#/components/projects/project-list'
 import {
@@ -75,10 +75,10 @@ function ProjectExperimentsTab() {
   if (query.isError) {
     return (
       <div className="flex min-w-0 flex-1 flex-col overflow-auto px-4 py-[22px] md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={query.error}
           onRetry={() => void query.refetch()}
-          what={t('projects.projectExperiments.what')}
+          list={t('projects.projectExperiments.what')}
         />
       </div>
     )

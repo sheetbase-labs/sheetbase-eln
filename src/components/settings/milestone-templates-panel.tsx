@@ -12,7 +12,7 @@ import {
 } from '#/components/projects/project-data'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { useAutoSave } from '#/components/settings/use-autosave'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Checkbox } from '#/components/ui/checkbox'
 import {
@@ -100,9 +100,12 @@ export function MilestoneTemplatesPanel({
   if (templates.error || !templates.data)
     return (
       <SettingsBody>
-        <Notice tone="bad">
-          {t('features.projectPlans.settings.loadError')}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.milestoneTemplates')}
+          error={templates.error}
+          onRetry={() => void templates.refetch()}
+          retrying={templates.isFetching}
+        />
       </SettingsBody>
     )
 

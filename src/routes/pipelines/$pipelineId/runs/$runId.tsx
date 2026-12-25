@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { t } from '#/copy'
 import { Button } from '#/components/ui/button'
 import { TitleLoading } from '#/components/ui/title-loading'
@@ -30,7 +31,6 @@ import {
 } from '#/components/record-page/record-side-panel'
 import { toast } from '#/components/ui/sonner'
 import { NotFoundNotice } from '#/components/ui/not-found-notice'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { useRunLauncher } from '#/components/pipelines/use-run-launcher'
 import { RunPromptPanel } from '#/components/pipelines/run-prompt'
 import {
@@ -266,9 +266,9 @@ function RunPage() {
         />
         <div className="px-4 py-4 md:px-6">
           {run.isError ? (
-            <ProjectListFailure
+            <ListLoadError
               error={run.error}
-              what={t('data.pipelineRun.thisRun')}
+              list={t('data.pipelineRun.thisRun')}
               onRetry={() => void run.refetch()}
             />
           ) : run.isLoading ? null : (

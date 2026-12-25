@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field } from '#/components/ui/input'
@@ -369,7 +371,13 @@ function Access() {
           <DataAccessRoles workspaceId={workspaceId} canManage />
         ) : null}
         {requests.isError ? (
-          <p role="alert">{t('settings.access.accessRequestsUnavailable')}</p>
+          <ListLoadError
+            list={t('common.lists.accessRequests')}
+            error={requests.error}
+            onRetry={() => void requests.refetch()}
+            retrying={requests.isFetching}
+            inline
+          />
         ) : null}
       </SettingsBody>
       <AccessRuleEditor {...access} />
@@ -479,8 +487,10 @@ function AccessMatrix({
   if (failed) {
     return (
       <SettingsBody>
-        <p role="alert">{t('settings.access.couldLoadProject')}</p>
-        <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
+        <ListLoadError
+          list={t('common.lists.projectAccess')}
+          onRetry={onRetry}
+        />
       </SettingsBody>
     )
   }
@@ -488,7 +498,7 @@ function AccessMatrix({
   if (loading) {
     return (
       <SettingsBody>
-        <Muted>{t('settings.access.loadingProjectAccess')}</Muted>
+        <LoadingBlock label={t('settings.access.loadingProjectAccess')} />
       </SettingsBody>
     )
   }

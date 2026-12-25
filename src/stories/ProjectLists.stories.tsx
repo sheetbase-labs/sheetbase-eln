@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { MobileList } from '#/components/projects/mobile-list'
 import type { MobileRow } from '#/components/projects/mobile-list'
 import {
   ProjectList,
-  ProjectListFailure,
   ProjectListOutOfRange,
 } from '#/components/projects/project-list'
 import { DataClientError } from '#/lib/data-client'
@@ -126,20 +126,20 @@ export const PageOutOfRange: Story = {
 
 export const Denied: Story = {
   render: () => (
-    <ProjectListFailure
+    <ListLoadError
       error={new DataClientError('permission_denied', 'Permission denied', 403)}
       onRetry={() => {}}
-      what="this project's experiments"
+      list="this project's experiments"
     />
   ),
 }
 
 export const Failed: Story = {
   render: () => (
-    <ProjectListFailure
+    <ListLoadError
       error={new Error('The workspace connection failed.')}
       onRetry={() => {}}
-      what="this project's experiments"
+      list="this project's experiments"
     />
   ),
 }

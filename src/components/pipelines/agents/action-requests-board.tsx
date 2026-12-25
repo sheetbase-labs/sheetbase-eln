@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Notice } from '#/components/ui/alert'
+import { EmptyState } from '#/components/ui/empty-state'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Muted } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -241,11 +242,16 @@ export function ActionRequestsBoard({
         <Muted>{t('agentRequests.intro')}</Muted>
       </div>
       {requests.error ? (
-        <Notice tone="bad">{t('agentRequests.loadError')}</Notice>
+        <ListLoadError
+          list={t('common.lists.requests')}
+          error={requests.error}
+          onRetry={() => void requests.refetch()}
+          retrying={requests.isFetching}
+        />
       ) : requests.isLoading ? (
         <Skeleton className="h-32 w-full" />
       ) : rows.length === 0 ? (
-        <Muted>{t('agentRequests.empty')}</Muted>
+        <EmptyState icon="check" title={t('agentRequests.empty')} />
       ) : (
         <TableBox>
           <RequestsGrid

@@ -6,7 +6,8 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SettingsDetail } from '#/components/settings/settings-detail'
 import { SettingsBody } from '#/components/settings/settings-page'
-import { Notice } from '#/components/ui/alert'
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   ConfirmDialog,
@@ -64,7 +65,12 @@ export function UnitsPanel({
   if (units.isError) {
     return (
       <SettingsBody>
-        <Notice tone="bad">{t('settings.unitsPanel.loadFailed')}</Notice>
+        <ListLoadError
+          list={t('common.lists.units')}
+          error={units.error}
+          onRetry={() => void units.refetch()}
+          retrying={units.isFetching}
+        />
       </SettingsBody>
     )
   }
@@ -72,7 +78,7 @@ export function UnitsPanel({
   if (!units.data) {
     return (
       <SettingsBody>
-        <Muted>{t('settings.unitsPanel.loading')}</Muted>
+        <LoadingBlock label={t('settings.unitsPanel.loading')} />
       </SettingsBody>
     )
   }

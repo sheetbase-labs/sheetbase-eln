@@ -1,3 +1,4 @@
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { Choice } from '#/components/ui/choice'
 import { RadioGroup } from '#/components/ui/radio-group'
 import { useHydrated } from '#/lib/use-hydrated'
@@ -1515,37 +1516,30 @@ function ImportMapCheckContent({
       />
     )
 
-  const notFound =
-    file.error instanceof ImportRequestError &&
-    (file.error.status === 404 || file.error.code === 'not_found')
+  if (file.error && !file.data && !renderReceipt) {
+    const notFound =
+      file.error instanceof ImportRequestError &&
+      (file.error.status === 404 || file.error.code === 'not_found')
 
-  if (notFound) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col overflow-auto">
-        <PageHeader
-          trail={[
-            { label: t('data.importFlow.datasets'), link: { to: '/datasets' } },
-            { label: t('data.importFlow.importData') },
-          ]}
-          title={t('data.importFlow.importFound')}
-        />
-        <div className="px-4 py-4 md:px-6">
-          <EmptyState
-            icon="upload"
-            title={t('data.importFlow.importDoesnTExist')}
-            description={t('data.importFlow.mayHaveBeenCancelled')}
-            action={
-              <Button
-                variant="primary"
-                nativeButton={false}
-                render={<Link to="/import" />}
-              >
-                {t('data.importFlow.importData')}
-              </Button>
-            }
-          />
-        </div>
-      </div>
+      <RecordUnavailablePage
+        trail={[
+          { label: t('data.importFlow.datasets'), link: { to: '/datasets' } },
+        ]}
+        loading={t('data.importFlow.readingStoredFile')}
+        missing={t('data.importFlow.importFound')}
+        query={{
+          isLoading: false,
+          isError: !notFound,
+          error: file.error,
+          refetch: file.refetch,
+        }}
+        what={t('settings.uiKit.recordUnavailable.import')}
+        back={{
+          to: '/import',
+          label: t('settings.uiKit.recordUnavailable.backToImports'),
+        }}
+      />
     )
   }
 
@@ -1616,7 +1610,9 @@ function ImportMappingHeader({
                   slice: file.data.checksum.slice(0, 4),
                   slice2: file.data.checksum.slice(-4),
                 })
-              : t('data.importFlow.readingStoredFile')}
+              : file.isLoading
+                ? t('data.importFlow.readingStoredFile')
+                : null}
           </span>
           {dataset ? (
             <span className="max-lg:hidden">

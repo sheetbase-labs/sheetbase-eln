@@ -156,7 +156,7 @@ describe('Pipelines list states', () => {
   it('shows a failed read with a retry, not an empty workspace', async () => {
     state.isError = true
     await renderList()
-    expect(screen.getByText('Couldn’t load pipelines.')).toBeTruthy()
+    expect(screen.getByText('Couldn’t load pipelines')).toBeTruthy()
     expect(screen.queryByText(/No pipelines (in|yet)/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(state.refetch).toHaveBeenCalled()

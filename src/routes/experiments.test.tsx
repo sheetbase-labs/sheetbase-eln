@@ -154,19 +154,33 @@ describe('experiments list rows', () => {
 })
 
 describe('experiments list empty state', () => {
-  it('says "No experiments" on the All tab', async () => {
+  it('says what an experiment is in a lab that has none', async () => {
     router.search = { tab: 'all' }
     renderList()
 
-    expect(await screen.findByText('No experiments')).toBeDefined()
-    expect(screen.queryByText(/No all experiments/)).toBeNull()
+    expect(await screen.findByText('No experiments yet')).toBeDefined()
     expect(
-      screen.getByText(/Searched IDs, titles, projects and owners\./),
+      screen.getByText('An experiment is a notebook for one piece of work.'),
     ).toBeDefined()
+  })
+
+  it('says it couldn’t load, and never that the lab is empty, when the read fails', async () => {
+    router.search = { tab: 'all' }
+    dataClient.list.mockRejectedValue(new Error('offline'))
+    dataClient.count.mockRejectedValue(new Error('offline'))
+    renderList()
+
+    expect(await screen.findByText('Couldn’t load experiments')).toBeDefined()
+    expect(screen.queryByText(/^No .*experiments/)).toBeNull()
   })
 
   it('names the view it is empty of', async () => {
     router.search = { tab: 'drafts' }
+    dataClient.list.mockImplementation(async (table: string) =>
+      table === 'rpc/experiment_tab_counts'
+        ? [{ status: 'in_progress', archived: false, total: 3, mine: 0 }]
+        : [],
+    )
     renderList()
 
     await waitFor(() =>

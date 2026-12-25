@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { PluginMark } from '#/components/settings/plugin-mark'
@@ -227,6 +227,21 @@ function PluginPageFallback({
               canManage
                 ? t('plugins.admin.page.notFound')
                 : t('plugins.admin.onlyAdmins')
+            }
+            description={
+              canManage
+                ? t('plugins.admin.page.notFoundBody')
+                : t('plugins.admin.onlyAdminsBody')
+            }
+            action={
+              canManage ? (
+                <Button
+                  nativeButton={false}
+                  render={<Link to="/settings/workspace/plugins" />}
+                >
+                  {t('plugins.admin.page.back')}
+                </Button>
+              ) : null
             }
           />
         )}

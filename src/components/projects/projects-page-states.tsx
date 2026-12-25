@@ -16,27 +16,6 @@ export function ProjectsLoading() {
   )
 }
 
-export function ProjectsLoadFailure({
-  error,
-  onRetry,
-}: {
-  error: string
-  onRetry?: () => void
-}) {
-  return (
-    <div role="alert">
-      <EmptyState
-        icon="warn"
-        title={t('projects.projectsPage.loadFailed')}
-        description={error}
-        action={
-          <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
-        }
-      />
-    </div>
-  )
-}
-
 export function ProjectsEmptyState({
   onNew,
   noAccess,
@@ -48,6 +27,7 @@ export function ProjectsEmptyState({
 }) {
   return (
     <EmptyState
+      icon={noAccess ? 'lock' : 'folder'}
       title={
         noAccess
           ? noProjectAccessTitle('projects')
@@ -66,7 +46,12 @@ export function ProjectsEmptyState({
         </>
       }
       action={
-        <Button variant="primary" disabled={!canCreate} onClick={onNew}>
+        <Button
+          variant="primary"
+          icon="plus"
+          disabled={!canCreate}
+          onClick={onNew}
+        >
           {t('projects.projectsPage.newProject')}
         </Button>
       }
@@ -89,50 +74,51 @@ export function ProjectsNoResults({
   onIncludeArchived: () => void
   onClear: () => void
 }) {
+  const matches = archivedMatches
+    ? ` ${t('projects.projectsPage.noResults.archivedMatch', { count: archivedMatches })}`
+    : ''
+
+  const searched = t(
+    archived === 'exclude'
+      ? 'projects.projectsPage.noResults.searchedCurrent'
+      : 'projects.projectsPage.noResults.searchedAll',
+  )
+
+  const unsearched = archivedMatches
+    ? t('projects.projectsPage.noResults.archivedHidden', {
+        count: archivedMatches,
+      })
+    : t('projects.projectsPage.noResults.nothing')
+
   return (
-    <div
-      role="status"
-      className="flex flex-col items-center gap-2 px-4 py-12 text-center md:px-6"
-    >
-      <div className="text-prose font-semibold">
-        {q
-          ? t('projects.projectsPage.noResults.matching', { q })
-          : t('projects.projectsPage.noResults.inTab', {
-              tab: tabLabel(tab).toLowerCase(),
-            })}
-      </div>
-      <div className="max-w-[460px] leading-[19px] text-fg-muted">
-        {q ? (
+    <div role="status" className="px-4 md:px-6">
+      <EmptyState
+        icon={q ? 'search' : 'folder'}
+        title={
+          q
+            ? t('projects.projectsPage.noResults.matching', { q })
+            : t('projects.projectsPage.noResults.inTab', {
+                tab: tabLabel(tab).toLowerCase(),
+              })
+        }
+        description={q ? `${searched}${matches}` : unsearched}
+        action={
           <>
-            {archived === 'exclude'
-              ? t('projects.projectsPage.noResults.searchedCurrent')
-              : t('projects.projectsPage.noResults.searchedAll')}
-            {archivedMatches
-              ? ` ${t('projects.projectsPage.noResults.archivedMatch', { count: archivedMatches })}`
-              : ''}
+            {archivedMatches ? (
+              <Button onClick={onIncludeArchived}>
+                {t('projects.projectsPage.noResults.includeArchived', {
+                  count: archivedMatches,
+                })}
+              </Button>
+            ) : null}
+            {q ? (
+              <Button onClick={onClear}>
+                {t('projects.projectsPage.noResults.clearSearch')}
+              </Button>
+            ) : null}
           </>
-        ) : archivedMatches ? (
-          t('projects.projectsPage.noResults.archivedHidden', {
-            count: archivedMatches,
-          })
-        ) : (
-          t('projects.projectsPage.noResults.nothing')
-        )}
-      </div>
-      <div className="mt-2 flex gap-1.5">
-        {archivedMatches ? (
-          <Button onClick={onIncludeArchived}>
-            {t('projects.projectsPage.noResults.includeArchived', {
-              count: archivedMatches,
-            })}
-          </Button>
-        ) : null}
-        {q ? (
-          <Button onClick={onClear}>
-            {t('projects.projectsPage.noResults.clearSearch')}
-          </Button>
-        ) : null}
-      </div>
+        }
+      />
     </div>
   )
 }

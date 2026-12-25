@@ -1,4 +1,6 @@
 import { Fragment } from 'react'
+import { EmptyState } from '#/components/ui/empty-state'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { TableSkeleton } from '#/components/ui/page-skeleton'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 
@@ -32,7 +34,6 @@ import type { InboxEntry } from '#/lib/work-items/repeats'
 import type { InboxSection, InboxType } from './-inbox-model'
 import type { InboxRows } from './-inbox-page-model'
 import { Toolbar } from '#/components/ui/toolbar'
-import { Notice } from '#/components/ui/alert'
 
 export interface InboxQueue {
   facts: ReadonlyMap<string, ReviewQueueFact> | undefined
@@ -588,26 +589,12 @@ export function InboxLoadFailed({
   query: InboxRows['query']
 }): React.ReactElement {
   return (
-    <Notice
-      tone="bad"
-      className="mx-4 mt-4 md:mx-6"
-      title={t('projects.inbox.loadFailed')}
-      action={
-        <Button
-          size="sm"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          {query.isFetching
-            ? t('projects.inbox.trying')
-            : t('common.actions.tryAgain')}
-        </Button>
-      }
-    >
-      {query.error instanceof Error
-        ? query.error.message
-        : t('projects.inbox.loadFailedBody')}
-    </Notice>
+    <ListLoadError
+      list={t('common.lists.inbox')}
+      error={query.error}
+      onRetry={() => void query.refetch()}
+      retrying={query.isFetching}
+    />
   )
 }
 
@@ -642,21 +629,21 @@ export function InboxNothingHere({
         : t('projects.inbox.empty.needsAction')
 
   return (
-    <div
-      role="status"
-      className="flex flex-col items-center gap-2 px-4 py-12 text-center md:px-6"
-    >
-      <div className="text-prose font-semibold">
-        {t('projects.inbox.empty.title')}
-      </div>
-      <div className="max-w-[460px] leading-[19px] text-fg-muted">{body}</div>
-      {/* QA3-inbox-2 — the type chips narrow the list, so the state that
-          empties it offers the way back. */}
-      {type ? (
-        <Button size="sm" onClick={onClearType}>
-          {t('projects.inbox.clearFilter')}
-        </Button>
-      ) : null}
+    <div role="status" className="px-4 md:px-6">
+      {/* The type chips narrow the list, so the state that empties it offers
+          the way back. */}
+      <EmptyState
+        icon={tab === 'needs-action' && !type ? 'checkCircle' : 'inbox'}
+        title={t('projects.inbox.empty.title')}
+        description={body}
+        action={
+          type ? (
+            <Button onClick={onClearType}>
+              {t('projects.inbox.clearFilter')}
+            </Button>
+          ) : undefined
+        }
+      />
     </div>
   )
 }

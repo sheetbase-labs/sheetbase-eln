@@ -17,9 +17,9 @@ import type { ListArrange } from '#/components/inventory/list-arrange'
 import { ownerColumn, useOwnerNames } from '#/components/inventory/list-columns'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Notice } from '#/components/ui/alert'
 import { ObjectLink } from '#/components/ui/object-link'
 import { useOpenRow } from '#/components/workspace/workspace-navigation'
 import { Status } from '#/components/ui/status'
@@ -32,7 +32,6 @@ import {
   fetchManifestCounts,
   fetchShipments,
   isOpenShipment,
-  messageOf,
   shipmentKeys,
   shipmentPath,
   shipmentReference,
@@ -200,6 +199,7 @@ function ShipmentResults({
   isError,
   isPending,
   error,
+  onRetry,
   visible,
   grid,
   columns,
@@ -211,7 +211,8 @@ function ShipmentResults({
 }: {
   isError: boolean
   isPending: boolean
-  error: unknown
+  error: Error | null | undefined
+  onRetry: () => void
   visible: ShipmentRow[]
   grid: ListArrange<ShipmentRow>['grid']
   columns: RegistryColumn<ShipmentRow>[]
@@ -224,11 +225,11 @@ function ShipmentResults({
   return (
     <>
       {isError ? (
-        <div className="p-6">
-          <Notice tone="bad" title={t('shipments.loadError')}>
-            {messageOf(error, '')}
-          </Notice>
-        </div>
+        <ListLoadError
+          list={t('common.lists.shipments')}
+          error={error}
+          onRetry={onRetry}
+        />
       ) : isPending || visible.length > 0 ? (
         <RegistryGrid
           label={t('shipments.tableLabel')}
@@ -243,7 +244,6 @@ function ShipmentResults({
       ) : (
         <div role="status" className="flex justify-center px-6">
           <EmptyState
-            className="items-center py-14 text-center"
             icon="move"
             title={emptyTitleFor(tab, filtered)}
             description={
@@ -327,18 +327,19 @@ export function ShipmentsPage({
   const arrange = useListArrange({ rows: visible, columns })
 
   const emptyNewButton = canWrite ? (
-    <Button onClick={() => setCreating(true)}>
+    <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
       {t('shipments.newShipment')}
     </Button>
   ) : null
 
-  const countsByTab = shipments.isPending
-    ? null
-    : {
-        open: all.filter((s) => isOpenShipment(s.status)).length,
-        received: all.filter((s) => s.status === 'received').length,
-        all: all.length,
-      }
+  const countsByTab =
+    shipments.data === undefined
+      ? null
+      : {
+          open: all.filter((s) => isOpenShipment(s.status)).length,
+          received: all.filter((s) => s.status === 'received').length,
+          all: all.length,
+        }
 
   const onTabChange = (value: string) => {
     const next = tabSchema.safeParse(value)
@@ -374,6 +375,7 @@ export function ShipmentsPage({
           isError={shipments.isError}
           isPending={shipments.isPending}
           error={shipments.error}
+          onRetry={() => void shipments.refetch()}
           visible={visible}
           grid={arrange.grid}
           columns={columns}

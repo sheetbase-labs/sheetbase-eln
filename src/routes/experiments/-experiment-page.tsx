@@ -11,12 +11,10 @@ import { experimentEntity } from './-experiment-instant'
 import { customFinish } from '#/lib/record-workflows'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 import { statusIsIn } from '#/lib/workflow-words'
-import { TitleSkeleton } from '#/components/ui/page-skeleton'
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 
-import { PageHeader } from '#/components/ui/layout'
 import { experimentNextStep } from '#/components/experiments/next-step'
 import { SeriesBar } from '#/components/experiments/series-bar'
 import { RecordPage } from '#/components/record-page/record-page'
@@ -392,25 +390,16 @@ function ExperimentUnavailable({
   record: ReturnType<typeof useExperimentRecord>
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader
-        trail={experimentUnavailableTrail(record.isLoading)}
-        title={
-          record.isLoading ? (
-            <TitleSkeleton label={t('projects.experimentPage.loading')} />
-          ) : (
-            t('projects.experimentPage.notFound')
-          )
-        }
-      />
-      <RecordUnavailable
-        query={record}
-        what={t('settings.uiKit.recordUnavailable.experiment')}
-        back={{
-          to: '/experiments',
-          label: t('settings.uiKit.recordUnavailable.backToExperiments'),
-        }}
-      />
-    </div>
+    <RecordUnavailablePage
+      trail={experimentUnavailableTrail(record.isLoading)}
+      loading={t('projects.experimentPage.loading')}
+      missing={t('projects.experimentPage.notFound')}
+      query={record}
+      what={t('settings.uiKit.recordUnavailable.experiment')}
+      back={{
+        to: '/experiments',
+        label: t('settings.uiKit.recordUnavailable.backToExperiments'),
+      }}
+    />
   )
 }

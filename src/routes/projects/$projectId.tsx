@@ -1,3 +1,4 @@
+import { ListLoadError } from '#/components/ui/list-load-error'
 import {
   RecordBodySkeleton,
   TitleSkeleton,
@@ -13,7 +14,6 @@ import {
 import { PageHeader } from '#/components/ui/layout'
 import { Button } from '#/components/ui/button'
 import { NotFoundNotice } from '#/components/ui/not-found-notice'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import type { TabsProps } from '#/components/ui/tabs'
 import { RecordPage } from '#/components/record-page/record-page'
 import {
@@ -224,9 +224,9 @@ function ProjectUnavailable({
       />
       <div className="px-4 py-4 md:px-6">
         {query.isError ? (
-          <ProjectListFailure
+          <ListLoadError
             error={query.error}
-            what={t('projects.projectShell.thisProject')}
+            list={t('projects.projectShell.thisProject')}
             onRetry={() => void query.refetch()}
           />
         ) : query.isLoading ? (

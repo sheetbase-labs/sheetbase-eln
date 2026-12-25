@@ -3,9 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Textarea } from '#/components/ui/textarea'
 import { SettingsBody } from '#/components/settings/settings-page'
-import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -83,12 +83,21 @@ export function AiPreferencesPanel({
   const mine = rows.filter((row) => row.scope === 'user')
   const lab = rows.filter((row) => row.scope === 'workspace')
 
+  // Without the rows, two empty sections would say nothing has been saved.
+  if (preferences.isError && !preferences.data)
+    return (
+      <SettingsBody>
+        <ListLoadError
+          list={t('common.lists.preferences')}
+          error={preferences.error}
+          onRetry={() => void preferences.refetch()}
+          retrying={preferences.isFetching}
+        />
+      </SettingsBody>
+    )
+
   return (
     <SettingsBody>
-      {preferences.error ? (
-        <Notice tone="bad">{t('features.aiPreferences.page.loadError')}</Notice>
-      ) : null}
-
       <PreferenceSection
         title={t('features.aiPreferences.page.yours')}
         hint={t('features.aiPreferences.page.yoursHint')}

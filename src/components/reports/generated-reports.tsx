@@ -149,7 +149,6 @@ export function GeneratedReports({ definitionId }: { definitionId: string }) {
     return (
       <EmptyState
         icon="report"
-        className="items-center py-14 text-center"
         title={t('projects.reports.generated.empty')}
         description={t('projects.reports.generated.emptyBody')}
       />

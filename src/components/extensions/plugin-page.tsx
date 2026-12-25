@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { PageHeader } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -36,17 +37,16 @@ export function PluginPage({
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <Header title={known?.name ?? extensionKey} />
-        <div className="p-6">
-          <EmptyState
-            title={t('plugins.page.goneTitle')}
-            description={t('plugins.page.goneBody')}
-            action={
-              <Link to="/" className="text-link">
-                {t('plugins.page.goHome')}
-              </Link>
-            }
-          />
-        </div>
+        <EmptyState
+          icon="puzzle"
+          title={t('plugins.page.goneTitle')}
+          description={t('plugins.page.goneBody')}
+          action={
+            <Button nativeButton={false} render={<Link to="/" />}>
+              {t('plugins.page.goHome')}
+            </Button>
+          }
+        />
       </div>
     )
   }

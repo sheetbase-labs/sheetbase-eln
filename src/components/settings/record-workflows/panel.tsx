@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { SettingsBody } from '#/components/settings/settings-page'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Section } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
@@ -59,9 +59,12 @@ export function RecordWorkflowsPanel({
   if (overview.error || !overview.data) {
     return (
       <SettingsBody>
-        <Notice tone="bad">
-          {t('features.recordWorkflows.page.loadError')}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.workflows')}
+          error={overview.error}
+          onRetry={() => void overview.refetch()}
+          retrying={overview.isFetching}
+        />
       </SettingsBody>
     )
   }
@@ -212,7 +215,13 @@ function SelectedWorkflow({
 
   if (kind !== null && (own.error || !own.data)) {
     return (
-      <Notice tone="bad">{t('features.recordWorkflows.page.loadError')}</Notice>
+      <ListLoadError
+        list={t('common.lists.workflows')}
+        error={own.error}
+        onRetry={() => void own.refetch()}
+        retrying={own.isFetching}
+        inline
+      />
     )
   }
 

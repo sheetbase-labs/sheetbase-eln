@@ -29,7 +29,6 @@ export function ReportSections({
       {report.sections.length === 0 ? (
         <EmptyState
           icon="report"
-          className="items-center py-10 text-center"
           title={t('projects.reports.builder.noSections')}
           description={t('projects.reports.builder.noSectionsBody')}
         />

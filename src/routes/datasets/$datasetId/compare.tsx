@@ -1,8 +1,11 @@
 import { useMemo } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { t } from '#/copy'
+import { Button } from '#/components/ui/button'
+import { ListLoadError } from '#/components/ui/list-load-error'
+import { EmptyState } from '#/components/ui/empty-state'
 import { Badge } from '#/components/ui/badge'
 import { LoadMore } from '#/components/ui/load-more'
 import { Diff } from '#/components/ui/source'
@@ -467,23 +470,40 @@ function Compare() {
 
   if (versions.isError) {
     return (
-      <div className="px-4 py-4 md:px-6">
-        <Notice
-          tone="bad"
-          title={t('data.datasetCompare.snapshotsCouldLoaded')}
-        >
-          {versions.error instanceof Error
-            ? versions.error.message
-            : t('data.datasetCompare.databaseRefusedRequest')}
-        </Notice>
-      </div>
+      <ListLoadError
+        list={t('common.lists.snapshots')}
+        error={versions.error}
+        onRetry={() => void versions.refetch()}
+        retrying={versions.isFetching}
+      />
     )
   }
 
   if (list.length < 2) {
     return (
-      <div className="px-4 py-4 md:px-6">
-        <Muted>{t('data.datasetCompare.compareNeedsTwoSnapshots')}</Muted>
+      <div className="min-w-0 flex-1 px-4 py-4 md:px-6">
+        <EmptyState
+          icon="clock"
+          title={t('data.datasetCompare.needsTwo')}
+          description={t(
+            list.length === 1
+              ? 'data.datasetCompare.hasOne'
+              : 'data.datasetCompare.hasNone',
+          )}
+          action={
+            <Button
+              nativeButton={false}
+              render={
+                <Link
+                  to="/datasets/$datasetId/snapshots"
+                  params={{ datasetId }}
+                />
+              }
+            >
+              {t('data.datasetCompare.goToSnapshots')}
+            </Button>
+          }
+        />
       </div>
     )
   }

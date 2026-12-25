@@ -156,7 +156,7 @@ describe('projects route', () => {
     }
 
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toMatch(/didn’t answer within 15 s/)
+    expect(alert.textContent).toMatch(/Couldn’t load projects/)
 
     harness.stalled = false
     harness.releaseStall?.()

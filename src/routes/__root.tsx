@@ -386,8 +386,6 @@ function AppRoot() {
 
     '/foundations',
 
-    '/r/$identifier',
-
     '/sheetbase-components',
   ]
 

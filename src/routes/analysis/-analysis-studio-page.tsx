@@ -591,6 +591,7 @@ export function AnalysisStudio() {
             spec={studio.spec}
             datasetsLoading={studio.summariesQuery.isLoading}
             datasetsError={studio.summariesQuery.error}
+            onReloadDatasets={() => void studio.summariesQuery.refetch()}
           />
         ) : (
           <ChartModeSection studio={studio} />
@@ -632,6 +633,7 @@ function ChartModeSection({ studio }: { studio: AnalysisStudioState }) {
         <EmptyAnalysisState
           loading={studio.summariesQuery.isLoading}
           error={studio.summariesQuery.error}
+          onRetry={() => void studio.summariesQuery.refetch()}
         />
       </div>
     )

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Banner } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -367,15 +367,20 @@ export function ColumnPromotionsPanel({
 
   if (promotions.isError) {
     return (
-      <Banner tone="bad" title={t('notebook.columnPromotionsPanel.title')}>
-        {t('notebook.columnPromotionsPanel.reloadThePageOr')}
-      </Banner>
+      <ListLoadError
+        list={t('common.lists.columnRequests')}
+        error={promotions.error}
+        onRetry={() => void promotions.refetch()}
+        retrying={promotions.isFetching}
+        inline={Boolean(instanceId)}
+      />
     )
   }
 
   if (rows.length === 0) {
     return instanceId ? null : (
       <EmptyState
+        icon="table"
         title={t('notebook.columnPromotionsPanel.noPromotionsAreWaitingTitle')}
         description={t(
           'notebook.columnPromotionsPanel.whenSomeoneAsksToDescription',

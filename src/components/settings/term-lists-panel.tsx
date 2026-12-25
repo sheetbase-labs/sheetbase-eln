@@ -7,7 +7,8 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SettingsDetail } from '#/components/settings/settings-detail'
 import { SettingsBody } from '#/components/settings/settings-page'
 import { ListForm, TermForm } from '#/components/settings/term-list-forms'
-import { Notice } from '#/components/ui/alert'
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
@@ -239,9 +240,14 @@ export function TermListsPanel({
     return (
       <SettingsBody>
         {lists.isError ? (
-          <Notice tone="bad">{t('settings.termListsPanel.loadFailed')}</Notice>
+          <ListLoadError
+            list={t('common.lists.termLists')}
+            error={lists.error}
+            onRetry={() => void lists.refetch()}
+            retrying={lists.isFetching}
+          />
         ) : (
-          <Muted>{t('settings.termListsPanel.loading')}</Muted>
+          <LoadingBlock label={t('settings.termListsPanel.loading')} />
         )}
       </SettingsBody>
     )

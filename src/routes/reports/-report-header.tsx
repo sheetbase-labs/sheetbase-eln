@@ -1,11 +1,8 @@
-import { Link } from '@tanstack/react-router'
 import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
 import { Button } from '#/components/ui/button'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
-import { EmptyState } from '#/components/ui/empty-state'
-import { PageHeader } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
 import { reportStatus } from '#/lib/reports'
 import type { ReportDetail, ReportStatus } from '#/lib/reports'
@@ -166,49 +163,5 @@ export function ReportStatusChip({
         <Status tone={status.tone}>{status.label}</Status>
       )}
     </span>
-  )
-}
-
-export function ReportMissing({
-  loading,
-  failed,
-}: {
-  loading: boolean
-  failed: boolean
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader
-        trail={[
-          {
-            label: t('projects.reports.builder.back'),
-            link: { to: '/reports' },
-          },
-        ]}
-        title={
-          loading
-            ? t('common.states.loading')
-            : t('projects.reports.builder.notFound')
-        }
-      />
-      {loading ? null : (
-        <div className="px-4 py-4 md:px-6">
-          <EmptyState
-            icon="report"
-            title={
-              failed
-                ? t('projects.reports.builder.loadFailed')
-                : t('projects.reports.builder.notFound')
-            }
-            description={t('projects.reports.builder.notFoundBody')}
-            action={
-              <Button nativeButton={false} render={<Link to="/reports" />}>
-                {t('projects.reports.builder.back')}
-              </Button>
-            }
-          />
-        </div>
-      )}
-    </div>
   )
 }

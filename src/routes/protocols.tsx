@@ -16,6 +16,7 @@ import { z } from 'zod'
 
 import { useListView } from '#/lib/list-views'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Status } from '#/components/ui/status'
@@ -55,6 +56,7 @@ import type { NotebookRecord } from '#/lib/notebook-data'
 import { useOpenRow } from '#/components/workspace/workspace-navigation'
 import { fetchTemplates } from '#/lib/templates'
 import { useUserNames } from '#/lib/user-names'
+import { listFailed } from '#/lib/list-failed'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { now as appNow } from '#/lib/clock'
 import { formatDate } from '#/lib/format-date'
@@ -306,7 +308,7 @@ function ProtocolsList() {
               items={tabs.map((item) => ({
                 key: item,
                 label: tabLabel[item],
-                count: query.isPending ? undefined : counts[item],
+                count: query.data === undefined ? undefined : counts[item],
                 link: {
                   to: '/protocols',
                   search: {
@@ -345,7 +347,14 @@ function ProtocolsList() {
           }
         />
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-          {layout === 'board' ? (
+          {listFailed(query) ? (
+            <ListLoadError
+              list={t('common.lists.protocols')}
+              error={query.error}
+              onRetry={() => void query.refetch()}
+              retrying={query.isFetching}
+            />
+          ) : layout === 'board' ? (
             <RecordBoard
               kind="protocol_template"
               canWrite={canWrite}
@@ -400,7 +409,8 @@ function ProtocolsList() {
             />
           )}
           <ProtocolsEmpty
-            isLoading={query.isPending}
+            isLoading={!query.isSuccess}
+            none={rows.length === 0}
             hasRows={visible.length > 0}
             query={q}
             tab={tab}
@@ -419,6 +429,7 @@ function ProtocolsList() {
 function ProtocolsEmpty({
   isLoading,
   hasRows,
+  none,
   query,
   tab,
   searchQuery,
@@ -426,6 +437,8 @@ function ProtocolsEmpty({
 }: {
   isLoading: boolean
   hasRows: boolean
+  /** The lab has no protocols at all, in this list or another. */
+  none: boolean
   query: string
   tab: ProtocolTab
   searchQuery: string | undefined
@@ -439,17 +452,22 @@ function ProtocolsEmpty({
     <div role="status" className="flex justify-center px-6">
       <EmptyState
         icon={isSearch ? 'search' : 'protocol'}
-        className="items-center py-14 text-center"
         title={
           isSearch
             ? t('library.protocols.list.noProtocolsMatch', {
                 q: searchQuery ?? '',
               })
-            : t('library.protocols.list.noProtocolsIn', { tab: tabLabel[tab] })
+            : none
+              ? t('library.protocols.list.noProtocolsYet')
+              : t('library.protocols.list.noProtocolsIn', {
+                  tab: tabLabel[tab],
+                })
         }
-        description={t(
-          'library.protocols.list.searchLooksAtProtocolIdentifiers',
-        )}
+        description={
+          isSearch
+            ? t('library.protocols.list.searchLooksAtProtocolIdentifiers')
+            : t('library.protocols.list.aProtocolHolds')
+        }
         action={
           isSearch ? (
             <Button

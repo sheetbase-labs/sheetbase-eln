@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { ConfirmRemoveDialog } from '#/components/ui/confirm-dialog'
 import {
@@ -78,6 +79,19 @@ export function OntologySection({
     .split(/[\s,]+/)
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean)
+
+  if (settings.isError)
+    return (
+      <Section title={t('openData.ontology.title')}>
+        <ListLoadError
+          inline
+          list={t('common.lists.settings')}
+          error={settings.error}
+          onRetry={() => void settings.refetch()}
+          retrying={settings.isFetching}
+        />
+      </Section>
+    )
 
   return (
     <Section title={t('openData.ontology.title')}>
@@ -323,7 +337,7 @@ export function RepositoriesSection({
   return (
     <Section
       title={t('openData.repos.title')}
-      count={rows.length}
+      count={targets.data?.length}
       action={
         canManage ? (
           <Button
@@ -339,25 +353,35 @@ export function RepositoriesSection({
         ) : null
       }
     >
-      <RepositoriesTable
-        rows={rows}
-        canManage={canManage}
-        isPending={targets.isPending}
-        onEdit={(row) => {
-          save.reset()
-          setDraft({
-            id: row.id,
-            kind: row.kind,
-            name: row.name,
-            baseUrl: row.base_url,
-            collection: row.collection ?? '',
-            license: row.license,
-            enabled: row.enabled,
-            token: '',
-          })
-        }}
-        onRemove={setRemoving}
-      />
+      {targets.isError ? (
+        <ListLoadError
+          inline
+          list={t('common.lists.repositories')}
+          error={targets.error}
+          onRetry={() => void targets.refetch()}
+          retrying={targets.isFetching}
+        />
+      ) : (
+        <RepositoriesTable
+          rows={rows}
+          canManage={canManage}
+          isPending={targets.isPending}
+          onEdit={(row) => {
+            save.reset()
+            setDraft({
+              id: row.id,
+              kind: row.kind,
+              name: row.name,
+              baseUrl: row.base_url,
+              collection: row.collection ?? '',
+              license: row.license,
+              enabled: row.enabled,
+              token: '',
+            })
+          }}
+          onRemove={setRemoving}
+        />
+      )}
 
       <Dialog
         open={draft !== null}

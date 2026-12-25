@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { rich, t } from '#/copy'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Field, Input } from '#/components/ui/input'
 import { Notice } from '#/components/ui/alert'
@@ -112,6 +113,7 @@ function NewReading() {
     staleTime: 30_000,
   })
 
+  const loadFailure = samples.error ?? datasets.error ?? plannedRows.error
   const listedSamples = samples.data ?? []
   const allPlannedRows = plannedRows.data ?? []
 
@@ -265,69 +267,81 @@ function NewReading() {
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-auto">
       <PageHeader title={t('data.newReading.recordReading')} />
-      <form
-        className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-4 md:px-6 md:py-6"
-        onSubmit={submitReading}
-      >
-        <ReadingTargetFields
-          sampleRows={sampleRows}
-          samplesLoading={samples.isLoading}
-          sampleId={effectiveSampleId}
-          sampleLocked={Boolean(selectedPlan?.sample_id)}
-          onSampleChange={setSampleId}
-          noPlans={noPlans}
-          datasetsWithPlans={datasetsWithPlans}
-          datasetsLoading={datasets.isLoading}
-          datasetId={effectiveDatasetId}
-          onDatasetChange={(id) => {
-            setDatasetId(id)
-            setPlannedKey('')
-            setMeasurementFieldId('')
-            setDilutionValue('')
-          }}
-          plannedRows={datasetPlannedRows}
-          plannedKey={effectivePlannedKey}
-          onPlannedKeyChange={setPlannedKey}
-        />
-
-        <ReadingMeasurementFields
-          noFields={noFields}
-          dataset={dataset}
-          fieldsLoading={fieldsQuery.isLoading}
-          sampleBinding={sampleBinding}
-          measurementOptions={measurementOptions}
-          measurementFieldId={effectiveMeasurementFieldId}
-          onMeasurementFieldChange={setMeasurementFieldId}
-          touched={touched}
-          value={value}
-          valueValid={valueValid}
-          onValueChange={setValue}
-          dilutionField={dilutionField}
-          dilutionValue={dilutionValue}
-          dilutionValid={dilutionValid}
-          onDilutionChange={setDilutionValue}
-          reported={reported}
-          unit={unit}
-          parsed={parsed}
-          parsedDilution={parsedDilution}
-          willFlag={willFlag}
-          noteField={noteField}
-          note={note}
-          onNoteChange={setNote}
-        />
-
-        <ReadingFormFooter
-          projectId={sample?.project_id}
-          savePending={save.isPending}
-          canSubmit={canSubmit}
-          returnTo={search.returnTo}
-          blockedReason={saveBlockedReason}
-          noSamples={sampleRows.length === 0 && !samples.isLoading}
-          onPhotoPicked={(file) => {
-            photo.current = file
+      {loadFailure ? (
+        <ListLoadError
+          list={t('common.lists.samples')}
+          error={loadFailure}
+          onRetry={() => {
+            void samples.refetch()
+            void datasets.refetch()
+            void plannedRows.refetch()
           }}
         />
-      </form>
+      ) : (
+        <form
+          className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-4 md:px-6 md:py-6"
+          onSubmit={submitReading}
+        >
+          <ReadingTargetFields
+            sampleRows={sampleRows}
+            samplesLoading={samples.isLoading}
+            sampleId={effectiveSampleId}
+            sampleLocked={Boolean(selectedPlan?.sample_id)}
+            onSampleChange={setSampleId}
+            noPlans={noPlans}
+            datasetsWithPlans={datasetsWithPlans}
+            datasetsLoading={datasets.isLoading}
+            datasetId={effectiveDatasetId}
+            onDatasetChange={(id) => {
+              setDatasetId(id)
+              setPlannedKey('')
+              setMeasurementFieldId('')
+              setDilutionValue('')
+            }}
+            plannedRows={datasetPlannedRows}
+            plannedKey={effectivePlannedKey}
+            onPlannedKeyChange={setPlannedKey}
+          />
+
+          <ReadingMeasurementFields
+            noFields={noFields}
+            dataset={dataset}
+            fieldsLoading={fieldsQuery.isLoading}
+            sampleBinding={sampleBinding}
+            measurementOptions={measurementOptions}
+            measurementFieldId={effectiveMeasurementFieldId}
+            onMeasurementFieldChange={setMeasurementFieldId}
+            touched={touched}
+            value={value}
+            valueValid={valueValid}
+            onValueChange={setValue}
+            dilutionField={dilutionField}
+            dilutionValue={dilutionValue}
+            dilutionValid={dilutionValid}
+            onDilutionChange={setDilutionValue}
+            reported={reported}
+            unit={unit}
+            parsed={parsed}
+            parsedDilution={parsedDilution}
+            willFlag={willFlag}
+            noteField={noteField}
+            note={note}
+            onNoteChange={setNote}
+          />
+
+          <ReadingFormFooter
+            projectId={sample?.project_id}
+            savePending={save.isPending}
+            canSubmit={canSubmit}
+            returnTo={search.returnTo}
+            blockedReason={saveBlockedReason}
+            noSamples={sampleRows.length === 0 && !samples.isLoading}
+            onPhotoPicked={(file) => {
+              photo.current = file
+            }}
+          />
+        </form>
+      )}
     </div>
   )
 }

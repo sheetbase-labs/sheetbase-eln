@@ -1382,7 +1382,7 @@ export const notebook = {
     sign: 'Sign',
   },
   liveBlockComments: {
-    label: 'Comments on block {blockId}',
+    label: 'Comments on this block',
     you: 'You',
   },
   notebookBlock: {
@@ -1417,7 +1417,6 @@ export const notebook = {
     theBlockWillBe2:
       'The block will be removed from the notebook. You can undo immediately after deleting.',
     deleting: 'Deleting…',
-    commentsOnBlockBlockidLabel: 'Comments on block {blockId}',
     couldNotInsertThe: 'Couldn’t insert the block.',
     couldNotDuplicateThe: 'Couldn’t duplicate the block.',
     couldNotDeleteThe: 'Couldn’t delete the block.',
@@ -3471,6 +3470,7 @@ export const notebook = {
     addAFilterAriaLabel: 'Add a filter',
     chosenAriaLabel: 'Chosen',
     label: 'Choose {article} {noun}',
+    searchNounSPlaceholder: 'Search {noun}s',
     searchNounSByPlaceholder: 'Search {noun}s by name or ID',
     searchNounSAriaLabel: 'Search {noun}s',
     clearAll: 'Clear all',

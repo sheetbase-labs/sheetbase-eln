@@ -7,6 +7,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Field, Input } from '#/components/ui/input'
@@ -151,14 +153,16 @@ function ClientList({
 }) {
   if (clients.isError)
     return (
-      <Notice tone="bad">
-        {t('settings.clients.clientsCouldLoaded')}
-        {errorMessage(clients.error)}
-      </Notice>
+      <ListLoadError
+        list={t('common.lists.clients')}
+        error={clients.error}
+        onRetry={() => void clients.refetch()}
+        retrying={clients.isFetching}
+      />
     )
 
   if (!clients.data)
-    return <Muted>{t('settings.clients.loadingClients')}</Muted>
+    return <LoadingBlock label={t('settings.clients.loadingClients')} />
 
   if (clients.data.length === 0 && !showArchived)
     return (
@@ -601,16 +605,22 @@ function ClientShares({
         </Button>
       </div>
       {shareable.isError ? (
-        <Notice tone="bad">
-          {t('settings.clients.approvedRecordsCould')}
-          {errorMessage(shareable.error)}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.records')}
+          error={shareable.error}
+          onRetry={() => void shareable.refetch()}
+          retrying={shareable.isFetching}
+          inline
+        />
       ) : null}
       {shares.isError ? (
-        <Notice tone="bad">
-          {t('settings.clients.sharesCouldLoaded')}
-          {errorMessage(shares.error)}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.records')}
+          error={shares.error}
+          onRetry={() => void shares.refetch()}
+          retrying={shares.isFetching}
+          inline
+        />
       ) : shareList.length === 0 && shares.isSuccess ? (
         <Muted>{t('settings.clients.nothingSharedOne')}</Muted>
       ) : (
@@ -678,12 +688,15 @@ function ClientPreview({
         {t('settings.clients.listGetsClient', { clientName })}
       </Notice>
       {preview.isError ? (
-        <Notice tone="bad">
-          {t('settings.clients.previewCouldLoaded')}
-          {errorMessage(preview.error)}
-        </Notice>
+        <ListLoadError
+          list={t('common.lists.sharedProjects')}
+          error={preview.error}
+          onRetry={() => void preview.refetch()}
+          retrying={preview.isFetching}
+          inline
+        />
       ) : preview.isLoading ? (
-        <Muted>{t('settings.clients.loadingPreview')}</Muted>
+        <LoadingBlock label={t('settings.clients.loadingPreview')} />
       ) : (
         <div
           className="flex flex-col gap-4"

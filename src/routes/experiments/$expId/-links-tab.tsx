@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button, buttonVariants } from '#/components/ui/button'
 import { Section } from '#/components/ui/layout'
 import { Status } from '#/components/ui/status'
@@ -80,10 +81,12 @@ export function ExperimentBookings({ expId }: { expId: string }) {
       }
     >
       {bookings.isError ? (
-        <EmptyState
-          className="py-2"
-          title={t('projects.expLinks.bookingsFailed.title')}
-          description={t('projects.expLinks.bookingsFailed.body')}
+        <ListLoadError
+          list={t('common.lists.bookings')}
+          error={bookings.error}
+          onRetry={() => void bookings.refetch()}
+          retrying={bookings.isFetching}
+          inline
         />
       ) : rows.length ? (
         <TableBox>

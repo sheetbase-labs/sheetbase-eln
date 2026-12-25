@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SettingsBody } from '#/components/settings/settings-page'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Section } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -63,7 +63,12 @@ export function SheetLayoutsPanel() {
   if (layouts.error || !layouts.data)
     return (
       <SettingsBody>
-        <Notice tone="bad">{t('settings.sheetLayouts.loadError')}</Notice>
+        <ListLoadError
+          list={t('common.lists.sheetLayouts')}
+          error={layouts.error}
+          onRetry={() => void layouts.refetch()}
+          retrying={layouts.isFetching}
+        />
       </SettingsBody>
     )
 

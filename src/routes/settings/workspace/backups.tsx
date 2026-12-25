@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { IconButton } from '#/components/ui/icon-button'
 import { EmptyState } from '#/components/ui/empty-state'
@@ -94,15 +95,11 @@ function Backups() {
       <>
         <SettingsHeader title={t('settings.backups.title')} />
         <SettingsBody>
-          <EmptyState
-            icon="warn"
-            title={t('settings.backups.couldNotLoad')}
-            description={t('settings.backups.checkConnection')}
-            action={
-              <Button onClick={() => void overview.refetch()}>
-                {t('common.actions.tryAgain')}
-              </Button>
-            }
+          <ListLoadError
+            list={t('common.lists.backups')}
+            error={overview.error}
+            onRetry={() => void overview.refetch()}
+            retrying={overview.isFetching}
           />
         </SettingsBody>
       </>

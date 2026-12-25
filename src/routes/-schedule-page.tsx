@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, getRouteApi, useNavigate } from '@tanstack/react-router'
 
 import { useDisplayTimeZone } from '#/lib/display-time-zone'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   Dialog,
@@ -392,6 +393,7 @@ function useScheduleScreen({
     weekStart,
     mineCount,
     instrumentsUsed,
+    bookingsLoaded: bookingsQuery.isSuccess,
   })
 
   return {
@@ -435,6 +437,11 @@ function useScheduleScreen({
     setEdited,
     setAdded,
     toast,
+    loadError: instrumentsQuery.error ?? bookingsQuery.error,
+    reload: () => {
+      void instrumentsQuery.refetch()
+      void bookingsQuery.refetch()
+    },
     instrumentsLoaded: instrumentsQuery.isSuccess,
     bookingsLoaded: bookingsQuery.isSuccess,
   }
@@ -487,25 +494,33 @@ export function Schedule() {
       />
 
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-4 pb-6 pt-[18px] md:px-6">
-        <ScheduleBody
-          instruments={screen.instruments}
-          instrumentsLoaded={screen.instrumentsLoaded}
-          bookingsLoaded={screen.bookingsLoaded}
-          bookings={screen.bookings}
-          view={screen.view}
-          anchor={screen.anchor}
-          phoneDay={screen.phoneDay}
-          today={screen.today}
-          nowMinute={screen.nowMinute}
-          weekStart={screen.weekStart}
-          onSelect={screen.openBooking}
-          onDay={(day) => {
-            screen.setView('day')
-            screen.setAnchor(day)
-          }}
-          parts={screen.partsDue.data ?? []}
-          materials={screen.bookingSamples.data ?? []}
-        />
+        {screen.loadError ? (
+          <ListLoadError
+            list={t('common.lists.schedule')}
+            error={screen.loadError}
+            onRetry={screen.reload}
+          />
+        ) : (
+          <ScheduleBody
+            instruments={screen.instruments}
+            instrumentsLoaded={screen.instrumentsLoaded}
+            bookingsLoaded={screen.bookingsLoaded}
+            bookings={screen.bookings}
+            view={screen.view}
+            anchor={screen.anchor}
+            phoneDay={screen.phoneDay}
+            today={screen.today}
+            nowMinute={screen.nowMinute}
+            weekStart={screen.weekStart}
+            onSelect={screen.openBooking}
+            onDay={(day) => {
+              screen.setView('day')
+              screen.setAnchor(day)
+            }}
+            parts={screen.partsDue.data ?? []}
+            materials={screen.bookingSamples.data ?? []}
+          />
+        )}
       </div>
 
       <BookingDetailsDialog
@@ -575,20 +590,24 @@ function scheduleSubtitle({
   weekStart,
   mineCount,
   instrumentsUsed,
+  bookingsLoaded,
 }: {
   view: 'week' | 'day'
   anchor: string
   weekStart: string
   mineCount: number
   instrumentsUsed: number
+  bookingsLoaded: boolean
 }): string {
-  const tail =
-    (mineCount
-      ? t('projects.schedulePage.mine', { count: mineCount })
-      : t('projects.schedulePage.noneMine')) +
-    (instrumentsUsed
-      ? t('projects.schedulePage.instrumentsUsed', { count: instrumentsUsed })
-      : '')
+  // Until the bookings arrive there is nothing to say about how many there are.
+  const tail = !bookingsLoaded
+    ? ''
+    : (mineCount
+        ? t('projects.schedulePage.mine', { count: mineCount })
+        : t('projects.schedulePage.noneMine')) +
+      (instrumentsUsed
+        ? t('projects.schedulePage.instrumentsUsed', { count: instrumentsUsed })
+        : '')
 
   if (view === 'day') return `${formatLongDay(parse(anchor), UTC)}${tail}`
 
@@ -698,7 +717,7 @@ function ScheduleBody({
 
       {bookings.length > 0 ? (
         <Materials materials={materials} />
-      ) : bookingsLoaded ? (
+      ) : bookingsLoaded && instruments.length > 0 ? (
         <p className="m-0 text-label text-fg-muted">
           {t('projects.schedulePage.nothingBooked')}
         </p>

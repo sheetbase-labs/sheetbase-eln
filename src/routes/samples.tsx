@@ -367,23 +367,54 @@ function emptyTitle({
   return t('library.samples.list.nothingIn', { tab: tabName })
 }
 
+function SamplesEmptyAction({
+  query,
+  tab,
+  onRegister,
+}: {
+  query: string
+  tab: SampleTab
+  onRegister: (() => void) | undefined
+}) {
+  return query || tab !== 'instock' ? (
+    <Button
+      nativeButton={false}
+      render={
+        <Link
+          to="/samples"
+          search={{ tab: tab === 'instock' ? undefined : tab }}
+        />
+      }
+    >
+      {query
+        ? t('library.samples.list.clearSearch')
+        : t('library.samples.list.backToInStock')}
+    </Button>
+  ) : onRegister ? (
+    <Button variant="primary" icon="plus" onClick={onRegister}>
+      {t('library.samples.list.registerSample')}
+    </Button>
+  ) : null
+}
+
 function SamplesEmpty({
   query,
   searchQuery,
   tab,
   tabName,
   hasProjectAccess,
+  onRegister,
 }: {
   query: string
   searchQuery: string
   tab: SampleTab
   tabName: string
   hasProjectAccess: boolean | undefined
+  onRegister: (() => void) | undefined
 }) {
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon={query ? 'search' : 'beaker'}
         title={emptyTitle({
           query,
@@ -402,21 +433,11 @@ function SamplesEmpty({
                 : t('library.samples.list.registerASampleOrImport')
         }
         action={
-          query || tab !== 'instock' ? (
-            <Button
-              nativeButton={false}
-              render={
-                <Link
-                  to="/samples"
-                  search={{ tab: tab === 'instock' ? undefined : tab }}
-                />
-              }
-            >
-              {query
-                ? t('library.samples.list.clearSearch')
-                : t('library.samples.list.backToInStock')}
-            </Button>
-          ) : undefined
+          <SamplesEmptyAction
+            query={query}
+            tab={tab}
+            onRegister={hasProjectAccess === false ? undefined : onRegister}
+          />
         }
       />
     </div>
@@ -433,7 +454,7 @@ function SamplesListActions({
   const canMoveIn = useCanMoveIn()
 
   const importChoices = (
-    <DropdownMenuContent align="end" className="w-56">
+    <DropdownMenuContent align="end" className="min-w-56">
       {canMoveIn ? <MoveInMenuItem /> : null}
       <DropdownMenuItem onClick={onRegisterFromList}>
         {t('library.samples.list.registerFromList')}
@@ -817,12 +838,10 @@ function SamplesList() {
       }),
   })
 
-  usePageCreate(
-    'sample',
+  const openRegister = () =>
+    goTo({ to: '/samples', search: (s) => ({ ...s, new: true }) })
 
-    () => goTo({ to: '/samples', search: (s) => ({ ...s, new: true }) }),
-    canWrite,
-  )
+  usePageCreate('sample', openRegister, canWrite)
 
   return (
     <div className="flex min-w-0 flex-1">
@@ -839,6 +858,7 @@ function SamplesList() {
         />
         <SamplesListBody
           filter={filter}
+          onRegister={openRegister}
           page={page}
           visible={visible}
           arrange={arrange}
@@ -913,6 +933,7 @@ function SamplesListBody({
   hasProjectAccess,
   onSearch,
   onChanged,
+  onRegister,
   onScrollLoad,
   canWrite,
 }: {
@@ -933,6 +954,7 @@ function SamplesListBody({
   hasProjectAccess: boolean | undefined
   onSearch: (next: string) => void
   onChanged: () => void
+  onRegister: () => void
   onScrollLoad: ReturnType<typeof useScrollLoad>
   canWrite: boolean
 }) {
@@ -1008,6 +1030,7 @@ function SamplesListBody({
             tab={tab}
             tabName={tabName}
             hasProjectAccess={hasProjectAccess}
+            onRegister={canWrite ? onRegister : undefined}
           />
         ) : null}
       </div>

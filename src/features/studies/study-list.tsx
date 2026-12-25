@@ -21,7 +21,7 @@ import {
 } from '#/components/inventory/list-columns'
 import { pickerStatus } from '#/components/record-picker/record-picker-data'
 import { usePageCreate } from '#/components/shell/page-create'
-import { Notice } from '#/components/ui/alert'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -122,7 +122,8 @@ function useStudyColumns() {
 }
 
 function StudyListBody({
-  failed,
+  failure,
+  onRetry,
   busy,
   visible,
   total,
@@ -131,7 +132,8 @@ function StudyListBody({
   onOpen,
   action,
 }: {
-  failed: boolean
+  failure: Error | null | undefined
+  onRetry: () => void
   busy: boolean
   visible: Study[]
   total: number
@@ -140,11 +142,13 @@ function StudyListBody({
   onOpen: (study: Study) => void
   action: React.ReactNode
 }) {
-  if (failed) {
+  if (failure) {
     return (
-      <div className="p-6">
-        <Notice tone="bad" title={t('studies.loadError')} />
-      </div>
+      <ListLoadError
+        list={t('common.lists.studies')}
+        error={failure}
+        onRetry={onRetry}
+      />
     )
   }
 
@@ -165,7 +169,6 @@ function StudyListBody({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="flask"
         title={
           total === 0 ? t('studies.empty.none') : t('studies.empty.filtered')
@@ -223,7 +226,7 @@ export function StudyList({
   const busy = studies.isPending
 
   const newButton = canWrite ? (
-    <Button variant="primary" onClick={() => setCreating(true)}>
+    <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
       {t('studies.new')}
     </Button>
   ) : undefined
@@ -268,7 +271,8 @@ export function StudyList({
       />
       <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
         <StudyListBody
-          failed={studies.isError}
+          failure={studies.error}
+          onRetry={() => void studies.refetch()}
           busy={busy}
           visible={visible}
           total={all.length}

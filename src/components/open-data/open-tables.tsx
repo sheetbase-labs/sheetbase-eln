@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Notice } from '#/components/ui/alert'
+import { UnlessFailed } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { CodeBlock } from '#/components/ui/code-block'
 import { ConfirmRemoveDialog } from '#/components/ui/confirm-dialog'
@@ -148,29 +149,33 @@ export function OpenTablesSection({
         ) : null
       }
     >
-      <CheckRow
-        title={t('openData.tables.enable')}
-        body={t('openData.tables.enableHint')}
-        checked={enabled}
-        disabled={!editable || settings.isPending || toggle.isPending}
-        onCheckedChange={(v) => toggle.mutate(v)}
-      />
-      {!editable ? <Muted>{t('openData.tables.needsDataAccess')}</Muted> : null}
-      {enabled && settings.data?.lastError ? (
-        <Notice tone="bad">{settings.data.lastError}</Notice>
-      ) : null}
-      {enabled ? (
-        <LakeTables
-          workspaceId={workspaceId}
-          lastRunAt={settings.data?.lastRunAt ?? null}
-          canIssueLogins={settings.data?.canIssueLogins === true}
-          rows={rows}
-          dataAccess={dataAccess}
-          isPending={tables.isPending}
+      <UnlessFailed query={settings} list={t('common.lists.settings')} inline>
+        <CheckRow
+          title={t('openData.tables.enable')}
+          body={t('openData.tables.enableHint')}
+          checked={enabled}
+          disabled={!editable || settings.isPending || toggle.isPending}
+          onCheckedChange={(v) => toggle.mutate(v)}
         />
-      ) : (
-        <Muted>{t('openData.tables.off')}</Muted>
-      )}
+        {!editable ? (
+          <Muted>{t('openData.tables.needsDataAccess')}</Muted>
+        ) : null}
+        {enabled && settings.data?.lastError ? (
+          <Notice tone="bad">{settings.data.lastError}</Notice>
+        ) : null}
+        {enabled ? (
+          <LakeTables
+            workspaceId={workspaceId}
+            lastRunAt={settings.data?.lastRunAt ?? null}
+            canIssueLogins={settings.data?.canIssueLogins === true}
+            rows={rows}
+            dataAccess={dataAccess}
+            isPending={tables.isPending}
+          />
+        ) : settings.data ? (
+          <Muted>{t('openData.tables.off')}</Muted>
+        ) : null}
+      </UnlessFailed>
     </Section>
   )
 }

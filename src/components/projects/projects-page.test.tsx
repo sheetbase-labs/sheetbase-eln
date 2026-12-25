@@ -74,7 +74,7 @@ async function renderPage(
   canCreate = true,
   state: {
     loading?: boolean
-    error?: string | null
+    error?: Error | null
     onRetry?: () => void
     onOpenProject?: (p: ProjectRow) => void
     openInWorkspace?: (
@@ -396,7 +396,7 @@ describe('ProjectsPage', () => {
     stalled.unmount()
 
     await renderPage([], {}, undefined, true, {
-      error: 'The project list didn’t answer within 15 s.',
+      error: new Error('The project list didn’t answer within 15 s.'),
     })
     expect(screen.queryByText('0')).toBeNull()
   })
@@ -404,11 +404,11 @@ describe('ProjectsPage', () => {
   it('states the read failure and offers a retry', async () => {
     const onRetry = vi.fn()
     await renderPage([], {}, undefined, true, {
-      error: 'The project list didn’t answer within 15 s.',
+      error: new Error('The project list didn’t answer within 15 s.'),
       onRetry,
     })
     expect(screen.getByRole('alert').textContent).toMatch(
-      /didn’t answer within 15 s/,
+      /Couldn’t load projects/,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)

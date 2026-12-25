@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { useMemo } from 'react'
 
 import { t } from '#/copy'
-import { ProjectListFailure } from '#/components/projects/project-list'
 import { usePublishApproval } from '#/components/pipelines/activity/use-publish-approval'
 import {
   usePipelineVersions,
@@ -36,9 +36,9 @@ function PipelineStarts() {
   if (failed) {
     return (
       <div className="px-4 py-4 md:px-6">
-        <ProjectListFailure
+        <ListLoadError
           error={failed.error}
-          what={t('features.pipelineStarts.tab.failure')}
+          list={t('features.pipelineStarts.tab.failure')}
           onRetry={() => void failed.refetch()}
         />
       </div>

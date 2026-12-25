@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { usePageCreate } from '#/components/shell/page-create'
 import { ListHeader, ListToolbar } from '#/components/inventory/list'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Textarea } from '#/components/ui/textarea'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import { ownerColumn } from '#/components/inventory/list-columns'
@@ -397,9 +398,10 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
             items={FILTERS.map((key) => ({
               key,
               label: t(`library.stocktake.filters.${key}`),
-              count: counts.isPending
-                ? undefined
-                : all.filter((c) => key === 'all' || c.status === key).length,
+              count:
+                counts.data === undefined
+                  ? undefined
+                  : all.filter((c) => key === 'all' || c.status === key).length,
             }))}
           />
         }
@@ -413,11 +415,12 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
       />
       <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
         {counts.isError ? (
-          <div className="p-6">
-            <Notice tone="bad" title={t('library.stocktake.loadError')}>
-              {messageOf(counts.error, '')}
-            </Notice>
-          </div>
+          <ListLoadError
+            list={t('common.lists.counts')}
+            error={counts.error}
+            onRetry={() => void counts.refetch()}
+            retrying={counts.isFetching}
+          />
         ) : counts.isPending || visible.length > 0 ? (
           <RegistryGrid
             label={t('library.stocktake.tableLabel')}
@@ -432,13 +435,16 @@ export function StocktakeList({ canWrite }: { canWrite: boolean }) {
         ) : (
           <div role="status" className="flex justify-center px-6">
             <EmptyState
-              className="items-center py-14 text-center"
               icon="scan"
               title={t('library.stocktake.emptyTitle')}
               description={t('library.stocktake.emptyBody')}
               action={
                 canWrite ? (
-                  <Button variant="primary" onClick={() => setStarting(true)}>
+                  <Button
+                    variant="primary"
+                    icon="plus"
+                    onClick={() => setStarting(true)}
+                  >
                     {t('library.stocktake.startCount')}
                   </Button>
                 ) : undefined

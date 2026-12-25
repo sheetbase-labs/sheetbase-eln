@@ -6,7 +6,7 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router'
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -14,8 +14,6 @@ import { t } from '#/copy'
 import { MoveToFolderDialog } from '#/components/folders/move-to-folder-dialog'
 import { PublishDialog } from '#/components/plugins/publish-dialog'
 import type { PublisherItem } from '#/components/plugins/publish-dialog'
-import { PageHeader } from '#/components/ui/layout'
-import { TitleLoading } from '#/components/ui/title-loading'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import { Button } from '#/components/ui/button'
 import type { TabsProps } from '#/components/ui/tabs'
@@ -634,37 +632,19 @@ function DatasetUnavailable({
   summaries: ReturnType<typeof useDatasetSummaries>
 }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader
-        trail={
-          summaries.isLoading
-            ? []
-            : [
-                {
-                  label: t('data.datasetPage.datasets'),
-                  link: { to: '/datasets' },
-                },
-              ]
-        }
-        title={
-          summaries.isLoading ? (
-            <TitleLoading label={t('data.datasetPage.loadingDataset')} />
-          ) : summaries.isError ? (
-            t('data.datasetPage.datasetCouldLoaded')
-          ) : (
-            t('data.datasetPage.datasetFound')
-          )
-        }
-      />
-      <RecordUnavailable
-        query={summaries}
-        what={t('settings.uiKit.recordUnavailable.dataset')}
-        back={{
-          to: '/datasets',
-          label: t('settings.uiKit.recordUnavailable.backToDatasets'),
-        }}
-      />
-    </div>
+    <RecordUnavailablePage
+      trail={[
+        { label: t('data.datasetPage.datasets'), link: { to: '/datasets' } },
+      ]}
+      loading={t('data.datasetPage.loadingDataset')}
+      missing={t('data.datasetPage.datasetFound')}
+      query={summaries}
+      what={t('settings.uiKit.recordUnavailable.dataset')}
+      back={{
+        to: '/datasets',
+        label: t('settings.uiKit.recordUnavailable.backToDatasets'),
+      }}
+    />
   )
 }
 

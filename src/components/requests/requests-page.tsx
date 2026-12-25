@@ -23,9 +23,9 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { useWorkspaceMemberNames } from '#/components/projects/project-data'
 import { DueChip } from '#/components/ui/due-chip'
 import { now } from '#/lib/clock'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
-import { Notice } from '#/components/ui/alert'
 import { Status } from '#/components/ui/status'
 import { Tabs } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/sonner'
@@ -283,7 +283,6 @@ function NoFormsYet({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="inbox"
         title={t('requests.empty.noForms')}
         description={
@@ -330,7 +329,6 @@ function NothingToShow({
   return (
     <div role="status" className="flex justify-center px-6">
       <EmptyState
-        className="items-center py-14 text-center"
         icon="inbox"
         title={searched ? t('requests.empty.filtered') : title}
         description={searched ? undefined : body}
@@ -427,6 +425,7 @@ function RequestsRows({
 function RequestsListArea({
   failing,
   loadError,
+  onRetry,
   noForms,
   canEditModels,
   setUpPending,
@@ -444,7 +443,8 @@ function RequestsListArea({
   board,
 }: {
   failing: boolean
-  loadError: string
+  loadError: Error | null | undefined
+  onRetry: () => void
   noForms: boolean
   canEditModels: boolean
   setUpPending: boolean
@@ -465,11 +465,11 @@ function RequestsListArea({
   return (
     <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
       {failing ? (
-        <div className="p-6">
-          <Notice tone="bad" title={t('requests.loadError')}>
-            {loadError}
-          </Notice>
-        </div>
+        <ListLoadError
+          list={t('common.lists.requests')}
+          error={loadError}
+          onRetry={onRetry}
+        />
       ) : noForms ? (
         <NoFormsYet
           canEditModels={canEditModels}
@@ -665,7 +665,11 @@ export function RequestsPage({
       )}
       <RequestsListArea
         failing={formsQuery.isError || requests.isError}
-        loadError={messageOf(formsQuery.error ?? requests.error, '')}
+        loadError={formsQuery.error ?? requests.error}
+        onRetry={() => {
+          void formsQuery.refetch()
+          void requests.refetch()
+        }}
         noForms={noForms}
         canEditModels={canEditModels}
         setUpPending={setUp.isPending}

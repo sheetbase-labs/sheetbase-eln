@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 
+import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Notice } from '#/components/ui/alert'
-import { Button } from '#/components/ui/button'
 import { Section, DescriptionList } from '#/components/ui/layout'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
@@ -218,38 +218,21 @@ export function SheetDefinitionBody({
   publishSucceeded: boolean
   onRetry: () => void
 }) {
-  if (definition.isPending || (definition.data && versions.isPending)) {
+  if (!definition.data || versions.isPending || versions.isError) {
     return (
-      <p role="status">
-        {t('notebook.sheetDefinitionPage.loadingSheetDefinition')}
-      </p>
-    )
-  }
-
-  if (definition.isError || versions.isError) {
-    return (
-      <Notice
-        tone="bad"
-        title={t('notebook.sheetDefinitionPage.sheetDefinitionCouldNotTitle')}
-        action={
-          <Button onClick={onRetry}>{t('common.actions.tryAgain')}</Button>
-        }
-      >
-        {t('notebook.sheetDefinitionPage.checkYourWorkspaceAccess')}
-      </Notice>
-    )
-  }
-
-  if (definition.data === null) {
-    return (
-      <Notice
-        tone="warn"
-        title={t(
-          'notebook.sheetDefinitionPage.sheetDefinitionUnavailableTitle',
-        )}
-      >
-        {t('notebook.sheetDefinitionPage.itMayNotExist')}
-      </Notice>
+      <RecordUnavailable
+        query={{
+          isLoading: definition.isPending || versions.isLoading,
+          isError: definition.isError || versions.isError,
+          error: definition.error ?? versions.error,
+          refetch: onRetry,
+        }}
+        what={t('settings.uiKit.recordUnavailable.sheetLayout')}
+        back={{
+          to: '/templates',
+          label: t('settings.uiKit.recordUnavailable.backToTemplates'),
+        }}
+      />
     )
   }
 
@@ -264,16 +247,12 @@ export function SheetDefinitionBody({
     )
   }
 
-  if (versions.isSuccess) {
-    return (
-      <Notice
-        tone="warn"
-        title={t('notebook.sheetDefinitionPage.versionUnavailableTitle')}
-      >
-        {t('notebook.sheetDefinitionPage.theRequestedVersionIs')}
-      </Notice>
-    )
-  }
-
-  return null
+  return (
+    <Notice
+      tone="warn"
+      title={t('notebook.sheetDefinitionPage.versionUnavailableTitle')}
+    >
+      {t('notebook.sheetDefinitionPage.theRequestedVersionIs')}
+    </Notice>
+  )
 }

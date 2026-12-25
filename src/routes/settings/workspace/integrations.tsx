@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { useSectionListShown } from '#/lib/use-section-list-shown'
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
@@ -26,11 +28,7 @@ import { RegisterConnectorDialog } from '#/components/integrations/register-conn
 import { createDataClient } from '#/lib/data-client'
 import { sentenceCase } from '#/lib/sentence-case'
 import { canManageSettings, canOpenSettings } from '#/lib/settings-access'
-import {
-  connectorQueryKeys,
-  describeConnectorsError,
-  listConnectors,
-} from '#/lib/connectors/client'
+import { connectorQueryKeys, listConnectors } from '#/lib/connectors/client'
 import { t } from '#/copy'
 
 import '#/lib/connectors/plate-reader'
@@ -103,7 +101,7 @@ function IntegrationsList() {
     <>
       <SettingsHeader
         title={t('settings.integrations.integrations')}
-        count={connectors.length}
+        count={connectorsQuery.data?.length}
         border={false}
         actions={
           canManage ? (
@@ -124,6 +122,7 @@ function IntegrationsList() {
           connectors={connectors}
           error={connectorsQuery.error}
           loading={connectorsQuery.isLoading}
+          onRetry={() => void connectorsQuery.refetch()}
           onRegister={canManage ? () => setRegisterOpen(true) : undefined}
         />
       </div>
@@ -163,20 +162,23 @@ function ConnectorRegistry({
   connectors,
   error,
   loading,
+  onRetry,
   onRegister,
 }: {
   connectors: ConnectorRow[]
   error: Error | null
   loading: boolean
+  onRetry: () => void
   onRegister: (() => void) | undefined
 }) {
-  if (error instanceof Error) {
+  if (error)
     return (
-      <p role="alert" className="px-4 pt-4 text-label text-danger-text md:px-6">
-        {describeConnectorsError(error)}
-      </p>
+      <ListLoadError
+        list={t('common.lists.integrations')}
+        error={error}
+        onRetry={onRetry}
+      />
     )
-  }
 
   if (connectors.length) {
     return (
@@ -190,13 +192,10 @@ function ConnectorRegistry({
     )
   }
 
-  if (loading) {
+  if (loading)
     return (
-      <Muted className="px-4 pt-4 md:px-6">
-        {t('settings.integrations.loadingIntegrations')}
-      </Muted>
+      <LoadingBlock label={t('settings.integrations.loadingIntegrations')} />
     )
-  }
 
   return (
     <div className="px-4 py-4 md:px-6">

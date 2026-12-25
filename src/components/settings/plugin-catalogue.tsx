@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Status } from '#/components/ui/status'
@@ -23,11 +24,15 @@ export function PluginCatalogue({
 
   if (catalogue.isLoading) return <Skeleton className="h-24 w-full" />
 
-  if (catalogue.isError || !catalogue.data)
+  if (!catalogue.data)
     return (
-      <p className="text-body text-fg-muted">
-        {t('plugins.admin.catalogue.failed')}
-      </p>
+      <ListLoadError
+        list={t('common.lists.plugins')}
+        error={catalogue.error}
+        onRetry={() => void catalogue.refetch()}
+        retrying={catalogue.isFetching}
+        inline
+      />
     )
 
   return <PluginCatalogueList entries={catalogue.data} onChoose={onChoose} />

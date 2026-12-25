@@ -15,7 +15,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { SheetProvenanceLine } from '#/components/sheet/canonical-sheet-workspace'
-import { createDataClient, DataClientError } from '#/lib/data-client'
+import { createDataClient } from '#/lib/data-client'
 import { notebookQueryKeys } from '#/lib/notebook-data'
 import { recordModelDetailQueryKeys } from '#/components/models/models-data'
 import type { TimelineEventWire } from '#/lib/sign-002'
@@ -27,10 +27,7 @@ import {
   HistoricalEvidenceBanner,
   LockedBanner,
   NotebookCanvas,
-  NotebookErrorState,
   NotebookInspector,
-  NotebookUnavailableState,
-  PermissionRestrictedState,
   StickyRecordHeader,
 } from './$recordId/-notebook-page'
 import type { NotebookBlock, NotebookRecord } from '#/lib/notebook-data'
@@ -730,42 +727,6 @@ describe('EmptyNotebook', () => {
       }),
     ).toBeTruthy()
     expect(screen.getByText(/EXP-2025-0001/)).toBeTruthy()
-  })
-})
-
-describe('NotebookErrorState', () => {
-  it('maps permission_denied to an access message', async () => {
-    const err = new DataClientError('permission_denied', 'no', 403)
-    await render(<NotebookErrorState error={err} onRetry={() => {}} />)
-    expect(screen.getByRole('alert').textContent).toBe(
-      'You don’t have access to this notebook.',
-    )
-  })
-
-  it('shows a retry control', async () => {
-    await render(
-      <NotebookErrorState error={new Error('x')} onRetry={() => {}} />,
-    )
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
-  })
-})
-
-describe('NotebookUnavailableState', () => {
-  it('renders an honest unavailable state with safe workspace navigation', async () => {
-    await render(<NotebookUnavailableState />)
-    expect(
-      screen.getByRole('heading', { name: 'Notebook unavailable' }),
-    ).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'All projects' })).toBeTruthy()
-  })
-})
-
-describe('PermissionRestrictedState', () => {
-  it('renders a permission-restricted message', async () => {
-    await render(<PermissionRestrictedState />)
-    expect(
-      screen.getByRole('heading', { name: 'Permission restricted' }),
-    ).toBeTruthy()
   })
 })
 

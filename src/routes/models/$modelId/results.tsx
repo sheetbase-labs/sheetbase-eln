@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Muted } from '#/components/ui/layout'
 import { Select } from '#/components/ui/select'
@@ -104,9 +105,11 @@ function ModelResults() {
   if (result.isError)
     return (
       <div className="px-4 py-4 md:px-6">
-        <EmptyState
-          icon="table"
-          title={t('features.measurementResults.loadError')}
+        <ListLoadError
+          list={t('common.lists.results')}
+          error={result.error}
+          onRetry={() => void result.refetch()}
+          retrying={result.isFetching}
         />
       </div>
     )

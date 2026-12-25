@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouteContext } from '@tanstack/react-router'
 
 import { SettingsBody } from '#/components/settings/settings-page'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import {
@@ -714,12 +715,14 @@ export function ScheduledReportsPanel({
         </p>
       )}
       {reports.isError ? (
-        <p role="alert" className="m-0 text-body text-danger-text">
-          {t('spend.schedule.loadError')}
-        </p>
+        <ListLoadError
+          list={t('common.lists.scheduledReports')}
+          error={reports.error}
+          onRetry={() => void reports.refetch()}
+          retrying={reports.isFetching}
+        />
       ) : !reports.isPending && rows.length === 0 ? (
         <EmptyState
-          className="items-center py-10 text-center"
           icon="calendar"
           title={t('spend.schedule.empty.title')}
           description={t('spend.schedule.empty.body')}

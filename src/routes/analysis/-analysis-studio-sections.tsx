@@ -3,7 +3,8 @@ import { useId } from 'react'
 import { Icon } from '#/components/icons'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
 import { datasetOption } from '#/components/record-picker/entity-options'
-import { Badge } from '#/components/ui/badge'
+import { EmptyState } from '#/components/ui/empty-state'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Button, buttonVariants } from '#/components/ui/button'
 import {
   ConfirmDialog,
@@ -38,15 +39,13 @@ import {
   studioModeSchema,
 } from './-analysis-studio-modes'
 import type { StudioMode } from './-analysis-studio-modes'
-import { Card } from '#/components/ui/card'
-import { Notice } from '#/components/ui/alert'
 import { Toolbar } from '#/components/ui/toolbar'
 import { PageHeader } from '#/components/ui/layout'
 
 interface AnalysisStudioHeaderProps {
   datasets: CanonicalDatasetWire[]
   loading: boolean
-  error: unknown
+  error: Error | null | undefined
   selectedDatasetId: string | null
   onSelect: (id: string) => void
 
@@ -76,15 +75,9 @@ export function AnalysisStudioHeader({
               {returnLabel(returnTo)}
             </Link>
           ) : null}
-          {error ? (
-            <Badge variant="del">
-              {t('data.analysisStudio.couldLoadDatasets')}
-            </Badge>
-          ) : loading ? (
+          {error ? null : loading ? (
             <Skeleton className="h-7 w-48" />
-          ) : datasets.length === 0 ? (
-            <Badge variant="kind">{t('data.analysisStudio.noDatasets')}</Badge>
-          ) : (
+          ) : datasets.length === 0 ? null : (
             <>
               <label className="sr-only" htmlFor={`${id}-source`}>
                 {t('data.analysisStudio.dataSource')}
@@ -116,47 +109,37 @@ export function AnalysisStudioHeader({
 export function EmptyAnalysisState({
   loading,
   error,
+  onRetry,
 }: {
   loading: boolean
-  error: unknown
+  error: Error | null | undefined
+  onRetry: () => void
 }) {
-  if (error) {
+  if (error)
     return (
-      <Notice tone="bad">
-        {t('data.analysisStudio.couldLoadDatasetsCheck')}
-      </Notice>
+      <ListLoadError
+        list={t('common.lists.datasets')}
+        error={error}
+        onRetry={onRetry}
+      />
     )
-  }
+
+  if (loading) return <Skeleton className="h-8 w-48" />
 
   return (
-    <Card
-      padding="none"
-      className="flex flex-1 flex-col items-center justify-center gap-3 p-10 text-center"
-    >
-      {loading ? (
-        <Skeleton className="h-8 w-48" />
-      ) : (
-        <>
-          <Icon
-            name="database"
-            size={32}
-            className="text-fg-muted"
-            aria-hidden="true"
-          />
-          <p className="max-w-md text-prose text-fg-muted">
-            {t('data.analysisStudio.createDatasetFirstThen')}
-          </p>
-          <Button
-            render={<Link to="/datasets" search={{ dataset: '' }} />}
-            nativeButton={false}
-            variant="secondary"
-            size="sm"
-          >
-            {t('data.analysisStudio.openDatasets')}
-          </Button>
-        </>
-      )}
-    </Card>
+    <EmptyState
+      icon="database"
+      title={t('data.analysisStudio.noDatasets')}
+      description={t('data.analysisStudio.createDatasetFirstThen')}
+      action={
+        <Button
+          render={<Link to="/datasets" search={{ dataset: '' }} />}
+          nativeButton={false}
+        >
+          {t('data.analysisStudio.openDatasets')}
+        </Button>
+      }
+    />
   )
 }
 
@@ -262,7 +245,7 @@ export function AnalysisStudioToolbar({
 }: {
   datasets: CanonicalDatasetWire[]
   loading: boolean
-  error: unknown
+  error: Error | null | undefined
   selectedDatasetId: string | null
   onSelectDataset: (id: string) => void
   returnTo?: string
@@ -412,6 +395,7 @@ export function CompareModeSection({
   spec,
   datasetsLoading,
   datasetsError,
+  onReloadDatasets,
 }: {
   selectedSource: CanonicalDatasetSource | null
   datasetQuery: ReturnType<typeof useLiveChartDataset>['datasetQuery']
@@ -421,7 +405,8 @@ export function CompareModeSection({
   sources: CanonicalDatasetSource[]
   spec: ChartSpec | null
   datasetsLoading: boolean
-  datasetsError: unknown
+  datasetsError: Error | null | undefined
+  onReloadDatasets: () => void
 }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto p-3">
@@ -438,7 +423,11 @@ export function CompareModeSection({
           onPromote={onPromote}
         />
       ) : (
-        <EmptyAnalysisState loading={datasetsLoading} error={datasetsError} />
+        <EmptyAnalysisState
+          loading={datasetsLoading}
+          error={datasetsError}
+          onRetry={onReloadDatasets}
+        />
       )}
       {selectedSource && datasetQuery.data ? (
         <SourceComparison

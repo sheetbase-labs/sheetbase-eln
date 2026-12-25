@@ -460,13 +460,13 @@ describe('Home degrades one section at a time', () => {
     ).toBeTruthy()
     expect(screen.getByText(/Not available right now: .*Projects/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Stability hold/ })).toBeTruthy()
-    expect(screen.queryByText('Home couldn’t be loaded')).toBeNull()
+    expect(screen.queryByText('Couldn’t load Home')).toBeNull()
   })
 
   it('still fails the whole page when the layout cannot be chosen', async () => {
     fixture.failing = ['workspace_settings']
     renderHome()
-    expect(await screen.findByText('Home couldn’t be loaded')).toBeTruthy()
+    expect(await screen.findByText('Couldn’t load Home')).toBeTruthy()
   })
 })
 

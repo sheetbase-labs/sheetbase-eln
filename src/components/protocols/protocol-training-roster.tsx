@@ -212,7 +212,6 @@ export function ProtocolTrainingRoster({
       {!status.isPending && rows.length === 0 ? (
         <EmptyState
           icon="user"
-          className="items-center py-8 text-center"
           title={t('library.protocols.trainingRoster.none')}
           description={t('library.protocols.trainingRoster.noneBody')}
         />

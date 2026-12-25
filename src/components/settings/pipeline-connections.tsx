@@ -3,6 +3,7 @@ import { LoadingBlock } from '#/components/ui/page-skeleton'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { UnlessFailed } from '#/components/ui/list-load-error'
 import { Button } from '#/components/ui/button'
 import {
   ConfirmDialog,
@@ -208,24 +209,26 @@ export function PipelineConnections({
           ) : undefined
         }
       >
-        {rows.length ? (
-          <TableBox>
-            <RegistryGrid
-              label={t('features.pipelineConnections.settings.title')}
-              rows={rows}
-              columns={columns}
-              getRowId={(row) => row.id}
-              selectable={false}
+        <UnlessFailed query={query} list={t('common.lists.connections')} inline>
+          {rows.length ? (
+            <TableBox>
+              <RegistryGrid
+                label={t('features.pipelineConnections.settings.title')}
+                rows={rows}
+                columns={columns}
+                getRowId={(row) => row.id}
+                selectable={false}
+              />
+            </TableBox>
+          ) : query.isLoading ? (
+            <LoadingBlock
+              label={t('features.pipelineConnections.settings.loading')}
+              rows={2}
             />
-          </TableBox>
-        ) : query.isLoading ? (
-          <LoadingBlock
-            label={t('features.pipelineConnections.settings.loading')}
-            rows={2}
-          />
-        ) : (
-          <Muted>{t('features.pipelineConnections.settings.none')}</Muted>
-        )}
+          ) : (
+            <Muted>{t('features.pipelineConnections.settings.none')}</Muted>
+          )}
+        </UnlessFailed>
       </Section>
       {live ? (
         <ConnectionDialog

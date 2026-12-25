@@ -918,7 +918,7 @@ describe('ImportMapCheckFlow', () => {
       />,
     )
 
-    expect(await screen.findByText('This import doesn’t exist')).toBeTruthy()
+    expect(await screen.findByText('The link may be wrong')).toBeTruthy()
     expect(http.matching('/api/import/files', 'GET').at(0)?.url.search).toBe(
       '?fileId=missing&datasetId=ds-1',
     )

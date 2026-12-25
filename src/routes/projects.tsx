@@ -269,13 +269,7 @@ function ProjectsIndexRoute() {
       meId={context.user.id}
       canCreate={hasCapability(context.workspace?.role, 'record.create')}
       loading={query.isPending}
-      error={
-        query.error
-          ? query.error instanceof DataClientError
-            ? query.error.message
-            : t('projects.projectsRoute.loadFailed')
-          : null
-      }
+      error={query.error}
       onRetry={() => void query.refetch()}
       onOpenProject={(p) =>
         void navigate({

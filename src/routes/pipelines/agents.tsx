@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { t } from '#/copy'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { buttonVariants } from '#/components/ui/button'
 import { PageHeader } from '#/components/ui/layout'
 import { Tabs } from '#/components/ui/tabs'
@@ -136,6 +137,17 @@ function workflowSelection(
       null,
     effectivePlanId: planId ?? plans.at(0)?.id ?? null,
   }
+}
+
+/** What to say did not load. Lab actions read their own list. */
+function failedListOf(view: string, error: Error | null | undefined) {
+  if (!error || view === 'actions') return null
+
+  if (view === 'policies') return t('common.lists.settings')
+
+  return view === 'workflows'
+    ? t('common.lists.workflows')
+    : t('common.lists.proposals')
 }
 
 function useAgentsPage() {
@@ -453,6 +465,19 @@ function useAgentsPage() {
   const proposalError =
     message(approve.error) ?? message(reject.error) ?? message(execute.error)
 
+  const reload = () => {
+    for (const query of [
+      proposalsQuery,
+      policiesQuery,
+      credentialsQuery,
+      definitionsQuery,
+      runsQuery,
+      revisionsQuery,
+      plansQuery,
+    ])
+      if (query.isError) void query.refetch()
+  }
+
   const loadError = [
     proposalsQuery.error,
     policiesQuery.error,
@@ -479,6 +504,8 @@ function useAgentsPage() {
     needsYou,
     definitions,
     loadError,
+    failedList: failedListOf(view, loadError),
+    reload,
     proposals,
     runs,
     proposalEventsQuery,
@@ -519,6 +546,22 @@ function useAgentsPage() {
   }
 }
 
+function AgentsLoaded({
+  failedList,
+  error,
+  onRetry,
+  children,
+}: {
+  failedList: string | null
+  error: Error | null | undefined
+  onRetry: () => void
+  children: React.ReactNode
+}) {
+  if (!failedList) return children
+
+  return <ListLoadError list={failedList} error={error} onRetry={onRetry} />
+}
+
 function AgentsRoute() {
   const model = useAgentsPage()
 
@@ -527,6 +570,8 @@ function AgentsRoute() {
     needsYou,
     definitions,
     loadError,
+    reload,
+    failedList,
     proposals,
     runs,
     proposalEventsQuery,
@@ -578,9 +623,7 @@ function AgentsRoute() {
             {t('data.pipelinesAgents.auditLog')}
           </Link>
         }
-        meta={
-          <span>{t('data.pipelinesAgents.automationsReadDataPropose')}</span>
-        }
+        meta={t('data.pipelinesAgents.automationsReadDataPropose')}
         tabs={
           <Tabs
             mode="url"
@@ -619,105 +662,103 @@ function AgentsRoute() {
           />
         }
       />
-      {loadError instanceof Error ? (
-        <p
-          role="alert"
-          className="px-4 py-2 text-label text-danger-text md:px-6"
-        >
-          {loadError.message}
-        </p>
-      ) : null}
       <div className="flex min-h-0 flex-1 flex-col">
-        {view === 'proposals' ? (
-          <AgentProposalsBoard
-            proposals={proposals}
-            definitions={definitions}
-            runs={runs}
-            events={proposalEventsQuery.data ?? []}
-            selectedId={effectiveProposalId}
-            onSelect={(id) => {
-              setProposalId(id)
-              void navigate({
-                to: '/pipelines/agents',
-                search: { view: search.view, proposal: id },
-                replace: true,
-              })
-            }}
-            onApprove={(p, meaning) => approve.mutate({ p, meaning })}
-            onReject={(p, reason) => reject.mutate({ p, reason })}
-            onExecute={(p) => execute.mutate(p)}
-            me={me}
-            canApproveProposal={(p) => mayDecide(p, role)}
-            nameOf={nameOf}
-            now={clock}
-            pendingAction={pendingAction}
-            error={proposalError}
-          />
-        ) : view === 'actions' ? (
-          <ActionRequestsBoard nameOf={(id) => nameOf(id) ?? ''} />
-        ) : view === 'policies' ? (
-          <AgentPagePolicies model={model} />
-        ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-auto">
-            <AgentWorkflowsBoard
+        <AgentsLoaded
+          failedList={failedList}
+          error={loadError}
+          onRetry={reload}
+        >
+          {view === 'proposals' ? (
+            <AgentProposalsBoard
+              proposals={proposals}
               definitions={definitions}
               runs={runs}
-              proposals={proposals}
-              selectedId={selectedDefinition?.id ?? null}
+              events={proposalEventsQuery.data ?? []}
+              selectedId={effectiveProposalId}
               onSelect={(id) => {
-                const definition = definitions.find((d) => d.id === id)
+                setProposalId(id)
                 void navigate({
                   to: '/pipelines/agents',
-                  search: {
-                    view: 'workflows',
-                    workflow: definition?.display_id,
-                  },
+                  search: { view: search.view, proposal: id },
                   replace: true,
                 })
               }}
-              onToggle={(definition, enabled) =>
-                toggle.mutate({ definition, enabled })
-              }
-              canToggle={canToggle}
+              onApprove={(p, meaning) => approve.mutate({ p, meaning })}
+              onReject={(p, reason) => reject.mutate({ p, reason })}
+              onExecute={(p) => execute.mutate(p)}
               me={me}
+              canApproveProposal={(p) => mayDecide(p, role)}
               nameOf={nameOf}
-              projectName={projectName}
               now={clock}
-              pending={toggle.isPending}
-              error={message(toggle.error)}
+              pendingAction={pendingAction}
+              error={proposalError}
             />
-            {plans.length ? (
-              <details className="border-t border-border">
-                <summary className="cursor-pointer px-4 py-2 text-label font-medium text-fg-muted md:px-6">
-                  {t('data.pipelinesAgents.plansStartedThroughApi', {
-                    length: plans.length,
-                  })}
-                </summary>
-                <div className="flex h-[420px] min-h-0">
-                  <AgentWorkflowsPanel
-                    workflows={plans}
-                    steps={stepsQuery.data ?? []}
-                    events={planEventsQuery.data ?? []}
-                    proposals={proposals}
-                    selectedId={effectivePlanId}
-                    onSelect={setPlanId}
-                    onAdvance={(w) => advance.mutate(w)}
-                    onResume={(w) => resume.mutate(w)}
-                    onCancel={(w, reason) => cancel.mutate({ w, reason })}
-                    onInspectProposal={(id) => {
-                      setProposalId(id)
-                      void navigate({
-                        to: '/pipelines/agents',
-                        search: { view: 'proposals', proposal: id },
-                      })
-                    }}
-                    pendingAction={pendingPlan}
-                  />
-                </div>
-              </details>
-            ) : null}
-          </div>
-        )}
+          ) : view === 'actions' ? (
+            <ActionRequestsBoard nameOf={(id) => nameOf(id) ?? ''} />
+          ) : view === 'policies' ? (
+            <AgentPagePolicies model={model} />
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+              <AgentWorkflowsBoard
+                definitions={definitions}
+                runs={runs}
+                proposals={proposals}
+                selectedId={selectedDefinition?.id ?? null}
+                onSelect={(id) => {
+                  const definition = definitions.find((d) => d.id === id)
+                  void navigate({
+                    to: '/pipelines/agents',
+                    search: {
+                      view: 'workflows',
+                      workflow: definition?.display_id,
+                    },
+                    replace: true,
+                  })
+                }}
+                onToggle={(definition, enabled) =>
+                  toggle.mutate({ definition, enabled })
+                }
+                canToggle={canToggle}
+                me={me}
+                nameOf={nameOf}
+                projectName={projectName}
+                now={clock}
+                pending={toggle.isPending}
+                error={message(toggle.error)}
+              />
+              {plans.length ? (
+                <details className="border-t border-border">
+                  <summary className="cursor-pointer px-4 py-2 text-label font-medium text-fg-muted md:px-6">
+                    {t('data.pipelinesAgents.plansStartedThroughApi', {
+                      length: plans.length,
+                    })}
+                  </summary>
+                  <div className="flex h-[420px] min-h-0">
+                    <AgentWorkflowsPanel
+                      workflows={plans}
+                      steps={stepsQuery.data ?? []}
+                      events={planEventsQuery.data ?? []}
+                      proposals={proposals}
+                      selectedId={effectivePlanId}
+                      onSelect={setPlanId}
+                      onAdvance={(w) => advance.mutate(w)}
+                      onResume={(w) => resume.mutate(w)}
+                      onCancel={(w, reason) => cancel.mutate({ w, reason })}
+                      onInspectProposal={(id) => {
+                        setProposalId(id)
+                        void navigate({
+                          to: '/pipelines/agents',
+                          search: { view: 'proposals', proposal: id },
+                        })
+                      }}
+                      pendingAction={pendingPlan}
+                    />
+                  </div>
+                </details>
+              ) : null}
+            </div>
+          )}
+        </AgentsLoaded>
       </div>
     </div>
   )

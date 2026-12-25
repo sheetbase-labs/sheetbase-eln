@@ -1,4 +1,6 @@
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
+import { EmptyState } from '#/components/ui/empty-state'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Person } from '#/components/ui/person'
 import { useMemo, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
@@ -7,11 +9,9 @@ import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
 import { LoadMore } from '#/components/ui/load-more'
-import { Notice } from '#/components/ui/alert'
 import { toast } from '#/components/ui/sonner'
 import { Input, Field } from '#/components/ui/input'
 import { DateField } from '#/components/ui/date-field'
-import { Muted } from '#/components/ui/layout'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { SettingsHeader } from '#/components/settings/settings-page'
@@ -174,13 +174,19 @@ function AuditLogPane({
       onScrollCapture={onScroll}
       data-testid="audit-scroll"
     >
-      {/* The grid states its own loading case, so it never renders as a
-            header-only shell while the log is being read. A failed read keeps
-            the notice below instead of claiming no match. */}
-      {rows.length === 0 && !activity.isLoading && !activity.isError ? (
-        <div className="px-4 py-4 md:px-6">
-          <Muted>{t('settings.audit.auditEntriesMatch')}</Muted>
-        </div>
+      {activity.isError && rows.length === 0 ? (
+        <ListLoadError
+          list={t('common.lists.auditLog')}
+          error={activity.error}
+          onRetry={() => void activity.refetch()}
+          retrying={activity.isFetching}
+        />
+      ) : rows.length === 0 && !activity.isLoading ? (
+        <EmptyState
+          icon="search"
+          title={t('settings.audit.auditEntriesMatch')}
+          description={t('settings.audit.auditEntriesMatchBody')}
+        />
       ) : (
         <div className="min-h-0 flex-1">
           <RegistryGrid
@@ -208,21 +214,6 @@ function AuditLogPane({
             }
             onLoadMore={() => void activity.fetchNextPage()}
           />
-        </div>
-      ) : null}
-      {activity.isError && rows.length === 0 ? (
-        <div className="px-4 py-4 md:px-6">
-          <Notice
-            tone="bad"
-            title={t('settings.audit.auditLogCould')}
-            action={
-              <Button size="sm" onClick={() => void activity.refetch()}>
-                {t('common.actions.tryAgain')}
-              </Button>
-            }
-          >
-            {t('settings.audit.logCouldLoaded')}
-          </Notice>
         </div>
       ) : null}
     </div>

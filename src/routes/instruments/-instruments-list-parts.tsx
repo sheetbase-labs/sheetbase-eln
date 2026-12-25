@@ -82,7 +82,7 @@ export function InstrumentsHeader({
                 />
               }
             />
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="min-w-48">
               <DropdownMenuLinkItem
                 render={<Link to="/settings/lab/instruments" />}
               >

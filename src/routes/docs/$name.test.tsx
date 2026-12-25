@@ -13,13 +13,12 @@ import { Route } from './$name'
 interface DocLoaderData {
   name: string
   html: string | null
-  known: boolean
 }
 
 const mocks = vi.hoisted(() => {
   const loaderData = {
     // SAFETY: this is the shape the route's loader returns for a missing name, which is the state the first render shows.
-    current: { name: '', html: null, known: false } as DocLoaderData,
+    current: { name: '', html: null } as DocLoaderData,
   }
 
   return { loaderData }
@@ -58,7 +57,7 @@ afterEach(cleanup)
 describe('docs/$name', () => {
   it('an unknown name is a missing document, not a thrown error', async () => {
     const result = await loader({ params: { name: 'nope' } })
-    expect(result).toEqual({ name: 'nope', html: null, known: false })
+    expect(result).toEqual({ name: 'nope', html: null })
   })
 
   it('resolves every named document to its file in the docs tree', async () => {
@@ -71,28 +70,24 @@ describe('docs/$name', () => {
       'administration',
     ]) {
       const result = await loader({ params: { name } })
-      expect(result.known).toBe(true)
       expect(result.html).toBeTruthy()
     }
   })
 
   it('renders a stated message for an unknown name', async () => {
-    mocks.loaderData.current = { name: 'nope', html: null, known: false }
+    mocks.loaderData.current = { name: 'nope', html: null }
     renderDoc('nope')
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
       'Document not found',
     )
-    expect(screen.getByText(/There’s no document named “nope”/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back to help' })).toBeTruthy()
   })
 
-  it('keeps the deployment message for a known name with no file', async () => {
-    mocks.loaderData.current = { name: 'security', html: null, known: true }
+  it('says the same for a known document whose file this install lacks', async () => {
+    mocks.loaderData.current = { name: 'security', html: null }
     renderDoc('security')
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(
-      'Security',
+      'Document not found',
     )
-    expect(
-      screen.getByText(/This document isn’t available in the current/),
-    ).toBeTruthy()
   })
 })

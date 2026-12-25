@@ -55,7 +55,6 @@ export function ExperimentWorklists({
       ) : (
         <div role="status" className="flex justify-center px-6">
           <EmptyState
-            className="items-center py-14 text-center"
             icon="flask"
             title={t('plates.worklists.experimentEmpty')}
             description={t('plates.worklists.experimentEmptyBody')}

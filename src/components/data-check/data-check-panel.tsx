@@ -8,6 +8,8 @@ import type {
   RegistryRow,
 } from '#/components/inventory/registry-grid'
 import { SettingsBody } from '#/components/settings/settings-page'
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Notice } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
@@ -205,7 +207,12 @@ export function DataCheckPanel({
   if (report.isError) {
     return (
       <SettingsBody>
-        <Notice tone="bad">{t('settings.dataCheck.loadFailed')}</Notice>
+        <ListLoadError
+          list={t('common.lists.dataCheck')}
+          error={report.error}
+          onRetry={() => void report.refetch()}
+          retrying={report.isFetching}
+        />
       </SettingsBody>
     )
   }
@@ -213,7 +220,7 @@ export function DataCheckPanel({
   if (!report.data) {
     return (
       <SettingsBody>
-        <Muted>{t('settings.dataCheck.loading')}</Muted>
+        <LoadingBlock label={t('settings.dataCheck.loading')} />
       </SettingsBody>
     )
   }

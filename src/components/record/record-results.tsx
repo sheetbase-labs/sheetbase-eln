@@ -5,8 +5,8 @@ import { z } from 'zod'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { RecordLinkValue } from '#/components/datasets/record-link-value'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { Badge } from '#/components/ui/badge'
-import { Button } from '#/components/ui/button'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Section } from '#/components/ui/layout'
 import { ObjectLink } from '#/components/ui/object-link'
@@ -312,14 +312,12 @@ export function RecordResults({
           {t('features.recordResults.loading')}
         </p>
       ) : query.isError ? (
-        <EmptyState
-          icon="warn"
-          title={t('features.recordResults.error')}
-          action={
-            <Button variant="primary" onClick={() => void query.refetch()}>
-              {t('features.recordResults.retry')}
-            </Button>
-          }
+        <ListLoadError
+          list={t('common.lists.results')}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+          inline
         />
       ) : groups.length === 0 ? (
         <EmptyState

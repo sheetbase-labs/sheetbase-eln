@@ -250,7 +250,6 @@ export function SpendReportPanel() {
         ) : empty ? (
           <div role="status" className="flex justify-center px-6">
             <EmptyState
-              className="items-center py-14 text-center"
               icon="box"
               title={t('spend.spendReport.empty')}
               description={t('spend.spendReport.emptyBody')}

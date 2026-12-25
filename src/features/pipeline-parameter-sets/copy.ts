@@ -24,7 +24,9 @@ export const copy = {
     colUpdated: 'Updated',
     colActions: 'Actions',
     none: 'No parameters yet',
-    empty: 'No parameter sets yet.',
+    empty: 'No parameter sets yet',
+    emptyBody:
+      'A set keeps values that several pipelines share, such as limits.',
     loading: 'Loading parameter sets',
     failed: 'The parameter sets could not be loaded.',
     name: 'Name',

@@ -136,16 +136,14 @@ describe('R5-SHELL-01 — the adopted shell is the default', () => {
 })
 
 describe('R5-SHELL-01 — recorded internal reference routes keep the legacy shell', () => {
-  it.each([
-    '/docs/$name',
-    '/foundations',
-    '/r/$identifier',
-    '/sheetbase-components',
-  ])('%s', async (idTemplate) => {
-    const view = await renderRoute(idTemplate)
-    expect(view.queryByTestId('legacy-shell')).toBeTruthy()
-    expect(view.queryByTestId('v3-shell')).toBeNull()
-  })
+  it.each(['/docs/$name', '/foundations', '/sheetbase-components'])(
+    '%s',
+    async (idTemplate) => {
+      const view = await renderRoute(idTemplate)
+      expect(view.queryByTestId('legacy-shell')).toBeTruthy()
+      expect(view.queryByTestId('v3-shell')).toBeNull()
+    },
+  )
 })
 
 describe('R5-SHELL-01 — routes with their own chrome render bare', () => {

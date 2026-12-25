@@ -1,4 +1,5 @@
 import { rich, t } from '#/copy'
+import { RecordUnavailable } from '#/components/ui/record-unavailable'
 import { Person } from '#/components/ui/person'
 import { useRecordKindNames } from '#/lib/record-kind-names'
 import { RecordBodySkeleton } from '#/components/ui/page-skeleton'
@@ -649,12 +650,16 @@ export function RecordNotebookPage(
         breadcrumbs={[
           { label: t('notebook.notebookPage.homeLabel'), to: '/' },
           { label: t('notebook.notebookPage.projectsLabel'), to: '/projects' },
-          { label: t('notebook.notebookPage.errorLabel') },
+          { label: t('notebook.notebookPage.notebookUnavailableLabel') },
         ]}
       >
-        <NotebookErrorState
-          error={recordQuery.error}
-          onRetry={() => recordQuery.refetch()}
+        <RecordUnavailable
+          query={recordQuery}
+          what={t('settings.uiKit.recordUnavailable.notebook')}
+          back={{
+            to: '/experiments',
+            label: t('settings.uiKit.recordUnavailable.backToExperiments'),
+          }}
         />
       </RouteShell>
     )
@@ -670,7 +675,14 @@ export function RecordNotebookPage(
           { label: t('notebook.notebookPage.notebookUnavailableLabel') },
         ]}
       >
-        <NotebookUnavailableState />
+        <RecordUnavailable
+          query={recordQuery}
+          what={t('settings.uiKit.recordUnavailable.notebook')}
+          back={{
+            to: '/experiments',
+            label: t('settings.uiKit.recordUnavailable.backToExperiments'),
+          }}
+        />
       </RouteShell>
     )
   }
@@ -777,16 +789,13 @@ function notebookReadyPage(
           { label: t('notebook.notebookPage.notebookUnavailableLabel') },
         ]}
       >
-        <NotebookErrorState
-          error={
-            historicalRevisionQuery.error ??
-            new DataClientError(
-              'not_found',
-              t('notebook.notebookPage.thatSubmittedRevisionCould'),
-              404,
-            )
-          }
-          onRetry={() => historicalRevisionQuery.refetch()}
+        <RecordUnavailable
+          query={historicalRevisionQuery}
+          what={t('settings.uiKit.recordUnavailable.notebook')}
+          back={{
+            to: '/experiments',
+            label: t('settings.uiKit.recordUnavailable.backToExperiments'),
+          }}
         />
       </RouteShell>
     )
@@ -3744,71 +3753,6 @@ export function NotebookSkeleton() {
     <div aria-busy="true">
       <RecordBodySkeleton />
     </div>
-  )
-}
-
-export function NotebookErrorState({
-  error,
-  onRetry,
-}: {
-  error: unknown
-  onRetry: () => void
-}) {
-  const message =
-    error instanceof DataClientError && error.code === 'permission_denied'
-      ? t('notebook.notebookPage.youDoNotHave2')
-      : t('notebook.notebookPage.couldNotLoadThe3')
-
-  return (
-    <div className="space-y-2">
-      <p role="alert" className="text-prose text-danger-text">
-        {message}
-      </p>
-      <Button type="button" variant="secondary" onClick={onRetry}>
-        {t('common.actions.tryAgain')}
-      </Button>
-    </div>
-  )
-}
-
-export function NotebookUnavailableState() {
-  return (
-    <Card padding="lg" tone="muted" className="max-w-md space-y-3">
-      <div className="flex items-center gap-2 text-fg-muted">
-        <Icon name="fileWarning" className="size-4" aria-hidden="true" />
-        <SectionHeading>
-          {t('notebook.notebookPage.notebookUnavailableLabel')}
-        </SectionHeading>
-      </div>
-      <p className="text-prose text-fg-muted">
-        {t('notebook.notebookPage.theNotebookMayHave')}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          nativeButton={false}
-          render={<Link to="/projects" role="link" />}
-        >
-          {t('notebook.notebookPage.allProjects')}
-        </Button>
-      </div>
-    </Card>
-  )
-}
-
-export function PermissionRestrictedState() {
-  return (
-    <Card padding="lg" tone="muted" className="max-w-md space-y-3">
-      <div className="flex items-center gap-2 text-fg-muted">
-        <Icon name="lock" className="size-4" aria-hidden="true" />
-        <SectionHeading>
-          {t('notebook.notebookPage.permissionRestricted')}
-        </SectionHeading>
-      </div>
-      <p className="text-prose text-fg-muted">
-        {t('notebook.notebookPage.youDoNotHave')}
-      </p>
-    </Card>
   )
 }
 

@@ -5,10 +5,9 @@ import { RecordPage } from '#/components/record-page/record-page'
 import { RecordSide } from '#/components/record-page/record-side-panel'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
 import { Button } from '#/components/ui/button'
-import { TitleLoading } from '#/components/ui/title-loading'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
-import { PageHeader, Section } from '#/components/ui/layout'
-import { RecordUnavailable } from '#/components/ui/record-unavailable'
+import { Section } from '#/components/ui/layout'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { t } from '#/copy'
 import { now as appNow } from '#/lib/clock'
 import { formatDate } from '#/lib/format-date'
@@ -82,23 +81,14 @@ export function ShipmentPage({
 
   if (!row) {
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={[{ label: t('shipments.title'), link: { to: '/shipments' } }]}
-          title={
-            shipment.isLoading ? (
-              <TitleLoading label={t('shipments.page.loading')} />
-            ) : (
-              t('shipments.page.notFound')
-            )
-          }
-        />
-        <RecordUnavailable
-          query={shipment}
-          what={t('shipments.page.what')}
-          back={{ to: '/shipments', label: t('shipments.page.back') }}
-        />
-      </div>
+      <RecordUnavailablePage
+        trail={[{ label: t('shipments.title'), link: { to: '/shipments' } }]}
+        loading={t('shipments.page.loading')}
+        missing={t('shipments.page.notFound')}
+        query={shipment}
+        what={t('settings.uiKit.recordUnavailable.shipment')}
+        back={{ to: '/shipments', label: t('shipments.page.back') }}
+      />
     )
   }
 

@@ -1,6 +1,8 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import type React from 'react'
 
+import { LoadingBlock } from '#/components/ui/page-skeleton'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
@@ -36,6 +38,8 @@ export function AnalysisReadOnlyNote({ canWrite }: { canWrite: boolean }) {
 }
 
 export function AnalysisListBody({
+  failure,
+  onRetry,
   isPending,
   visible,
   grid,
@@ -48,6 +52,8 @@ export function AnalysisListBody({
   needle,
   tab,
 }: {
+  failure: Error | null
+  onRetry: () => void
   isPending: boolean
   visible: AnalysisRow[]
   grid: ListArrange<AnalysisRow>['grid']
@@ -64,15 +70,18 @@ export function AnalysisListBody({
 
   return (
     <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-      {isPending ? (
-        <div className="px-4 py-5 md:px-6">
-          <Muted>{t('data.analysisList.loadingAnalyses')}</Muted>
-        </div>
+      {failure ? (
+        <ListLoadError
+          list={t('common.lists.analyses')}
+          error={failure}
+          onRetry={onRetry}
+        />
+      ) : isPending ? (
+        <LoadingBlock label={t('data.analysisList.loadingAnalyses')} />
       ) : visible.length === 0 ? (
         <div role="status" className="flex justify-center px-4 py-5 md:px-6">
           <EmptyState
             icon="chart"
-            className="items-center text-center"
             title={emptyCopy.title}
             description={emptyCopy.body}
             action={

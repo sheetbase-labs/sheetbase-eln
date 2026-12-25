@@ -82,7 +82,7 @@ describe('legacy /pipelines/runs/$runId alias', () => {
     renderAlias(null)
 
     expect(screen.getByText('Run not found')).toBeTruthy()
-    expect(screen.getByText('This run wasn’t found.')).toBeTruthy()
+    expect(screen.getByText('The link may be wrong')).toBeTruthy()
     expect(
       screen.getByText('Back to pipelines').closest('a')?.getAttribute('href'),
     ).toBe('/pipelines')
@@ -91,8 +91,7 @@ describe('legacy /pipelines/runs/$runId alias', () => {
   it('reports a failed lookup and offers a retry', async () => {
     renderAlias(null, true)
 
-    expect(screen.getByText('Run unavailable')).toBeTruthy()
-    expect(screen.getByText('Couldn’t load run.')).toBeTruthy()
+    expect(screen.getByText('Couldn’t load this run')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() =>
       expect(transport).toHaveBeenCalledWith(

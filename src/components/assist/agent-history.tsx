@@ -257,7 +257,7 @@ function HistoryRow({
             />
           }
         />
-        <DropdownMenuContent className="w-[160px]">
+        <DropdownMenuContent className="min-w-[160px]">
           <DropdownMenuItem icon="squarePen" onClick={onStartRename}>
             {t('features.assistantConversations.page.rename')}
           </DropdownMenuItem>

@@ -621,7 +621,7 @@ function seriesColumns({
             >
               <Icon name="more" size={14} />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[220px]">
+            <DropdownMenuContent align="end" className="min-w-[220px]">
               <DropdownMenuItem onClick={() => onOpen(member)}>
                 {t('projects.series.tab.menu.open')}
               </DropdownMenuItem>

@@ -13,9 +13,9 @@ import {
   useMatchRoute,
 } from '@tanstack/react-router'
 
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import type { Crumb } from '#/components/ui/breadcrumb'
 import { PageHeader } from '#/components/ui/layout'
-import { TitleLoading } from '#/components/ui/title-loading'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Tabs } from '#/components/ui/tabs'
 import { Status } from '#/components/ui/status'
@@ -147,66 +147,23 @@ function DatasetModelLayout({
   const m = definition.data
 
   if (!m) {
-    if (definition.isError) {
-      return (
-        <div className="flex min-w-0 flex-1 flex-col">
-          <PageHeader
-            trail={[
-              {
-                label: t('library.models.overview.models'),
-                link: { to: '/models' },
-              },
-            ]}
-            title={t('library.models.overview.modelCouldNotBeLoaded')}
-          />
-          <div className="px-4 py-6 md:px-6">
-            <EmptyState
-              icon="warn"
-              title={t('library.models.overview.theModelDefinitionCouldNot')}
-              description={t('library.models.overview.thisModelCouldNotBe')}
-              action={
-                <Button onClick={() => void definition.refetch()}>
-                  {t('common.actions.tryAgain')}
-                </Button>
-              }
-            />
-          </div>
-        </div>
-      )
-    }
-
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={[
-            {
-              label: t('library.models.overview.models'),
-              link: { to: '/models' },
-            },
-          ]}
-          title={
-            definition.isLoading ? (
-              <TitleLoading label={t('library.models.overview.loadingModel')} />
-            ) : (
-              t('library.models.overview.modelNotFound')
-            )
-          }
-        />
-        {definition.isLoading ? null : (
-          <div className="px-4 py-6 md:px-6">
-            <EmptyState
-              icon="warn"
-              title={t('library.models.overview.modelNotFound')}
-              description={t('library.models.overview.itMayHaveBeenRemoved')}
-              action={
-                <Button nativeButton={false} render={<Link to="/models" />}>
-                  {t('library.models.overview.backToModels')}
-                </Button>
-              }
-            />
-          </div>
-        )}
-      </div>
+      <RecordUnavailablePage
+        trail={[
+          {
+            label: t('library.models.overview.models'),
+            link: { to: '/models' },
+          },
+        ]}
+        loading={t('library.models.overview.loadingModel')}
+        missing={t('library.models.overview.modelNotFound')}
+        query={definition}
+        what={t('settings.uiKit.recordUnavailable.model')}
+        back={{
+          to: '/models',
+          label: t('library.models.overview.backToModels'),
+        }}
+      />
     )
   }
 
@@ -659,58 +616,19 @@ function RecordModelLayout({
     )
   }
 
-  if (model.isError || builtIn.isError) {
-    return (
-      <div className="flex min-w-0 flex-1 flex-col">
-        <PageHeader
-          trail={trail}
-          title={t('library.models.overview.modelCouldNotBeLoaded')}
-        />
-        <div className="px-4 py-6 md:px-6">
-          <EmptyState
-            icon="warn"
-            title={t('library.models.overview.modelCouldNotBeRead', {
-              modelKey,
-            })}
-            description={t('library.models.overview.couldNotCheckThisRecord')}
-            action={
-              <Button
-                onClick={() => {
-                  void model.refetch()
-                  void builtIn.refetch()
-                }}
-              >
-                {t('common.actions.tryAgain')}
-              </Button>
-            }
-          />
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader
-        trail={trail}
-        title={t('library.models.overview.modelNotFound')}
-      />
-      <div className="px-4 py-6 md:px-6">
-        <EmptyState
-          icon="table"
-          title={t('library.models.overview.noModel', { modelKey })}
-          description={t('library.models.overview.thisWorkspaceHasNoRecord')}
-          action={
-            <Button
-              variant="primary"
-              nativeButton={false}
-              render={<Link to="/models" />}
-            >
-              {t('library.models.overview.backToModels2')}
-            </Button>
-          }
-        />
-      </div>
-    </div>
+    <RecordUnavailablePage
+      trail={trail}
+      loading={t('library.models.overview.loadingModel')}
+      missing={t('library.models.overview.modelNotFound')}
+      query={{
+        isLoading: false,
+        isError: model.isError || builtIn.isError,
+        error: model.error ?? builtIn.error,
+        refetch: () => Promise.all([model.refetch(), builtIn.refetch()]),
+      }}
+      what={t('settings.uiKit.recordUnavailable.model')}
+      back={{ to: '/models', label: t('library.models.overview.backToModels') }}
+    />
   )
 }

@@ -609,7 +609,6 @@ describe('Inbox failure and filter honesty (QA-013, QA-014, QA-015)', () => {
     await waitFor(() =>
       expect(getByText('Couldn’t load your inbox')).toBeTruthy(),
     )
-    expect(getByText('The work list is unavailable')).toBeTruthy()
     expect(queryByText('Nothing here')).toBeNull()
     expect(getByRole('button', { name: 'Try again' })).toBeTruthy()
   })

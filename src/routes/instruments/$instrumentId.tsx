@@ -171,12 +171,7 @@ export function InstrumentPage({
   })
 
   if (!i) {
-    return (
-      <InstrumentUnavailable
-        query={instrument}
-        loading={instrument.isLoading}
-      />
-    )
+    return <InstrumentUnavailable query={instrument} />
   }
 
   const connector = intakeConnector.data ?? null

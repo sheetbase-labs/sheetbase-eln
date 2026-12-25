@@ -4,6 +4,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { rich, t } from '#/copy'
+import { ListLoadError } from '#/components/ui/list-load-error'
 import { LoadMore } from '#/components/ui/load-more'
 import { Button } from '#/components/ui/button'
 import {
@@ -797,18 +798,10 @@ function RowsFallback(props: {
 
   if (props.kind === 'error')
     return (
-      <div className="px-6 py-4">
-        <EmptyState
-          icon="table"
-          title={t('data.datasetRows.snapshotsCouldLoaded')}
-          description={t('data.datasetRows.checkWorkspaceAccessConnection')}
-          action={
-            <Button onClick={props.onRetry}>
-              {t('common.actions.tryAgain')}
-            </Button>
-          }
-        />
-      </div>
+      <ListLoadError
+        list={t('common.lists.snapshots')}
+        onRetry={props.onRetry}
+      />
     )
 
   return (

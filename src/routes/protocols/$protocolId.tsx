@@ -13,6 +13,7 @@ import {
 } from '#/components/protocols/protocol-versions-panel'
 import { ProtocolTrainingRoster } from '#/components/protocols/protocol-training-roster'
 import { ProtocolVersionTraining } from '#/components/protocols/protocol-version-training'
+import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { ObjectLink, objectLinkClass } from '#/components/ui/object-link'
 import type { TabsProps } from '#/components/ui/tabs'
 import {
@@ -31,7 +32,7 @@ import {
   RecordHistoryTab,
   RecordLinks,
 } from '#/components/record-page/record-side-panel'
-import { PageHeader, Muted, Section } from '#/components/ui/layout'
+import { Muted, Section } from '#/components/ui/layout'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ShortOnPhone } from '#/components/ui/short-on-phone'
 import { Button } from '#/components/ui/button'
@@ -646,44 +647,6 @@ function protocolHeaderStatus(
   }
 }
 
-function ProtocolUnavailable({
-  loading,
-}: {
-  loading: boolean
-}): React.ReactElement {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      <PageHeader
-        trail={[
-          {
-            label: t('library.protocols.detail.protocols'),
-            link: { to: '/protocols' },
-          },
-        ]}
-        title={
-          loading
-            ? t('library.protocols.detail.loadingProtocol')
-            : t('library.protocols.detail.protocolNotFound')
-        }
-      />
-      {loading ? null : (
-        <div className="px-4 py-4 md:px-6">
-          <EmptyState
-            icon="protocol"
-            title={t('library.protocols.detail.thisProtocolIsntAvailableTo')}
-            description={t('library.protocols.detail.itMayHaveBeenRemoved')}
-            action={
-              <Button nativeButton={false} render={<Link to="/protocols" />}>
-                {t('library.protocols.detail.backToProtocols')}
-              </Button>
-            }
-          />
-        </div>
-      )}
-    </div>
-  )
-}
-
 function ProtocolPage() {
   const { protocolId } = Route.useParams()
   const { context } = Route.useRouteContext()
@@ -727,7 +690,24 @@ function ProtocolPage() {
   useRecentViewTracking('record', p?.kind === 'protocol_template' ? p.id : null)
 
   if (!p || p.kind !== 'protocol_template')
-    return <ProtocolUnavailable loading={record.isLoading} />
+    return (
+      <RecordUnavailablePage
+        trail={[
+          {
+            label: t('library.protocols.detail.protocols'),
+            link: { to: '/protocols' },
+          },
+        ]}
+        loading={t('library.protocols.detail.loadingProtocol')}
+        missing={t('library.protocols.detail.protocolNotFound')}
+        query={record}
+        what={t('settings.uiKit.recordUnavailable.protocol')}
+        back={{
+          to: '/protocols',
+          label: t('library.protocols.detail.backToProtocols'),
+        }}
+      />
+    )
 
   const effectiveVersion = versionRows.find((v) => v.status === 'effective')
 

@@ -2463,6 +2463,8 @@ export const library = {
       protocolLists: 'Protocol lists',
       searchProtocols: 'Search protocols',
       noProtocolsMatch: 'No protocols match “{q}”',
+      noProtocolsYet: 'No protocols yet',
+      aProtocolHolds: 'A protocol holds the steps a notebook follows.',
       noProtocolsIn: 'No protocols in “{tab}”',
       searchLooksAtProtocolIdentifiers:
         'Search looks at protocol identifiers and titles.',

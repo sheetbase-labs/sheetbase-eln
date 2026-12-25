@@ -166,5 +166,5 @@ export const Failed: Story = {
       read: 'error',
     }),
   ],
-  args: { projects: [], error: 'The workspace connection failed.' },
+  args: { projects: [], error: new Error('The workspace connection failed.') },
 }

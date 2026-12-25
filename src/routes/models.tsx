@@ -13,6 +13,7 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 
+import { UnlessFailed } from '#/components/ui/list-load-error'
 import { Status } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Button } from '#/components/ui/button'
@@ -321,8 +322,50 @@ function ModelsCreateActions({
   )
 }
 
+function ModelsEmpty({
+  q,
+  searchQuery,
+  tab,
+}: {
+  q: string
+  searchQuery: string | undefined
+  tab: ModelTab
+}) {
+  return (
+    <div role="status" className="flex justify-center px-6">
+      <EmptyState
+        icon={q ? 'search' : 'table'}
+        title={
+          q
+            ? t('library.models.list.noModelsMatch', {
+                q: searchQuery ?? '',
+              })
+            : tab === 'all'
+              ? t('library.models.list.noModelsYet')
+              : t('library.models.list.noModelsIn', {
+                  tab: tabLabel[tab],
+                })
+        }
+        description={
+          q ? t('library.models.list.searchLooksAtModelKeys') : undefined
+        }
+        action={
+          q ? (
+            <Button
+              nativeButton={false}
+              render={<Link to="/models" search={{ tab }} />}
+            >
+              {t('library.models.list.clearSearch')}
+            </Button>
+          ) : undefined
+        }
+      />
+    </div>
+  )
+}
+
 function ModelsListBody({
-  isPending,
+  query,
   visible,
   columns,
   grid,
@@ -333,7 +376,7 @@ function ModelsListBody({
   searchQuery,
   tab,
 }: {
-  isPending: boolean
+  query: ReturnType<typeof useModels>
   visible: ModelRow[]
   columns: RegistryColumn<ModelRow>[]
   grid: ListArrange<ModelRow>['grid']
@@ -348,51 +391,28 @@ function ModelsListBody({
   searchQuery: string | undefined
   tab: ModelTab
 }) {
+  const { isPending } = query
+
   return (
     <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
-      {isPending || visible.length > 0 ? (
-        <RegistryGrid
-          label={t('library.models.list.models')}
-          {...grid}
-          phoneRows
-          columns={columns}
-          getRowId={(m) => m.id}
-          rowSelection={rowSelection}
-          onRowSelectionChange={onRowSelectionChange}
-          onRowClick={openModel}
-          isLoading={isPending}
-        />
-      ) : null}
-      {!isPending && visible.length === 0 ? (
-        <div role="status" className="flex justify-center px-6">
-          <EmptyState
-            icon={q ? 'search' : 'table'}
-            className="items-center py-14 text-center"
-            title={
-              q
-                ? t('library.models.list.noModelsMatch', {
-                    q: searchQuery ?? '',
-                  })
-                : tab === 'all'
-                  ? t('library.models.list.noModelsYet')
-                  : t('library.models.list.noModelsIn', {
-                      tab: tabLabel[tab],
-                    })
-            }
-            description={t('library.models.list.searchLooksAtModelKeys')}
-            action={
-              q ? (
-                <Button
-                  nativeButton={false}
-                  render={<Link to="/models" search={{ tab }} />}
-                >
-                  {t('library.models.list.clearSearch')}
-                </Button>
-              ) : undefined
-            }
+      <UnlessFailed query={query} list={t('common.lists.models')}>
+        {isPending || visible.length > 0 ? (
+          <RegistryGrid
+            label={t('library.models.list.models')}
+            {...grid}
+            phoneRows
+            columns={columns}
+            getRowId={(m) => m.id}
+            rowSelection={rowSelection}
+            onRowSelectionChange={onRowSelectionChange}
+            onRowClick={openModel}
+            isLoading={isPending}
           />
-        </div>
-      ) : null}
+        ) : null}
+        {query.isSuccess && visible.length === 0 ? (
+          <ModelsEmpty q={q} searchQuery={searchQuery} tab={tab} />
+        ) : null}
+      </UnlessFailed>
     </div>
   )
 }
@@ -571,7 +591,7 @@ function ModelsList() {
               ).map((item) => ({
                 key: item,
                 label: tabLabel[item],
-                count: query.isPending ? undefined : counts.get(item),
+                count: query.data === undefined ? undefined : counts.get(item),
                 link: {
                   to: '/models',
                   search: {
@@ -598,7 +618,7 @@ function ModelsList() {
           arrange={arrange}
         />
         <ModelsListBody
-          isPending={query.isPending}
+          query={query}
           visible={visible}
           columns={columns}
           grid={arrange.grid}

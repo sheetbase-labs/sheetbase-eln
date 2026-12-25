@@ -17,6 +17,8 @@ function SampleUsage() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[26px] px-4 py-[22px] md:px-6">
+      <UsageBalanceBar balances={usage.balances.data ?? null} />
+
       <UsageSection
         rows={usage.rows}
         rowCount={usage.rowCount}
@@ -28,8 +30,6 @@ function SampleUsage() {
       <LinkedExperimentsSection
         experiments={usage.linkedExperiments.data ?? []}
       />
-
-      <UsageBalanceBar balances={usage.balances.data ?? null} />
     </div>
   )
 }

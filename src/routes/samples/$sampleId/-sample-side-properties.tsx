@@ -1,8 +1,6 @@
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { ObjectLink } from '#/components/ui/object-link'
-import { AddedFields } from '#/components/models/added-fields'
 import {
   EditPropertiesButton,
   RecordProperties,
@@ -19,6 +17,7 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { t } from '#/copy'
 
+import { useSampleFieldsEdit } from './-sample-fields-edit'
 import {
   samplePropertyItems,
   sampleStorageItems,
@@ -42,8 +41,8 @@ export function SampleSideProperties({
   project: { id: string; title: string } | null
   onEdit?: () => void
 }) {
-  const [fieldsOpen, setFieldsOpen] = useState(false)
-  const [fieldsEditable, setFieldsEditable] = useState(false)
+  const { setOpen: setFieldsOpen, editable: fieldsEditable } =
+    useSampleFieldsEdit()
 
   const events = useQuery({
     queryKey: sampleEventsQueryKey(sample.id),
@@ -101,18 +100,6 @@ export function SampleSideProperties({
           />
         ) : null
       }
-    >
-      <AddedFields
-        modelKey="sample"
-        objectId={sample.id}
-        variant="bare"
-        labelWidth={104}
-        control={{
-          open: fieldsOpen,
-          onOpenChange: setFieldsOpen,
-          onEditableChange: setFieldsEditable,
-        }}
-      />
-    </RecordProperties>
+    />
   )
 }

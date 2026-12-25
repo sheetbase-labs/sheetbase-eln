@@ -45,6 +45,7 @@ export function DerivedSamplesSection({
     },
     {
       id: 'relation',
+      accessorFn: (entry) => entry.relation,
       header: t('library.samples.summary.relation'),
       cell: ({ row }) => row.original.relation ?? '—',
     },
@@ -85,6 +86,7 @@ export function DerivedSamplesSection({
           columns={columns}
           getRowId={(entry) => entry.linkIds.join(',')}
           selectable={false}
+          phoneRows
         />
       </TableBox>
     </Section>

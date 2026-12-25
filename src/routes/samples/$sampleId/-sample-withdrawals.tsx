@@ -48,6 +48,7 @@ export function WithdrawalsSection({
     },
     {
       id: 'volume',
+      accessorFn: (event) => Math.abs(event.quantityDelta ?? 0),
       header: t('library.samples.summary.volume'),
       cell: ({ row }) =>
         formatVolume(
@@ -66,13 +67,16 @@ export function WithdrawalsSection({
           purposes={purposes}
         />
       ),
-      meta: { cellClassName: 'whitespace-normal' },
+      meta: { grow: true, cellClassName: 'whitespace-normal' },
     },
     {
       id: 'remaining',
       header: t('library.samples.summary.remaining'),
       cell: ({ row }) =>
-        formatVolume(row.original.quantityAfter, row.original.quantityUnit),
+        formatVolume(
+          row.original.quantityAfter,
+          row.original.quantityUnit ?? unit,
+        ),
       meta: rightAligned<SampleEvent>().meta,
     },
   ]
@@ -101,6 +105,7 @@ export function WithdrawalsSection({
           columns={columns}
           getRowId={(event) => event.id}
           selectable={false}
+          phoneRows
         />
       </TableBox>
     </Section>

@@ -203,7 +203,11 @@ function SearchWordResults({
 
   return (
     <div
-      className={showMeaning ? 'shrink-0' : 'min-h-0 flex-1'}
+      // The set height is the table's. Phone rows are taller, so there the
+      // list takes the room it needs and the sections below start after it.
+      className={
+        showMeaning ? 'shrink-0 max-md:h-auto! md:mb-4' : 'min-h-0 flex-1'
+      }
       style={
         showMeaning
           ? {

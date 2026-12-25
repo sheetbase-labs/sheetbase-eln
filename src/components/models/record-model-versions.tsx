@@ -339,13 +339,11 @@ function VersionsToolbar({
 
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-border-subtle px-4 py-3">
-      <Muted>
-        {current
-          ? t('library.models.recordModelVersions.publishedVStaysInUse', {
-              version: current.version,
-            })
-          : t('library.models.recordModelVersions.noVersionIsPublishedYet')}
-      </Muted>
+      {current ? null : (
+        <Muted>
+          {t('library.models.recordModelVersions.noVersionIsPublishedYet')}
+        </Muted>
+      )}
       {!draft && canEdit ? (
         <form
           className="ml-auto flex items-end gap-2"
@@ -548,9 +546,6 @@ function VersionsTable({
           rowLabel={(version) => `v${version.version}`}
         />
       </TableBox>
-      <Muted className="mt-3 block">
-        {t('library.models.recordModelVersions.publishingAVersionNeverChanges')}
-      </Muted>
     </div>
   )
 }
@@ -706,9 +701,6 @@ function VersionRecordUsage({
           {usage.isError ? 'unavailable' : 'loading'}.
         </Muted>
       )}
-      <Muted className="mt-2 block">
-        {t('library.models.recordModelVersions.signedRecordsStayFrozenA')}
-      </Muted>
     </InspectorSection>
   ) : (
     <InspectorSection

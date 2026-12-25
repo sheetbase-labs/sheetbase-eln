@@ -11,14 +11,14 @@ import {
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { fetchModelFieldsWithUsage } from '#/lib/model-fields'
 import {
+  classifyModelImpactKind,
   countActionableModelImpact,
   discoverModelImpact,
   groupModelImpact,
 } from '#/lib/model-impact'
-import { builtInModel } from '#/lib/built-in-models'
+import { fieldTypeName } from '#/components/models/built-in-field-presentation'
 import { isUuid } from '#/lib/field-value-validation'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { useWorkspaceRecordModel } from '#/components/models/models-data'
 import { t } from '#/copy'
 import { SectionHeading } from '#/components/ui/section-heading'
 
@@ -45,8 +45,6 @@ function ModelUsage() {
 }
 
 function RecordModelUsage({ modelKey }: { modelKey: string }) {
-  const model = useWorkspaceRecordModel(modelKey)
-
   const fields = useQuery({
     queryKey: ['ui-port', 'record-models', 'field-usage', modelKey] as const,
     queryFn: () => fetchModelFieldsWithUsage(notebookDataClient, modelKey),
@@ -70,13 +68,7 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
     {
       id: 'type',
       header: t('library.models.usage.type'),
-      cell: ({ row }) => row.original.logicalType,
-      meta: { cellClassName: 'text-fg-muted' },
-    },
-    {
-      id: 'lifecycle',
-      header: t('library.models.usage.lifecycle'),
-      cell: ({ row }) => row.original.lifecycle,
+      cell: ({ row }) => fieldTypeName(row.original),
       meta: { cellClassName: 'text-fg-muted' },
     },
     {
@@ -90,7 +82,11 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
     },
   ]
 
-  const dependencies = impact.data?.dependencies ?? []
+  // The fields have their own table above, with how many values each holds.
+  const dependencies = (impact.data?.dependencies ?? []).filter(
+    (item) => classifyModelImpactKind(item.kind) !== 'fields',
+  )
+
   const groups = groupModelImpact(dependencies)
   const actionable = countActionableModelImpact(dependencies)
 
@@ -100,11 +96,6 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
         title={t('library.models.usage.fields')}
         count={fieldRows.length}
       >
-        <Muted>
-          {t('library.models.usage.howManyRecordsCarryA', {
-            name: model.data?.name ?? builtInModel(modelKey)?.name ?? modelKey,
-          })}
-        </Muted>
         {fieldRows.length ? (
           <TableBox>
             <RegistryGrid
@@ -144,12 +135,7 @@ function RecordModelUsage({ modelKey }: { modelKey: string }) {
                 </SectionHeading>
                 <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
                   {group.items.map((item) => (
-                    <li key={`${item.kind}-${item.id}`}>
-                      <span className="font-medium">{item.label}</span>{' '}
-                      <span className="text-fg-muted">
-                        · {item.kind} · {item.effect}
-                      </span>
-                    </li>
+                    <li key={`${item.kind}-${item.id}`}>{item.label}</li>
                   ))}
                 </ul>
               </div>

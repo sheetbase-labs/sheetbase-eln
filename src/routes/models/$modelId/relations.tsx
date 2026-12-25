@@ -20,7 +20,6 @@ import { Select } from '#/components/ui/select'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { builtInModel } from '#/lib/built-in-models'
 import { isUuid } from '#/lib/field-value-validation'
 import { fetchModelKinds } from '#/lib/model-fields'
 import {
@@ -31,12 +30,16 @@ import {
   removeModelRelationshipRule,
   useModelRelationshipRules,
 } from '#/lib/model-relationships'
-import { useWorkspaceRecordModel } from '#/components/models/models-data'
 import { t } from '#/copy'
 
 export const Route = createFileRoute('/models/$modelId/relations')({
   component: ModelRelations,
 })
+
+/** Link types are stored in lower case; people read them as words. */
+function linkTypeLabel(linkType: string): string {
+  return linkType.charAt(0).toUpperCase() + linkType.slice(1)
+}
 
 function ModelRelations() {
   const { modelId } = Route.useParams()
@@ -61,7 +64,6 @@ function useRelationshipAuthoring(modelKey: string) {
   const workspaceId = context.workspace?.id ?? ''
   const queryClient = useQueryClient()
 
-  const model = useWorkspaceRecordModel(modelKey)
   const { rules } = useModelRelationshipRules(modelKey)
 
   const kindsQuery = useQuery({
@@ -160,8 +162,6 @@ function useRelationshipAuthoring(modelKey: string) {
   }
 
   return {
-    model,
-    modelKey,
     rules,
     targetKinds,
     linkType,
@@ -189,22 +189,27 @@ type RelationshipAuthoring = ReturnType<typeof useRelationshipAuthoring>
 function RecordModelRelations({ modelKey }: { modelKey: string }) {
   const authoring = useRelationshipAuthoring(modelKey)
 
-  const { model, rules, busy, removeTarget, setRemoveTarget, remove } =
+  const { rules, targetKinds, busy, removeTarget, setRemoveTarget, remove } =
     authoring
+
+  const targetLabel = (key: string) =>
+    targetKinds.find((kind) => kind.key === key)?.label ?? key
 
   const columns: RegistryColumn<(typeof rules)[number]>[] = [
     {
       id: 'linkType',
       header: t('library.models.relations.linkType'),
       cell: ({ row }) => (
-        <span className="font-medium">{row.original.linkType}</span>
+        <span className="font-medium">
+          {linkTypeLabel(row.original.linkType)}
+        </span>
       ),
     },
     {
       id: 'target',
       header: t('library.models.relations.targetModel'),
       cell: ({ row }) => (
-        <span className="mono">{row.original.targetModelKey}</span>
+        <span>{targetLabel(row.original.targetModelKey)}</span>
       ),
     },
     {
@@ -238,7 +243,7 @@ function RecordModelRelations({ modelKey }: { modelKey: string }) {
           onClick={() =>
             setRemoveTarget({
               id: row.original.id,
-              description: `${row.original.linkType} → ${row.original.targetModelKey}`,
+              description: `${linkTypeLabel(row.original.linkType)} → ${targetLabel(row.original.targetModelKey)}`,
             })
           }
         >
@@ -250,16 +255,11 @@ function RecordModelRelations({ modelKey }: { modelKey: string }) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-auto px-4 py-4 md:px-6">
-      <Section
-        title={t('library.models.relations.relations')}
-        count={rules.length}
-      >
-        <Muted>
-          {t('library.models.relations.relationsDeclareWhichTypedLinks', {
-            name: model.data?.name ?? builtInModel(modelKey)?.name ?? modelKey,
-          })}
-        </Muted>
-        {rules.length ? (
+      {rules.length ? (
+        <Section
+          title={t('library.models.relations.relations')}
+          count={rules.length}
+        >
           <TableBox>
             <RegistryGrid
               label={t('library.models.relations.modelRelations')}
@@ -269,14 +269,8 @@ function RecordModelRelations({ modelKey }: { modelKey: string }) {
               selectable={false}
             />
           </TableBox>
-        ) : (
-          <EmptyState
-            icon="schema"
-            title={t('library.models.relations.noRelationsYet')}
-            description={t('library.models.relations.addARelationInThe')}
-          />
-        )}
-      </Section>
+        </Section>
+      ) : null}
 
       <RelationshipForm authoring={authoring} />
 
@@ -324,6 +318,7 @@ function RecordModelRelations({ modelKey }: { modelKey: string }) {
 
 function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
   const {
+    rules,
     targetKinds,
     linkType,
     setLinkType,
@@ -343,6 +338,9 @@ function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
 
   return (
     <Section title={t('library.models.relations.addARelation')}>
+      {rules.length ? null : (
+        <Muted>{t('library.models.relations.firstRelationLimitsLinks')}</Muted>
+      )}
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label={t('library.models.relations.linkType')}>
@@ -356,7 +354,7 @@ function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
               </option>
               {MODEL_LINK_TYPES.map((entry) => (
                 <option key={entry} value={entry}>
-                  {entry}
+                  {linkTypeLabel(entry)}
                 </option>
               ))}
             </Select>
@@ -395,7 +393,7 @@ function RelationshipForm({ authoring }: { authoring: RelationshipAuthoring }) {
               value={maxLinks}
               onChange={(event) => setMaxLinks(event.target.value)}
               aria-label={t('library.models.relations.maximumLinks')}
-              placeholder="unbounded"
+              placeholder={t('library.models.relations.noLimit')}
             />
           </Field>
         </div>

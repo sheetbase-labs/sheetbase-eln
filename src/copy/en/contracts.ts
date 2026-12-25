@@ -20,11 +20,9 @@ export const contracts = {
   },
   panel: {
     title: 'Data contract',
-    intro:
-      'Say what good data looks like. Sheetbase checks it whenever data is imported or a pipeline writes it, on a schedule, and when you ask. A rule either warns, or blocks an import or pipeline run that breaks it. Typing into a notebook is never blocked.',
     emptyTitle: 'No contract yet',
     emptyBody:
-      'Add rules for values that must be there, ranges, units, how complete the data is and how fresh.',
+      'Add rules for missing values, ranges, units and freshness. Each one warns, or blocks an import or pipeline run that breaks it.',
     start: 'Start a contract',
     starting: 'Starting…',
     checkNow: 'Check now',

@@ -19,7 +19,6 @@ import { Select } from '#/components/ui/select'
 import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
-import { builtInModel } from '#/lib/built-in-models'
 import { isUuid } from '#/lib/field-value-validation'
 import {
   createModelRule,
@@ -36,7 +35,6 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import {
   useModelRules,
   useRecordModelFields,
-  useWorkspaceRecordModel,
 } from '#/components/models/models-data'
 import { t } from '#/copy'
 import { modelFieldValueText } from '#/lib/model-fields'
@@ -49,6 +47,23 @@ export const Route = createFileRoute('/models/$modelId/rules')({
 const OPS = ['gt', 'gte', 'lt', 'lte', 'eq', 'neq', 'in', 'not_in'] as const
 
 type Op = (typeof OPS)[number]
+
+const OP_LABELS: Record<Op, string> = {
+  gt: t('library.models.rules.ops.gt'),
+  gte: t('library.models.rules.ops.gte'),
+  lt: t('library.models.rules.ops.lt'),
+  lte: t('library.models.rules.ops.lte'),
+  eq: t('library.models.rules.ops.eq'),
+  neq: t('library.models.rules.ops.neq'),
+  in: t('library.models.rules.ops.in'),
+  not_in: t('library.models.rules.ops.not_in'),
+}
+
+function opLabel(raw: string): string {
+  const op = OPS.find((entry) => entry === raw)
+
+  return op ? OP_LABELS[op] : raw
+}
 
 const EFFECTS: Array<{ value: ModelRuleEffect; label: string }> = [
   { value: 'warn', label: t('library.models.rules.warn') },
@@ -90,7 +105,10 @@ function editableLeaf(
   return { field: condition.field, op, value }
 }
 
-function describeCondition(condition: ModelRuleCondition): string {
+function describeCondition(
+  condition: ModelRuleCondition,
+  labelOf: (fieldName: string) => string,
+): string {
   if ('field' in condition && condition.field) {
     const value = Array.isArray(condition.value)
       ? condition.value.map(modelFieldValueText).join(', ')
@@ -98,7 +116,7 @@ function describeCondition(condition: ModelRuleCondition): string {
         ? ''
         : modelFieldValueText(condition.value)
 
-    return `${condition.field} ${condition.op ?? 'eq'} ${value}`.trim()
+    return `${labelOf(condition.field)} ${opLabel(condition.op ?? 'eq')} ${value}`.trim()
   }
 
   return 'always'
@@ -131,7 +149,6 @@ function useRuleAuthoring({
   modelKey: string
   workspaceId: string
 }) {
-  const model = useWorkspaceRecordModel(modelKey)
   const fieldsQuery = useRecordModelFields(modelKey)
   const rules = useModelRules(modelKey)
   const fieldOptions = fieldsQuery.data ?? []
@@ -266,8 +283,6 @@ function useRuleAuthoring({
   }
 
   return {
-    model,
-    modelKey,
     fieldOptions,
     rows,
     name,
@@ -305,8 +320,7 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
   const authoring = useRuleAuthoring(props)
 
   const {
-    model,
-    modelKey,
+    fieldOptions,
     rows,
     busy,
     removeError,
@@ -315,6 +329,10 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
     remove,
     startEdit,
   } = authoring
+
+  const labelOf = (fieldName: string) =>
+    fieldOptions.find((field) => field.fieldName === fieldName)?.label ??
+    fieldName
 
   const columns: RegistryColumn<(typeof rows)[number]>[] = [
     {
@@ -327,23 +345,21 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
     {
       id: 'appliesTo',
       header: t('library.models.rules.appliesTo'),
-      cell: ({ row }) => row.original.fieldKeys.join(', '),
+      cell: ({ row }) => row.original.fieldKeys.map(labelOf).join(', '),
       meta: { cellClassName: 'text-fg-muted' },
     },
     {
       id: 'when',
       header: t('library.models.rules.when'),
-      cell: ({ row }) => (
-        <span className="mono">
-          {describeCondition(row.original.condition)}
-        </span>
-      ),
-      meta: { cellClassName: 'mono text-fg-muted' },
+      cell: ({ row }) => describeCondition(row.original.condition, labelOf),
+      meta: { cellClassName: 'text-fg-muted' },
     },
     {
       id: 'effect',
       header: t('library.models.rules.effect'),
-      cell: ({ row }) => row.original.effect,
+      cell: ({ row }) =>
+        EFFECTS.find((entry) => entry.value === row.original.effect)?.label ??
+        row.original.effect,
     },
     {
       id: 'message',
@@ -386,18 +402,13 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-auto px-4 py-4 md:px-6">
-      <Section title={t('library.models.rules.rules')} count={rows.length}>
-        <Muted>
-          {t('library.models.rules.rulesApplyToSFields', {
-            name: model.data?.name ?? builtInModel(modelKey)?.name ?? modelKey,
-          })}
-        </Muted>
-        {removeError ? (
-          <p role="alert" className="m-0 text-label text-danger-text">
-            {removeError}
-          </p>
-        ) : null}
-        {rows.length ? (
+      {removeError ? (
+        <p role="alert" className="m-0 text-label text-danger-text">
+          {removeError}
+        </p>
+      ) : null}
+      {rows.length ? (
+        <Section title={t('library.models.rules.rules')} count={rows.length}>
           <TableBox>
             <RegistryGrid
               label={t('library.models.rules.modelRules')}
@@ -407,14 +418,8 @@ function RecordModelRules(props: { modelKey: string; workspaceId: string }) {
               selectable={false}
             />
           </TableBox>
-        ) : (
-          <EmptyState
-            icon="schema"
-            title={t('library.models.rules.noRulesYet')}
-            description={t('library.models.rules.addARuleBelowTo')}
-          />
-        )}
-      </Section>
+        </Section>
+      ) : null}
 
       <RuleForm authoring={authoring} />
 
@@ -553,7 +558,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
               >
                 {OPS.map((entry) => (
                   <option key={entry} value={entry}>
-                    {entry}
+                    {OP_LABELS[entry]}
                   </option>
                 ))}
               </Select>
@@ -563,7 +568,7 @@ function RuleForm({ authoring }: { authoring: RuleAuthoring }) {
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
                 aria-label={t('library.models.rules.ruleValue')}
-                placeholder="value"
+                placeholder={t('library.models.rules.valuePlaceholder')}
               />
             </div>
           </Field>

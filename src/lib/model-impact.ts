@@ -22,7 +22,7 @@ export type ModelImpactGroup =
 
 export const MODEL_IMPACT_GROUP_TITLES: Record<ModelImpactGroup, string> = {
   fields: 'Fields',
-  records: 'Records & host rows',
+  records: 'Records',
   rules: 'Relationship rules',
   sheets: 'Sheets',
   templates: 'Templates',

@@ -169,7 +169,7 @@ describe('model rules', () => {
       requests.filter((request) => request.method === 'POST'),
     ).toHaveLength(0)
     await user.click(await screen.findByRole('button', { name: 'Delete rule' }))
-    await screen.findByText('No rules yet')
+    await waitFor(() => expect(screen.queryByText('Range check')).toBeNull())
     const writes = requests.filter((request) => request.method === 'POST')
     expect(writes).toHaveLength(1)
     expect(writes[0]?.url).toBe('http://localhost/api/db/rpc/remove_model_rule')

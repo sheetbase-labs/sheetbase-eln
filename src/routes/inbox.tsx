@@ -120,6 +120,7 @@ export function InboxPage({
           selection={view.selection}
           onSelectionChange={view.setSelection}
           selected={selected}
+          cursor={view.selectedKey !== null}
           expandedRepeats={view.expandedRepeats}
           onExpandedRepeatsChange={view.setExpandedRepeats}
           onOpenItem={shortcuts.openItem}

@@ -307,6 +307,42 @@ export async function signInAs(page: Page, user: FixtureUser): Promise<void> {
   await signInAsDesignUser(page, user.id)
 }
 
+/**
+ * Sign in as a new person who can do what the design user can, in the design
+ * workspace. Specs that change what a list remembers (sort, filters, groups)
+ * or run bulk work use this, so another journey signed in as the design user
+ * can't save over their view or pick up their background tasks.
+ */
+export async function signInAsNewPerson(
+  page: Page,
+  name = 'Journey person',
+): Promise<FixtureUser> {
+  const user = await createUser(name)
+
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.workspace_memberships(workspace_id,user_id,role)
+       values ('00000000-0000-4000-8000-000000000300',$1,'owner')`,
+      [user.id],
+    ),
+  )
+  // The same projects the design user is on, so the lists show the same
+  // seeded records.
+  await withAdminDb((db) =>
+    db.query(
+      `insert into api.project_access(workspace_id, project_id, user_id, access_level, granted_by_user_id,
+                                      can_view, can_edit, can_review, client_portal, can_manage, project_role)
+       select workspace_id, project_id, $1, access_level, granted_by_user_id,
+              can_view, can_edit, can_review, client_portal, can_manage, project_role
+         from api.project_access where user_id = $2 and group_id is null`,
+      [user.id, DESIGN_USER],
+    ),
+  )
+  await signInAs(page, user)
+
+  return user
+}
+
 export async function createPublishedModel(name: string): Promise<void> {
   await withAdminDb(async (db) => {
     const key = `journey_${Math.random().toString(36).slice(2, 10)}`

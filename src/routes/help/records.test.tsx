@@ -24,13 +24,17 @@ describe('HelpRecords', () => {
       name: 'How records, reviews and signatures work',
       level: 1,
     })
-    const diagram = screen.getByRole('img', { name: /Record lifecycle:/ })
-    expect(diagram.querySelectorAll('rect')).toHaveLength(6)
-    expect(diagram.textContent).toContain('Approved · signed')
-    expect(diagram.textContent).toContain('Amendment · version 2')
-    expect(
-      diagram.querySelectorAll('path[marker-end], g[marker-end] path'),
-    ).toHaveLength(7)
+    // One drawn wide and one tall; the width of the page shows one of them.
+    const diagrams = screen.getAllByRole('img', { name: /Record lifecycle:/ })
+    expect(diagrams).toHaveLength(2)
+
+    for (const diagram of diagrams) {
+      expect(diagram.querySelectorAll('rect')).toHaveLength(6)
+      expect(diagram.textContent).toContain('Approved · signed')
+      expect(diagram.textContent).toContain('Amendment · version 2')
+      expect(diagram.querySelectorAll('path[marker-end]')).toHaveLength(7)
+    }
+
     expect(
       screen
         .getByRole('link', { name: 'Set up your signature' })

@@ -5,69 +5,137 @@ import { t } from '#/copy'
 import { PageHeader } from '#/components/ui/layout'
 import { DotGlyph } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
+import { cn } from '#/lib/utils'
 import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/help/records')({
   component: RecordsArticle,
 })
 
-const lifecycle: {
-  x: number
-  y: number
+type StateKey =
+  'draft' | 'progress' | 'review' | 'approved' | 'returned' | 'amendment'
+
+const states: Record<StateKey, { tone: Tone; label: string; detail: string }> =
+  {
+    draft: {
+      tone: 'draft',
+      label: t('settings.help.records.draft'),
+      detail: t('settings.help.records.onlySee'),
+    },
+    progress: {
+      tone: 'progress',
+      label: t('settings.help.records.progress'),
+      detail: t('settings.help.records.teamEditAutosaves'),
+    },
+    review: {
+      tone: 'review',
+      label: t('settings.help.records.review'),
+      detail: t('settings.help.records.lockedAuthor'),
+    },
+    approved: {
+      tone: 'ok',
+      label: t('settings.help.records.approvedSigned'),
+      detail: t('settings.help.records.lockedPdfHash'),
+    },
+    returned: {
+      tone: 'warn',
+      label: t('settings.help.records.returned'),
+      detail: t('settings.help.records.commentsResolve'),
+    },
+    amendment: {
+      tone: 'progress',
+      label: t('settings.help.records.amendmentVersion2'),
+      detail: t('settings.help.records.copyReasonNew'),
+    },
+  }
+
+const moves = {
+  start: t('settings.help.records.start'),
+  submit: t('common.actions.submit'),
+  sign: t('settings.help.records.sign'),
+  return: t('settings.help.records.return'),
+  resubmit: t('settings.help.records.resubmitAfterEdits'),
+  amend: t('settings.help.records.createAmendment'),
+}
+
+type Diagram = {
+  id: string
   width: number
-  tone: Tone
-  label: string
-  detail: string
-}[] = [
-  {
-    x: 10,
-    y: 40,
-    width: 160,
-    tone: 'draft',
-    label: t('settings.help.records.draft'),
-    detail: t('settings.help.records.onlySee'),
+  height: number
+  boxes: Record<StateKey, [x: number, y: number, width: number]>
+  /** Arrows run straight or turn square corners, clear of every word. */
+  arrows: string[]
+  words: Record<
+    keyof typeof moves,
+    [x: number, y: number, anchor?: 'middle' | 'end']
+  >
+}
+
+const BOX_HEIGHT = 56
+
+/** Left to right, with the two ways back underneath. */
+const wide: Diagram = {
+  id: 'lifecycle-wide',
+  width: 960,
+  height: 226,
+  boxes: {
+    draft: [1, 8, 160],
+    progress: [231, 8, 180],
+    review: [481, 8, 180],
+    approved: [731, 8, 220],
+    returned: [441, 160, 180],
+    amendment: [731, 160, 220],
   },
-  {
-    x: 230,
-    y: 40,
-    width: 170,
-    tone: 'progress',
-    label: t('settings.help.records.progress'),
-    detail: t('settings.help.records.teamEditAutosaves'),
+  arrows: [
+    'M161 36H228',
+    'M411 36H478',
+    'M661 36H728',
+    'M531 64V157',
+    'M441 188H321V67',
+    'M841 64V157',
+    'M731 188H696V112H621V67',
+  ],
+  words: {
+    start: [193, 28, 'middle'],
+    submit: [443, 28, 'middle'],
+    sign: [693, 28, 'middle'],
+    return: [541, 116],
+    resubmit: [313, 130, 'end'],
+    amend: [851, 116],
   },
-  {
-    x: 460,
-    y: 40,
-    width: 170,
-    tone: 'review',
-    label: t('settings.help.records.review'),
-    detail: t('settings.help.records.lockedAuthor'),
+}
+
+/** Top to bottom, for a phone or a narrow pane. */
+const tall: Diagram = {
+  id: 'lifecycle-tall',
+  width: 354,
+  height: 432,
+  boxes: {
+    draft: [1, 1, 198],
+    progress: [1, 94, 198],
+    review: [1, 187, 198],
+    approved: [1, 280, 198],
+    returned: [223, 94, 130],
+    amendment: [1, 373, 198],
   },
-  {
-    x: 700,
-    y: 40,
-    width: 250,
-    tone: 'ok',
-    label: t('settings.help.records.approvedSigned'),
-    detail: t('settings.help.records.lockedPdfHash'),
+  arrows: [
+    'M40 57V91',
+    'M40 150V184',
+    'M40 243V277',
+    'M40 336V370',
+    'M199 205H281V153',
+    'M223 122H202',
+    'M199 401H215V225H202',
+  ],
+  words: {
+    start: [50, 79],
+    submit: [50, 172],
+    sign: [50, 265],
+    return: [289, 182],
+    resubmit: [353, 84, 'end'],
+    amend: [50, 358],
   },
-  {
-    x: 460,
-    y: 200,
-    width: 170,
-    tone: 'warn',
-    label: t('settings.help.records.returned'),
-    detail: t('settings.help.records.commentsResolve'),
-  },
-  {
-    x: 700,
-    y: 200,
-    width: 250,
-    tone: 'progress',
-    label: t('settings.help.records.amendmentVersion2'),
-    detail: t('settings.help.records.copyReasonNew'),
-  },
-]
+}
 
 function RecordsArticle() {
   return (
@@ -84,8 +152,9 @@ function RecordsArticle() {
         <p className="m-0 text-prose">
           {t('settings.help.records.everyExperimentDataset')}
         </p>
-        <div className="min-w-0 overflow-x-auto">
-          <StateDiagram />
+        <div className="@container min-w-0 py-2">
+          <StateDiagram diagram={wide} className="hidden @4xl:block" />
+          <StateDiagram diagram={tall} className="@4xl:hidden" />
         </div>
         <SectionHeading id="signatures">
           {t('settings.help.records.signatures')}
@@ -115,41 +184,64 @@ function RecordsArticle() {
   )
 }
 
-function StateDiagram() {
+function StateDiagram({
+  diagram,
+  className,
+}: {
+  diagram: Diagram
+  className: string
+}) {
+  // SAFETY: Object.entries widens the keys of these literal records to string.
+  const boxes = Object.entries(diagram.boxes) as [
+    StateKey,
+    Diagram['boxes'][StateKey],
+  ][]
+
+  // SAFETY: As above.
+  const words = Object.entries(diagram.words) as [
+    keyof typeof moves,
+    Diagram['words'][keyof typeof moves],
+  ][]
+
   return (
     <svg
-      width="980"
-      height="300"
-      viewBox="0 0 980 300"
+      width={diagram.width}
+      height={diagram.height}
+      viewBox={`0 0 ${diagram.width} ${diagram.height}`}
       role="img"
       aria-label={t('settings.help.records.recordLifecycleDraftAria')}
-      className="text-fg-muted"
+      className={cn('max-w-full text-fg-muted', className)}
     >
       <defs>
         <marker
-          id="lifecycle-arrow"
+          id={diagram.id}
           viewBox="0 0 8 8"
           refX="7"
           refY="4"
-          markerWidth="8"
-          markerHeight="8"
+          markerWidth="6"
+          markerHeight="6"
           orient="auto"
         >
           <path d="M0 0L8 4L0 8z" fill="currentColor" />
         </marker>
       </defs>
-      {lifecycle.map(({ x, y, width, tone, label, detail }) => (
-        <g key={label}>
+      <g stroke="currentColor" strokeWidth="1.2" fill="none">
+        {diagram.arrows.map((d) => (
+          <path key={d} d={d} markerEnd={`url(#${diagram.id})`} />
+        ))}
+      </g>
+      {boxes.map(([key, [x, y, width]]) => (
+        <g key={key}>
           <rect
             x={x}
             y={y}
             width={width}
-            height="56"
+            height={BOX_HEIGHT}
             rx="6"
             fill="var(--color-surface)"
             stroke="var(--color-border-strong)"
           />
-          <DotGlyph tone={tone} cx={x + 16} cy={y + 21} />
+          <DotGlyph tone={states[key].tone} cx={x + 16} cy={y + 21} />
           <text
             x={x + 28}
             y={y + 25}
@@ -157,46 +249,19 @@ function StateDiagram() {
             fontWeight="600"
             fill="var(--color-fg)"
           >
-            {label}
+            {states[key].label}
           </text>
-          <text x={x + 16} y={y + 44} fontSize="11" fill="currentColor">
-            {detail}
+          <text x={x + 11} y={y + 44} fontSize="11" fill="currentColor">
+            {states[key].detail}
           </text>
         </g>
       ))}
-      <g
-        stroke="currentColor"
-        strokeWidth="1.4"
-        fill="none"
-        markerEnd="url(#lifecycle-arrow)"
-      >
-        <path d="M170 68L226 68" />
-        <path d="M400 68L456 68" />
-        <path d="M630 68L696 68" />
-        <path d="M545 96L545 196" />
-        <path d="M460 228L315 100" />
-        <path d="M825 96L825 196" />
-        <path d="M700 228L634 100" />
-      </g>
       <g fontSize="11" fill="currentColor">
-        <text x="180" y="60">
-          {t('settings.help.records.start')}
-        </text>
-        <text x="406" y="60">
-          {t('common.actions.submit')}
-        </text>
-        <text x="648" y="60">
-          {t('settings.help.records.sign')}
-        </text>
-        <text x="552" y="150">
-          {t('settings.help.records.return')}
-        </text>
-        <text x="300" y="160">
-          {t('settings.help.records.resubmitAfterEdits')}
-        </text>
-        <text x="832" y="150">
-          {t('settings.help.records.createAmendment')}
-        </text>
+        {words.map(([key, [x, y, anchor]]) => (
+          <text key={key} x={x} y={y} textAnchor={anchor}>
+            {moves[key]}
+          </text>
+        ))}
       </g>
     </svg>
   )

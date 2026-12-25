@@ -11,6 +11,7 @@ import {
   PopoverTrigger,
 } from '#/components/ui/popover'
 import { t } from '#/copy'
+import { enterStaysInside } from '#/lib/row-control'
 import { cn } from '#/lib/utils'
 import { ACTION_STACK, PHONE_ROW_CLASS } from './list'
 import { isBand } from './registry-grid-data'
@@ -227,6 +228,9 @@ export function PhoneRows<T extends RowData>({
                     'aria-pressed': row.getIsSelected(),
                     onClick: () => onRowClick(original),
                     onKeyDown: (event: React.KeyboardEvent) => {
+                      if (enterStaysInside(event.target, event.currentTarget))
+                        return
+
                       if (event.key === 'Enter' || event.key === ' ')
                         onRowClick(original)
                     },

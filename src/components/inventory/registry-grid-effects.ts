@@ -15,6 +15,7 @@ import type {
 } from '@tanstack/react-table'
 import { functionalUpdate } from '@tanstack/react-table'
 import { usePaneContext } from '#/components/workspace/workspace-navigation'
+import { enterStaysInside, onRowControl } from '#/lib/row-control'
 import { isBand } from './registry-grid-data'
 import type { RegistryRow } from './registry-grid-data'
 import type { RegistryGridProps } from './registry-grid'
@@ -135,9 +136,11 @@ export function useRegistryRowKeys<T extends RowData>(
     const onKeyDown = (event: KeyboardEvent) => {
       const tr = rowOf(event.target)
 
-      if (!tr) return
+      if (!tr || onRowControl(event.target, tr)) return
 
       if (event.key === 'Enter') {
+        if (enterStaysInside(event.target, tr)) return
+
         event.preventDefault()
         tr.click()
 

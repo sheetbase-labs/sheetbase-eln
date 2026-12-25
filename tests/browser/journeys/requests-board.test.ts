@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page)
 })
 
-async function ask(page: Page, title: string): Promise<string> {
+async function ask(page: Page, title: string, note = ''): Promise<string> {
   await open(page, '/requests?tab=all')
 
   await waitForHydration(page)
@@ -35,6 +35,11 @@ async function ask(page: Page, title: string): Promise<string> {
     await expect(what).toBeVisible({ timeout: 3000 })
   }).toPass({ timeout: 30_000 })
   await what.fill(title)
+
+  if (note)
+    await page
+      .getByRole('textbox', { name: /Anything else the team should know/ })
+      .fill(note)
   await page.getByRole('button', { name: 'Send request' }).click()
   await expect(page.getByText(/^Request .+ sent$/)).toBeVisible({
     timeout: 30_000,
@@ -190,4 +195,52 @@ test('the Move to menu completes a request without a drag', async ({
     category: 'done',
     decided_by: DESIGN_USER,
   })
+})
+
+test('the request page shows the ask and takes the reply: accept, then complete with the answer', async ({
+  page,
+}) => {
+  const title = uniqueName('Answered request')
+  const id = await ask(page, title, 'Kept on ice, from SMP-2231')
+
+  await open(page, `/records/${id}/notebook`)
+  await waitForHydration(page)
+  await expect(page.getByText('Kept on ice, from')).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(
+    page.getByRole('link', { name: 'SMP-2231' }).first(),
+  ).toBeVisible()
+
+  // The reply moves a request, so its status is not also a menu.
+  await expect(page.locator('[data-workflow-status-trigger]')).toHaveCount(0)
+
+  const note = page.getByRole('textbox', { name: /^Note for/ })
+  const answer = page.getByTestId('request-answer')
+
+  await note.fill('On the plate reader on Tuesday')
+  await page.getByRole('button', { name: 'Accept', exact: true }).click()
+  await expect(answer).toContainText('On the plate reader on Tuesday')
+  await expect(answer).toContainText(/Accepted by .+ on /)
+  await expect(note).toHaveValue('')
+  await expectStored(id, {
+    status: 'accepted',
+    category: 'active',
+    decided_by: DESIGN_USER,
+    decision_note: 'On the plate reader on Tuesday',
+  })
+
+  await note.fill('Result 4.2 ng/dose')
+  await page.getByRole('button', { name: 'Mark completed' }).click()
+  await expect(answer).toContainText('Result 4.2 ng/dose')
+  await expect(note).toHaveCount(0)
+  await expectStored(id, {
+    status: 'completed',
+    category: 'done',
+    decision_note: 'Result 4.2 ng/dose',
+  })
+
+  await page.reload()
+  await expect(answer).toContainText('Result 4.2 ng/dose', { timeout: 30_000 })
+  await expect(answer).toContainText(/Completed by .+ on /)
 })

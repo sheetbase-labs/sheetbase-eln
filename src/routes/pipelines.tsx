@@ -91,8 +91,7 @@ import { useListArrange } from '#/components/inventory/list-arrange'
 import type { ListArrange } from '#/components/inventory/list-arrange'
 import { ownerColumn, updatedColumn } from '#/components/inventory/list-columns'
 import { undoToast } from '#/lib/undo-toast'
-import { formatListDate } from '#/lib/list-date'
-import { now as appNow } from '#/lib/clock'
+import { formatDate } from '#/lib/format-date'
 
 const tabs = [
   'all',
@@ -196,10 +195,6 @@ interface ListContext {
   >
   owners: Record<string, string>
   datasetNames: Map<string, string>
-}
-
-function shortWhen(iso: string): string {
-  return formatListDate(iso, appNow())
 }
 
 function keepsText(p: PipelineListRow): string {
@@ -329,7 +324,7 @@ function pipelineColumns(
             <Status tone={lastStatus.tone}>{lastStatus.label}</Status>
             <span className="text-fg-muted">
               {' · '}
-              {shortWhen(last.started_at)}
+              {formatDate(last.started_at)}
             </span>
           </>
         ) : (
@@ -439,7 +434,7 @@ function PipelineInspector({
                     </Status>
                   </span>
                   <span className="num text-fg-muted">
-                    {shortWhen(r.started_at)} · {runDuration(r)}
+                    {formatDate(r.started_at)} · {runDuration(r)}
                   </span>
                 </Link>
               ))}

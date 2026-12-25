@@ -13,8 +13,7 @@ import {
   searchResultLabel,
   searchResultParentLine,
 } from '#/components/search/result-text'
-import { formatListDate } from '#/lib/list-date'
-import { now } from '#/lib/clock'
+import { formatDate } from '#/lib/format-date'
 import type { SearchResult } from '#/lib/search'
 import { t } from '#/copy'
 import { statusTone, statusWord } from '#/lib/status-words'
@@ -157,7 +156,7 @@ export function SearchResultsTable({
         meta: { headerClassName: 'text-right', cellClassName: 'text-right' },
         cell: ({ row }) => (
           <span className="text-fg-muted">
-            {formatListDate(row.original.updatedAt, now())}
+            {formatDate(row.original.updatedAt)}
           </span>
         ),
       },

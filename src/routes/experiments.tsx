@@ -81,7 +81,7 @@ import type {
 import { RepeatingDialog } from '#/components/recurring/repeating-dialog'
 import { RepeatExperimentDialog } from '#/components/recurring/repeat-experiment-dialog'
 import { now } from '#/lib/clock'
-import { formatListDate } from '#/lib/list-date'
+import { formatDate } from '#/lib/format-date'
 import { useUserNames } from '#/lib/user-names'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { listNextStep } from '#/components/experiments/list-next-step'
@@ -1004,11 +1004,11 @@ function experimentColumns({
       meta: {
         headerClassName: 'text-right',
         cellClassName: 'text-right',
-        hideWhenUniform: (e) => formatListDate(e.updatedAt, now()),
+        hideWhenUniform: (e) => formatDate(e.updatedAt),
       },
       cell: ({ row }) => (
         <span className="text-fg-muted">
-          {formatListDate(row.original.updatedAt, now())}
+          {formatDate(row.original.updatedAt)}
         </span>
       ),
     },

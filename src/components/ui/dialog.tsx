@@ -120,6 +120,7 @@ export function DialogFooter({
 }: React.ComponentProps<'div'>) {
   return (
     <div
+      data-slot="dialog-footer"
       className={cn(
         'flex flex-wrap justify-end gap-2 border-t border-border-subtle bg-surface-muted px-5 py-3 max-md:px-4 max-md:[&>*]:flex-1',
         className,

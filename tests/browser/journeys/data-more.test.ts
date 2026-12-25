@@ -42,12 +42,18 @@ test('DATA-14 a new kind of record is defined as a draft model and opens', async
   await open(page, '/models')
   await page.getByRole('button', { name: 'New model' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Capture structure').selectOption('record')
+  await dialog.getByLabel('Type').selectOption('record')
   await dialog
     .getByPlaceholder('CB')
     .fill(`L${Date.now().toString(36).slice(-7).toUpperCase()}`)
+  await dialog.getByPlaceholder('e.g. Cell bank reading').fill('Lenti batch')
+  // The key follows the name until a person types their own.
+  await expect(dialog.getByPlaceholder('cell_bank_reading')).toHaveValue(
+    'lenti_batch',
+  )
   await dialog.getByPlaceholder('cell_bank_reading').fill(key)
   await dialog.getByPlaceholder('e.g. Cell bank reading').fill(name)
+  await expect(dialog.getByPlaceholder('cell_bank_reading')).toHaveValue(key)
   const creation = page.waitForResponse((response) =>
     response.url().includes('/api/db/rpc/create_workspace_model'),
   )

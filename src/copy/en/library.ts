@@ -1195,8 +1195,6 @@ export const library = {
       notSubmittedForApproval: 'Not submitted for approval.',
       nameTheRolesThatMust:
         'Name the roles that must approve this version before it can be published.',
-      thisVersionWasPublishedWithout:
-        'This version was published without an approval request.',
       required: 'Required: {roles}',
       independentApprover: ' · independent approver',
       submitterMayApprove: ' · submitter may approve',
@@ -1246,9 +1244,7 @@ export const library = {
       use18UpperCase:
         'Use 1–8 upper-case letters or digits, starting with a letter.',
       newModel: 'New model',
-      chooseWhatYouNeedTo:
-        'Choose what you need to capture. Fields become available for new data only after publication.',
-      captureStructure: 'Capture structure',
+      captureStructure: 'Type',
       identifiableEntitiesSuchAsCell:
         'A record type: things you register and track, such as cell banks, each with its own records and links.',
       rowsOfObservationsSuchAs:
@@ -1260,8 +1256,7 @@ export const library = {
         'Unique in this workspace, e.g. CB for cell banks.',
       cb: 'CB',
       key: 'Key',
-      lowerCaseLettersDigitsAnd:
-        'Lower-case letters, digits and _, e.g. cell_bank_reading.',
+      lowerCaseLettersDigitsAnd: 'Made from the name. Used in the API.',
       name: 'Name',
       eGCellBankReading: 'e.g. Cell bank reading',
       description: 'Description',
@@ -1353,7 +1348,6 @@ export const library = {
       edit: 'Edit {name}',
       noDraftToEdit: 'No draft to edit',
       startADraftToChange: 'Start a draft to change this model’s fields.',
-      reasonForDraft: 'Reason for draft',
       startDraftV: 'Start draft v{version}',
       onlyModelOwnersAndAdmins:
         'Only model owners and admins can start a draft.',
@@ -1649,8 +1643,8 @@ export const library = {
       loadingRecordModelVersions: 'Loading record model versions…',
       recordModelNotFoundIn: 'Record model not found in this workspace.',
       someone: 'Someone',
+      versions: 'Versions',
       noVersionIsPublishedYet: 'No version is published yet',
-      reasonForDraft: 'Reason for draft',
       startDraftV: 'Start draft v{version}',
       openDraftV: 'Open draft v{version}',
       noVersionsYetStartA:
@@ -1989,6 +1983,7 @@ export const library = {
       actions: 'Actions',
       relations: 'Relations',
       modelRelations: 'Model relations',
+      noRelationsYet: 'No relations yet',
       addARelation: 'Add a relation',
       selectALinkType: 'Select a link type',
       selectATargetModel: 'Select a target model',
@@ -2023,12 +2018,14 @@ export const library = {
       actions: 'Actions',
       rules: 'Rules',
       modelRules: 'Model rules',
+      actionsFor: 'Actions for {name}',
+      noRulesYet: 'No rules yet',
+      whatRulesDo: 'A rule warns, or stops the save, when a value isn’t right.',
       addARule: 'Add a rule',
       editRule: 'Edit {name}',
       saveRule: 'Save rule',
       conditionKept:
         'This rule combines several conditions. Its condition stays as it is; you can change the rest.',
-      name2: 'Name *',
       ruleName: 'Rule name',
       ruleEffect: 'Rule effect',
       field: 'Field',
@@ -2048,7 +2045,6 @@ export const library = {
       },
       ruleValue: 'Rule value',
       appliesTo2: 'Applies to *',
-      message2: 'Message *',
       ruleMessage: 'Rule message',
       addRule: 'Add rule',
       removeTheRule: 'Delete the “{name}” rule?',

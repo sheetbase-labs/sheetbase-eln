@@ -51,12 +51,12 @@ export function sampleStatus(
     if (releasedAt) return { tone: 'ok', label: 'Released' }
 
     return storageLocation === null || storageLocation === ''
-      ? { tone: 'unplaced', label: 'Not placed' }
+      ? { tone: 'warn', label: 'Not placed' }
       : { tone: 'stored', label: 'Stored' }
   }
 
   if (status === 'reserved') {
-    return { tone: 'progress', label: 'Awaiting measurement' }
+    return { tone: 'review', label: 'Awaiting measurement' }
   }
 
   return (

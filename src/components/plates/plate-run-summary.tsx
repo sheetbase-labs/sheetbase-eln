@@ -1,3 +1,5 @@
+import { cn } from '#/lib/utils'
+import { objectLinkClass } from '#/components/ui/object-link'
 import { Stat, StatList } from '#/components/ui/stat-list'
 import { Link } from '@tanstack/react-router'
 import { useMemo } from 'react'
@@ -362,7 +364,7 @@ export function PlateRunHeading({ run }: { run: PlateRunRow }) {
       <Link
         to="/plates"
         search={{ run: run.id }}
-        className="mono text-link underline-offset-2 hover:underline"
+        className={cn('mono', objectLinkClass)}
       >
         {plateRunReference(run.number)}
       </Link>

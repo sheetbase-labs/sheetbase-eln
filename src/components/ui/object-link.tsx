@@ -9,12 +9,21 @@ import {
   useWorkspaceNavigation,
 } from '#/components/workspace/workspace-navigation'
 
+/**
+ * The one look of a link to a record: blue with a dotted underline that turns
+ * solid on hover. IDs are set in mono, names in the body face.
+ */
+export const objectLinkClass =
+  'text-link underline decoration-dotted decoration-from-font underline-offset-[3px] hover:decoration-solid'
+
+const ID_SHAPE = /^[A-Z]{1,6}-?\d[\w-]*$/
+
 export function ObjectLink({
   kind,
   id,
   identifier,
   children,
-  mono = true,
+  mono,
   className,
 }: {
   kind: string
@@ -31,9 +40,11 @@ export function ObjectLink({
   const workspace = useWorkspaceNavigation()
   const to = ref ? objectPath(kind, ref) : null
   const label = children ?? identifier ?? id ?? ''
+  const isMono =
+    mono ?? (children == null || ID_SHAPE.test(String(label).trim()))
 
   if (!to) {
-    return <span className={cn(mono && 'mono', className)}>{label}</span>
+    return <span className={cn(isMono && 'mono', className)}>{label}</span>
   }
 
   return (
@@ -41,7 +52,7 @@ export function ObjectLink({
       to={to}
 
       data-record-link=""
-      className={cn('text-link', mono && 'mono', className)}
+      className={cn(objectLinkClass, isMono && 'mono', className)}
 
       onClick={(event) => {
         event.stopPropagation()

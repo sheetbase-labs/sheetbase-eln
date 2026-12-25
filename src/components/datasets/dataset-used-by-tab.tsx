@@ -1,3 +1,5 @@
+import { cn } from '#/lib/utils'
+import { objectLinkClass } from '#/components/ui/object-link'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -48,7 +50,7 @@ function UsedByTable({ users }: { users: Dependent[] }) {
           const href = dependencyHref(row.original.kind, row.original.id)
 
           return href ? (
-            <a href={href} className="mono text-link">
+            <a href={href} className={cn('mono', objectLinkClass)}>
               {row.original.id.slice(0, 8)}
             </a>
           ) : (

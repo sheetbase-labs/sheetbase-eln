@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 
 import { Status } from '#/components/ui/status'
 import { DescriptionList, InspectorHeader } from '#/components/ui/layout'
-import { ObjectLink } from '#/components/ui/object-link'
+import { ObjectLink, objectLinkClass } from '#/components/ui/object-link'
 import { experimentStatus } from '#/components/experiments/experiments-data'
 import { t } from '#/copy'
 import { ActivityList } from '#/components/record-page/record-side-panel'
@@ -61,7 +61,7 @@ function PeekHeader({
         <Link
           to="/projects/$projectId"
           params={{ projectId: project.uuid }}
-          className="text-fg underline-offset-2 hover:underline"
+          className={objectLinkClass}
         >
           {project.name}
         </Link>

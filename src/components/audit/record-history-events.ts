@@ -9,9 +9,47 @@ import { AUDIT_DECISION_ICONS, AUDIT_OPERATION_ICONS } from './audit-icons'
 import type { AuditEvent } from './audit-trail'
 import { entityLabel } from '#/lib/audit-history'
 
+const changeValueSchema = z
+  .union([z.string(), z.number(), z.boolean()])
+  .nullish()
+  .catch(undefined)
+
 const capturedChangesSchema = z.object({
-  changes: z.record(z.string(), z.object({ label: z.string() })),
+  changes: z.record(
+    z.string(),
+    z.object({
+      label: z.string(),
+      from: changeValueSchema,
+      to: changeValueSchema,
+    }),
+  ),
 })
+
+const MAX_CHANGES_NAMED = 2
+const MAX_VALUE_LENGTH = 24
+
+function changeValue(value: string | number | boolean | null | undefined) {
+  return value === null || value === undefined ? '' : String(value)
+}
+
+/** "Volume 15 to 14.2" where the entry holds both values, else just the label. */
+function changePhrase(change: {
+  label: string
+  from?: string | number | boolean | null
+  to?: string | number | boolean | null
+}): string {
+  const from = changeValue(change.from)
+  const to = changeValue(change.to)
+
+  if (from.length > MAX_VALUE_LENGTH || to.length > MAX_VALUE_LENGTH)
+    return change.label
+
+  if (from && to) return `${change.label} ${from} to ${to}`
+
+  if (to) return `${change.label} ${to}`
+
+  return change.label
+}
 
 const primitiveSchema = z.union([z.string(), z.number(), z.boolean()])
 
@@ -117,11 +155,14 @@ function detailPhrase(event: TimelineEventWire): string {
       const captured = capturedChangesSchema.safeParse(event.payload).data
         ?.changes
 
-      const labels = Object.values(captured ?? {}).map((change) => change.label)
+      const all = Object.values(captured ?? {})
 
-      if (labels.length > 0) return labels.join(', ')
+      if (all.length === 0) return ''
 
-      return ''
+      const named = all.slice(0, MAX_CHANGES_NAMED).map(changePhrase)
+      const more = all.length - named.length
+
+      return more > 0 ? `${named.join(', ')} +${more}` : named.join(', ')
     }
 
     case 'revision': {

@@ -2946,6 +2946,7 @@ export const library = {
       locationFact: 'Location',
       typeFact: 'Type',
       projectFact: 'Project',
+      editModelFields: 'Edit lab fields',
       volumeWithdrawnAndContainerCreated:
         'Volume withdrawn and container created',
       volumeWithdrawn: 'Volume withdrawn',
@@ -3063,7 +3064,11 @@ export const library = {
       status: 'Status',
       properties: 'Properties',
       storageAndRelease: 'Storage and release',
-      nothingYet: 'No withdrawals or derived samples yet.',
+      nothingYet: 'No withdrawals, results or derived samples yet.',
+      origin: 'Origin',
+      results: 'Results',
+      allResults: 'All results',
+      allUsage: 'All usage',
       label: 'Label',
       withdrawals: 'Withdrawals',
 

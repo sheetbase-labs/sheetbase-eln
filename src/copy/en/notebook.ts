@@ -3192,6 +3192,7 @@ export const notebook = {
     tagsTitle: 'Tags',
     noTags: 'No tags',
     linkToTitle: 'Link to',
+    linksTitle: 'Links',
     noLinkedRecordsIn: 'No linked records in this revision',
     loadingLinks: 'Loading links…',
     filesTitle: 'Files',

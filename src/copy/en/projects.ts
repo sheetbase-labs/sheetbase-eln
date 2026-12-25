@@ -1451,7 +1451,7 @@ export const projects = {
       datasetVersion: 'Dataset version',
     },
     block: 'Block',
-    frozenAtSubmission: '{type} — frozen at submission',
+    frozenAtSubmission: '{type}, as submitted',
     sheetAnalysisTitle: 'Analysis of the frozen sheet',
     sheetAnalysisFailed:
       'This analysis can’t run on the frozen sheet ({code}).',
@@ -1463,9 +1463,9 @@ export const projects = {
     sheetAnalysisNotRecorded:
       'The analysis numbers couldn’t be recorded. This review isn’t complete until they are.',
     frozenNote:
-      'A frozen revision never loads live content. Open the record for the current state of this block.',
+      'This is the copy sent for review. Open the record to see it now.',
     noSheetEvidence:
-      'This revision carries no frozen sheet evidence for this block. The submitted values can’t be shown, and the live sheet isn’t read here.',
+      'This sheet’s values weren’t saved with the submission, so they can’t be shown here.',
     revisionShort: 'revision {id}',
     orphanComment: 'Comment that no longer applies, {body}',
     comment: 'Comment, {body}',

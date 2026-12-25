@@ -71,4 +71,5 @@ export function formatInstant(
   return dateTimeFormat('en-GB', resolvedFormat)
     .format(new Date(parsed))
     .replace(/\bSept\b/, 'Sep')
+    .replace(/\bGMT\+0\b(?!:)/, 'GMT')
 }

@@ -122,6 +122,7 @@ function useRecordFieldColumns(
     {
       id: 'field',
       header: t('library.models.recordModelFieldsTab.field'),
+      meta: { grow: true },
       cell: ({ row }) =>
         isInherited(row.original) ? (
           <InheritedLabel row={row.original} />
@@ -132,6 +133,8 @@ function useRecordFieldColumns(
     {
       id: 'key',
       header: t('library.models.recordModelFieldsTab.key'),
+      accessorFn: (row) => (isInherited(row) ? row.key : row.field_name),
+      enableSorting: false,
       cell: ({ row }) => {
         const key = isInherited(row.original)
           ? row.original.key
@@ -168,6 +171,8 @@ function useRecordFieldColumns(
     {
       id: 'type',
       header: t('library.models.recordModelFieldsTab.type'),
+      accessorFn: (row) => (isInherited(row) ? row.type : fieldTypeLabel(row)),
+      enableSorting: false,
       cell: ({ row }) =>
         isInherited(row.original)
           ? muted(row.original.type)

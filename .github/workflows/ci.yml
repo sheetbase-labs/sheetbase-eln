@@ -534,6 +534,7 @@ jobs:
         tests/browser/phone/import-map.test.ts
         tests/browser/phone/pages.test.ts
         tests/browser/phone/record-properties.test.ts
+        tests/browser/phone/record-headers.test.ts
         tests/browser/phone/slash-menu.test.ts
         tests/browser/ai-assistant.test.ts
         tests/browser/shell-says-once.test.ts

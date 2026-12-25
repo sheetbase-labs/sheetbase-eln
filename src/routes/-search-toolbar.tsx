@@ -137,6 +137,10 @@ export function SearchToolbar({
             icon={builderOpen ? 'chevronDown' : 'filter'}
             aria-expanded={builderOpen}
             aria-controls="search-filter-builder"
+            className={cn(
+              builderOpen &&
+                'border-transparent bg-selection hover:bg-selection',
+            )}
             onClick={onBuilderToggle}
           >
             {builderOpen

@@ -173,10 +173,6 @@ export default function AgentPage({
           <h1 className="m-0 flex-1 truncate text-heading text-fg">
             {t('features.assistantConversations.page.title')}
           </h1>
-          <Button variant="quiet" onClick={newChat}>
-            <Icon name="squarePen" size={14} />
-            {t('features.assistantConversations.page.newChat')}
-          </Button>
         </header>
 
         <AgentChat

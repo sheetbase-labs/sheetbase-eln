@@ -65,7 +65,7 @@ function SampleLineage() {
     : null
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[26px] px-4 py-[22px] md:px-8">
+    <div className="flex min-w-0 flex-1 flex-col gap-[26px] px-4 py-[22px] md:px-6">
       {graph?.truncated ? (
         <Notice tone="warn">
           {t('library.samples.lineage.thisSampleHasALarge')}

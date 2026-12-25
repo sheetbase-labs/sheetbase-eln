@@ -163,7 +163,7 @@ function MeasurementsTab() {
         }
       />
 
-      <div className="flex min-w-0 flex-col gap-[26px] px-4 pb-[22px] md:px-8">
+      <div className="flex min-w-0 flex-col gap-[26px] px-4 pb-[22px] md:px-6">
         {rows.length ? (
           <>
             <SectionHeading>

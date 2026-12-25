@@ -283,3 +283,28 @@ test('Samples: a quick filter changes from one status to another, and back to an
   ).toBeVisible()
   await expect(shown.filter({ hasText: 'Stored' }).first()).toBeVisible()
 })
+
+test('Experiments: groups are named and quick filters are in reach on a laptop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1180, height: 760 })
+  await open(page, '/experiments')
+
+  const bands = page.locator('button[data-band]')
+
+  await expect(bands.first()).toBeInViewport()
+  await expect(bands.first()).toHaveText(/[A-Za-z].*\d/)
+
+  // The filters share the toolbar's line with Filter, not one of their own.
+  const pill = page
+    .getByRole('group', { name: 'Quick filters' })
+    .getByRole('button', { name: 'Status', exact: true })
+
+  const button = page.getByRole('button', { name: 'Filter', exact: true })
+
+  await expect(pill).toBeVisible()
+
+  const [a, b] = await Promise.all([pill.boundingBox(), button.boundingBox()])
+
+  expect(Math.abs((a?.y ?? 0) - (b?.y ?? 100))).toBeLessThan(6)
+})

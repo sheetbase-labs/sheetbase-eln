@@ -25,7 +25,7 @@ function Revisions() {
   const names = useUserNames(rows.map((r) => r.created_by_user_id))
 
   return (
-    <div className="min-w-0 flex-1 px-4 md:px-8">
+    <div className="min-w-0 flex-1 px-4 md:px-6">
       <RevisionsTable revisions={rows} names={names} />
     </div>
   )

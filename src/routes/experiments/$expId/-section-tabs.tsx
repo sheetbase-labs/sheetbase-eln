@@ -9,7 +9,7 @@ export function SectionTabs({
   items: readonly { label: string; link: LinkProps }[]
 }) {
   return (
-    <div className="px-4 pt-3 md:px-8">
+    <div className="px-4 pt-3 md:px-6">
       <Tabs
         mode="url"
         variant="segment"

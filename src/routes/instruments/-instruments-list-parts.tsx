@@ -5,7 +5,14 @@ import { Link } from '@tanstack/react-router'
 import { t } from '#/copy'
 import { Dot } from '#/components/ui/status'
 import { EmptyState } from '#/components/ui/empty-state'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
 import { Button } from '#/components/ui/button'
+import { IconButton } from '#/components/ui/icon-button'
 import { Tabs } from '#/components/ui/tabs'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import {
@@ -65,13 +72,24 @@ export function InstrumentsHeader({
       title={t('library.instruments.list.instruments')}
       actions={
         <>
-          <Button
-            className="max-md:hidden"
-            nativeButton={false}
-            render={<Link to="/settings/lab/instruments" />}
-          >
-            {t('library.instruments.list.parsers')}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <IconButton
+                  variant="secondary"
+                  icon="more"
+                  label={t('common.actions.more')}
+                />
+              }
+            />
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuLinkItem
+                render={<Link to="/settings/lab/instruments" />}
+              >
+                {t('library.instruments.list.parsers')}
+              </DropdownMenuLinkItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {list.canManageInstruments ? (
             <RegisterInstrument
               types={list.types}
@@ -95,7 +113,6 @@ export function InstrumentsHeader({
             key,
             label: tabLabels[key],
 
-            end: key === 'usage',
             count: query.isPending || key === 'usage' ? undefined : counts[key],
             link: {
               to: '/instruments',

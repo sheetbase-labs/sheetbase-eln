@@ -1,6 +1,9 @@
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { ListLoadError } from '#/components/ui/list-load-error'
-import { MoveInImportMenu } from '#/components/move-in/move-in-entry'
+import {
+  MoveInMenuItem,
+  useCanMoveIn,
+} from '#/components/move-in/move-in-entry'
 import { listFailed } from '#/lib/list-failed'
 import { Link } from '@tanstack/react-router'
 
@@ -105,6 +108,8 @@ export function MaterialsHeader({
   onSolution: () => void
   onReceive: () => void
 }): React.ReactElement {
+  const canMoveIn = useCanMoveIn()
+
   return (
     <ListHeader
       title={t('library.materials.page.materials')}
@@ -119,32 +124,13 @@ export function MaterialsHeader({
           />
           {canWrite ? (
             <>
-              <span className="max-md:hidden">
-                <MoveInImportMenu />
-              </span>
-              <Button
-                className="max-md:hidden"
-                variant="secondary"
-                onClick={onReceive}
-              >
-                {t('library.materials.page.receiveLotTitle')}
-              </Button>
-              <Button
-                className="max-md:hidden"
-                variant="secondary"
-                title={t('library.materials.solution.actionHint')}
-                onClick={onSolution}
-              >
-                {t('library.materials.solution.action')}
-              </Button>
-              {/* A phone has room for Scan and Register lot: the rest sit
-                      in More, as on Samples. */}
+              {/* One menu for everything that is not a view: the list has
+                  no labelled action of its own, as on every other list. */}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
                     <IconButton
                       variant="secondary"
-                      className="md:hidden"
                       icon="more"
                       label={t('common.actions.more')}
                     />
@@ -157,6 +143,7 @@ export function MaterialsHeader({
                   <DropdownMenuItem onClick={onSolution}>
                     {t('library.materials.solution.action')}
                   </DropdownMenuItem>
+                  {canMoveIn ? <MoveInMenuItem /> : null}
                 </DropdownMenuContent>
               </DropdownMenu>
             </>
@@ -182,7 +169,6 @@ export function MaterialsHeader({
                     key: item,
                     label: tabLabel[item],
 
-                    end: item === 'orders' || item === 'spend',
                     count:
                       item === 'spend'
                         ? undefined

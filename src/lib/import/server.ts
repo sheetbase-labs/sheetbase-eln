@@ -8,6 +8,8 @@ import {
 } from '#/lib/file-storage'
 import {
   IMPORT_LIMITS,
+  IMPORT_ROW_LIMIT,
+  ImportParseError,
   parseImportBytes,
   selectImportSheet,
   sniffImportFormat,
@@ -349,6 +351,23 @@ export async function loadStoredFile(
 }
 
 export async function readAndParse(
+  storage: ObjectStorage,
+  file: ImportFileWire,
+  sheetName?: string | null,
+  layout?: ParserLayout | null,
+): Promise<{ sheet: ImportSheet; preview: ImportPreview }> {
+  const read = await readStoredFile(storage, file, sheetName, layout)
+
+  // Refused here, before any row is saved, so a long file leaves nothing behind.
+  if (read.sheet.rows.length > IMPORT_ROW_LIMIT)
+    throw new ImportParseError(
+      `Import exceeds ${IMPORT_ROW_LIMIT.toLocaleString()} rows. Filter to the rows you need first and import that.`,
+    )
+
+  return read
+}
+
+async function readStoredFile(
   storage: ObjectStorage,
   file: ImportFileWire,
   sheetName?: string | null,

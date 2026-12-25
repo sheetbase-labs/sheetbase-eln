@@ -50,20 +50,20 @@ describe('import parsers', () => {
     expect(() => parseImportText('a\nbad"quote')).toThrow(/Malformed/)
   })
 
-  it('accepts 3,000 rows without spreading them onto the call stack and rejects the next row', () => {
+  it('accepts 100,000 rows without spreading them onto the call stack and rejects the next row', () => {
     const text =
       'sample,value\n' +
-      Array.from({ length: 3_000 }, (_, i) => `S${i},${i + 0.25}\n`).join('')
+      Array.from({ length: 100_000 }, (_, i) => `S${i},${i + 0.25}\n`).join('')
 
     const preview = parseImportText(text, { format: 'csv' })
-    expect(preview.sheets[0]?.rows).toHaveLength(3_000)
+    expect(preview.sheets[0]?.rows).toHaveLength(100_000)
     expect(preview.sheets[0]?.rows.at(-1)).toEqual({
-      sample: 'S2999',
-      value: '2999.25',
+      sample: 'S99999',
+      value: '99999.25',
     })
     expect(() =>
       parseImportText(text + 'overflow,1\n', { format: 'csv' }),
-    ).toThrow(/3,000 rows/)
+    ).toThrow(/100,000 rows/)
   })
 
   it('parses TSV and clipboard tab text', () => {

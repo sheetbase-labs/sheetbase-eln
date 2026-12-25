@@ -5,6 +5,7 @@ import { z } from 'zod'
 import type { ObjectStorage } from '#/lib/file-storage'
 import {
   handleImportCommit,
+  readAndParse,
   handleImportFileRead,
   handleImportReview,
 } from './server'
@@ -418,4 +419,20 @@ it('names the draft parser instead of repeating the found headers', async () => 
   expect(body.recognitionMessage).toContain('match no approved parser')
   expect(body.recognitionMessage).toContain('TB-02 CSV v4 is a draft')
   expect(body.recognitionMessage).not.toContain('Expected a header set')
+})
+
+it('reads 3,000 rows and refuses a file with one more, before anything is saved', async () => {
+  const rows = (count: number) =>
+    `sample\n${Array.from({ length: count }, (_, i) => `S${i}`).join('\n')}\n`
+
+  const ok = fixture(rows(3_000))
+
+  expect((await readAndParse(ok, state.file)).sheet.rows).toHaveLength(3_000)
+
+  const over = fixture(rows(3_001))
+
+  await expect(readAndParse(over, state.file)).rejects.toThrow(
+    /exceeds 3,000 rows\. Filter to the rows you need first/,
+  )
+  expect(rpcCalls).toEqual([])
 })

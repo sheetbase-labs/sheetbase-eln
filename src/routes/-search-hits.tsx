@@ -52,11 +52,9 @@ export function MeaningSection({
 }
 
 export function PluginsSection({
-  pending,
   hits,
   problems,
 }: {
-  pending: boolean
   hits: PluginSearchHit[]
   problems: string[]
 }) {
@@ -74,7 +72,7 @@ export function PluginsSection({
           {t('plugins.search.headingNote')}
         </span>
       </div>
-      {pending ? null : hits.length > 0 ? (
+      {hits.length > 0 ? (
         <div
           className="shrink-0"
           style={{
@@ -83,11 +81,7 @@ export function PluginsSection({
         >
           <PluginHitsTable hits={hits} label={t('plugins.search.heading')} />
         </div>
-      ) : (
-        <p className="m-0 px-4 text-label text-fg-muted md:px-6">
-          {t('plugins.search.nothing')}
-        </p>
-      )}
+      ) : null}
       {problems.map((problem) => (
         <p
           key={problem}

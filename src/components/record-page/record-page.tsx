@@ -35,7 +35,8 @@ import {
 import type { PluginValueBag } from '#/lib/extensions/plugin-values'
 
 import { PaneHeaderSlot } from './pane-header-slot'
-import { RecordAliases } from './record-aliases'
+import { RecordAliasContext } from './record-alias-context'
+import { AddAliasDialog, AddAliasMenuItem } from './record-aliases'
 
 export interface RecordFact {
   label: string
@@ -87,7 +88,7 @@ export interface RecordPageProps {
   /** Full-width actions leave a phone no room for the details button too. */
   detailsInPhoneMenu?: boolean
 
-  /** A records-table row: its other names show and edit in the side panel. */
+  /** A records-table row: a name is added in the menu and shown in the side panel. */
   aliasRecordId?: string
 
   overlays?: React.ReactNode
@@ -156,12 +157,22 @@ function RecordPageBody({
   children,
 }: RecordPageProps) {
   const [sideOpen, setSideOpen] = useState(false)
+  const [naming, setNaming] = useState(false)
   const sideName = sideLabel ?? t('notebook.recordPage.sidePanel')
 
   // Details opens from More only on a page that has a More menu; any other
   // page keeps the Details button beside its actions.
   const detailsInMore =
     Boolean(side) && !actionsOwnMenu && Boolean(more || recordId)
+
+  const menu = aliasRecordId ? (
+    <>
+      {more}
+      <AddAliasMenuItem onOpen={() => setNaming(true)} />
+    </>
+  ) : (
+    more
+  )
 
   return (
     <div data-record-page className="flex min-w-0 flex-1 flex-col">
@@ -193,7 +204,7 @@ function RecordPageBody({
               detailsInPhoneMenu={detailsInPhoneMenu}
               actions={actions}
               favourite={favourite}
-              more={more}
+              more={menu}
               moreLabel={moreLabel}
               followKind={followKind}
               recordId={recordId}
@@ -222,11 +233,19 @@ function RecordPageBody({
             open={detailsInMore ? sideOpen : undefined}
             onOpenChange={setSideOpen}
           >
-            {side}
-            {aliasRecordId ? <RecordAliases recordId={aliasRecordId} /> : null}
+            <RecordAliasContext value={aliasRecordId}>
+              {side}
+            </RecordAliasContext>
           </Inspector>
         ) : null}
       </div>
+      {aliasRecordId ? (
+        <AddAliasDialog
+          recordId={aliasRecordId}
+          open={naming}
+          onOpenChange={setNaming}
+        />
+      ) : null}
       {overlays}
     </div>
   )

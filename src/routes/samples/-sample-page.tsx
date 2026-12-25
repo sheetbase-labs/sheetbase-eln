@@ -1109,6 +1109,7 @@ function SampleRecordPage({
     <SampleFieldsEditProvider>
       <RecordPage
         recordId={sample.id}
+        aliasRecordId={sample.id}
         trail={[
           {
             label: t('library.samples.record.samples'),
@@ -1285,7 +1286,6 @@ function SampleSidePanel({
           <SampleLabelCard record={sample} template={labelChoice.chosen} />
         </InspectorSection>
       }
-      aliasRecordId={sample.id}
       links={{ id: sample.id }}
       activity={{
         recordId: sample.id,

@@ -158,15 +158,8 @@ test('a record gains and loses an also-known-as name', async ({ page }) => {
   await page.goto(`/samples/${sample.id}`)
   await waitForHydration(page)
 
-  const addAnother = page.getByRole('button', { name: 'Add another name' })
-
-  await addAnother
-    .or(page.getByPlaceholder('Supplier code, old ID…'))
-    .first()
-    .waitFor()
-
-  if (await addAnother.isVisible()) await addAnother.click()
-
+  await page.getByRole('button', { name: 'More sample actions' }).click()
+  await page.getByRole('menuitem', { name: 'Add another name' }).click()
   await page.getByPlaceholder('Supplier code, old ID…').fill(alias)
   await page.keyboard.press('Enter')
   await expect.poll(stored).toHaveLength(1)

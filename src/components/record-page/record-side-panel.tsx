@@ -25,7 +25,7 @@ import type {
 } from '#/lib/record-activity'
 import { t } from '#/copy'
 
-import { RecordAliases } from './record-aliases'
+import { PageAliases } from './record-aliases'
 import { useRecordActivity } from './use-record-activity'
 import { SectionHeading } from '#/components/ui/section-heading'
 
@@ -35,6 +35,9 @@ export interface RecordProperty {
   value: React.ReactNode
   mono?: boolean
   wrap?: boolean
+
+  /** For a value drawn by a component, which can't be looked into. */
+  empty?: boolean
 }
 
 function isEmpty(value: React.ReactNode): boolean {
@@ -42,12 +45,14 @@ function isEmpty(value: React.ReactNode): boolean {
 }
 
 export function RecordProperties({
+  title = t('notebook.recordPage.properties'),
   items,
   tags,
   onAddTag,
   action,
   children,
 }: {
+  title?: string
   items: readonly RecordProperty[]
   tags?: readonly string[]
   onAddTag?: () => void
@@ -56,14 +61,12 @@ export function RecordProperties({
 
   children?: React.ReactNode
 }) {
-  const filled = items.filter((item) => !isEmpty(item.value))
-  const empty = items.filter((item) => isEmpty(item.value))
+  const blank = (item: RecordProperty) => item.empty ?? isEmpty(item.value)
+  const filled = items.filter((item) => !blank(item))
+  const empty = items.filter(blank)
 
   return (
-    <InspectorSection
-      title={t('notebook.recordPage.properties')}
-      action={action}
-    >
+    <InspectorSection title={title} action={action}>
       <PropertyList>
         {filled.map((item) => (
           <Property
@@ -326,13 +329,9 @@ export function RecordSide({
   label,
   links,
   activity,
-  aliasRecordId,
   children,
 }: {
   properties?: React.ReactNode
-
-  /** Other names, kept with the properties. */
-  aliasRecordId?: string
 
   /** Sections only this kind has (bookings this week, release checks...). */
   extra?: React.ReactNode
@@ -350,7 +349,7 @@ export function RecordSide({
   return (
     <>
       {properties}
-      {aliasRecordId ? <RecordAliases recordId={aliasRecordId} /> : null}
+      <PageAliases />
       {extra}
       {label}
       {links ? <RecordLinks {...links} /> : null}

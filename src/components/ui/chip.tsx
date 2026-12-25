@@ -10,7 +10,9 @@ const chipVariants = cva(
   {
     variants: {
       variant: {
-        remove: 'h-6 gap-1 rounded-md bg-surface pl-2 pr-0.5 text-label',
+        // A value someone typed, so a long one wraps instead of widening its panel.
+        remove:
+          'min-h-6 max-w-full gap-1 whitespace-normal wrap-anywhere rounded-md bg-surface pl-2 pr-0.5 text-label',
         toggle:
           'h-7 cursor-pointer gap-1.5 bg-surface px-2.5 text-label hover:bg-surface-hover max-md:h-9',
         nav: 'gap-1.5 hover:bg-surface-hover hover:text-fg',
@@ -89,7 +91,7 @@ export function Chip({
               type="button"
               aria-label={removeLabel}
               onClick={onRemove}
-              className="inline-flex size-[18px] cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-fg-muted hover:bg-surface-hover hover:text-fg"
+              className="inline-flex size-[18px] shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               <Icon name="x" size={10} />
             </button>

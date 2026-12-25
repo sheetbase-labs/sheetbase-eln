@@ -7,6 +7,7 @@ import type { TimelineEventWire } from '#/lib/sign-002'
 import { t } from '#/copy'
 import { AUDIT_DECISION_ICONS, AUDIT_OPERATION_ICONS } from './audit-icons'
 import type { AuditEvent } from './audit-trail'
+import { changeEventPhrase } from './history-phrases'
 import { entityLabel } from '#/lib/audit-history'
 
 const changeValueSchema = z
@@ -102,20 +103,30 @@ function sentence(value: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+const DECISION_TITLES = new Map([
+  ['approve', 'Approved'],
+  ['request_changes', 'Asked for changes'],
+  ['reject', 'Rejected'],
+])
+
 function friendlyTitle(event: TimelineEventWire): string {
+  if (event.type === 'submission') return 'Submitted for review'
+
+  if (event.type === 'decision')
+    return (
+      DECISION_TITLES.get(wireText(event.decision)) ?? sentence(event.title)
+    )
+
   if (event.type === 'change_event') {
+    const phrase = changeEventPhrase(event)
+
+    if (phrase) return phrase
+
     const entity =
       z.string().safeParse(event.eventType).data ?? event.title.split(' ')[0]
 
     const operation = wireText(event.operation)
     const done = PAST_TENSE.get(operation) ?? words(operation)
-
-    if (entity === 'record_link')
-      return sentence(
-        operation === 'delete' || operation === 'unlink'
-          ? 'unlinked a record'
-          : 'linked a record',
-      )
 
     const label = entityLabel(entity).toLowerCase()
     const article = /^[aeiou]/.test(label) ? 'an' : 'a'
@@ -174,7 +185,9 @@ function detailPhrase(event: TimelineEventWire): string {
     case 'submission':
       return ''
     case 'decision':
-      return words(wireText(event.decision))
+      return DECISION_TITLES.has(wireText(event.decision))
+        ? ''
+        : words(wireText(event.decision))
     case 'check': {
       const status = wireText(event.overallStatus)
 

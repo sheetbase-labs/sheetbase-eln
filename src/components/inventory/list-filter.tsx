@@ -14,8 +14,10 @@ import {
   PopoverTrigger,
 } from '#/components/ui/popover'
 import { t } from '#/copy'
+import { usePhone } from '#/lib/use-phone'
 import { countConditions, withoutNode } from '#/lib/search-filter'
 import { activeFilter } from '#/lib/list-filter'
+import { quickFields, withoutPills } from '#/lib/quick-filter'
 import { Toolbar } from '#/components/ui/toolbar'
 
 const FilterBuilder = lazy(() =>
@@ -126,16 +128,26 @@ export function ListFilterChips({
   filter: ListFilter
   popover: FilterPopover
 }) {
+  const phone = usePhone()
   const tree = filter.tree
 
-  if (!tree || countConditions(tree) === 0) return null
+  // What a menu above already says is not said again. Phones have no menus
+  // there, so every rule keeps its chip.
+  const rest = phone
+    ? tree
+    : withoutPills(
+        tree,
+        quickFields(filter.fields).map((field) => field.id),
+      )
+
+  if (!tree || !rest || countConditions(rest) === 0) return null
 
   return (
     <div role="group" aria-label={t('library.listFilter.chipsLabel')}>
       <Toolbar className="sheetbase-scope gap-2 max-md:flex-wrap">
         <Suspense fallback={null}>
           <FilterChips
-            node={tree}
+            node={rest}
             fields={filter.fields}
             onRemove={(id) =>
               filter.onChange(activeFilter(withoutNode(tree, id)))

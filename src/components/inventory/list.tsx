@@ -31,6 +31,7 @@ import {
   useFilterPopover,
 } from './list-filter'
 import type { ListFilter } from './list-filter'
+import { ListQuickFilters } from './list-quick-filters'
 import { ArrangeMenus, SortMenu } from './list-arrange'
 import type { ListArrange } from './list-arrange'
 import type { RowData } from '@tanstack/react-table'
@@ -514,6 +515,7 @@ export function ListToolbar<T extends RowData>({
     <>
       <span ref={setAnchor} hidden />
       {slot ? createPortal(controls, slot) : <Toolbar>{controls}</Toolbar>}
+      {filter ? <ListQuickFilters filter={filter} popover={popover} /> : null}
       {filter ? <ListFilterChips filter={filter} popover={popover} /> : null}
     </>
   )

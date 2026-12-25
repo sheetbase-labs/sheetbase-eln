@@ -32,6 +32,7 @@ export function FilterMenu({
   anyLabel = 'any',
   text,
   phoneIcon,
+  more,
   className,
 }: {
   label: string
@@ -43,6 +44,8 @@ export function FilterMenu({
   text?: string
   /** On a phone, show this icon alone, as Sort and Group do beside it. */
   phoneIcon?: IconName
+  /** A last item for choices that did not fit in the menu. */
+  more?: { label: string; onSelect: () => void }
   className?: string
 }) {
   const options = rawOptions.map((o) =>
@@ -98,6 +101,11 @@ export function FilterMenu({
             {o.label}
           </DropdownMenuItem>
         ))}
+        {more ? (
+          <DropdownMenuItem className="pl-[30px]" onClick={more.onSelect}>
+            {more.label}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

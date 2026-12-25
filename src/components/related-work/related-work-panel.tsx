@@ -38,13 +38,17 @@ export type RelatedWorkRow = Omit<RelatedWorkItem, 'destination'> & {
 export function RelatedWorkList({
   items,
   typeInMeta = false,
+  limit,
 }: {
   items: RelatedWorkRow[]
 
   typeInMeta?: boolean
+
+  /** Show this many, with a button for the rest. */
+  limit?: number
 }) {
   return (
-    <RowList>
+    <RowList limit={limit}>
       {items.map((item) => (
         <RecordLink
           key={`${item.kind}:${item.id}`}

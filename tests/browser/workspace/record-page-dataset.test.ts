@@ -35,7 +35,7 @@ test('says the dataset once, with Analyse first and the rest under ⋯', async (
 
 test('opens on the first rows and the checks', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'First rows' })).toBeVisible()
-  await expect(page.getByText('5 of 84')).toBeVisible()
+  await expect(page.getByText('10 of 84')).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'Vessel' })).toBeVisible()
 
   await expect(page.getByRole('heading', { name: 'Checks' })).toBeVisible()
@@ -51,6 +51,7 @@ test('keeps where it came from in the side panel and History at the end', async 
 
   await expect(side.getByRole('heading', { name: 'Properties' })).toBeVisible()
   await expect(side.getByText('EXP-0140')).toBeVisible()
+  await expect(side.getByRole('heading', { name: 'Links' })).toBeVisible()
 
   const tabs = page.locator('[data-record-page] [data-page-tabs] a')
 

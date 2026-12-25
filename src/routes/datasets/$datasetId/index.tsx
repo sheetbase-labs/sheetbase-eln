@@ -4,8 +4,6 @@ import { t } from '#/copy'
 import { Muted } from '#/components/ui/layout'
 import { useDatasetSummaries } from '#/components/datasets/datasets-data'
 import type { DatasetListRow } from '#/components/datasets/datasets-data'
-import { RelationshipPanel } from '#/components/knowledge/relationship-panel'
-import { RecordLineageSection } from '#/components/knowledge/record-lineage-section'
 import { SimilarWorkPanel } from '#/components/search/similar-work-panel'
 
 import { DatasetIntendedUse } from '#/components/datasets/dataset-intended-use'
@@ -59,8 +57,6 @@ function DatasetOverviewPanel({
       <DatasetFirstRows dataset={dataset} />
       <DatasetChecks dataset={dataset} />
       <DatasetIntendedUse datasetId={dataset.uuid} canChange={canChangeUse} />
-      <RelationshipPanel recordId={dataset.uuid} />
-      <RecordLineageSection recordId={dataset.uuid} />
       <SimilarWorkPanel
         workspaceId={workspaceId}
         objectType="dataset"

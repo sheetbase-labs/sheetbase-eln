@@ -7,6 +7,7 @@ import {
   RecordProperties,
   RecordSide,
 } from '#/components/record-page/record-side-panel'
+import { RecordLinksSection } from '#/components/knowledge/record-links-section'
 import { Button } from '#/components/ui/button'
 import { ObjectLink } from '#/components/ui/object-link'
 import { toast } from '#/components/ui/sonner'
@@ -78,7 +79,7 @@ export function DatasetSidePanel({
           ]}
         />
       }
-      links={{ kind: 'dataset', id: dataset.uuid }}
+      extra={<RecordLinksSection recordId={dataset.uuid} limit={8} />}
     />
   )
 }

@@ -98,7 +98,7 @@ export function ListHeader({
           <div
             data-list-actions
             className={cn(
-              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap md:order-3 md:pb-1',
+              'flex shrink-0 flex-wrap items-center gap-2 max-md:flex-nowrap md:order-2 md:ml-auto md:pb-1',
 
               'max-md:has-[>p]:basis-full max-md:has-[>p]:shrink',
               'max-md:[&_[data-slot=button]:not([data-variant=primary]):not([data-main]):not([data-size^=icon])]:hidden',
@@ -111,7 +111,7 @@ export function ListHeader({
       </div>
       <PhoneTabsWidth value={DEFAULT_PHONE_TABS_WIDTH}>
         {tabs ? (
-          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:order-1 md:mx-0 md:min-w-0 md:flex-[1_1_auto] md:px-0">
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:order-1 md:mx-0 md:min-w-[22rem] md:flex-[1_1_0%] md:px-0">
             {tabs}
           </div>
         ) : (
@@ -121,7 +121,7 @@ export function ListHeader({
       {tabs || actions ? (
         <div
           data-list-toolbar-slot
-          className="flex items-center gap-1 empty:hidden max-md:hidden md:order-2 md:pb-1"
+          className="flex items-center gap-1 empty:hidden max-md:hidden md:order-3 md:pb-1"
         />
       ) : null}
     </header>
@@ -382,7 +382,9 @@ export function ListToolbar<T extends RowData>({
         role="search"
         className={cn(
           'relative min-w-0 flex-1 max-md:min-w-[10rem]',
-          slot ? 'md:w-[220px] md:flex-none' : 'md:w-[280px] md:flex-none',
+          slot
+            ? 'md:w-[200px] md:min-w-[8rem] md:flex-[0_1_auto]'
+            : 'md:w-[280px] md:flex-none',
         )}
         onSubmit={(e) => e.preventDefault()}
       >

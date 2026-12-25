@@ -90,7 +90,6 @@ export const ChatList: Story = {
       <AgentHistory
         workspaceId={WORKSPACE_ID}
         activeId="00000000-0000-4000-8000-0000000000a2"
-        onNewChat={() => undefined}
         onDeleted={() => undefined}
       />
     </div>

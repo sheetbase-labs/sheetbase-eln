@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { Icon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -40,12 +39,10 @@ import { SectionHeading } from '#/components/ui/section-heading'
 export function AgentHistory({
   workspaceId,
   activeId,
-  onNewChat,
   onDeleted,
 }: {
   workspaceId: string
   activeId: string | null
-  onNewChat: () => void
   onDeleted: (id: string) => void
 }) {
   const queryClient = useQueryClient()
@@ -92,10 +89,6 @@ export function AgentHistory({
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="agent-history">
       <div className="flex flex-col gap-2 p-3">
-        <Button variant="secondary" onClick={onNewChat} className="w-full">
-          <Icon name="squarePen" size={14} />
-          {t('features.assistantConversations.page.newChat')}
-        </Button>
         <Input
           type="search"
           value={search}

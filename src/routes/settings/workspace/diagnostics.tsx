@@ -220,8 +220,9 @@ function Diagnostics() {
             </Status>
           ) : null}
           <span>
-            {t('settings.diagnostics.checksRunLive')}
-            {help?.release.validation.label ?? 'running here'}
+            {t('settings.diagnostics.checksRunLive', {
+              build: help?.release.validation.label ?? 'running here',
+            })}
           </span>
         </span>
       </SettingsHeader>
@@ -232,7 +233,7 @@ function Diagnostics() {
             aria-busy={running || undefined}
             className="rounded-md border border-border"
           >
-            <ul className="m-0 list-none p-0">
+            <ul data-full-width className="m-0 list-none p-0">
               {checks.map((c, i) => (
                 <CheckRow
                   key={c.key}
@@ -542,7 +543,11 @@ function buildChecks(
       detail:
         d.migration.expected === 'untracked'
           ? t('settings.diagnostics.buildReportSchema')
-          : t('settings.diagnostics.releaseSchema'),
+          : d.migration.status === 'compatible'
+            ? t('settings.diagnostics.releaseSchema')
+            : d.migration.status === 'incompatible'
+              ? t('settings.diagnostics.otherSchema')
+              : t('settings.diagnostics.uncheckedSchema'),
       lastRunAt: d.migration.status === 'not_checked' ? null : d.checkedAt,
       lastRunKind: 'checked',
     },
@@ -634,7 +639,10 @@ function buildChecks(
     },
   ]
 
-  if (healthTone === 'warn' && checks[0]) checks[0].status = 'Degraded'
+  if (healthTone === 'warn' && checks[0]?.tone === 'ok') {
+    checks[0].status = 'Degraded'
+    checks[0].tone = 'warn'
+  }
 
   return checks
 }

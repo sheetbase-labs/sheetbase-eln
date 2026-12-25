@@ -24,7 +24,6 @@ import { Icon } from '#/components/icons'
 import { EmptyState } from '#/components/ui/empty-state'
 import { Notice } from '#/components/ui/alert'
 import { SettingsHeader } from '#/components/settings/settings-page'
-import { Tabs } from '#/components/ui/tabs'
 import { SectionLayout } from '#/components/ui/layout'
 import {
   DropdownMenu,
@@ -98,17 +97,6 @@ function SettingsLayout() {
   const places = settingsPlaces.filter((p) => nav[p.key].length > 0)
   const sections = nav[place]
 
-  const clusters = sections.reduce<
-    { title: string | undefined; items: SettingsNavItem[] }[]
-  >((groups, i) => {
-    const last = groups.at(-1)
-
-    if (last && last.title === i.cluster) last.items.push(i)
-    else groups.push({ title: i.cluster, items: [i] })
-
-    return groups
-  }, [])
-
   const allowed = !current || canOpenSettingsItem(current, role, access)
 
   const viewOnly =
@@ -154,43 +142,63 @@ function SettingsLayout() {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <Tabs
-        mode="url"
-        label={t('settings.page.settingsAria')}
-        className="shrink-0 border-b border-border px-4 md:px-6"
-        value={place}
-        items={places.map((p) => ({
-          key: p.key,
-          label: p.label,
-
-          link: (
-            nav[p.key].find((i) => String(i.link.to).startsWith('/settings')) ??
-            nav[p.key][0]
-          ).link,
-        }))}
-      />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
         <nav
           aria-label={t('settings.page.settingsSections')}
           className="hidden w-[220px] shrink-0 flex-col gap-px overflow-y-auto border-r border-border-subtle px-2 py-3 lg:flex"
         >
-          {sections.map((i, n) => (
-            <div key={i.label} className="contents">
-              {i.cluster && i.cluster !== sections[n - 1]?.cluster ? (
-                <div
-                  className={cn(
-                    'px-2.5 pb-1.5 text-caption font-medium text-fg-muted',
-                    n === 0
-                      ? 'pt-1'
-                      : 'mt-2 border-t border-border-subtle pt-3',
-                  )}
-                >
-                  {i.cluster}
-                </div>
-              ) : null}
-              {item(i)}
-            </div>
-          ))}
+          {places.map((p) => {
+            const open = p.key === place
+
+            const first =
+              nav[p.key].find((i) =>
+                String(i.link.to).startsWith('/settings'),
+              ) ?? nav[p.key][0]
+
+            return (
+              <div
+                key={p.key}
+                role="group"
+                aria-label={p.label}
+                className="contents"
+              >
+                {open ? (
+                  <div
+                    className={cn(
+                      'flex h-[22px] items-center gap-1 px-2.5 text-label font-medium text-fg-muted',
+                      p.key !== places[0]?.key && 'mt-2',
+                    )}
+                  >
+                    {p.label}
+                    <Icon name="chevronDown" size={12} />
+                  </div>
+                ) : (
+                  <Link
+                    {...first.link}
+                    className={cn(
+                      'flex h-[22px] items-center gap-1 rounded-md px-2.5 text-label font-medium text-fg-muted no-underline hover:bg-surface-hover hover:text-fg hover:no-underline',
+                      p.key !== places[0]?.key && 'mt-2',
+                    )}
+                  >
+                    {p.label}
+                    <Icon name="chevronRight" size={12} />
+                  </Link>
+                )}
+                {open
+                  ? sections.map((i, n) => (
+                      <div key={i.label} className="contents">
+                        {i.cluster && i.cluster !== sections[n - 1]?.cluster ? (
+                          <div className="px-2.5 pt-2 pb-0.5 text-caption text-fg-faint">
+                            {i.cluster}
+                          </div>
+                        ) : null}
+                        {item(i)}
+                      </div>
+                    ))
+                  : null}
+              </div>
+            )
+          })}
         </nav>
         <div className="shrink-0 border-b border-border-subtle px-4 py-2 md:px-6 lg:hidden">
           <DropdownMenu open={pickerOpen} onOpenChange={setPickerOpen}>
@@ -207,7 +215,7 @@ function SettingsLayout() {
                   <Icon name={current.icon} size={15} className="shrink-0" />
                 ) : null}
                 <span className="truncate">
-                  {sections.find((i) => i.match(pathname))?.label ??
+                  {nav[place].find((i) => i.match(pathname))?.label ??
                     t('settings.page.settingsSections')}
                 </span>
               </span>
@@ -217,12 +225,10 @@ function SettingsLayout() {
               align="start"
               className="max-h-[70dvh] w-(--anchor-width) min-w-[240px] overflow-y-auto"
             >
-              {clusters.map((group) => (
-                <DropdownMenuGroup key={group.title}>
-                  {group.title ? (
-                    <DropdownMenuLabel>{group.title}</DropdownMenuLabel>
-                  ) : null}
-                  {group.items.map((i) => (
+              {places.map((p) => (
+                <DropdownMenuGroup key={p.key}>
+                  <DropdownMenuLabel>{p.label}</DropdownMenuLabel>
+                  {nav[p.key].map((i) => (
                     <DropdownMenuLinkItem
                       key={i.label}
                       render={<Link {...i.link} />}

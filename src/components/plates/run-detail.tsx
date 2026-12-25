@@ -362,6 +362,7 @@ export function RunDetail({
       ]}
       title={data.name}
       identifier={reference}
+      detailsInPhoneMenu
       status={{
         tone: qcTone(data.status === 'draft' ? null : data.qc_status),
         label: qualityLabel(data),

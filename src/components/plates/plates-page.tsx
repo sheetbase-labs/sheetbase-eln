@@ -130,12 +130,11 @@ export function PlatesPage({
                 label: t('plates.tabs.runs'),
                 count: runs.isPending ? undefined : all.length,
               },
-              { key: 'potency', label: t('plates.tabs.potency'), end: true },
-              { key: 'quality', label: t('plates.tabs.quality'), end: true },
+              { key: 'potency', label: t('plates.tabs.potency') },
+              { key: 'quality', label: t('plates.tabs.quality') },
               {
                 key: 'worklists',
                 label: t('plates.tabs.worklists'),
-                end: true,
                 count: worklists.isPending
                   ? undefined
                   : (worklists.data ?? []).length,

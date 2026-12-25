@@ -171,7 +171,7 @@ export function LotDetailsTab({
         aria-label={t('library.materials.lot.release')}
         className="max-w-xl"
       >
-        <SectionHeading level="small" className="mb-1.5">
+        <SectionHeading className="mb-1.5">
           {t('library.materials.lot.release')}
         </SectionHeading>
         <DescriptionList
@@ -184,7 +184,7 @@ export function LotDetailsTab({
       </section>
       {madeFrom && madeFrom.length > 0 ? (
         <section aria-label={t('library.materials.solution.madeFrom')}>
-          <SectionHeading level="small" className="mb-1.5">
+          <SectionHeading className="mb-1.5">
             {t('library.materials.solution.madeFrom')}
           </SectionHeading>
           <TableBox className="shrink-0">
@@ -298,7 +298,7 @@ export function LotUsedTab({
     <>
       {preparedWith && preparedWith.length > 0 ? (
         <section aria-label={t('library.materials.solution.preparedWith')}>
-          <SectionHeading level="small" className="mb-1.5">
+          <SectionHeading className="mb-1.5">
             {t('library.materials.solution.preparedWith')}
           </SectionHeading>
           <TableBox className="shrink-0">

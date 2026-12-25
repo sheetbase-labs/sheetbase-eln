@@ -31,6 +31,10 @@ import { useRecentViewTracking } from '#/lib/recents'
 import { signInRedirect } from '#/lib/sign-in-redirect'
 import { t } from '#/copy'
 import { statusLabel, statusTone } from './-project-status'
+import { ProjectElnMenuItems } from './-project-eln-menu'
+import { ElnImportDialog } from '#/components/projects/eln-import-dialog'
+import { useHasCapability } from '#/lib/use-capability'
+import { useState } from 'react'
 import { projectFacts } from './-project-facts'
 import { ProjectSidePanel } from './-project-side'
 
@@ -57,6 +61,8 @@ function ProjectLayout() {
   const { projectId } = Route.useParams()
   const { project, query } = useProjectSummary(projectId)
   const matchRoute = useMatchRoute()
+  const [importOpen, setImportOpen] = useState(false)
+  const canWrite = useHasCapability('record.create')
 
   useRecentViewTracking('project', query.isSuccess ? project?.id : null)
 
@@ -98,6 +104,23 @@ function ProjectLayout() {
         status: project.status,
       })}
       actions={<ProjectActions projectId={project.id} live={live} />}
+      more={
+        live ? (
+          <ProjectElnMenuItems
+            projectId={project.id}
+            experimentCount={project.experimentCount}
+            canImport={canWrite}
+            onImport={() => setImportOpen(true)}
+          />
+        ) : null
+      }
+      overlays={
+        <ElnImportDialog
+          projectId={project.id}
+          open={importOpen}
+          onOpenChange={setImportOpen}
+        />
+      }
       tabs={projectTabs({
         params,
         milestones: milestoneCount(milestonesQuery.data),

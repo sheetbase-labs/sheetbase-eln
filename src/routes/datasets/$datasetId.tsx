@@ -592,7 +592,6 @@ function DatasetActions({
             {t('data.datasetPage.statistics')}
           </Button>
           <Button
-            variant="primary"
             nativeButton={false}
             render={
               <Link

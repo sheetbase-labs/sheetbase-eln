@@ -7,7 +7,6 @@ import type {
   InstrumentRow,
 } from '#/components/instruments/instruments-data'
 import type { RecordFact } from '#/components/record-page/record-page'
-import { Status } from '#/components/ui/status'
 import { formatDate } from '#/lib/format-date'
 import { t } from '#/copy'
 
@@ -27,13 +26,9 @@ export function instrumentFacts({
   return [
     {
       label: t('library.instruments.record.calibration'),
-      value: latest ? (
-        <Status tone={status.tone}>
-          {status.label} · {formatInstrumentDay(latest.dueAt)}
-        </Status>
-      ) : (
-        t('library.instruments.record.notRecorded')
-      ),
+      value: latest
+        ? `${status.label} · ${formatInstrumentDay(latest.dueAt)}`
+        : t('library.instruments.record.notRecorded'),
     },
     {
       label: t('library.instruments.record.lastData'),
@@ -44,10 +39,6 @@ export function instrumentFacts({
     {
       label: t('library.instruments.record.ownerFact'),
       value: instrument.ownerId ? userLabel(instrument.ownerId) : '—',
-    },
-    {
-      label: t('library.instruments.record.locationFact'),
-      value: instrument.location ?? '—',
     },
   ]
 }

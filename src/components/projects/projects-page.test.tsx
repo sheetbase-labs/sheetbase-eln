@@ -370,10 +370,9 @@ describe('ProjectsPage', () => {
     })
     const table = screen.getByRole('table', { name: 'Projects' })
 
-    const band = within(table).getByText(
-      (_, element) =>
-        element?.tagName === 'SPAN' && element.textContent === 'Tech transfer2',
-    )
+    const band = within(table).getByRole('button', {
+      name: /Tech transfer\s*2/,
+    })
 
     expect(band).toBeTruthy()
   })

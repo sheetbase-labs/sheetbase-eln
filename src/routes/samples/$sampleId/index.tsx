@@ -9,7 +9,9 @@ import {
 } from '#/lib/samples'
 import type { SampleRecord } from '#/lib/samples'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { Muted } from '#/components/ui/layout'
 import { useUserNames } from '#/lib/user-names'
+import { t } from '#/copy'
 
 import { sampleEventsQueryKey } from '#/routes/samples/-sample-keys'
 import { useSampleRecord } from '../-sample-record'
@@ -68,6 +70,13 @@ function SampleBody({ sample }: { sample: SampleRecord }) {
       />
 
       <DerivedSamplesSection derived={derived.data} sampleId={sample.id} />
+
+      {events.isSuccess &&
+      derived.isSuccess &&
+      withdrawals.length === 0 &&
+      !derived.data?.length ? (
+        <Muted>{t('library.samples.summary.nothingYet')}</Muted>
+      ) : null}
     </div>
   )
 }

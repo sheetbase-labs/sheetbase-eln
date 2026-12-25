@@ -262,6 +262,11 @@ test('Inbox arrows, J/K, X selection, filter and Enter open actual items', async
   await expect(
     page.getByRole('button', { name: 'All types', exact: true }),
   ).toBeFocused()
+  // Enter on a filter presses that filter; moving goes back to the items.
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/inbox(?:\?|$)/)
+  await page.keyboard.press('ArrowDown')
+  await expect(second).toHaveAttribute('aria-current', 'true')
   await page.keyboard.press('Enter')
   await expect(page).not.toHaveURL(/\/inbox(?:\?|$)/)
 })

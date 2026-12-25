@@ -54,6 +54,22 @@ describe('listShortcuts (SHELL-03.3)', () => {
     expect(definitions.every((d) => d.scope === 'list')).toBe(true)
   })
 
+  it('takes the keyboard back from a button when the list moves', () => {
+    const button = document.body.appendChild(document.createElement('button'))
+    button.focus()
+
+    const next = vi.fn()
+
+    byId(
+      listShortcuts({ next, previous: vi.fn() }),
+      'list-next-previous',
+    ).handler?.(event('j').keyboardEvent)
+
+    expect(next).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(document.body)
+    button.remove()
+  })
+
   it('dispatches a two-direction row by key', () => {
     const definitions = listShortcuts(handlers)
     byId(definitions, 'list-move').handler?.(event('ArrowUp').keyboardEvent)

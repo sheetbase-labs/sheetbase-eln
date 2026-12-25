@@ -321,13 +321,15 @@ function RunningStep({
 
   // The step shows done at once; if the server refuses, it goes back and the
   // reason is shown.
+  // The number is read when the button is pressed: by the time the server
+  // answers, the card has moved on to the next step.
   const markDone = useMutation({
-    mutationFn: () =>
+    mutationFn: (input: { blockId: string; number: string }) =>
       notebookDataClient.rpc('set_step_done', {
-        p_block_id: step.blockId,
+        p_block_id: input.blockId,
         p_done: true,
       }),
-    onMutate: async () => {
+    onMutate: async (input) => {
       await queryClient.cancelQueries({
         queryKey: notebookQueryKeys.blocks(recordId),
       })
@@ -335,16 +337,14 @@ function RunningStep({
       return guessStepDone(
         queryClient,
         notebookQueryKeys.blocks(recordId),
-        step.blockId,
+        input.blockId,
         true,
       )
     },
-    onSuccess: () => {
+    onSuccess: (_data, input) => {
       void refresh()
       toast.success(
-        t('notebook.currentStep.stepDone', {
-          number: String(step.partStepIndex ?? step.stepNumber ?? step.index),
-        }),
+        t('notebook.currentStep.stepDone', { number: input.number }),
       )
     },
     onError: (error, _input, guessed) => {
@@ -395,7 +395,14 @@ function RunningStep({
             <Button
               variant={forwardVariant}
               disabled={markDone.isPending}
-              onClick={() => markDone.mutate()}
+              onClick={() =>
+                markDone.mutate({
+                  blockId: step.blockId,
+                  number: String(
+                    step.partStepIndex ?? step.stepNumber ?? step.index,
+                  ),
+                })
+              }
               icon="check"
             >
               {t('notebook.currentStep.markDone')}

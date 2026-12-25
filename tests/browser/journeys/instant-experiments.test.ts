@@ -224,6 +224,13 @@ test('INSTANT-EXP04 marking a step done moves on at once, and a refusal puts it 
     await expect
       .poll(async () => (await card.textContent()) ?? '')
       .not.toBe(position)
+
+    // The toast names the step that was ticked, not the one the card moved on to.
+    const ticked = /Step (\d+) of/.exec(position)?.[1]
+    expect(ticked).toBeTruthy()
+    await expect(
+      page.locator('[data-sonner-toast]', { hasText: `Step ${ticked} done` }),
+    ).toBeVisible()
   } finally {
     await withAdminDb(async (db) => {
       for (const row of before.rows)

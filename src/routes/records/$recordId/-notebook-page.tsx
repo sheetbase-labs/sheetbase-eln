@@ -1642,6 +1642,11 @@ function RecordSubmitButton({
     <ConnectionRequired
       online={online}
       reason={CONNECTION_REQUIRED_REASONS.submit}
+      // Beside a Start or Finish button a phone has no room for it, so it is
+      // in the actions menu there.
+      className={
+        embedded && variant === 'secondary' ? 'max-md:hidden' : undefined
+      }
     >
       {({ disabled, describedBy }) => (
         <Button
@@ -1901,7 +1906,26 @@ export function StickyRecordHeader(
   const submitRecord = useSubmitRecord(record, () => setSubmitOpen(true))
 
   const fromPlugins = usePluginRecordActions()
-  const recordActions = [...recordHeaderActions(model), ...fromPlugins]
+
+  const submitInMenu: RecordAction[] =
+    embedded && showSubmit && online && submitVariant === 'secondary'
+      ? [
+          {
+            id: 'submit',
+            label: t('projects.lifecycle.submitForReview'),
+            icon: 'check',
+            onSelect: submitRecord,
+            phoneOnly: true,
+          },
+        ]
+      : []
+
+  const recordActions = [
+    ...submitInMenu,
+    ...recordHeaderActions(model),
+    ...fromPlugins,
+  ]
+
   const offered = useOfferRecordActions(recordActions, embedded)
 
   return (

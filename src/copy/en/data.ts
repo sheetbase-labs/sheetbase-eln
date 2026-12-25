@@ -2942,6 +2942,7 @@ export const data = {
     sourcesChanged: 'Sources changed',
     upDate: 'Up to date',
     savedVersion: 'Saved version',
+    chartTab: 'Chart',
     updated: 'Updated {slice}',
     reRun: 'Re-run',
     reRunningCurrentData: 'Re-running on the current data',

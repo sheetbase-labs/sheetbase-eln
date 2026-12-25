@@ -303,6 +303,27 @@ const ANALYSIS_TABS = ['data', 'diagnostics', 'versions'] as const
 
 type Tab = (typeof ANALYSIS_TABS)[number]
 
+export type AnalysisTab = Tab
+
+export function analysisTabItems(
+  rowCount: number,
+  version: number,
+): { key: Tab; label: string; count?: number }[] {
+  return [
+    { key: 'data', label: t('data.analysisDocument.data'), count: rowCount },
+    { key: 'diagnostics', label: t('data.analysisDocument.diagnostics') },
+    {
+      key: 'versions',
+      label: t('data.analysisDocument.versions'),
+      count: version,
+    },
+  ]
+}
+
+export function isAnalysisTab(value: string): value is Tab {
+  return z.enum(ANALYSIS_TABS).safeParse(value).success
+}
+
 export function AnalysisTabs({
   charts,
   dataset,
@@ -327,6 +348,57 @@ export function AnalysisTabs({
 }) {
   const [tab, setTab] = useState<Tab>('data')
 
+  return (
+    <div className="flex min-w-0 flex-col">
+      <Tabs
+        mode="state"
+        label={t('data.analysisDocument.analysisDetail')}
+        value={tab}
+        onValueChange={(next) => {
+          if (isAnalysisTab(next)) setTab(next)
+        }}
+        items={analysisTabItems(dataset?.rows.length ?? 0, version)}
+      />
+      <AnalysisPanel
+        tab={tab}
+        charts={charts}
+        dataset={dataset}
+        diagnostics={diagnostics}
+        version={version}
+        updatedAt={updatedAt}
+        earlier={earlier}
+        savedCharts={savedCharts}
+        onRestore={onRestore}
+      />
+    </div>
+  )
+}
+
+/** The body of one of the analysis tabs: data, diagnostics or versions. */
+export function AnalysisPanel({
+  tab,
+  charts,
+  dataset,
+  diagnostics,
+  version,
+  updatedAt,
+  earlier = [],
+  savedCharts = charts,
+  onRestore,
+}: {
+  tab: Tab
+  charts: readonly ChartSpec[]
+  dataset: ResolvedDataset | null
+  diagnostics: React.ReactNode
+  version: number
+  updatedAt: string
+
+  earlier?: readonly AnalysisVersionWire[]
+
+  savedCharts?: readonly ChartSpec[]
+
+  onRestore?: (charts: ChartSpec[]) => void
+}) {
   const used = useMemo(
     () => new Set(charts.flatMap((c) => usedFieldIds(c))),
     [charts],
@@ -352,135 +424,103 @@ export function AnalysisTabs({
   }
 
   return (
-    <div className="flex min-w-0 flex-col">
-      <Tabs
-        mode="state"
-        label={t('data.analysisDocument.analysisDetail')}
-        value={tab}
-        onValueChange={(next) => {
-          const chosen = z.enum(ANALYSIS_TABS).safeParse(next).data
-
-          if (chosen) setTab(chosen)
-        }}
-        items={[
-          {
-            key: 'data',
-            label: t('data.analysisDocument.data'),
-            count: rows.length,
-          },
-          { key: 'diagnostics', label: t('data.analysisDocument.diagnostics') },
-          {
-            key: 'versions',
-            label: t('data.analysisDocument.versions'),
-            count: version,
-          },
-        ]}
-      />
-      <div className="py-2">
-        {tab === 'data' ? (
-          rows.length === 0 ? (
-            <Muted>{t('data.analysisDocument.noRows')}</Muted>
-          ) : (
-            <TableBox className="max-h-[260px] overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {columns.map((c) => (
-                      <TableHead key={c.id}>{axisTitle(c)}</TableHead>
-                    ))}
-                    <TableHead>
-                      {t('data.analysisDocument.inCriteria')}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rowEntries.map(({ row, key }) => {
-                    const flag = flagFor(row)
-
-                    return (
-                      <TableRow
-                        key={key}
-                        className={cn(flag && 'text-fg-muted')}
-                      >
-                        {columns.map((c) => (
-                          <TableCell key={c.id}>
-                            {cellText(row[c.id])}
-                          </TableCell>
-                        ))}
-                        <TableCell className="whitespace-normal">
-                          {flag
-                            ? t('data.analysisDocument.excludedValueFlagged', {
-                                reason: flag.reason,
-                              })
-                            : t('data.analysisDocument.included')}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </TableBox>
-          )
-        ) : tab === 'diagnostics' ? (
-          diagnostics
+    <div className="py-2">
+      {tab === 'data' ? (
+        rows.length === 0 ? (
+          <Muted>{t('data.analysisDocument.noRows')}</Muted>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
-            <li className="flex flex-wrap items-center gap-2">
-              <Status tone="progress">
-                {t('data.analysisDocument.current')}
-              </Status>
-              <span>
-                {t('data.analysisDocument.versionSaved', {
-                  version,
-                  value: formatDate(updatedAt),
+          <TableBox className="max-h-[260px] overflow-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {columns.map((c) => (
+                    <TableHead key={c.id}>{axisTitle(c)}</TableHead>
+                  ))}
+                  <TableHead>{t('data.analysisDocument.inCriteria')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rowEntries.map(({ row, key }) => {
+                  const flag = flagFor(row)
+
+                  return (
+                    <TableRow key={key} className={cn(flag && 'text-fg-muted')}>
+                      {columns.map((c) => (
+                        <TableCell key={c.id}>{cellText(row[c.id])}</TableCell>
+                      ))}
+                      <TableCell className="whitespace-normal">
+                        {flag
+                          ? t('data.analysisDocument.excludedValueFlagged', {
+                              reason: flag.reason,
+                            })
+                          : t('data.analysisDocument.included')}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </TableBox>
+        )
+      ) : tab === 'diagnostics' ? (
+        diagnostics
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-label">
+          <li className="flex flex-wrap items-center gap-2">
+            <Status tone="progress">
+              {t('data.analysisDocument.current')}
+            </Status>
+            <span>
+              {t('data.analysisDocument.versionSaved', {
+                version,
+                value: formatDate(updatedAt),
+              })}
+            </span>
+            {earlier[0] ? (
+              <span className="text-fg-muted">
+                {describeAnalysisChange(earlier[0].charts, savedCharts)}
+              </span>
+            ) : null}
+          </li>
+          {earlier.map((entry, index) => (
+            <li
+              key={entry.version}
+              className="flex flex-wrap items-center gap-2 border-t border-border pt-1"
+            >
+              <span className="font-mono">
+                {t('data.analysisDocument.versionLabel', {
+                  version: entry.version,
                 })}
               </span>
-              {earlier[0] ? (
-                <span className="text-fg-muted">
-                  {describeAnalysisChange(earlier[0].charts, savedCharts)}
-                </span>
+              <span>
+                {t('data.analysisDocument.savedOn', {
+                  date: formatDate(entry.saved_at),
+                })}
+              </span>
+              <span className="text-fg-muted">
+                {describeAnalysisChange(
+                  earlier[index + 1]?.charts ?? null,
+                  entry.charts,
+                )}
+              </span>
+              {onRestore ? (
+                <button
+                  type="button"
+                  className="text-link underline"
+                  onClick={() => onRestore(entry.charts)}
+                >
+                  {t('data.analysisDocument.restoreNewVersion')}
+                </button>
               ) : null}
             </li>
-            {earlier.map((entry, index) => (
-              <li
-                key={entry.version}
-                className="flex flex-wrap items-center gap-2 border-t border-border pt-1"
-              >
-                <span className="font-mono">
-                  {t('data.analysisDocument.versionLabel', {
-                    version: entry.version,
-                  })}
-                </span>
-                <span>
-                  {t('data.analysisDocument.savedOn', {
-                    date: formatDate(entry.saved_at),
-                  })}
-                </span>
-                <span className="text-fg-muted">
-                  {describeAnalysisChange(
-                    earlier[index + 1]?.charts ?? null,
-                    entry.charts,
-                  )}
-                </span>
-                {onRestore ? (
-                  <button
-                    type="button"
-                    className="text-link underline"
-                    onClick={() => onRestore(entry.charts)}
-                  >
-                    {t('data.analysisDocument.restoreNewVersion')}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-            {earlier.length === 0 ? (
-              <li className="text-fg-muted">
-                {t('data.analysisDocument.earlierSavesYetEach')}
-              </li>
-            ) : null}
-          </ul>
-        )}
-      </div>
+          ))}
+          {earlier.length === 0 ? (
+            <li className="text-fg-muted">
+              {t('data.analysisDocument.earlierSavesYetEach')}
+            </li>
+          ) : null}
+        </ul>
+      )}
     </div>
   )
 }

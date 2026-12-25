@@ -12,19 +12,47 @@ import {
   listConnectorSecretNamesFn,
   setConnectorSecretFn,
 } from '#/lib/connector-secret-admin'
+import type { ConnectorSecretEntry } from '#/lib/connector-secret-admin'
+import { withStoredName } from '#/lib/connector-secret-names'
 import { t } from '#/copy'
+
+/** What the card calls on the server, so a test can stand in for it. */
+export interface ConnectorSecretApi {
+  list: (input: {
+    data: { workspaceId: string; connectorId: string }
+  }) => Promise<ConnectorSecretEntry[]>
+  set: (input: {
+    data: {
+      workspaceId: string
+      connectorId: string
+      secretName: string
+      value: string
+    }
+  }) => Promise<{ secretName: string; rotated: boolean }>
+  remove: (input: {
+    data: { workspaceId: string; connectorId: string; secretName: string }
+  }) => Promise<{ deleted: boolean }>
+}
+
+const SECRET_API: ConnectorSecretApi = {
+  list: listConnectorSecretNamesFn,
+  set: setConnectorSecretFn,
+  remove: deleteConnectorSecretFn,
+}
 
 export function ConnectorCredentialsCard({
   workspaceId,
   connectorId,
   requiredSecrets,
   canManage,
+  api = SECRET_API,
 }: {
   workspaceId: string
   connectorId: string
 
   requiredSecrets: readonly string[]
   canManage: boolean
+  api?: ConnectorSecretApi
 }) {
   const queryClient = useQueryClient()
   const [secretName, setSecretName] = useState('')
@@ -33,16 +61,19 @@ export function ConnectorCredentialsCard({
 
   const secretsQuery = useQuery({
     queryKey: ['connectors', connectorId, 'secret-names'],
-    queryFn: () =>
-      listConnectorSecretNamesFn({ data: { workspaceId, connectorId } }),
+    queryFn: () => api.list({ data: { workspaceId, connectorId } }),
   })
 
   const setMutation = useMutation({
     mutationFn: (input: { secretName: string; value: string }) =>
-      setConnectorSecretFn({ data: { workspaceId, connectorId, ...input } }),
-    onSuccess: () => {
+      api.set({ data: { workspaceId, connectorId, ...input } }),
+    onSuccess: (stored) => {
       setError(null)
       setValue('')
+      queryClient.setQueryData<ConnectorSecretEntry[]>(
+        ['connectors', connectorId, 'secret-names'],
+        (current) => withStoredName(current, stored.secretName),
+      )
       void queryClient.invalidateQueries({
         queryKey: ['connectors', connectorId, 'secret-names'],
       })
@@ -53,7 +84,7 @@ export function ConnectorCredentialsCard({
 
   const deleteMutation = useMutation({
     mutationFn: (name: string) =>
-      deleteConnectorSecretFn({
+      api.remove({
         data: { workspaceId, connectorId, secretName: name },
       }),
     onSuccess: () => {
@@ -113,7 +144,7 @@ export function ConnectorCredentialsCard({
             </Button>
           </div>
         ))}
-        {(secretsQuery.data ?? []).length === 0 && (
+        {(secretsQuery.data ?? []).length === 0 && !secretsQuery.isError && (
           <p className="m-0 px-3 py-2 text-label text-fg-muted">
             {t('settings.integrations.credentialsCard.credentialsStoredYet')}
           </p>
@@ -147,6 +178,22 @@ export function ConnectorCredentialsCard({
             : t('settings.integrations.credentialsCard.setAction')}
         </Button>
       </div>
+      {secretsQuery.isError && (
+        <Notice
+          tone="bad"
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void secretsQuery.refetch()}
+            >
+              {t('settings.integrations.credentialsCard.tryAgain')}
+            </Button>
+          }
+        >
+          {t('settings.integrations.credentialsCard.listFailed')}
+        </Notice>
+      )}
       {error && <Notice tone="bad">{error}</Notice>}
     </Section>
   )

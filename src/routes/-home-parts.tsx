@@ -730,6 +730,17 @@ export function HomeInspectorToday({
   onRetryActivity: () => void
   userId: string
 }): React.ReactElement {
+  // A section that settled with nothing in it costs a heading and a gap to say
+  // so. Those fold into one muted line under the sections that have content.
+  const attentionEmpty =
+    !attentionLoading &&
+    !attentionFailed &&
+    datasetIssues.length === 0 &&
+    materials.length === 0
+
+  const activityEmpty =
+    !activityLoading && !activityFailed && activity.length === 0
+
   return (
     <Inspector label={t('projects.home.sections.today')}>
       <TodaySection
@@ -739,22 +750,36 @@ export function HomeInspectorToday({
         failed={bookingsFailed}
         onRetry={onRetryBookings}
       />
-      <AttentionSection
-        datasetIssues={datasetIssues}
-        materials={materials}
-        timeZone={timeZone}
-        loading={attentionLoading}
-        failed={attentionFailed}
-        onRetry={onRetryAttention}
-      />
-      <ActivitySection
-        activity={activity}
-        userId={userId}
-        timeZone={timeZone}
-        loading={activityLoading}
-        failed={activityFailed}
-        onRetry={onRetryActivity}
-      />
+      {attentionEmpty ? null : (
+        <AttentionSection
+          datasetIssues={datasetIssues}
+          materials={materials}
+          timeZone={timeZone}
+          loading={attentionLoading}
+          failed={attentionFailed}
+          onRetry={onRetryAttention}
+        />
+      )}
+      {activityEmpty ? null : (
+        <ActivitySection
+          activity={activity}
+          userId={userId}
+          timeZone={timeZone}
+          loading={activityLoading}
+          failed={activityFailed}
+          onRetry={onRetryActivity}
+        />
+      )}
+      {attentionEmpty || activityEmpty ? (
+        <p className="m-0 text-label text-fg-muted">
+          {[
+            attentionEmpty ? t('projects.home.nothingNeedsAttention') : null,
+            activityEmpty ? t('projects.home.activity.none') : null,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </p>
+      ) : null}
     </Inspector>
   )
 }

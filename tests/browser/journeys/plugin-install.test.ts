@@ -313,7 +313,8 @@ test('PLUG-SIGN-01 an administrator adds a plugin from the catalogue after seein
 
     // The lab chooses to trust that signer. The same file now installs and
     // shows who signed it.
-    await page.getByRole('button', { name: 'Signers' }).click()
+    await page.getByRole('button', { name: 'More plugin options' }).click()
+    await page.getByRole('menuitem', { name: 'Signers' }).click()
 
     const signers = page.getByRole('dialog')
 
@@ -342,7 +343,8 @@ test('PLUG-SIGN-01 an administrator adds a plugin from the catalogue after seein
 
     // Removing the signer doesn't switch the plugin off or take it away: it
     // is marked.
-    await page.getByRole('button', { name: 'Signers' }).click()
+    await page.getByRole('button', { name: 'More plugin options' }).click()
+    await page.getByRole('menuitem', { name: 'Signers' }).click()
     await page
       .getByRole('dialog')
       .getByRole('listitem')

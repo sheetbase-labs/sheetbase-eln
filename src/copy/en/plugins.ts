@@ -5,7 +5,7 @@ export const plugins = {
     onlyAdminsBody:
       'Ask an owner or administrator of this workspace to add or change plugins.',
     add: 'Add a plugin',
-    moreLabel: 'Developer tools',
+    moreLabel: 'More plugin options',
     kit: 'Developer kit',
     loadError: 'The plugins could not be loaded.',
     emptyTitle: 'No plugins yet',

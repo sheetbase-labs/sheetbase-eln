@@ -1,3 +1,4 @@
+import { codeStepTitle } from '#/lib/pipelines/step-title'
 import { t } from '#/copy'
 import type { IconName } from '#/components/icons'
 import { PIPELINE_ACTIONS } from '#/lib/pipelines/actions'
@@ -130,15 +131,6 @@ export function actionLabel(operation: string): string {
   return ACTION_LABELS.get(operation) ?? pluginLabel(operation)
 }
 
-function firstLine(statement: string): string {
-  const line = statement
-    .split('\n')
-    .map((l) => l.trim())
-    .find((l) => l && !l.startsWith('import ') && !l.startsWith('#'))
-
-  return (line ?? '').slice(0, 80)
-}
-
 export function stepSummary(
   step: PipelineStep,
   context: {
@@ -154,7 +146,7 @@ export function stepSummary(
   switch (step.kind) {
     case 'sql':
     case 'python':
-      return firstLine(step.statement)
+      return codeStepTitle(step)
     case 'plugin':
       return step.plugin.operation
         ? pluginLabel(step.plugin.operation)

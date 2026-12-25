@@ -13,11 +13,7 @@ import {
   DialogContent,
   DialogHeader,
 } from '#/components/ui/dialog'
-import {
-  DescriptionList,
-  Inspector,
-  InspectorSection,
-} from '#/components/ui/layout'
+import { DescriptionList, InspectorSection } from '#/components/ui/layout'
 import { Icon } from '#/components/icons'
 import { TrialPanel } from '#/components/pipelines/trial-panel'
 import { formatNotebookDateTime } from '#/lib/notebook-data'
@@ -53,6 +49,7 @@ const MODE_LABEL: Record<PipelineStep['kind'], string> = {
   notify: t('data.stepList.modeNotify'),
 }
 
+/** The pipeline page's side panel: the picked step, the last try, the draft. */
 export function StepInspector() {
   const editor = usePipelineEditor()
   const { config, selected } = editor
@@ -67,15 +64,11 @@ export function StepInspector() {
   const step = index >= 0 ? config.steps[index] : undefined
 
   return (
-    <Inspector
-      label={t('data.stepList.inspectorLabel')}
-      width={300}
-      className="pb-scope gap-5"
-    >
+    <div className="pb-scope flex flex-col gap-5">
       {step ? <SelectedStep step={step} index={index} /> : null}
       <TryResult />
       <DraftSection />
-    </Inspector>
+    </div>
   )
 }
 

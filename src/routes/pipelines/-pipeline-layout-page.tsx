@@ -176,18 +176,6 @@ function TryDraftButton({
   )
 }
 
-function PipelineSidebarSlot({
-  model,
-  mode,
-}: {
-  model: PipelineLayoutModel
-  mode: string
-}) {
-  if (!model.onSteps || mode === 'simple') return null
-
-  return model.editor.advanced ? <VersionFileSidebar /> : <StepInspector />
-}
-
 function pipelineViewValues(
   model: PipelineLayoutModel,
   definition: PipelineDefinitionData,
@@ -268,53 +256,59 @@ function PipelineRecordView({
     startingTemplate,
   )
 
+  const onStepList = model.onSteps && mode !== 'simple'
+
   return (
     <PipelineEditorProvider value={editor}>
-      <div className="flex min-h-0 min-w-0 flex-1">
-        <RecordPage
-          recordId={null}
-          trail={[
-            {
-              label: t('data.pipelinePage.pipelines'),
-              link: { to: '/pipelines' },
-            },
-            { label: definition.display_id ?? definition.key, mono: true },
-          ]}
-          title={definition.name}
-          identifier={definition.display_id ?? definition.key}
-          status={pipelineStatus(current, draft)}
-          facts={pipelineFacts({ current, owner, mode })}
-          actionsOwnMenu
-          actions={
-            <PipelineActions
-              model={model}
-              definition={definition}
-              changed={changed}
-              canPublish={canPublish}
-              nextVersion={nextVersion}
-            />
-          }
-          stateLine={
-            <PipelineStateLine published={current?.lifecycle === 'published'} />
-          }
-          tabs={pipelineTabs({
-            params: { pipelineId: definition.id },
-            steps: editor.config?.steps.length,
-            runs: editor.runs.data?.length,
-          })}
-          overlays={
-            <PipelineOverlays
-              editor={editor}
-              run={model.run}
-              definition={definition}
-            />
-          }
-          fill
-        >
-          <Outlet />
-        </RecordPage>
-        <PipelineSidebarSlot model={model} mode={mode} />
-      </div>
+      <RecordPage
+        recordId={null}
+        trail={[
+          {
+            label: t('data.pipelinePage.pipelines'),
+            link: { to: '/pipelines' },
+          },
+          { label: definition.display_id ?? definition.key, mono: true },
+        ]}
+        title={definition.name}
+        identifier={definition.display_id ?? definition.key}
+        status={pipelineStatus(current, draft)}
+        facts={pipelineFacts({ current, owner, mode })}
+        actionsOwnMenu
+        actions={
+          <PipelineActions
+            model={model}
+            definition={definition}
+            changed={changed}
+            canPublish={canPublish}
+            nextVersion={nextVersion}
+          />
+        }
+        stateLine={
+          <PipelineStateLine published={current?.lifecycle === 'published'} />
+        }
+        tabs={pipelineTabs({
+          params: { pipelineId: definition.id },
+          steps: editor.config?.steps.length,
+          runs: editor.runs.data?.length,
+        })}
+        overlays={
+          <PipelineOverlays
+            editor={editor}
+            run={model.run}
+            definition={definition}
+          />
+        }
+        fill
+        side={
+          onStepList && editor.config && !editor.advanced ? (
+            <StepInspector />
+          ) : undefined
+        }
+        sideLabel={t('data.stepList.inspectorLabel')}
+      >
+        <Outlet />
+        {onStepList && editor.advanced ? <VersionFileSidebar /> : null}
+      </RecordPage>
     </PipelineEditorProvider>
   )
 }

@@ -147,7 +147,6 @@ export default function AgentPage({
     <AgentHistory
       workspaceId={workspaceId}
       activeId={activeId}
-      onNewChat={newChat}
       onDeleted={(id) => {
         chats.delete(`${workspaceId}:${id}`)
 

@@ -1,11 +1,7 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { normaliseFilterParam } from '#/lib/search-filter'
 import { useCallback } from 'react'
-import {
-  Outlet,
-  createFileRoute,
-  redirect,
-  useRouterState,
-} from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { InstrumentUsagePanel } from '#/components/facility/usage-report'
@@ -83,9 +79,7 @@ export const Route = createFileRoute('/instruments')({
 })
 
 function InstrumentsRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/instruments',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <InstrumentsList /> : <Outlet />
 }

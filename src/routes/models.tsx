@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { usePageCreate } from '#/components/shell/page-create'
 import { filterParamSchema } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
@@ -10,7 +11,6 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 
 import { Status } from '#/components/ui/status'
@@ -120,9 +120,7 @@ export const Route = createFileRoute('/models')({
 })
 
 function ModelsRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/models',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <ModelsList /> : <Outlet />
 }

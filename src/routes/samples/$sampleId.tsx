@@ -29,5 +29,7 @@ export const Route = createFileRoute('/samples/$sampleId')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(() => import('./-sample-page'), 'SampleLayout'),
 })

@@ -1,13 +1,9 @@
 import { useState } from 'react'
-import {
-  Link,
-  Outlet,
-  createFileRoute,
-  useRouterState,
-} from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { Button } from '#/components/ui/button'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
@@ -47,10 +43,7 @@ export const Route = createFileRoute('/settings/workspace/integrations')({
 const dataClient = createDataClient()
 
 function IntegrationsRoute() {
-  const isIndex = useRouterState({
-    select: (state) =>
-      state.location.pathname === '/settings/workspace/integrations',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <IntegrationsList /> : <Outlet />
 }

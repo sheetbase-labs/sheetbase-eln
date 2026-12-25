@@ -4,9 +4,9 @@ import {
   Outlet,
   createFileRoute,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { Icon } from '#/components/icons'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
@@ -50,11 +50,7 @@ export const Route = createFileRoute('/settings/workspace/plugins')({
 })
 
 function PluginsRoute() {
-  const isIndex = useRouterState({
-    select: (state) =>
-      state.location.pathname.replace(/\/$/, '') ===
-      '/settings/workspace/plugins',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <Plugins /> : <Outlet />
 }

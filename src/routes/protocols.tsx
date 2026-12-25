@@ -1,3 +1,4 @@
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { filterSearch } from '#/lib/list-filter'
 import type { FilterParam } from '#/lib/search-filter'
@@ -8,7 +9,6 @@ import {
   createFileRoute,
   redirect,
   useNavigate,
-  useRouterState,
 } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SortingState } from '@tanstack/react-table'
@@ -118,9 +118,7 @@ export const Route = createFileRoute('/protocols')({
 })
 
 function ProtocolsRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/protocols',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <ProtocolsList /> : <Outlet />
 }

@@ -26,6 +26,8 @@ export const Route = createFileRoute('/review/$revisionId')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-revision-page'),
     'ReviewWorkspaceRoute',

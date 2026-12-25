@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router'
 import { z } from 'zod'
 
+import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { filterParamSchema } from '#/lib/list-filter'
 import { ProjectsPage } from '#/components/projects/projects-page'
 import type {
@@ -151,9 +152,7 @@ export const Route = createFileRoute('/projects')({
 })
 
 function ProjectsRoute() {
-  const isIndex = useRouterState({
-    select: (state) => state.location.pathname === '/projects',
-  })
+  const isIndex = useSectionListShown()
 
   return isIndex ? <ProjectsIndexRoute /> : <Outlet />
 }

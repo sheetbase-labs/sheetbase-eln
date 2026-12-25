@@ -38,6 +38,8 @@ export const Route = createFileRoute('/sheets/$sheetId')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-sheet-page'),
     'ComposedSheetRoute',

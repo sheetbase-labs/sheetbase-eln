@@ -28,6 +28,8 @@ export const Route = createFileRoute('/requests')({
 
     return { context }
   },
+  // Already its own chunk: a second split shows an empty page while it loads.
+  codeSplitGroupings: [],
   component: lazyRouteComponent(
     () => import('./-requests-route'),
     'RequestsRoute',

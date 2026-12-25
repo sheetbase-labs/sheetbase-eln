@@ -436,6 +436,29 @@ export function toPackageReferenceLines(
   return lines.length ? lines : undefined
 }
 
+/**
+ * The figure writes a line's value after its label. A label that already says
+ * the value ("Target ≥ 80 %") is drawn as it was typed, not "Target ≥ 80 % 80".
+ */
+function withReferenceText(figure: FigureModel, spec: ChartSpec): FigureModel {
+  const refLines = figure.refLines.map((line) => {
+    const overlay = spec.overlays.references?.[Number(line.id.slice(4))]
+    const label = overlay && 'label' in overlay ? overlay.label?.trim() : ''
+
+    return label && namesValue(label, line.value)
+      ? { ...line, text: label }
+      : line
+  })
+
+  return { ...figure, refLines }
+}
+
+function namesValue(label: string, value: number): boolean {
+  return (label.match(/[-−]?\d[\d,]*(?:\.\d+)?(?:e[-+]?\d+)?/gi) ?? []).some(
+    (number) => Number(number.replace('−', '-').replaceAll(',', '')) === value,
+  )
+}
+
 export function buildPackageChartSpec(
   spec: ChartSpec,
   materialised: MaterialisedChart,
@@ -534,9 +557,10 @@ export function buildPackageFigure(
 
   if (!built) return null
 
-  const figure = materialised.firstSeriesLook
-    ? built
-    : withDistinctSeries(built)
+  const figure = withReferenceText(
+    materialised.firstSeriesLook ? built : withDistinctSeries(built),
+    spec,
+  )
 
   if (!pointLine)
     return relabelAxes(applyDisplayOptions(figure, spec), spec, materialised)

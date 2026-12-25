@@ -106,10 +106,13 @@ export function AnalysisPanelView({
   model,
   standalone,
   part,
+  pageActions = false,
 }: {
   model: AnalysisSession
   standalone?: boolean
   part: 'all' | 'setup' | 'results'
+  /** The page's header has Re-run, Save and Cite, so the form leaves them out. */
+  pageActions?: boolean
 }) {
   const {
     dataClient,
@@ -134,7 +137,8 @@ export function AnalysisPanelView({
     curveCharts,
   } = model
 
-  if (part === 'setup') return <AnalysisEditor model={model} />
+  if (part === 'setup')
+    return <AnalysisEditor model={model} pageActions={pageActions} />
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">

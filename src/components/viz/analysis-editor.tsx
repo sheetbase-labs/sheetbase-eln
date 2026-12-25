@@ -52,7 +52,14 @@ function AnalysisKindField({ model }: { model: AnalysisPanelModel }) {
   )
 }
 
-export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
+export function AnalysisEditor({
+  model,
+  pageActions = false,
+}: {
+  model: AnalysisPanelModel
+  /** The page's header has Re-run, Save and Cite, so the form leaves them out. */
+  pageActions?: boolean
+}) {
   const {
     datasets,
     selectedDatasetId,
@@ -61,14 +68,8 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
     draft,
     selectedDataset,
     updateDefinition,
-    runnable,
-    rowsQuery,
     setDraft,
-    validation,
-    saveMutation,
-    saveAndAddMutation,
     experiment,
-    setCiteOpen,
     staleDetail,
   } = model
 
@@ -122,61 +123,15 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
             className="w-full bg-surface"
           />
         </Field>
-        <Button
-          type="button"
-          size="sm"
-          disabled={!runnable}
-          onClick={() => rowsQuery.refetch()}
-        >
-          <Icon name="play" /> {t('data.analysisPanel.run')}
-        </Button>
-        {experiment ? (
-          <SaveAndAddButton
-            identifier={experiment.identifier}
-            ready={
-              Boolean(draft.definition) &&
-              validation.length === 0 &&
-              draft.name.trim() !== ''
-            }
-            pending={saveAndAddMutation.isPending}
-            onClick={() => saveAndAddMutation.mutate()}
-          />
-        ) : null}
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={
-            !draft.definition ||
-            validation.length > 0 ||
-            draft.name.trim() === '' ||
-            saveMutation.isPending
-          }
-          onClick={() => saveMutation.mutate()}
-        >
-          <Icon name="save" className="size-3.5" aria-hidden />{' '}
-          {draft.editingId
-            ? t('data.analysisPanel.update')
-            : t('common.actions.save')}
-        </Button>
-        {draft.editingId ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => setCiteOpen(true)}
-          >
-            {t('data.analysisPanel.citeNotebook')}
-          </Button>
-        ) : null}
-        {staleDetail ? (
+        {pageActions ? null : <AnalysisEditorActions model={model} />}
+        {staleDetail && !pageActions ? (
           <Badge variant="chg">
             <Icon name="warn" className="size-3" aria-hidden />
             {t('data.analysisPanel.staleSource')}
           </Badge>
         ) : null}
       </div>
-      {staleDetail ? (
+      {staleDetail && !pageActions ? (
         <p role="status" className="text-caption text-fg-muted">
           {staleDetail}
         </p>
@@ -190,5 +145,70 @@ export function AnalysisEditor({ model }: { model: AnalysisPanelModel }) {
         </p>
       ) : null}
     </div>
+  )
+}
+
+function AnalysisEditorActions({ model }: { model: AnalysisPanelModel }) {
+  const {
+    draft,
+    runnable,
+    rowsQuery,
+    validation,
+    saveMutation,
+    saveAndAddMutation,
+    experiment,
+    setCiteOpen,
+  } = model
+
+  return (
+    <>
+      <Button
+        type="button"
+        size="sm"
+        disabled={!runnable}
+        onClick={() => rowsQuery.refetch()}
+      >
+        <Icon name="play" /> {t('data.analysisPanel.run')}
+      </Button>
+      {experiment ? (
+        <SaveAndAddButton
+          identifier={experiment.identifier}
+          ready={
+            Boolean(draft.definition) &&
+            validation.length === 0 &&
+            draft.name.trim() !== ''
+          }
+          pending={saveAndAddMutation.isPending}
+          onClick={() => saveAndAddMutation.mutate()}
+        />
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        disabled={
+          !draft.definition ||
+          validation.length > 0 ||
+          draft.name.trim() === '' ||
+          saveMutation.isPending
+        }
+        onClick={() => saveMutation.mutate()}
+      >
+        <Icon name="save" className="size-3.5" aria-hidden />{' '}
+        {draft.editingId
+          ? t('data.analysisPanel.update')
+          : t('common.actions.save')}
+      </Button>
+      {draft.editingId ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          onClick={() => setCiteOpen(true)}
+        >
+          {t('data.analysisPanel.citeNotebook')}
+        </Button>
+      ) : null}
+    </>
   )
 }

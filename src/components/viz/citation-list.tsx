@@ -1,11 +1,8 @@
-import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 
 import { t } from '#/copy'
 import { Status } from '#/components/ui/status'
 import type { Tone } from '#/components/ui/status'
-import { RegistryGrid } from '#/components/inventory/registry-grid'
-import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import type { AnalysisViewCitation } from '#/lib/analysis-studio-data'
 import { formatDate } from '#/lib/format-date'
 
@@ -36,57 +33,36 @@ function citationState(citation: AnalysisViewCitation) {
   }
 }
 
-function CitationGrid({ citations }: { citations: AnalysisViewCitation[] }) {
-  const columns = useMemo<RegistryColumn<AnalysisViewCitation>[]>(
-    () => [
-      {
-        id: 'citing',
-        header: t('data.citationList.citingRecord'),
-        accessorFn: (citation) => `${citation.identifier} ${citation.title}`,
-        enableHiding: false,
-        cell: ({ row }) => (
-          <Link
-            to="/records/$recordId"
-            params={{ recordId: row.original.sourceRecordId }}
-            className="text-link"
-          >
-            <span className="mono">{row.original.identifier}</span>{' '}
-            {row.original.title}
-          </Link>
-        ),
-      },
-      {
-        id: 'state',
-        header: t('data.citationList.state'),
-        accessorFn: (citation) => citationState(citation).label,
-        cell: ({ row }) => {
-          const state = citationState(row.original)
-
-          return <Status tone={state.tone}>{state.label}</Status>
-        },
-      },
-      {
-        id: 'cited',
-        header: t('data.citationList.cited'),
-        accessorFn: (citation) => citation.linkedAt,
-        cell: ({ row }) => (
-          <span className="text-fg-muted">
-            {formatDate(row.original.linkedAt)}
-          </span>
-        ),
-      },
-    ],
-    [],
-  )
-
+// A list, not a table: it always sits in a side panel, where a table is cut off.
+function CitationRows({ citations }: { citations: AnalysisViewCitation[] }) {
   return (
-    <RegistryGrid
-      label={t('data.citationList.ariaRecordsCitingAnalysis')}
-      rows={citations}
-      columns={columns}
-      getRowId={(citation) => citation.linkId}
-      selectable={false}
-    />
+    <ul
+      aria-label={t('data.citationList.ariaRecordsCitingAnalysis')}
+      className="m-0 flex list-none flex-col gap-3 p-0"
+    >
+      {citations.map((citation) => {
+        const state = citationState(citation)
+
+        return (
+          <li key={citation.linkId} className="flex flex-col gap-0.5">
+            <Link
+              to="/records/$recordId"
+              params={{ recordId: citation.sourceRecordId }}
+              className="text-body text-link"
+            >
+              <span className="mono">{citation.identifier}</span>{' '}
+              {citation.title}
+            </Link>
+            <span className="flex items-center gap-2 text-label text-fg-muted">
+              <Status tone={state.tone}>{state.label}</Status>
+              <span title={t('data.citationList.cited')}>
+                {formatDate(citation.linkedAt)}
+              </span>
+            </span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -120,5 +96,5 @@ export function CitationList({
     )
   }
 
-  return <CitationGrid citations={citations} />
+  return <CitationRows citations={citations} />
 }

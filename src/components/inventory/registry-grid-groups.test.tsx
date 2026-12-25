@@ -65,6 +65,7 @@ describe('RegistryGrid groups', () => {
 
   it('leaves out the column the rows are grouped by', () => {
     const { container } = renderGrouped('kind')
+
     const heads = [...container.querySelectorAll('thead th')].map((th) =>
       th.textContent.trim(),
     )

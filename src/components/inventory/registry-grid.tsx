@@ -49,7 +49,7 @@ import {
   sizedFromContent,
   uniformColumnIds,
 } from './registry-grid-data'
-import type { RegistryColumn, RegistryRow } from './registry-grid-data'
+import type { BandRow, RegistryColumn, RegistryRow } from './registry-grid-data'
 import {
   useLinkedRegistrySelection,
   useRegistryEvents,
@@ -64,7 +64,6 @@ export {
   compareCells,
   gridHeight,
 } from './registry-grid-data'
-import type { BandRow } from './registry-grid-data'
 
 export type { BandRow, RegistryColumn, RegistryRow } from './registry-grid-data'
 
@@ -726,9 +725,7 @@ export function RegistryGrid<T extends RowData>({
     // The ID column keeps its own room beside the tick box.
     const [first, ...rest] = body
 
-    const widened = first
-      ? [{ ...first, size: (first.size ?? 110) + 24 }, ...rest]
-      : body
+    const widened = [{ ...first, size: (first.size ?? 110) + 24 }, ...rest]
 
     return [tick, ...widened, ...tools]
   }, [columns, rows, bulk, showTicks, allTicked, ticked.length, recordIdsRef])

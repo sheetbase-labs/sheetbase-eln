@@ -1370,6 +1370,7 @@ export const projects = {
       moved: 'moved',
     },
     notPresent: 'Not present',
+    everyStoredValue: 'Every stored value',
     position: 'Position {from} → {to}',
     before: 'Before',
     after: 'After',

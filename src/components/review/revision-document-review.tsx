@@ -1,4 +1,3 @@
-import { blockTypeLabel } from '#/components/notebook/block-labels'
 import * as React from 'react'
 import { z } from 'zod'
 
@@ -17,9 +16,7 @@ import type {
   CommentTargetKind,
   CommentWire,
 } from '#/lib/comments-data'
-import type { NotebookBlock } from '#/lib/notebook-data'
 import type {
-  CanonicalRevisionEntity,
   CanonicalRevisionEnvelope,
   RevisionChange,
 } from '#/lib/revision-diff'
@@ -43,9 +40,14 @@ import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 
 import { KindBadge, ChangeCard } from './revision-diff-review'
+import {
+  FrozenFacts,
+  LIVE_PREVIEW_BLOCK_TYPES,
+  isEntity,
+  toPreviewBlock,
+} from './stored-block'
 import { focusChange } from './review-focus'
 import { SuggestionBody } from '#/components/comments/suggestion-body'
-import { DescriptionList } from '#/components/ui/layout'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 
@@ -86,95 +88,6 @@ export interface RevisionDocumentReviewProps {
 
   renderBlockNote?: (blockId: string) => React.ReactNode
   className?: string
-}
-
-const LIVE_PREVIEW_BLOCK_TYPES = new Set([
-  'sheet',
-  'file',
-  'protocol_reference',
-  'pipeline_output',
-  'analysis',
-  'plate_run',
-])
-
-function isEntity(value: unknown): value is CanonicalRevisionEntity {
-  return (
-    value instanceof Object &&
-    !(value instanceof Function) &&
-    !(value instanceof Array)
-  )
-}
-
-function text(value: CanonicalRevisionEntity[string]): string | null {
-  const parsed = z.string().safeParse(value)
-
-  return parsed.success && parsed.data.trim().length > 0
-    ? parsed.data.trim()
-    : null
-}
-
-const frozenScalar = z.union([
-  z.number(),
-  z.nan(),
-  z.literal(Infinity),
-  z.literal(-Infinity),
-  z.boolean(),
-])
-
-function fieldValue(value: CanonicalRevisionEntity[string]): string | null {
-  const asText = text(value)
-
-  if (asText) return asText
-
-  const parsed = frozenScalar.safeParse(value)
-
-  if (parsed.success) return String(parsed.data)
-
-  return null
-}
-
-function sentenceCase(value: string | null): string | null {
-  return value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : null
-}
-
-const nativeNumber = z.union([
-  z.number(),
-  z.nan(),
-  z.literal(Infinity),
-  z.literal(-Infinity),
-])
-
-function nativeNumberValue<Value>(read: () => Value) {
-  return nativeNumber.safeParse(read()).success
-    ? nativeNumber.parse(read())
-    : undefined
-}
-
-function nativeStringValue<Value>(read: () => Value) {
-  return z.string().safeParse(read()).success
-    ? z.string().parse(read())
-    : undefined
-}
-
-function toPreviewBlock(
-  block: CanonicalRevisionEntity,
-  recordId: string,
-): NotebookBlock {
-  const payload = isEntity(block.payload) ? block.payload : {}
-
-  return {
-    id: String(block.id),
-    recordId,
-
-    type: nativeStringValue(() => block.type) ?? 'unknown',
-    payload,
-    payloadSchemaVersion:
-      nativeNumberValue(() => block.payloadSchemaVersion) ?? 0,
-
-    order: nativeNumberValue(() => block.order) ?? 0,
-
-    version: nativeNumberValue(() => block.version) ?? 0,
-  }
 }
 
 function locationId(location: DocumentLocation): string {
@@ -260,63 +173,6 @@ function InlineMark({ change }: { change: RevisionChange }) {
   )
 }
 
-function FrozenFacts({ block }: { block: CanonicalRevisionEntity }) {
-  const payload: CanonicalRevisionEnvelope['record'] = isEntity(block.payload)
-    ? block.payload
-    : {}
-
-  const facts = [
-    [
-      t('projects.documentReview.facts.name'),
-      fieldValue(payload.displayName) ?? fieldValue(payload.label),
-    ],
-    [
-      t('projects.documentReview.facts.mediaType'),
-      fieldValue(payload.mediaType),
-    ],
-    [t('projects.documentReview.facts.size'), fieldValue(payload.byteSize)],
-    [
-      t('projects.documentReview.facts.protocol'),
-      fieldValue(payload.protocolTitle),
-    ],
-    [
-      t('projects.documentReview.facts.protocolId'),
-      fieldValue(payload.protocolIdentifier),
-    ],
-    [
-      t('projects.documentReview.facts.approval'),
-      sentenceCase(fieldValue(payload.approvalStatus)),
-    ],
-    [t('projects.documentReview.facts.analysis'), fieldValue(payload.title)],
-    [t('projects.documentReview.facts.run'), fieldValue(payload.runId)],
-    [
-      t('projects.documentReview.facts.datasetVersion'),
-      fieldValue(payload.datasetVersionId),
-    ],
-  ].filter((entry): entry is [string, string] => entry[1] !== null)
-
-  return (
-    <Card padding="none" tone="muted" className="border-dashed px-3 py-2.5">
-      <p className="text-caption font-semibold text-fg">
-        {t('projects.documentReview.frozenAtSubmission', {
-          type:
-            blockTypeLabel(text(block.type) ?? '') ||
-            t('projects.documentReview.block'),
-        })}
-      </p>
-      {facts.length > 0 ? (
-        <DescriptionList
-          className="mt-1.5 gap-y-0.5 text-caption"
-          items={facts}
-        />
-      ) : null}
-      <p className="mt-1.5 text-caption text-fg-muted">
-        {t('projects.documentReview.frozenNote')}
-      </p>
-    </Card>
-  )
-}
-
 function FrozenBlockContent({
   entry,
   sheetEvidence,
@@ -375,14 +231,16 @@ function FrozenBlockContent({
 
     return (
       <>
-        <FrozenFacts block={entry.block} />
+        <FrozenFacts block={entry.block} note={entry.presence !== 'removed'} />
         {sheetFit}
       </>
     )
   }
 
   if (LIVE_PREVIEW_BLOCK_TYPES.has(entry.type) && !frozenAnalysis) {
-    return <FrozenFacts block={entry.block} />
+    return (
+      <FrozenFacts block={entry.block} note={entry.presence !== 'removed'} />
+    )
   }
 
   return (
@@ -532,6 +390,7 @@ function ChangeCards({
   onCommentTarget,
   comparisonRevisionId,
   renderChangeAnchors,
+  blockShownAbove,
 }: {
   changes: RevisionChange[]
   activeChangeId: string | null
@@ -540,6 +399,7 @@ function ChangeCards({
   comparisonRevisionId: string | null
 
   renderChangeAnchors?: (changeId: string) => React.ReactNode
+  blockShownAbove?: boolean
 }) {
   return (
     <div className="mt-2 space-y-2">
@@ -551,7 +411,11 @@ function ChangeCards({
           className="group/change outline-none"
           onFocus={() => onActiveChange(change.id)}
         >
-          <ChangeCard change={change} active={change.id === activeChangeId} />
+          <ChangeCard
+            change={change}
+            active={change.id === activeChangeId}
+            blockShownAbove={blockShownAbove}
+          />
           {onCommentTarget ? (
             <Button
               variant="quiet"
@@ -1123,6 +987,7 @@ function renderDocumentBlocks({
             {marked ? (
               <ChangeCards
                 changes={entry.changes}
+                blockShownAbove
                 activeChangeId={activeChangeId}
                 onActiveChange={setActiveChangeId}
                 onCommentTarget={onCommentTarget}

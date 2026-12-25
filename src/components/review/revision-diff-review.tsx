@@ -9,6 +9,7 @@ import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { diffRevisionEnvelopes } from '#/lib/revision-diff'
 import type {
+  CanonicalRevisionEntity,
   CanonicalRevisionEnvelope,
   RevisionChange,
   RevisionChangeArea,
@@ -21,6 +22,12 @@ import { reviewShortcuts } from '#/lib/shortcut-scopes'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
 import { areaLabel, exactText } from './revision-change-data'
+import { StoredBlock, isEntity, text } from './stored-block'
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '#/components/ui/collapsible'
 import { focusChange } from './review-focus'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
@@ -84,6 +91,30 @@ export function KindBadge({ kind }: { kind: RevisionChangeKind }) {
   )
 }
 
+function storedBlock(
+  value: RevisionChange['before'],
+): CanonicalRevisionEntity | null {
+  return isEntity(value) && text(value.type) && isEntity(value.payload)
+    ? value
+    : null
+}
+
+/** A preview can leave a field out; the reviewer can still read all of it. */
+function StoredValues({ value }: { value: RevisionChange['before'] }) {
+  return (
+    <Collapsible>
+      <CollapsibleTrigger>
+        {t('projects.diffReview.everyStoredValue')}
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-caption leading-5 text-fg">
+          {exactText(value)}
+        </pre>
+      </CollapsiblePanel>
+    </Collapsible>
+  )
+}
+
 function ChangeValue({
   label,
   value,
@@ -93,8 +124,22 @@ function ChangeValue({
   value: RevisionChange['before']
   unit?: string
 }) {
+  const block = storedBlock(value)
+
+  if (block) {
+    return (
+      <div className="min-w-0">
+        <p className="mb-1 text-caption font-semibold text-fg-muted">{label}</p>
+        <StoredBlock block={block} />
+        <div className="mt-2">
+          <StoredValues value={value} />
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <Card padding="sm" className="placeholder:text-fg-faint">
+    <div className="min-w-0">
       <p className="text-caption font-semibold text-fg-muted">{label}</p>
       <pre className="mt-1 whitespace-pre-wrap break-words font-sans text-caption leading-5 text-fg">
         {exactText(value)}
@@ -102,7 +147,15 @@ function ChangeValue({
       {unit ? (
         <p className="mt-1 font-mono text-caption text-fg-muted">{unit}</p>
       ) : null}
-    </Card>
+    </div>
+  )
+}
+
+/** A block that came or went, rather than an edit inside one. */
+function isWholeBlock(change: RevisionChange): boolean {
+  return (
+    (change.kind === 'added' || change.kind === 'removed') &&
+    storedBlock(change.before ?? change.after) !== null
   )
 }
 
@@ -118,18 +171,26 @@ export function ChangeBody({ change }: { change: RevisionChange }) {
     )
   }
 
+  // A whole block that came or went has one side; "Not present" beside it only
+  // squeezes the content.
+  const oneSided = isWholeBlock(change)
+
   return (
-    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-      <ChangeValue
-        label={t('projects.diffReview.before')}
-        value={change.before}
-        unit={change.beforeUnit}
-      />
-      <ChangeValue
-        label={t('projects.diffReview.after')}
-        value={change.after}
-        unit={change.afterUnit}
-      />
+    <div className={cn('mt-3 grid gap-2', !oneSided && 'sm:grid-cols-2')}>
+      {oneSided && change.kind === 'added' ? null : (
+        <ChangeValue
+          label={t('projects.diffReview.before')}
+          value={change.before}
+          unit={change.beforeUnit}
+        />
+      )}
+      {oneSided && change.kind === 'removed' ? null : (
+        <ChangeValue
+          label={t('projects.diffReview.after')}
+          value={change.after}
+          unit={change.afterUnit}
+        />
+      )}
     </div>
   )
 }
@@ -137,10 +198,29 @@ export function ChangeBody({ change }: { change: RevisionChange }) {
 export function ChangeCard({
   change,
   active,
+  blockShownAbove,
 }: {
   change: RevisionChange
   active: boolean
+  /** The document already shows a block that came or went, right above. */
+  blockShownAbove?: boolean
 }) {
+  if (blockShownAbove && isWholeBlock(change)) {
+    return (
+      <div
+        data-revision-change-id={change.id}
+        tabIndex={-1}
+        aria-current={active ? 'step' : undefined}
+        className={cn(
+          'rounded-sm outline-none',
+          active && 'ring-2 ring-ring/40',
+        )}
+      >
+        <StoredValues value={change.before ?? change.after} />
+      </div>
+    )
+  }
+
   return (
     <Card
       render={<article />}

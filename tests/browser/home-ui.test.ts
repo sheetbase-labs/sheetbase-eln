@@ -168,10 +168,11 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       main.getByRole('link', { name: 'Inbox', exact: true }),
     ).toHaveCount(0)
+    // Reviews in an archived project are left out: nobody can decide them.
     const submissions = z.array(z.object({ revision_id: z.string() })).parse(
       await page.evaluate(async () => {
         const response = await fetch(
-          '/api/db/review_submissions?state=eq.submitted&assigned_reviewer_user_ids=cs.%7B00000000-0000-4000-8000-000000000310%7D&select=revision_id&order=due_at.asc.nullslast,submitted_at.desc&limit=30',
+          '/api/db/review_submissions?state=eq.submitted&assigned_reviewer_user_ids=cs.%7B00000000-0000-4000-8000-000000000310%7D&select=revision_id,records!inner(projects!inner(archived_at))&records.projects.archived_at=is.null&order=due_at.asc.nullslast,submitted_at.desc&limit=30',
         )
         if (!response.ok)
           throw new Error(`Submission read failed: ${response.status}`)

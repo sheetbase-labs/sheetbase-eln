@@ -22,6 +22,7 @@ import {
   SurvivalResultTables,
 } from './analysis-comparison'
 import { formatDose } from './analysis-charts'
+import { FitEquation } from './fit-equation'
 import { describeExecutionError } from './analysis-errors'
 import { Card } from '#/components/ui/card'
 import { Notice } from '#/components/ui/alert'
@@ -322,6 +323,7 @@ function RegressionResultTables({ result }: { result: RegressionResult }) {
             id: 'equation',
             header: t('data.analysisPanel.equation'),
             value: (row) => row.equation,
+            cell: (row) => <FitEquation equation={row.equation} />,
             text: true,
           },
         ]}
@@ -331,8 +333,7 @@ function RegressionResultTables({ result }: { result: RegressionResult }) {
           <p className="text-caption font-medium text-fg-muted">
             {row.group === 'all'
               ? t('data.analysisPanel.terms')
-              : t('data.analysisPanel.groupTerms', { group: row.group })}{' '}
-            · {row.equation}
+              : t('data.analysisPanel.groupTerms', { group: row.group })}
           </p>
           <p className="text-caption text-fg-muted">
             {[
@@ -460,7 +461,7 @@ function CurveFitCard({
             ? t('data.analysisPanel.curveFitGroup', { group: row.group })
             : t('data.analysisPanel.curveFit')}
         </p>
-        <p className="font-mono text-caption text-fg-muted">{row.equation}</p>
+        <FitEquation equation={row.equation} />
       </div>
       <StatList className="mb-3 gap-y-2">
         <Stat

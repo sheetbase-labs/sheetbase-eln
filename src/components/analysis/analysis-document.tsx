@@ -38,15 +38,23 @@ function usedFieldIds(spec: ChartSpec): string[] {
   return chartUsedFieldIds(spec)
 }
 
+/** Where a column is drawn: grouping the points, along X, or in a chart. */
 function roles(columnId: string, charts: readonly ChartSpec[]): string[] {
   const found: string[] = []
   const first = charts.at(0)
 
-  if (first?.fields.series?.fieldId === columnId) found.push('series')
+  if (first?.fields.series?.fieldId === columnId)
+    found.push(t('data.analysisDocument.roleGroups'))
 
-  if (first?.fields.x?.fieldId === columnId) found.push('x')
+  if (first?.fields.x?.fieldId === columnId)
+    found.push(t('data.analysisDocument.xAxis'))
   charts.forEach((chart, i) => {
-    if (chart.fields.y.fieldId === columnId) found.push(`y${i + 1}`)
+    if (chart.fields.y.fieldId === columnId)
+      found.push(
+        charts.length === 1
+          ? t('data.analysisDocument.yAxis')
+          : t('data.analysisDocument.roleChart', { value: i + 1 }),
+      )
   })
 
   return found
@@ -130,13 +138,14 @@ export function FieldsPane({
                   <span className="w-4 text-fg-muted" aria-hidden>
                     {glyph(column)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {column.label}
+                  <span
+                    className="min-w-0 flex-1 truncate"
+                    title={axisTitle(column)}
+                  >
+                    {axisTitle(column)}
                   </span>
                   <span className="shrink-0 text-fg-muted">
-                    {used.length > 0
-                      ? used.join(' · ')
-                      : (axisTitle(column).match(/\((.*)\)$/)?.[1] ?? '')}
+                    {used.join(' · ')}
                   </span>
                 </li>
               )
@@ -363,6 +372,74 @@ export function AnalysisTabs({
   )
 }
 
+/** The rows an analysis read, with the ones left out and why. */
+export function AnalysisRows({
+  dataset,
+  fieldIds,
+}: {
+  dataset: ResolvedDataset | null
+  fieldIds: readonly string[]
+}) {
+  const used = new Set(fieldIds)
+
+  const columns = (dataset?.source.columns ?? []).filter((c) => used.has(c.id))
+
+  const rows = dataset?.rows ?? []
+
+  const rowEntries = rows.map((row, index) => ({
+    row,
+    key: z.string().safeParse(row[CHART_ROW_ID_KEY]).data ?? `row ${index}`,
+  }))
+
+  const flagFor = (row: ResolvedDataset['rows'][number]) => {
+    const rowId = z.string().safeParse(row[CHART_ROW_ID_KEY]).data
+
+    return rowId === undefined
+      ? undefined
+      : (dataset?.flags ?? []).find(
+          (f) => f.rowId === rowId && used.has(f.fieldId),
+        )
+  }
+
+  if (rows.length === 0)
+    return <Muted>{t('data.analysisDocument.noRows')}</Muted>
+
+  return (
+    <TableBox>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            {columns.map((c) => (
+              <TableHead key={c.id}>{axisTitle(c)}</TableHead>
+            ))}
+            <TableHead>{t('data.analysisDocument.inCriteria')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rowEntries.map(({ row, key }) => {
+            const flag = flagFor(row)
+
+            return (
+              <TableRow key={key} className={cn(flag && 'text-fg-muted')}>
+                {columns.map((c) => (
+                  <TableCell key={c.id}>{cellText(row[c.id])}</TableCell>
+                ))}
+                <TableCell className="whitespace-normal">
+                  {flag
+                    ? t('data.analysisDocument.excludedValueFlagged', {
+                        reason: flag.reason,
+                      })
+                    : t('data.analysisDocument.included')}
+                </TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+    </TableBox>
+  )
+}
+
 /** The body of one of the analysis tabs: data, diagnostics or versions. */
 export function AnalysisPanel({
   tab,
@@ -388,69 +465,12 @@ export function AnalysisPanel({
 
   onRestore?: (charts: ChartSpec[]) => void
 }) {
-  const used = useMemo(
-    () => new Set(charts.flatMap((c) => usedFieldIds(c))),
-    [charts],
-  )
-
-  const columns = (dataset?.source.columns ?? []).filter((c) => used.has(c.id))
-
-  const rows = dataset?.rows ?? []
-
-  const rowEntries = rows.map((row, index) => ({
-    row,
-    key: z.string().safeParse(row[CHART_ROW_ID_KEY]).data ?? `row ${index}`,
-  }))
-
-  const flagFor = (row: ResolvedDataset['rows'][number]) => {
-    const rowId = z.string().safeParse(row[CHART_ROW_ID_KEY]).data
-
-    return rowId === undefined
-      ? undefined
-      : (dataset?.flags ?? []).find(
-          (f) => f.rowId === rowId && used.has(f.fieldId),
-        )
-  }
+  const used = useMemo(() => charts.flatMap(usedFieldIds), [charts])
 
   return (
     <div className="py-2">
       {tab === 'data' ? (
-        rows.length === 0 ? (
-          <Muted>{t('data.analysisDocument.noRows')}</Muted>
-        ) : (
-          <TableBox className="max-h-[260px] overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {columns.map((c) => (
-                    <TableHead key={c.id}>{axisTitle(c)}</TableHead>
-                  ))}
-                  <TableHead>{t('data.analysisDocument.inCriteria')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rowEntries.map(({ row, key }) => {
-                  const flag = flagFor(row)
-
-                  return (
-                    <TableRow key={key} className={cn(flag && 'text-fg-muted')}>
-                      {columns.map((c) => (
-                        <TableCell key={c.id}>{cellText(row[c.id])}</TableCell>
-                      ))}
-                      <TableCell className="whitespace-normal">
-                        {flag
-                          ? t('data.analysisDocument.excludedValueFlagged', {
-                              reason: flag.reason,
-                            })
-                          : t('data.analysisDocument.included')}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </TableBox>
-        )
+        <AnalysisRows dataset={dataset} fieldIds={used} />
       ) : tab === 'diagnostics' ? (
         diagnostics
       ) : (

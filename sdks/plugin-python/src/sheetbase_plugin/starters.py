@@ -974,14 +974,15 @@ sheetbase.onContext((context) => {
 def _widgets(title):
     ts = '''// A card on Home.
 const app = document.getElementById('app')!
-app.innerHTML = '<p id="out">Press the button.</p><button id="go" type="button">Say hello</button>'
+app.innerHTML = '<p id="out">Press the button.</p><span id="go" data-sb-button="Say hello"></span>'
+sheetbase.ui.buttons(app)
 
 app.querySelector('#go')!.addEventListener('click', () => {
   app.querySelector('#out')!.textContent = 'Hello from the plugin.'
   sheetbase.notify('Hello', 'success')
 })
 '''
-    js = '''"use strict";(()=>{var e=document.getElementById("app");e.innerHTML='<p id="out">Press the button.</p><button id="go" type="button">Say hello</button>';e.querySelector("#go").addEventListener("click",()=>{e.querySelector("#out").textContent="Hello from the plugin.";sheetbase.notify("Hello","success")});})();
+    js = '''"use strict";(()=>{var e=document.getElementById("app");e.innerHTML='<p id="out">Press the button.</p><span id="go" data-sb-button="Say hello"></span>';sheetbase.ui.buttons(e);e.querySelector("#go").addEventListener("click",()=>{e.querySelector("#out").textContent="Hello from the plugin.";sheetbase.notify("Hello","success")});})();
 '''
     return _screen("dashboard-widgets", "hello", "Hello", "A card on Home.", ts, js, {"size": "normal"})
 

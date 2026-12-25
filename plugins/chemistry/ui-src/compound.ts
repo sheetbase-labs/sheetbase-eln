@@ -31,11 +31,12 @@ root.innerHTML = `
       <div id="list" class="muted">Loading…</div>
       <div class="row buttons">
         <input type="text" id="lot-name" placeholder="Lot name (optional)" aria-label="Lot name" />
-        <button type="button" id="add" class="primary">Add a lot</button>
+        <span data-sb-button="Add a lot" data-primary id="add"></span>
       </div>
     </div>
     <div id="error" class="err" role="alert"></div>
   </div>`
+sheetbase.ui.buttons(root)
 const $ = <T extends HTMLElement>(id: string) =>
   root.querySelector<T>(`#${id}`)!
 const structureBox = $('structure')
@@ -54,7 +55,7 @@ function figure(label: string, svg: string): string {
 }
 
 async function loadStructure() {
-  const found = await sheetbase.host('sheetbase.canonical.read', {
+  const found = await sheetbase.host<{ items: Array<{ custom_fields?: Record<string, unknown> }> }>('sheetbase.canonical.read', {
     resource: 'records',
     filters: { id: compoundId },
   })
@@ -88,7 +89,7 @@ async function loadStructure() {
 
 async function loadLots() {
   try {
-    const lots = await sheetbase.host('sheetbase.lab.act', {
+    const lots = await sheetbase.host<Lot[]>('sheetbase.lab.act', {
       action: 'list_compound_lots',
       arguments: { p_compound_id: compoundId },
     })

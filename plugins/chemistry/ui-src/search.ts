@@ -6,12 +6,13 @@ root.innerHTML = `
   <div class="col">
     <div id="canvas" class="canvas"></div>
     <div class="row buttons">
-      <button type="button" id="sub" class="primary">Contains this</button>
-      <button type="button" id="sim">Looks like this</button>
+      <span data-sb-button="Contains this" data-primary id="sub"></span>
+      <span data-sb-button="Looks like this" id="sim"></span>
     </div>
     <div class="muted">Draw part of a structure (or a whole one) and find the compounds in your registries that contain it or look like it.</div>
     <div id="error" class="err" role="alert"></div>
   </div>`
+sheetbase.ui.buttons(root)
 const canvas = new OCL.CanvasEditor(
   root.querySelector<HTMLElement>('#canvas')!,
   {

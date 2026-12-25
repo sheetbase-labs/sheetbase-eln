@@ -24,8 +24,7 @@ body {
   flex: 1 1 220px;
 }
 textarea,
-input[type='text'],
-select {
+input[type='text'] {
   width: 100%;
   box-sizing: border-box;
   font:
@@ -43,7 +42,9 @@ label {
 }
 button {
   font: inherit;
-  padding: 5px 12px;
+  font-size: 13px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: 6px;
   border: 1px solid var(--sb-border, #ccc);
   background: var(--sb-surface, transparent);
@@ -128,8 +129,7 @@ h3 {
   color: var(--sb-muted, #666);
   font-size: 12px;
 }
-.field select {
-  font-family: inherit;
+.field .sb-select {
   min-width: 150px;
 }
 .grow {

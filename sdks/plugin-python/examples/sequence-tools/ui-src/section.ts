@@ -8,9 +8,10 @@ root.innerHTML = `
     <input id="name" type="text" />
     <label for="seq">Sequence</label>
     <textarea id="seq" rows="4" spellcheck="false"></textarea>
-    <button id="go">Summarise</button>
+    <span id="go" data-sb-button="Summarise"></span>
     <div id="note" class="muted"></div>
   </div>`
+sheetbase.ui.buttons(root)
 const name = root.querySelector<HTMLInputElement>('#name')!
 const box = root.querySelector<HTMLTextAreaElement>('#seq')!
 const note = root.querySelector<HTMLElement>('#note')!

@@ -7,22 +7,23 @@ root.innerHTML = `
     <div id="picture" class="picture" role="img" aria-label="Structure"></div>
     <div id="note" class="muted stats"></div>
     <div class="row buttons">
-      <button type="button" id="draw">Draw</button>
-      <button type="button" id="remove" hidden>Remove</button>
+      <span data-sb-button="Draw" id="draw"></span>
+      <span data-sb-button="Remove" id="remove" hidden></span>
     </div>
     <div class="row">
       <input type="text" id="smiles" placeholder="Or paste a SMILES line and press Enter" aria-label="SMILES" />
-      <button type="button" id="use">Use SMILES</button>
+      <span data-sb-button="Use SMILES" id="use"></span>
     </div>
     <div id="error" class="err" role="alert"></div>
     <div id="editor" class="editor" hidden>
       <div id="canvas" class="canvas"></div>
       <div class="row buttons">
-        <button type="button" id="done" class="primary">Use drawing</button>
-        <button type="button" id="cancel">Cancel</button>
+        <span data-sb-button="Use drawing" data-primary id="done"></span>
+        <span data-sb-button="Cancel" id="cancel"></span>
       </div>
     </div>
   </div>`
+sheetbase.ui.buttons(root)
 const $ = <T extends HTMLElement>(id: string) =>
   root.querySelector<T>(`#${id}`)!
 const picture = $('picture')

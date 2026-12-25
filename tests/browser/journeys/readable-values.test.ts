@@ -12,6 +12,7 @@ import {
   reload,
   signIn,
   uniqueName,
+  waitForHydration,
   withAdminDb,
 } from './helpers'
 
@@ -165,3 +166,63 @@ for (const scheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+test('an experiment’s Summary shows the values its analysis found and where each step stands', async ({
+  page,
+}) => {
+  await open(page, '/experiments/EXP-0142/summary')
+  await waitForHydration(page)
+
+  const values = page.getByRole('table', {
+    name: 'Step yield and turbidity by filter load',
+  })
+
+  await expect(values.getByRole('row', { name: /^B/ })).toContainText('84.9')
+  await expect(page.getByRole('link', { name: 'DS-0310' }).last()).toBeVisible()
+  await expect(
+    page
+      .getByRole('table', { name: 'Protocol progress' })
+      .getByRole('row', { name: /Decision and review/ }),
+  ).toContainText('Not started')
+  await expect(
+    page.getByRole('button', { name: /^Submit for review/ }),
+  ).toHaveCount(1)
+
+  await page.getByRole('link', { name: 'Record decision' }).first().click()
+  await expect(page).toHaveURL(/\/data\/results$/)
+})
+
+test('an experiment’s Data names its samples and links them', async ({
+  page,
+}) => {
+  await open(page, '/experiments/EXP-0142/data')
+  await waitForHydration(page)
+
+  const rows = page.getByRole('table', { name: /DS-0311/ })
+  await expect(
+    rows.getByRole('link', { name: /^SMP-\d+$/ }).first(),
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(rows).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+})
+
+test('an experiment in review says who sent it in, on its page and its Review tab', async ({
+  page,
+}) => {
+  await open(page, '/experiments/EXP-0131/notebook')
+  await waitForHydration(page)
+
+  const line = page.locator('[data-record-state=review]')
+  await expect(line).toContainText('Priya S. submitted this version', {
+    timeout: 30_000,
+  })
+  await expect(page.getByText(/read-only while it is in review/)).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'Request changes' }),
+  ).toBeVisible()
+
+  await open(page, '/experiments/EXP-0131/review/submissions')
+  await expect(page.getByRole('table', { name: /ubmissions/ })).toContainText(
+    'Priya S.',
+  )
+  await expect(page.getByText('Unknown user')).toHaveCount(0)
+})

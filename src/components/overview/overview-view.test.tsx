@@ -360,10 +360,11 @@ describe('EXP-02.4 ExperimentOverview', () => {
             targetRecordId: null,
           },
         ]}
+        linkedResults={<p>Values of the linked data</p>}
       />,
     )
 
-    expect(screen.getByText('DS-0310')).toBeDefined()
+    expect(screen.getByText('Values of the linked data')).toBeDefined()
     expect(
       screen.queryByText(/No datasets or analyses are linked yet/),
     ).toBeNull()
@@ -538,21 +539,17 @@ describe('readiness presentation', () => {
     },
   )
 
-  it('opens the real notebook submit location', async () => {
-    const { router } = await renderOverview(
-      <ExperimentOverview {...baseProps()} />,
-    )
+  it('leaves Submit to the page header and links the missing decision', async () => {
+    await renderOverview(<ExperimentOverview {...baseProps()} />)
 
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: 'Submit for review' }))
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/experiments/rec-1/notebook')
-      expect(router.state.location.search).toEqual({ reopen: 'submit' })
-      expect(router.state.location.href).toBe(
-        '/experiments/rec-1/notebook?reopen=submit',
-      )
-    })
+    expect(
+      screen.queryByRole('button', { name: 'Submit for review' }),
+    ).toBeNull()
+    expect(
+      screen
+        .getByRole('link', { name: 'Record decision' })
+        .getAttribute('href'),
+    ).toBe('/experiments/rec-1/data/results')
   })
 })
 

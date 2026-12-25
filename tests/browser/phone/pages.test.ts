@@ -373,23 +373,18 @@ async function recordHeaderProblems(page: Page): Promise<string[]> {
         items.map((e) => Math.round(e.getBoundingClientRect().top / 4)),
       )
       if (tops.size > 1) out.push('the header actions wrap onto two rows')
-      const header = document.querySelector<HTMLElement>('[data-page-header]')
+      const boxes = items.map((e) => e.getBoundingClientRect())
+      const left = Math.min(...boxes.map((r) => r.left))
+      const top = Math.min(...boxes.map((r) => r.top))
+      const facts = meta?.getBoundingClientRect()
 
-      const main = actions.querySelector<HTMLElement>(
-        '[data-variant="primary"]',
-      )
-      const lead = main?.getBoundingClientRect()
-
-      if (
-        header &&
-        !header.hasAttribute('data-compact') &&
-        lead &&
-        items.length > 1 &&
-        lead.left > 24
-      )
+      // The actions end the ID line. On a row of their own under it they start
+      // at the left margin, so no gap opens before them.
+      if (facts && facts.height > 0 && top >= facts.bottom - 1 && left > 24)
         out.push(
-          `the main header action starts ${Math.round(lead.left)}px in, not at the left margin`,
+          `the header actions start ${Math.round(left)}px in, not at the left margin`,
         )
+
       if (items.some((e) => e.getBoundingClientRect().right > innerWidth))
         out.push('a header action runs off the right edge')
     }

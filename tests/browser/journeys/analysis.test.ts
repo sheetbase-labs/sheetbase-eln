@@ -10,6 +10,7 @@ import {
   signIn,
   uniqueName,
   waitForHydration,
+  withAdminDb,
   openTab,
 } from './helpers'
 
@@ -108,6 +109,11 @@ test('ANA-11 a saved statistic opens loaded, under its own name and address', as
   page,
 }) => {
   await open(page, '/analysis')
+  await waitForHydration(page)
+  // The list draws only the rows near the screen, and other tests add to it.
+  await page
+    .getByRole('searchbox', { name: 'Search analyses' })
+    .fill('ELISA standard curve 4PL')
   await page
     .getByRole('link', { name: 'ELISA standard curve 4PL', exact: true })
     .first()
@@ -124,6 +130,16 @@ test('ANA-11 a saved statistic opens loaded, under its own name and address', as
   await expect(
     page.getByText('Four-parameter logistic curve (4PL)').first(),
   ).toBeVisible()
+
+  const bookmark = page.getByRole('button', { name: 'Pin to the sidebar' })
+  await bookmark.click()
+  await expect(
+    page.getByRole('button', { name: 'Unpin from the sidebar' }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Unpin from the sidebar' }).click()
+  await page.getByRole('tab', { name: /^Data/ }).click()
+  await expect(page.getByRole('columnheader', { name: /OD450/ })).toBeVisible()
+  await page.getByRole('tab', { name: 'Results' }).click()
 
   await expect(page.getByRole('list', { name: 'Saved analyses' })).toHaveCount(
     0,
@@ -150,6 +166,7 @@ test('ANA-11 a saved statistic opens loaded, under its own name and address', as
 test('ANA-12 chart settings appear in the chart builder, not while analysing', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
   await open(page, `/analysis/new?mode=analyse&dataset=${ELISA_DATASET}`)
   await waitForHydration(page)
   await expect(
@@ -158,12 +175,67 @@ test('ANA-12 chart settings appear in the chart builder, not while analysing', a
   await expect(
     page.getByRole('button', { name: 'Chart settings', exact: true }),
   ).toHaveCount(0)
-  await expect(page.getByText('Axis scaling')).toHaveCount(0)
 
   await page.getByRole('tab', { name: 'Chart builder' }).click()
   await expect(
     page.getByRole('button', { name: 'Chart settings', exact: true }),
   ).toBeVisible()
+
+  // Axis and figure settings stay shut until they are asked for.
+  const settings = page.getByRole('complementary', { name: 'Chart settings' })
+  await expect(settings).toHaveCount(0)
+  await page
+    .getByRole('button', { name: 'Chart settings', exact: true })
+    .click()
+  await expect(settings).toBeVisible()
+  await expect(page.getByLabel('Y-axis title')).toHaveCount(0)
+  await settings.getByRole('button', { name: /^Y axis/ }).click()
+  await page.getByLabel('Y-axis title').fill('Signal at 450 nm')
+  await expect(
+    page
+      .locator('svg')
+      .getByText(/^Signal at 450 nm/)
+      .first(),
+  ).toBeVisible()
+})
+
+test('ANA-13 a dataset of mixed measurements opens on one of them', async ({
+  page,
+}) => {
+  const id = await withAdminDb(async (db) => {
+    const { rows } = await db.query(
+      `select id from api.datasets where name = 'Sample measurements' order by created_at limit 1`,
+    )
+    return rows[0].id as string
+  })
+  await open(page, `/analysis/new?mode=chart&dataset=${id}`)
+  await waitForHydration(page)
+  const picker = page.getByLabel('Measurement', { exact: true })
+  await expect(picker).toHaveAttribute('data-value', /.+/)
+  await pickRecord(page, picker, /^Turbidity/)
+  await expect(
+    page.locator('svg').getByText('Turbidity (NTU)').first(),
+  ).toBeVisible()
+  await expect(page.locator('svg').getByText('Capsid titre')).toHaveCount(0)
+})
+
+test('PIPE-02 a pipeline names its steps and has one header over its side panel', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, '/pipelines/PL-0007')
+  await expect(
+    page.getByRole('button', { name: /fit_yield_vs_load/ }),
+  ).toHaveText('Fit yield vs load')
+  await expect(page.getByText('SELECT * FROM previous')).toHaveCount(0)
+  await expect(
+    page.getByRole('textbox', { name: 'Describe the pipeline' }),
+  ).toHaveCount(0)
+
+  const panel = page.getByRole('complementary', { name: 'Step settings' })
+  const tabs = page.getByRole('navigation', { name: 'Pipeline sections' })
+  const [below, above] = [await panel.boundingBox(), await tabs.boundingBox()]
+  expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height - 1)
 })
 
 test('PIPE-01 a pipeline offers Publish only when there is something new', async ({

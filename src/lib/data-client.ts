@@ -14,6 +14,7 @@ import {
   askForChangeReason,
   rememberedChangeReason,
 } from './change-reason'
+import { REFUSAL_HEADER } from './errors'
 
 export interface DataError {
   code: string
@@ -67,7 +68,7 @@ async function parseError(response: Response): Promise<DataClientError> {
 
     if (code.success && code.data && envelope.data.error.message) {
       return new DataClientError(
-        code.data,
+        response.headers.get(REFUSAL_HEADER) ?? code.data,
         envelope.data.error.message,
         response.status,
       )

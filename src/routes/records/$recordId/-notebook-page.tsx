@@ -3131,7 +3131,10 @@ function useEditableNotebook({
         }
       }
 
-      if (err instanceof DataClientError && err.code === 'validation_error') {
+      if (
+        err instanceof DataClientError &&
+        (err.code === 'validation_error' || err.status === 400)
+      ) {
         return { ok: false, kind: 'validation', message: err.message }
       }
 

@@ -684,12 +684,13 @@ function ExperimentsToolbar({
       ) : null}
       <FilterMenu
         label={t('projects.experimentsList.columns.updated')}
-        value={search.older ? 'any' : '30d'}
+        phoneIcon="calendar"
+        value={search.older ? undefined : '30d'}
+        anyLabel={t('projects.experimentsList.anyTime').toLowerCase()}
         options={[
           { value: '30d', label: t('projects.experimentsList.last30') },
-          { value: 'any', label: t('projects.experimentsList.anyTime') },
         ]}
-        onChange={(v) => onSearch({ older: v === 'any' ? true : undefined })}
+        onChange={(v) => onSearch({ older: v ? undefined : true })}
       />
     </ListToolbar>
   )

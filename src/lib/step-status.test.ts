@@ -75,6 +75,15 @@ describe('stepProgress', () => {
     expect(currentStep(steps)).toBeNull()
   })
 
+  it('takes a note on a later step as a reminder, not as work started', () => {
+    const steps = stepProgress([
+      step('a', { note: 'plate 4 today' }),
+      step('b', { note: 'Reviewer Mei L.' }),
+    ])
+
+    expect(steps.map((s) => s.status)).toEqual(['in_progress', 'not_started'])
+  })
+
   it('keeps a not-started step not started', () => {
     expect(stepProgress([step('a', { note: '  ' })])[0].status).toBe(
       'not_started',

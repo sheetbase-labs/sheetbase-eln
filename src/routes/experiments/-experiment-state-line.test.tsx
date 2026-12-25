@@ -1,29 +1,35 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import {
+  RouterContextProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from '@tanstack/react-router'
+import { describe, expect, it } from 'vitest'
 
 import { ExperimentStateLine } from './-experiment-header'
 
-vi.mock('@tanstack/react-router', async (original) => ({
-  ...(await original<typeof import('@tanstack/react-router')>()),
-  Link: ({ children }: { children: React.ReactNode }) => (
-    <a href="/review">{children}</a>
-  ),
-}))
-
 type LineProps = React.ComponentProps<typeof ExperimentStateLine>
 
+const router = createRouter({
+  routeTree: createRootRoute(),
+  history: createMemoryHistory(),
+})
+
 const line = (props: Partial<LineProps> = {}) => (
-  <ExperimentStateLine
-    reviewing={false}
-    inReview
-    isAuthor={false}
-    submission={{ submitted_at: '2026-11-26T10:02:00Z' }}
-    submitterName="Priya S."
-    isSubmitter={false}
-    revisionId="rev-1"
-    waitingNames={['Gareth P.']}
-    {...props}
-  />
+  <RouterContextProvider router={router}>
+    <ExperimentStateLine
+      reviewing={false}
+      inReview
+      isAuthor={false}
+      submission={{ submitted_at: '2026-11-26T10:02:00Z' }}
+      submitterName="Priya S."
+      isSubmitter={false}
+      revisionId="rev-1"
+      waitingNames={['Gareth P.']}
+      {...props}
+    />
+  </RouterContextProvider>
 )
 
 describe('experiment review line', () => {

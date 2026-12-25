@@ -18,7 +18,7 @@ declare global {
 export type InstallOffer = 'none' | 'prompt' | 'ios'
 
 export const INSTALL_SNOOZE_KEY = 'sheetbase.install.snoozedUntil'
-export const INSTALL_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000
+export const INSTALL_SNOOZE_MS = 365 * 24 * 60 * 60 * 1000
 
 export const INSTALL_SHOWING_KEY = 'sheetbase.install.showing'
 

@@ -1,12 +1,10 @@
+import { useDatasetOptions } from '#/components/record-picker/use-dataset-options'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
 import { t } from '#/copy'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
-import {
-  useDatasetOptions,
-  useInstrumentOptions,
-} from '#/components/pipelines/schedule-dialog'
+import { useInstrumentOptions } from '#/components/pipelines/schedule-dialog'
 import { BoardInput, BoardSelect } from '#/features/pipelines/board/board'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {

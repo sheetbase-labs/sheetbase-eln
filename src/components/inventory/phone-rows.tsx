@@ -34,8 +34,8 @@ export function phoneSlots(
 ): Slots {
   const ids = columns.filter((c) => !SKIP.has(c.id))
   const status = ids.find((c) => STATUS_IDS.includes(c.id))?.id
-  const first = ids[0]?.id
-  const name = (ids.find((c) => c.meta?.grow) ?? ids[1] ?? ids[0])?.id
+  const first = ids.at(0)?.id
+  const name = (ids.find((c) => c.meta?.grow) ?? ids.at(1) ?? ids.at(0))?.id
 
   const id = first && first !== name ? first : undefined
 

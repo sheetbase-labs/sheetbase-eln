@@ -92,6 +92,13 @@ interface SheetbaseKit {
     value: string
     setOptions(list: Array<SelectOption | string>, keep?: boolean): void
   }
+  /** A switch between two or three choices, all in view. Read `.value`. */
+  segment(options: {
+    options: Array<SelectOption | string>
+    value?: string
+    label?: string
+    onChange?: (value: string) => void
+  }): HTMLElement & { value: string }
   /** A label above a control. */
   field(label: string, control: HTMLElement): HTMLElement
   button(
@@ -120,7 +127,7 @@ interface TableSpec {
 
 interface SheetbaseUi {
   readonly version: 1
-  /** Select, button, status and link in the app's look. */
+  /** Select, switch, button, status and link in the app's look. */
   readonly ui: SheetbaseKit
   /**
    * Called now (if Sheetbase has already sent them) and each time it sends new

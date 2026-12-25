@@ -24,6 +24,7 @@ const THEME_TOKENS = {
   '--sb-analysis': '--analysis',
   '--sb-lab': '--lab',
   '--sb-neutral-dot': '--neutral-dot',
+  '--sb-surface-muted': '--muted',
   '--sb-surface-disabled': '--surface-disabled',
   '--sb-focus': '--focus',
 } as const satisfies Record<string, string>
@@ -70,7 +71,7 @@ const frameMessageSchema = z.discriminatedUnion('type', [
   z.object({
     sb: z.literal(1),
     type: z.literal('navigate'),
-    path: z.string().max(500).regex(INTERNAL_PATH_RE),
+    path: z.string().max(2000).regex(INTERNAL_PATH_RE),
   }),
   z.object({
     sb: z.literal(1),

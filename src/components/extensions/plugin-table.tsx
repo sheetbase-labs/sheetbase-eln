@@ -5,6 +5,7 @@ import { isFunction } from '@tanstack/react-table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { TableBox } from '#/components/ui/table'
+import { cn } from '#/lib/utils'
 import { ObjectLink } from '#/components/ui/object-link'
 import { Status } from '#/components/ui/status'
 import { sortFrameRows } from '#/lib/extensions/frame-table'
@@ -13,7 +14,13 @@ import { t } from '#/copy'
 
 type FrameRow = FrameTable['rows'][number]
 
-export function PluginTable({ table }: { table: FrameTable }) {
+export function PluginTable({
+  table,
+  flush = false,
+}: {
+  table: FrameTable
+  flush?: boolean
+}) {
   const router = useRouter()
 
   const [chosen, setChosen] = React.useState<{
@@ -118,7 +125,11 @@ export function PluginTable({ table }: { table: FrameTable }) {
   )
 
   return (
-    <TableBox className="mt-3">
+    <TableBox
+      className={cn(
+        flush ? 'rounded-none border-x-0 border-b-0' : 'mt-3',
+      )}
+    >
       {rows.length ? (
         <RegistryGrid
           label={t('plugins.screen.tableCaption')}

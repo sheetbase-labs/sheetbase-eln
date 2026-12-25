@@ -106,9 +106,7 @@ export function PluginFrame(props: PluginFrameProps) {
         />
       </div>
       {table ? (
-        <div className={cn(fill && 'px-6 pb-6')}>
-          <PluginTable table={table} />
-        </div>
+        <PluginTable table={table} flush={fill} />
       ) : null}
       <ConfirmDialog
         open={asking !== null}

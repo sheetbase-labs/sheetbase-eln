@@ -185,6 +185,7 @@ function OutputTable({
         style={{ height: gridHeight(entries.length, 320) }}
       >
         <RegistryGrid
+          phoneRows={false}
           label={t('automation.codeCell.outputLabel')}
           rows={entries}
           columns={gridColumns}

@@ -68,6 +68,7 @@ export function PreviewTable({
     <>
       <TableBox>
         <RegistryGrid
+          phoneRows={false}
           label={t('data.previewTable.resultPreview')}
           rows={rows}
           columns={columns}

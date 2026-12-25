@@ -168,6 +168,7 @@ function ModelResults() {
       ) : (
         <TableBox>
           <RegistryGrid
+            phoneRows={false}
             label={data?.tableName ?? ''}
             rows={rows}
             columns={columns}

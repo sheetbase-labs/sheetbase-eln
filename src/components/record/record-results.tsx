@@ -212,6 +212,7 @@ function ResultsTable({
           selectable={false}
 
           fit={false}
+          phoneRows="all"
           onRowClick={(row) => openRow(row)}
         />
       </TableBox>

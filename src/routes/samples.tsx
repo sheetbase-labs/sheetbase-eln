@@ -977,6 +977,7 @@ function SamplesListBody({
         ) : null}
         {page.isPending || visible.length > 0 ? (
           <RegistryGrid
+            phoneRows={false}
             className="max-md:hidden"
             bulk={bulk}
             rowLabel={(s) => s.id}

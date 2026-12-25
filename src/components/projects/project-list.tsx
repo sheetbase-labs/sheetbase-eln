@@ -82,6 +82,7 @@ export function ProjectList<T extends { key: string }>({
             />
             <TableBox className="max-md:hidden">
               <RegistryGrid
+                phoneRows={false}
                 label={title}
                 rows={rows}
                 columns={columns}

@@ -28,6 +28,9 @@ export function TableBox({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       className={cn(
         'overflow-x-auto rounded-md border border-border',
+        // Phone rows are taller than table rows, so a height set for the
+        // table would cut them.
+        'has-[[data-phone-rows]]:h-auto!',
         className,
       )}
       {...props}

@@ -60,3 +60,16 @@ export const Rows: Story = {
     </div>
   ),
 }
+
+/** A table inside a page keeps every column that has something to say. */
+export const InsideAPage: Story = {
+  render: () => (
+    <RegistryGrid
+      label="Samples"
+      rows={ROWS}
+      columns={COLUMNS}
+      getRowId={(row) => row.id}
+      selectable={false}
+    />
+  ),
+}

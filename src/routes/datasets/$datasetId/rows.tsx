@@ -297,6 +297,7 @@ function RowsView(props: {
           {props.visible.length ? (
             <TableBox className="mt-3">
               <RegistryGrid
+                phoneRows={false}
                 label={t('data.datasetRows.datasetRows')}
                 rows={props.visible}
                 columns={props.columns}

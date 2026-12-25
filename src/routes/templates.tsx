@@ -255,6 +255,7 @@ function TemplatesList() {
         <div className="min-h-0 flex-1 overflow-auto max-md:pb-20">
           {query.isPending || visible.length > 0 ? (
             <RegistryGrid
+              phoneRows={false}
               className="max-md:hidden"
               label={t('library.templates.list.templates')}
               {...arrange.grid}

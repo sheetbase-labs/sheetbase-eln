@@ -281,6 +281,7 @@ function MadeSheetPreview({ made }: { made: MadeSheet }) {
       </p>
       <TableBox>
         <RegistryGrid
+          phoneRows={false}
           label={t('notebook.makeSheet.preview')}
           rows={previewRows}
           columns={gridColumns}

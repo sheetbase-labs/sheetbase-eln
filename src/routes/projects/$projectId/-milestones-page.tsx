@@ -404,7 +404,9 @@ function useMilestonePlan() {
       ),
 
       cell: ({ row }) => (
-        <span className="-ml-3 font-medium">{row.original.title}</span>
+        <span className="-ml-3 font-medium max-md:ml-0">
+          {row.original.title}
+        </span>
       ),
     },
     {

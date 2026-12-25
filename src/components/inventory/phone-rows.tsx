@@ -3,23 +3,124 @@ import type { Row, RowData } from '@tanstack/react-table'
 import type { DataGridFeatures } from '#/components/reui/data-grid/data-grid'
 import type { ReactNode } from 'react'
 import type { DataGridTableInstance } from '#/components/reui/data-grid/data-grid-features'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Button } from '#/components/ui/button'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#/components/ui/popover'
+import { t } from '#/copy'
 import { cn } from '#/lib/utils'
-import { PHONE_ROW_CLASS } from './list'
+import { ACTION_STACK, PHONE_ROW_CLASS } from './list'
 import { isBand } from './registry-grid-data'
 import { phoneSlots } from './phone-slots'
-import { factOf, isEmptyValue, isShort } from './phone-facts'
+import { factOf, isBareNumber, isEmptyValue, isShort } from './phone-facts'
 import type { RegistryRow } from './registry-grid-data'
 
-/** The facts this row has a value for, so a gap leaves no stray dot. */
-function rowFacts<T extends RowData>(
-  row: Row<DataGridFeatures, T>,
-  facts: readonly string[],
-): string[] {
-  return facts.filter((id) => {
-    const value = row.getValue(id)
+const FIELD = 'input, select, textarea, [role=combobox]'
 
-    return !isEmptyValue(factOf.parse(value))
+/**
+ * One value on the second line of a phone row. Cells draw themselves, so what
+ * they say is read from the screen: a dash or nothing leaves no gap, and a bare
+ * number or a field to fill in gets its column's name.
+ */
+function Fact({
+  id,
+  label,
+  className,
+  children,
+}: {
+  id: string
+  label: string
+  className?: string
+  children: ReactNode
+}) {
+  const value = useRef<HTMLSpanElement>(null)
+  const [empty, setEmpty] = useState(false)
+  const [named, setNamed] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = value.current
+
+    if (!el) return
+
+    const text = el.textContent
+    const field = el.querySelector(FIELD) !== null
+    const drawn = field || el.querySelector('button, svg, img') !== null
+
+    setEmpty(!drawn && isEmptyValue(text))
+    setNamed(field || isBareNumber(text))
   })
+
+  return (
+    <span
+      data-fact={id}
+      hidden={empty}
+      className={cn(
+        'min-w-0 items-center gap-1',
+        empty ? 'hidden' : 'flex',
+        className,
+      )}
+    >
+      {named ? <span className="shrink-0">{label}</span> : null}
+      <span ref={value} className="min-w-0 truncate">
+        {children}
+      </span>
+    </span>
+  )
+}
+
+/** A row's buttons: one stays as it is, more of them share a menu. */
+function RowControls({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLSpanElement>(null)
+  const [many, setMany] = useState(false)
+  const [open, setOpen] = useState(false)
+
+  useLayoutEffect(() => {
+    const count = root.current?.querySelectorAll('[data-slot=button]').length
+
+    if (count !== undefined && count > 1) setMany(true)
+  })
+
+  if (!many)
+    return (
+      <span ref={root} className="flex shrink-0 items-center pr-4">
+        {children}
+      </span>
+    )
+
+  return (
+    <span className="flex shrink-0 items-center pr-2">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              size="icon"
+              variant="quiet"
+              icon="more"
+              aria-label={t('common.actions.more')}
+            />
+          }
+        />
+        <PopoverContent
+          keepMounted
+          align="end"
+          className="min-w-[200px] p-1"
+          aria-label={t('common.actions.more')}
+          onClickCapture={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest('[data-slot=button]')
+            )
+              setOpen(false)
+          }}
+        >
+          <div className={ACTION_STACK}>{children}</div>
+        </PopoverContent>
+      </Popover>
+    </span>
+  )
 }
 
 function cellOf<T extends RowData>(
@@ -41,16 +142,23 @@ export function PhoneRows<T extends RowData>({
   label,
   onRowClick,
   hiddenIds,
+  all = false,
 }: {
   table: DataGridTableInstance<RegistryRow<T>>
   label: string
   onRowClick?: (row: T) => void
   hiddenIds: ReadonlySet<string>
+  /** Show every column: for a table whose rows open nothing. */
+  all?: boolean
 }) {
   const columns = table
     .getAllLeafColumns()
     .filter((c) => !hiddenIds.has(c.id))
     .map((c) => ({ id: c.id, meta: c.columnDef.meta }))
+
+  const labels = new Map(
+    columns.map(({ id, meta }) => [id, meta?.headerTitle ?? id]),
+  )
 
   const rows = table.getRowModel().rows
 
@@ -63,10 +171,14 @@ export function PhoneRows<T extends RowData>({
       return value !== undefined && value !== null && value !== ''
     })
 
-  const slots = phoneSlots(columns, has)
+  const slots = phoneSlots(columns, has, all)
 
   return (
-    <ul aria-label={label} className="m-0 list-none overflow-auto p-0">
+    <ul
+      aria-label={label}
+      data-phone-rows
+      className="m-0 list-none overflow-auto p-0"
+    >
       {rows.map((row) => {
         const original = row.original
 
@@ -88,7 +200,10 @@ export function PhoneRows<T extends RowData>({
         const status = cellOf(row, slots.status)
 
         return (
-          <li key={row.id}>
+          <li
+            key={row.id}
+            className="flex border-b border-border-subtle last:border-b-0"
+          >
             <div
               data-phone-row
               // A row that opens nothing is not a button: its links still work.
@@ -106,6 +221,9 @@ export function PhoneRows<T extends RowData>({
                 : null)}
               className={cn(
                 PHONE_ROW_CLASS,
+                'min-w-0 flex-1 border-b-0',
+                !onRowClick &&
+                  'cursor-default hover:bg-transparent active:bg-transparent',
                 row.getIsSelected() && 'bg-selection',
               )}
             >
@@ -117,30 +235,52 @@ export function PhoneRows<T extends RowData>({
                   <span className="shrink-0 text-label">{status}</span>
                 ) : null}
               </span>
-              <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-label text-fg-muted [&_a]:text-fg-muted [&_a]:no-underline!">
+              <span
+                className={cn(
+                  'flex min-w-0 items-center gap-1.5 text-label text-fg-muted [&_a]:text-fg-muted [&_a]:no-underline!',
+                  all
+                    ? 'flex-wrap gap-x-3 gap-y-0.5'
+                    : "overflow-hidden [&>[data-fact]:has(~[data-fact]:not([hidden]))]:after:content-['·']",
+                )}
+              >
                 {slots.id ? (
-                  <span className="mono shrink-0">{cellOf(row, slots.id)}</span>
+                  <Fact id={slots.id} label="" className="mono shrink-0">
+                    {cellOf(row, slots.id)}
+                  </Fact>
                 ) : null}
-                {rowFacts(row, slots.facts).map((fact, index) => (
-                  <span
+                {slots.facts.map((fact) => (
+                  <Fact
                     key={fact}
-                    // The ID and short facts (a kind, a status) stay whole; the long
-                    // ones share what is left and end in an ellipsis when cut.
+                    id={fact}
+                    label={labels.get(fact) ?? fact}
+                    // Short facts (a kind, a date) stay whole; the long ones
+                    // share what is left and end in an ellipsis when cut.
                     className={cn(
-                      'flex items-center gap-1.5',
-                      isShort(factOf.parse(row.getValue(fact)))
-                        ? 'shrink-0'
-                        : 'min-w-0',
+                      all && 'max-w-full',
+                      !all &&
+                        isShort(factOf.parse(row.getValue(fact))) &&
+                        'shrink-0',
                     )}
                   >
-                    {slots.id || index > 0 ? <span aria-hidden>·</span> : null}
-                    <span className="min-w-0 truncate">
-                      {cellOf(row, fact)}
-                    </span>
-                  </span>
+                    {cellOf(row, fact)}
+                  </Fact>
                 ))}
               </span>
             </div>
+            {slots.ticks.map((id) => (
+              <span key={id} className="flex shrink-0 items-center pr-4">
+                {cellOf(row, id)}
+              </span>
+            ))}
+            {slots.controls.length > 0 ? (
+              <RowControls>
+                {slots.controls.map((id) => (
+                  <span key={id} className="contents">
+                    {cellOf(row, id)}
+                  </span>
+                ))}
+              </RowControls>
+            ) : null}
           </li>
         )
       })}

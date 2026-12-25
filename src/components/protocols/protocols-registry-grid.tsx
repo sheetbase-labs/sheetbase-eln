@@ -177,6 +177,7 @@ export function ProtocolsRegistryGrid({
 
   return (
     <RegistryGrid
+      phoneRows={false}
       className="max-md:hidden"
       label={t('library.protocols.protocolsRegistryGrid.protocols')}
       rows={arranged?.rows ?? rows}

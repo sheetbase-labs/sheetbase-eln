@@ -437,6 +437,7 @@ function DatasetResults({
       ) : null}
       {query.isPending || visible.length > 0 ? (
         <RegistryGrid
+          phoneRows={false}
           className="max-md:hidden"
           label={t('data.datasetsList.datasets')}
           {...grid}

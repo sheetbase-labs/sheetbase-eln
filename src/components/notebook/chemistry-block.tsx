@@ -547,6 +547,7 @@ export function ReactionTable({
     <ReactionTableContext value={table}>
       <TableBox>
         <RegistryGrid
+          phoneRows={false}
           label={t('notebook.chemistry.tableLabel')}
           rows={payload.rows}
           columns={columns}

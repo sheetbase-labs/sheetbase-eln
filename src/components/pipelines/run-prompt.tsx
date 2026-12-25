@@ -225,6 +225,7 @@ function ProposalGrid({ schema }: { schema: PromptFormSchema }) {
   return (
     <TableBox>
       <RegistryGrid
+        phoneRows={false}
         label={t('data.runPrompt.ariaWhatStepProposes')}
         rows={rows}
         columns={columns}

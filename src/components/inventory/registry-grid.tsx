@@ -186,8 +186,13 @@ export interface RegistryGridProps<T extends RowData> {
 
   empty?: ReactNode
 
-  /** On a phone, show two-line rows built from the columns, not the table. */
-  phoneRows?: boolean
+  /**
+   * On a phone, rows built from the columns take the table's place. A list
+   * whose rows open a record sets this and shows two facts per row. Left out,
+   * or `all`, each row shows every column. `false` keeps the table: for a grid of data,
+   * or a page with a phone list of its own.
+   */
+  phoneRows?: boolean | 'all'
 
   /** The column the rows are grouped by: the group header says it already. */
   groupedBy?: string
@@ -696,7 +701,7 @@ export function RegistryGrid<T extends RowData>({
   fit,
   keepColumns,
   empty,
-  phoneRows = false,
+  phoneRows = fit === false ? false : undefined,
   groupedBy,
 }: RegistryGridProps<T>) {
   const phone = usePhone()
@@ -862,7 +867,8 @@ export function RegistryGrid<T extends RowData>({
 
   const labelOf = (id: string) => columnLabel(columns, id)
 
-  const showPhoneRows = phoneRows && phone && !isLoading
+  const showPhoneRows =
+    phoneRows !== false && phone && !isLoading && rows.length > 0
 
   const hiddenIds = phoneHiddenIds(hidden, viewProp, groupedBy, autoHidden)
 
@@ -874,6 +880,7 @@ export function RegistryGrid<T extends RowData>({
           label={label}
           onRowClick={events.onRowClick}
           hiddenIds={hiddenIds}
+          all={phoneRows !== true}
         />
       ) : null}
       <RegistryTable
@@ -954,48 +961,53 @@ function RegistryTable<T extends RowData>({
         className,
       )}
     >
-      {menu ? (
+      {menu && !hidden ? (
         <div className="absolute top-0 right-1 z-20 flex h-[31px] items-center bg-surface-muted pl-1 opacity-0 transition-opacity group-hover/registry:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
           <RegistryMenu table={table} />
         </div>
       ) : null}
-      <DataGrid
-        className="min-h-0 flex-1"
-        table={table}
-        recordCount={recordCount}
-        isLoading={isLoading}
-        emptyMessage={empty}
-        i18n={{ labels: { tableLabel: label } }}
-        onRowClick={onRowClick}
+      {/* The phone rows draw the same cells, so none are drawn twice. */}
+      {hidden ? null : (
+        <DataGrid
+          className="min-h-0 flex-1"
+          table={table}
+          recordCount={recordCount}
+          isLoading={isLoading}
+          emptyMessage={empty}
+          i18n={{ labels: { tableLabel: label } }}
+          onRowClick={onRowClick}
 
-        tableLayout={{
-          width: stableWidths ? 'fixed' : 'auto',
-          headerSticky: false,
-          columnsPinnable: true,
-        }}
-        tableClassNames={{
-          base: 'num-cols registry-table w-full whitespace-nowrap',
+          tableLayout={{
+            width: stableWidths ? 'fixed' : 'auto',
+            headerSticky: false,
+            columnsPinnable: true,
+          }}
+          tableClassNames={{
+            base: 'num-cols registry-table w-full whitespace-nowrap',
 
-          headerRow: 'bg-surface-muted',
+            headerRow: 'bg-surface-muted',
 
-          header: `[&_th]:h-[31px] [&_th]:px-2.5 [&_th:first-child]:pl-6 max-md:[&_th:first-child]:pl-3 [&_th:last-child]:pr-6 max-md:[&_th:last-child]:pr-3 [&_th]:text-label [&_th]:text-fg-muted [&_th]:border-border${
-            menu ? ' [&_th:last-child]:pr-11 max-md:[&_th:last-child]:pr-9' : ''
-          }`,
-          body:
-            '[&_td:has([data-band])]:z-40! [&_td:has([data-band])]:contain-none! [&_td:has([data-band])]:overflow-visible [&_td_a.mono]:text-fg [&_td_a[data-record-link]]:text-fg [&_td]:border-border-subtle [&_tr:hover_td]:bg-row-hover [&_tr:active:not(:has([data-band]))_td]:bg-nav-selected [&_td]:h-[var(--grid-row-h,33px)] [&_td]:py-0 [&_td]:px-2.5 [&_td:first-child]:pl-6 max-md:[&_td:first-child]:pl-3 [&_td:last-child]:pr-6 max-md:[&_td:last-child]:pr-3' +
-            (stableWidths
-              ? ' [&_td]:overflow-hidden [&_td]:text-ellipsis'
-              : ''),
-        }}
-      >
-        <DataGridScrollArea orientation="both" className="h-full">
-          <DataGridTableVirtual
-            height="100%"
-            estimateSize={rowHeight}
-            overscan={12}
-          />
-        </DataGridScrollArea>
-      </DataGrid>
+            header: `[&_th]:h-[31px] [&_th]:px-2.5 [&_th:first-child]:pl-6 max-md:[&_th:first-child]:pl-3 [&_th:last-child]:pr-6 max-md:[&_th:last-child]:pr-3 [&_th]:text-label [&_th]:text-fg-muted [&_th]:border-border${
+              menu
+                ? ' [&_th:last-child]:pr-11 max-md:[&_th:last-child]:pr-9'
+                : ''
+            }`,
+            body:
+              '[&_td:has([data-band])]:z-40! [&_td:has([data-band])]:contain-none! [&_td:has([data-band])]:overflow-visible [&_td_a.mono]:text-fg [&_td_a[data-record-link]]:text-fg [&_td]:border-border-subtle [&_tr:hover_td]:bg-row-hover [&_tr:active:not(:has([data-band]))_td]:bg-nav-selected [&_td]:h-[var(--grid-row-h,33px)] [&_td]:py-0 [&_td]:px-2.5 [&_td:first-child]:pl-6 max-md:[&_td:first-child]:pl-3 [&_td:last-child]:pr-6 max-md:[&_td:last-child]:pr-3' +
+              (stableWidths
+                ? ' [&_td]:overflow-hidden [&_td]:text-ellipsis'
+                : ''),
+          }}
+        >
+          <DataGridScrollArea orientation="both" className="h-full">
+            <DataGridTableVirtual
+              height="100%"
+              estimateSize={rowHeight}
+              overscan={12}
+            />
+          </DataGridScrollArea>
+        </DataGrid>
+      )}
       {footer}
     </div>
   )

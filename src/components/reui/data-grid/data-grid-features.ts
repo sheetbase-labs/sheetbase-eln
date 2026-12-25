@@ -65,6 +65,9 @@ export interface DataGridColumnMeta<TData> {
    * so the name beside it gets the room. */
   keepSize?: boolean
 
+  /** The part this column plays on a phone row, when its id does not say. */
+  phone?: 'name' | 'status' | 'control' | 'skip'
+
   /** Drop the column while every row shows the same value: it says nothing. */
   hideWhenUniform?:
     boolean | ((row: TData) => string | number | boolean | null | undefined)

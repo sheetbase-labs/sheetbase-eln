@@ -507,7 +507,7 @@ function PlatePanel({
   onChangeView: (view: MapView) => void
 }) {
   return (
-    <div className="grid min-w-0 gap-6 px-6 py-4 max-md:px-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(320px,1fr)]">
+    <div className="grid min-w-0 gap-6 px-6 py-4 max-md:px-4 xl:grid-cols-[minmax(0,1fr)_minmax(440px,1fr)]">
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex items-center gap-2">
           <span className="text-label text-fg-muted">

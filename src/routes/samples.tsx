@@ -1,3 +1,4 @@
+import { factsLine } from '#/components/inventory/phone-facts'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { usePageCreate } from '#/components/shell/page-create'
 import { useEffect, useMemo, useState } from 'react'
@@ -1003,7 +1004,7 @@ function SamplesListBody({
             id: s.id,
             title: s.name,
 
-            sub: `${s.quantity} · ${shortLocation(s.location, 2)}`,
+            sub: factsLine([s.quantity, shortLocation(s.location, 2)]),
             status: <Status tone={s.status.tone}>{s.status.label}</Status>,
             link: {
               to: '/samples/$sampleId',

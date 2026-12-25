@@ -3763,7 +3763,7 @@ export const library = {
     options: 'Columns and export',
     columns: 'Columns',
     hiddenToFit: 'Hidden to fit',
-    hiddenEmpty: 'Nothing in them here',
+    hiddenEmpty: 'Same on every row',
     showHidden: 'Show all',
     reset: 'Reset sorting and columns',
     sortBy: 'Sort by {column}',

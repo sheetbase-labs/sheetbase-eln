@@ -3,6 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { paneKind, workspaceHref } from '#/lib/workspace-state'
 import type { PeekTarget } from './peek-card'
 
+const HINT_DELAY = 700
+
+/** Room for the longest wording, so it never runs off the right edge. */
+const HINT_WIDTH = 430
+
 export function recordAnchor(
   target: EventTarget | null,
 ): HTMLAnchorElement | null {
@@ -234,12 +239,15 @@ export function useRecordLinks(
     const timer = window.setTimeout(() => {
       const rect = hintAnchor.anchor.getBoundingClientRect()
 
-      const above = rect.top - 30
+      // In a list the row above can be the column headers, so the hint goes
+      // below, and waits until the pointer has stopped moving down the rows.
+      const inList = hintAnchor.anchor.closest('tr') !== null
+      const above = inList ? -1 : rect.top - 30
       setHint({
-        left: Math.max(4, Math.min(rect.left, window.innerWidth - 230)),
+        left: Math.max(4, Math.min(rect.left, window.innerWidth - HINT_WIDTH)),
         top: above >= 4 ? above : rect.bottom + 6,
       })
-    }, 400)
+    }, HINT_DELAY)
 
     return () => window.clearTimeout(timer)
   }, [hintAnchor])

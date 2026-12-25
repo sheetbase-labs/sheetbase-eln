@@ -75,7 +75,6 @@ import {
   useRunPrompts,
   useWorkspaceMemberNames,
 } from '#/components/pipelines/pipelines-data'
-import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/pipelines/$pipelineId/runs/$runId')({
@@ -696,33 +695,10 @@ function RunFailure({
   steps: ReturnType<typeof runSteps>
 }) {
   const { r, logs, pipelineId, version, versions } = record
-  const guidance = explainRunError(r.error_code)
-
-  const failureLine = [...(logs.data ?? [])]
-    .reverse()
-    .find((entry) => entry.level === 'error')?.message
-
   const failedStep = steps.find((step) => step.state === 'failed')
 
   return (
     <>
-      {r.status === 'failed' && failureLine ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          <Card>
-            <SectionHeading as="h3" level="small">
-              {t('data.pipelineRun.likelyCause')}
-            </SectionHeading>
-            <p className="m-0 mt-1 text-label text-fg-muted">{failureLine}</p>
-          </Card>
-          <Card>
-            <SectionHeading as="h3" level="small">
-              {t('data.pipelineRun.waysFix')}
-            </SectionHeading>
-            <p className="m-0 mt-1 text-label text-fg-muted">{guidance.hint}</p>
-          </Card>
-        </div>
-      ) : null}
-
       {r.status === 'failed' ? (
         <RunAiFix
           pipelineId={pipelineId}

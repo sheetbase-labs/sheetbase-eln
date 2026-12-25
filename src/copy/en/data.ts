@@ -1624,8 +1624,6 @@ export const data = {
     loadingDecisionPrompt: 'Loading the decision prompt…',
     runWaitingDecisionBut:
       'This run is waiting for a decision, but no prompt could be read for it. Reload the page — if it stays empty, the run has no recorded prompt left to answer.',
-    likelyCause: 'Likely cause',
-    waysFix: 'Ways to fix',
     executionLog: 'Execution log',
     recordedStagesDiagnosticsAttempt:
       'Recorded stages and diagnostics for this attempt. Inputs and traceability are in Details.',

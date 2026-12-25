@@ -34,7 +34,8 @@ import type { ReagentOrder } from '#/lib/reagent-orders'
 import type {
   CertificateFile,
   ReagentUsageLink,
-  ReplacementLotLink,Reagent
+  ReplacementLotLink,
+  Reagent,
 } from '#/lib/reagent-data'
 import { useListArrange } from '#/components/inventory/list-arrange'
 import { RegistryGrid } from '#/components/inventory/registry-grid'

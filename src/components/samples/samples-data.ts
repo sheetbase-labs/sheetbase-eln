@@ -31,7 +31,7 @@ const STATUS = Object.fromEntries<SampleListRow['status']>(
   Object.entries({
     available: { tone: 'ok', label: 'Available' },
     reserved: { tone: 'progress', label: 'Reserved' },
-    frozen: { tone: 'stored', label: 'Frozen' },
+    frozen: { tone: 'none', label: 'Frozen' },
     quarantined: { tone: 'warn', label: 'Quarantine' },
     expired: { tone: 'bad', label: 'Expired' },
     hold_exceeded: { tone: 'bad', label: 'Hold exceeded' },
@@ -52,7 +52,7 @@ export function sampleStatus(
 
     return storageLocation === null || storageLocation === ''
       ? { tone: 'warn', label: 'Not placed' }
-      : { tone: 'stored', label: 'Stored' }
+      : { tone: 'none', label: 'Stored' }
   }
 
   if (status === 'reserved') {

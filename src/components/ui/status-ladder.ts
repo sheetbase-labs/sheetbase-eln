@@ -16,6 +16,6 @@ export const statusLadder: readonly {
   { tone: 'warn', name: 'Needs attention', meaning: 'On hold, returned, due' },
   { tone: 'ok', name: 'Done', meaning: 'Approved, complete, healthy' },
   { tone: 'bad', name: 'Problem', meaning: 'Failed, rejected, overdue' },
-  { tone: 'stored', name: 'Ended', meaning: 'Closed, archived, at rest' },
-  { tone: 'none', name: 'No state', meaning: 'Nothing to report' },
+  { tone: 'stored', name: 'Ended', meaning: 'Closed, archived, used up' },
+  { tone: 'none', name: 'No state', meaning: 'Stored, unknown, nothing due' },
 ]

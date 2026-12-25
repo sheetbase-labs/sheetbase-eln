@@ -27,6 +27,7 @@ import {
   fetchRecordAuditHistory,
   groupAuditEventsByDay,
   isItemId,
+  isStructuredChangeValue,
 } from '#/lib/audit-history'
 import type {
   AuditEventWire,
@@ -79,6 +80,13 @@ function readableChange(change: FieldChange, names: ItemNames) {
       : isItemId(value)
         ? (names.get(value) ?? null)
         : value
+
+  // A whole block's content has no short form; the entry's details hold it.
+  if (
+    isStructuredChangeValue(change.from) ||
+    isStructuredChangeValue(change.to)
+  )
+    return null
 
   const from = read(change.from)
   const to = read(change.to)

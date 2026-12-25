@@ -114,7 +114,9 @@ type CompactRecord = z.infer<typeof compactRecordSchema>
 
 const compactRecordInput = z.custom<CompactRecord>(
   (value) =>
-    value instanceof Object &&
+    // Changing a filter makes the router merge the old and new value into an
+    // object with no prototype, so `instanceof Object` would refuse it.
+    Object(value) === value &&
     !(value instanceof Function) &&
     !Array.isArray(value),
 )

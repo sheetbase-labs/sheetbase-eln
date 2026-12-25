@@ -227,3 +227,29 @@ test('Models: one ID column, plain type names, and no Published tab', async ({
   const nav = page.getByRole('navigation', { name: 'Model lists' })
   expect(await viewNames(nav)).toEqual(['All', 'Drafts', 'Retired'])
 })
+
+test('Samples: a quick filter changes from one status to another, and back to any', async ({
+  page,
+}) => {
+  await open(page, '/samples')
+  const pills = page.getByRole('group', { name: 'Quick filters' })
+  const shown = page.locator('tbody tr[data-row-id]')
+
+  for (const status of ['Stored', 'Not placed', 'Released']) {
+    await pills.getByRole('button', { name: /^Status/ }).click()
+    await page.getByRole('menuitem', { name: status, exact: true }).click()
+    await expect(
+      pills.getByRole('button', { name: `Status: ${status}` }),
+    ).toBeVisible()
+    await expect(shown.first()).toContainText(status)
+    await expect(shown.filter({ hasNotText: status })).toHaveCount(0)
+    await expect(page.getByText(`Status is ${status}`)).toHaveCount(0)
+  }
+
+  await pills.getByRole('button', { name: /^Status/ }).click()
+  await page.getByRole('menuitem', { name: 'Any', exact: true }).click()
+  await expect(
+    pills.getByRole('button', { name: 'Status', exact: true }),
+  ).toBeVisible()
+  await expect(shown.filter({ hasText: 'Stored' }).first()).toBeVisible()
+})

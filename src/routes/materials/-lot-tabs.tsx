@@ -202,7 +202,7 @@ export function LotDetailsTab({
         aria-label={t('library.materials.lot.certificate')}
         className="max-w-xl"
       >
-        <SectionHeading level="small" className="mb-1.5">
+        <SectionHeading className="mb-1.5">
           {t('library.materials.lot.certificateOfAnalysis')}
         </SectionHeading>
         {certificate ? (

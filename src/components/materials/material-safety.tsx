@@ -143,7 +143,7 @@ export function MaterialSafetySection({
         </InspectorSection>
       ) : (
         <>
-          <SectionHeading level="small" action={editButton} className="mb-1.5">
+          <SectionHeading action={editButton} className="mb-1.5">
             {t('safety.panel.title')}
           </SectionHeading>
           {body}

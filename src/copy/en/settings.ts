@@ -248,7 +248,10 @@ export const settings = {
     projects3: 'All projects',
   },
   clients: {
-    archivedSuffix: ' (archived)',
+    code: 'Code',
+    status: 'Status',
+    activeStatus: 'Active',
+    archivedStatus: 'Archived',
     showArchived: 'Show archived',
     rename: 'Rename',
     renameTitle: 'Rename client',
@@ -2469,10 +2472,10 @@ export const settings = {
     historyTitle: 'Earlier runs',
     when: 'When',
     version: 'Version',
+    statement: 'What it asks',
     traceTitle: 'Requirements and what covers them',
     traceHint:
       'Each requirement lists the automated tests that exercise it and the checks above that look at your install.',
-    statement: 'What it asks',
     requirement: 'Requirement',
     tests: 'Automated tests',
     checks: 'Checks',

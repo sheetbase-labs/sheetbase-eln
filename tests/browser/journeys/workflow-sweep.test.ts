@@ -282,8 +282,8 @@ test('a record finished in the lab’s own words can be shared with a client, on
     await page.getByPlaceholder('e.g. Acme Biologics').fill(client)
     await page.getByRole('button', { name: 'Add client' }).click()
     await expect(
-      page.getByRole('combobox', { name: 'Client' }).locator('option:checked'),
-    ).toContainText(client)
+      page.getByRole('complementary', { name: client }),
+    ).toBeVisible()
     await withAdminDb((db) =>
       db.query(
         `UPDATE api.projects SET client_id = (SELECT id FROM api.clients WHERE name = $2) WHERE id = $1`,
@@ -292,13 +292,7 @@ test('a record finished in the lab’s own words can be shared with a client, on
     )
     await page.reload()
 
-    const clientOption = page
-      .getByRole('combobox', { name: 'Client' })
-      .locator('option', { hasText: client })
-
-    await page
-      .getByRole('combobox', { name: 'Client' })
-      .selectOption(await clientOption.getAttribute('value'))
+    await page.getByRole('row').filter({ hasText: client }).click()
 
     await page.getByRole('button', { name: 'Share an approved record' }).click()
     const list = page.getByRole('dialog').last()

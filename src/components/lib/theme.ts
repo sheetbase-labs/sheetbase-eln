@@ -121,3 +121,16 @@ export function useTheme() {
     toggle: () => applyThemePref(pref === 'dark' ? 'light' : 'dark'),
   }
 }
+
+function resolvedTheme(): 'light' | 'dark' {
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+}
+
+/** The theme on screen now, following the person's choice and the device. */
+export function useResolvedTheme(): 'light' | 'dark' {
+  return useSyncExternalStore<'light' | 'dark'>(
+    subscribeTheme,
+    resolvedTheme,
+    () => 'light',
+  )
+}

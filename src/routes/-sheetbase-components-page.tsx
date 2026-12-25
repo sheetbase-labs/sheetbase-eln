@@ -1,10 +1,9 @@
-import { useSyncExternalStore } from 'react'
 import { Spreadsheet } from '@sheetbase-labs/sheetbase-table'
 import { FilterBuilder } from '@sheetbase-labs/sheetbase-advanced-search'
 import type { FilterBuilderFieldInput } from '@sheetbase-labs/sheetbase-advanced-search'
 import type { GroupNode } from '@sheetbase-labs/sheetbase-shared'
 
-import { subscribeTheme } from '#/components/lib/theme'
+import { useResolvedTheme } from '#/components/lib/theme'
 import { Badge } from '#/components/ui/badge'
 
 const DEMO_ROWS = {
@@ -75,18 +74,8 @@ const FILTER_NODE: GroupNode = {
   ],
 }
 
-function resolvedGridTheme(): 'light' | 'dark' {
-  if (typeof document === 'undefined') return 'light'
-
-  return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-}
-
 export function SheetbaseComponentsDemo() {
-  const theme = useSyncExternalStore<ReturnType<typeof resolvedGridTheme>>(
-    subscribeTheme,
-    resolvedGridTheme,
-    () => 'light',
-  )
+  const theme = useResolvedTheme()
 
   return (
     <div className="min-h-svh bg-bg text-fg">

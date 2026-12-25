@@ -12,7 +12,6 @@ import {
   PageHeader,
   Section,
 } from '#/components/ui/layout'
-import { TableBox } from '#/components/ui/table'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import { EmptyState } from '#/components/ui/empty-state'
 import { LoadingBlock, SectionSkeleton } from '#/components/ui/page-skeleton'
@@ -218,16 +217,18 @@ export function HomeRecentsSection({
   return (
     <Section title={t('projects.home.sections.continueWorking')}>
       {recents.length ? (
-        <TableBox>
+        <div className="max-md:-mx-4">
           <RegistryGrid
             label={t('projects.home.sections.continueWorking')}
             rows={recents}
             columns={recentColumns}
             getRowId={(recent) => `${recent.kind}:${recent.id}`}
             selectable={false}
+            phoneRows
+            stableWidths
             onRowClick={openRecent}
           />
-        </TableBox>
+        </div>
       ) : (
         <EmptyState
           className="py-2"
@@ -282,33 +283,18 @@ export function HomeReviewsSection({
           onRetry={onRetry}
         />
       ) : reviews.length ? (
-        <>
-          <TableBox className="max-md:hidden">
-            <RegistryGrid
-              label={t('projects.home.sections.awaitingReview')}
-              rows={reviews}
-              columns={reviewColumns}
-              getRowId={(review) => review.id}
-              selectable={false}
-              onRowClick={openReview}
-            />
-          </TableBox>
-          {/* A phone gets the record and the way into its review. */}
-          <ul
-            aria-label={t('projects.home.sections.awaitingReview')}
-            className="m-0 flex list-none flex-col p-0 md:hidden"
-          >
-            {reviews.map((review) => (
-              <li key={review.id}>
-                <Row
-                  to={`/review/${encodeURIComponent(review.revisionId)}`}
-                  title={review.title}
-                  meta={`${review.identifier}${review.projectTitle ? ` · ${review.projectTitle}` : ''}`}
-                />
-              </li>
-            ))}
-          </ul>
-        </>
+        <div className="max-md:-mx-4">
+          <RegistryGrid
+            label={t('projects.home.sections.awaitingReview')}
+            rows={reviews}
+            columns={reviewColumns}
+            getRowId={(review) => review.id}
+            selectable={false}
+            phoneRows
+            stableWidths
+            onRowClick={openReview}
+          />
+        </div>
       ) : (
         <EmptyState
           className="py-2"

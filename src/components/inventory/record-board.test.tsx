@@ -16,6 +16,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { notebookDataClient } from '#/lib/notebook-data'
+import { Toaster } from '#/components/ui/sonner'
 import { RecordBoard } from './record-board'
 import type { BoardCard } from './record-board'
 import type { RecordWorkflow } from '#/lib/record-workflows'
@@ -67,6 +68,7 @@ function show(props: Partial<React.ComponentProps<typeof RecordBoard>> = {}) {
       component: () => (
         <QueryClientProvider client={queryClient}>
           <RecordBoard kind="report" cards={CARDS} canWrite {...props} />
+          <Toaster />
         </QueryClientProvider>
       ),
     }),
@@ -132,6 +134,22 @@ describe('RecordBoard', () => {
         p_expected_metadata_version: 4,
         p_reason: null,
       }),
+    )
+  })
+
+  it('undoes a move with a reason, since moving back needs one', async () => {
+    show()
+    await moveTo('RPT-2', 'Doing')
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith(
+        'move_record',
+        expect.objectContaining({
+          p_to_status: 'backlog',
+          p_reason: 'Undid the move to Doing',
+        }),
+      ),
     )
   })
 

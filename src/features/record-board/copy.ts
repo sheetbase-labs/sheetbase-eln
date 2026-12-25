@@ -57,5 +57,6 @@ export const copy = {
     dismiss: 'Dismiss',
   },
   moved: '{ref} moved to {status}',
+  undoReason: 'Undid the move to {status}',
   started: '{ref} started',
 } as const

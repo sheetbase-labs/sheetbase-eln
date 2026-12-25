@@ -226,7 +226,10 @@ function useBoardMoves({
                   void run(
                     { ...card, status: column.status.key },
                     { status: from, inWorkflow: true },
-                    null,
+                    // Moving back often needs a reason; Undo gives its own.
+                    t('features.recordBoard.undoReason', {
+                      status: column.status.label,
+                    }),
                   ),
               },
             }

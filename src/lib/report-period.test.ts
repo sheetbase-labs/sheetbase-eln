@@ -12,6 +12,7 @@ import {
   formatTotals,
   isoDay,
   monthKey,
+  latestMonthWithUse,
   resolvePeriod,
   startOfDay,
   weekdaysIn,
@@ -200,5 +201,29 @@ describe('money and hours', () => {
     expect(formatHours(12.5)).toBe('12.5')
     expect(formatHours(3)).toBe('3')
     expect(formatShare(0.426)).toBe('43%')
+  })
+})
+
+describe('where a usage report opens', () => {
+  const now = new Date('2026-12-25T10:00:00Z')
+
+  const start = (latest: string | null) =>
+    latestMonthWithUse(latest ? new Date(latest) : null, now, 'UTC')
+
+  it('opens on this month or last month when they have use', () => {
+    expect(start('2026-12-03T09:00:00Z')).toEqual({ period: 'this_month' })
+    expect(start('2026-11-30T09:00:00Z')).toEqual({ period: 'last_month' })
+  })
+
+  it('goes back to the latest month that has any', () => {
+    expect(start('2026-02-10T09:00:00Z')).toEqual({
+      period: 'custom',
+      from: '2026-02-01',
+      to: '2026-02-28',
+    })
+  })
+
+  it('opens on last month when nothing was ever booked', () => {
+    expect(start(null)).toEqual({ period: 'last_month' })
   })
 })

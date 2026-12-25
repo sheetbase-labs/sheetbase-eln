@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { PeriodStart } from '#/lib/report-period'
 import { useQuery } from '@tanstack/react-query'
 import { useRouteContext } from '@tanstack/react-router'
 import { z } from 'zod'
@@ -40,6 +41,8 @@ const VIEWS: readonly View[] = ['project', 'supplier', 'month', 'orders']
 
 const ORDER_STATUS = z.enum(REAGENT_ORDER_STATUSES).catch('requested')
 
+const LAST_MONTH: PeriodStart = { period: 'last_month' }
+
 function isView(value: string): value is View {
   return VIEWS.some((view) => view === value)
 }
@@ -47,7 +50,7 @@ function isView(value: string): value is View {
 export function SpendReportPanel() {
   const { auth } = useRouteContext({ from: '__root__' })
   const workspaceId = auth?.workspace?.id ?? ''
-  const state = useReportRange('last_month')
+  const state = useReportRange(LAST_MONTH)
   const [view, setView] = useState<View>('project')
   const [emailing, setEmailing] = useState(false)
 

@@ -13,7 +13,12 @@ import type {
   QcStatus,
 } from '#/lib/plate-assay'
 import { allWellCodes } from '#/lib/plate-assay'
-import { FORMAT_DIMENSIONS, ROLE_STYLES, parseWellCode } from '#/lib/plate-map'
+import {
+  ASSIGNMENT_ROLES,
+  FORMAT_DIMENSIONS,
+  ROLE_STYLES,
+  parseWellCode,
+} from '#/lib/plate-map'
 import type { AssignmentRole, PlateFormat } from '#/lib/plate-map'
 import { worklistReference } from '#/lib/plate-runs'
 import type { PlateRunRow, PlateWorklistRow } from '#/lib/plate-runs'
@@ -213,9 +218,11 @@ export function mapModel(
     bands: heatBands(),
     legend:
       effective === 'roles'
-        ? Object.values(ROLE_STYLES).map((style) => ({
-            label: style.label,
-            className: style.cellClass,
+        ? ASSIGNMENT_ROLES.filter((role) =>
+            wells.some((well) => well.role === role),
+          ).map((role) => ({
+            label: ROLE_STYLES[role].label,
+            className: ROLE_STYLES[role].cellClass,
           }))
         : effective === 'hits'
           ? [

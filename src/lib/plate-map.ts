@@ -80,12 +80,12 @@ export const ROLE_STYLES: Record<AssignmentRole, RoleStyle> = {
   },
   blank: {
     label: 'Blank',
-    cellClass: 'bg-muted',
+    cellClass: 'bg-muted-foreground/40',
     badgeClass: 'bg-muted text-muted-foreground',
   },
   standard: {
     label: 'Standard',
-    cellClass: 'bg-info',
+    cellClass: 'bg-series-d',
     badgeClass: 'bg-selection text-info',
   },
   empty: {

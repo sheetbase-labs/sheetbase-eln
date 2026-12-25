@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { bandRow, RegistryGrid } from './registry-grid'
 import type { RegistryColumn, RegistryRow } from './registry-grid'
@@ -72,5 +72,36 @@ describe('RegistryGrid groups', () => {
 
     expect(heads).not.toContain('Kind')
     expect(heads).toContain('Name')
+  })
+
+  it('selects only the rows on screen, never those in a folded group', async () => {
+    const setMany = vi.fn()
+
+    render(
+      <RegistryGrid
+        label="Rows"
+        rows={grouped}
+        columns={columns}
+        getRowId={(row) => row.id}
+        bulk={{
+          ids: ['c'],
+          count: 1,
+          has: (id) => id === 'c',
+          setMany,
+          toggle: vi.fn(),
+          retain: vi.fn(),
+          replace: vi.fn(),
+          clear: vi.fn(),
+        }}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: /Cells/ }))
+    // Gamma is the only row left on screen and is ticked, so the box is on.
+    const all = screen.getByRole('checkbox', { name: /select all/i })
+
+    expect(all.getAttribute('aria-checked')).toBe('true')
+    await userEvent.click(all)
+    expect(setMany).toHaveBeenCalledWith(['c'], false)
   })
 })

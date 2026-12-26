@@ -93,6 +93,27 @@ const CONTRADICTIONS: ReadonlyArray<readonly [string, string]> = [
     `select title from api.experiment_parts where completed_at < opened_at`,
   ],
   [
+    'a milestone condition met by a record nobody approved',
+    `select d.name from api.study_deliverables d
+       join api.records r on d.name = r.identifier || ' approved'
+      where (d.status = 'delivered') is distinct from
+            (r.status = 'approved' or exists (
+              select 1 from api.review_submissions s
+               where s.record_id = r.id and s.state = 'approved'))`,
+  ],
+  [
+    'a finished milestone with an open condition',
+    `select t.title || ': ' || d.name from api.study_tasks t
+       join api.study_deliverables d on d.task_id = t.id
+      where t.status = 'completed' and d.status <> 'delivered'`,
+  ],
+  [
+    'a complete project with an open milestone',
+    `select p.display_id || ': ' || t.title from api.projects p
+       join api.study_tasks t on t.project_id = p.id
+      where p.status = 'complete' and t.task_type = 'milestone' and t.status <> 'completed'`,
+  ],
+  [
     'an email the load would send',
     `select id::text from internal.email_deliveries where status = 'pending'`,
   ],

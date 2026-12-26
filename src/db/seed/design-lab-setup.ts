@@ -123,6 +123,14 @@ async function planQualification(client: Client): Promise<void> {
               where project_id = $1 order by position) t`,
     [FULL_EMPTY],
   )
+
+  await client.query(
+    `select api.update_study_deliverable(p_id => d.id, p_status => 'delivered')
+       from api.study_deliverables d
+       join api.study_tasks t on t.id = d.task_id
+      where t.project_id = $1`,
+    [FULL_EMPTY],
+  )
 }
 
 async function seedRoles(client: Client): Promise<void> {
@@ -238,9 +246,9 @@ async function seedPlatePlanning(
 
 /** The pilot follows the clarification protocol, split into dated parts. */
 const PILOT_PARTS = [
-  { title: 'Clarification', day: 0, steps: [1, 2, 3] },
-  { title: 'Titre and yield', day: 2, steps: [4, 5] },
-  { title: 'Decision', day: 5, steps: [6] },
+  { title: 'Clarification', day: 16, steps: [1, 2, 3] },
+  { title: 'Titre and yield', day: 21, steps: [4, 5] },
+  { title: 'Decision', day: 24, steps: [6] },
 ] as const
 
 /** Steps already done, with the days since and the text where it changed. */

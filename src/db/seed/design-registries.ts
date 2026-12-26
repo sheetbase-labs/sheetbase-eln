@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 
 import { STARTER_REGISTRIES } from '#/lib/bio-registry'
 import { withDesignClaims } from './claims'
+import { asShown } from './design-dates'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -258,7 +259,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'Epithelial-like, adherent',
       medium: 'DMEM, 10% FBS, 2 mM glutamine',
       cell_bank_number: 'CB-0010',
-      mycoplasma: 'Negative, last tested 2026-08-11',
+      mycoplasma: asShown('Negative, last tested 2026-08-11'),
     },
     project: PROJECT.hekBank,
     daysAgo: 360,
@@ -272,7 +273,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'Epithelial-like, adherent, SV40 large T',
       medium: 'DMEM, 10% FBS, 2 mM glutamine',
       cell_bank_number: 'CB-0008',
-      mycoplasma: 'Negative, last tested 2026-08-11',
+      mycoplasma: asShown('Negative, last tested 2026-08-11'),
     },
     project: PROJECT.lvvTransfection,
     daysAgo: 340,
@@ -287,7 +288,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'Suspension-adapted, serum-free',
       medium: 'FreeStyle 293 expression medium',
       cell_bank_number: 'CB-0006',
-      mycoplasma: 'Negative, last tested 2026-09-02',
+      mycoplasma: asShown('Negative, last tested 2026-09-02'),
     },
     project: PROJECT.hekBank,
     daysAgo: 290,
@@ -302,7 +303,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'Suspension clone selected for AAV titre',
       medium: 'HEK293 expression medium',
       cell_bank_number: 'CB-0012',
-      mycoplasma: 'Negative, last tested 2026-09-02',
+      mycoplasma: asShown('Negative, last tested 2026-09-02'),
     },
     project: PROJECT.hekBank,
     daysAgo: 140,
@@ -317,7 +318,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'Epithelial-like, adherent',
       medium: 'Ham’s F-12K, 10% FBS',
       cell_bank_number: 'CB-0007',
-      mycoplasma: 'Pending, bank in quarantine',
+      mycoplasma: 'Positive, bank in quarantine',
     },
     project: PROJECT.hekBank,
     daysAgo: 250,
@@ -345,7 +346,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'Epithelial, adherent',
       medium: 'DMEM, 5% FBS',
       cell_bank_number: 'ATCC CCL-81, in-house stock V2',
-      mycoplasma: 'Negative, last tested 2026-07-20',
+      mycoplasma: asShown('Negative, last tested 2026-07-20'),
     },
     project: null,
     daysAgo: 310,
@@ -359,7 +360,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'T lymphocyte, suspension',
       medium: 'RPMI 1640, 10% FBS',
       cell_bank_number: 'ATCC TIB-152, in-house stock J1',
-      mycoplasma: 'Negative, last tested 2026-08-25',
+      mycoplasma: asShown('Negative, last tested 2026-08-25'),
     },
     project: PROJECT.carT,
     daysAgo: 100,
@@ -373,7 +374,7 @@ const CELL_LINES: readonly Entry[] = [
       cell_type: 'CD3+ T cells, cryopreserved',
       medium: 'TexMACS, 5% human AB serum, IL-2',
       cell_bank_number: 'PBMC-A-2026-05',
-      mycoplasma: 'Negative, last tested 2026-09-10',
+      mycoplasma: asShown('Negative, last tested 2026-09-10'),
     },
     project: PROJECT.carT,
     daysAgo: 85,
@@ -822,7 +823,7 @@ const LOTS: ReadonlyArray<{
     fields: {
       lot_number: 'V8F-001',
       titre_vg_per_ml: 1.9e13,
-      full_capsids_percent: 59,
+      full_capsids_percent: 62,
       endotoxin_eu_per_ml: 0.9,
       produced_on: '2026-07-24',
       stored_at: 'Freezer 7, rack C',

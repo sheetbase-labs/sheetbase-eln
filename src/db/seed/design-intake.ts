@@ -2,6 +2,7 @@ import { and, desc, eq } from 'drizzle-orm'
 
 import type { ResolvedParser } from '#/lib/connectors/parser-resolution'
 import * as schema from '../schema'
+import { asShown } from './design-dates'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -177,7 +178,9 @@ export async function seedDesignIntake(db: Db) {
         .values({
           workspaceId: PROCESS,
           datasetId: intake.datasetId,
-          filename: `${intake.key}_${at.toISOString().slice(0, 10)}.${intake.format}`,
+          filename: asShown(
+            `${intake.key}_${at.toISOString().slice(0, 10)}.${intake.format}`,
+          ),
           mediaType: 'text/csv',
           byteSize: 48_000n,
           checksum,

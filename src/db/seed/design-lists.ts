@@ -219,11 +219,73 @@ interface SampleRow {
 
 const SAMPLES: SampleRow[] = [
   {
+    identifier: 'SMP-2188',
+    title: 'R0.5 flask A',
+    properties: {
+      sampleType: 'Harvest',
+      quantity: 160,
+      quantityUnit: 'mL',
+      storageLocation: 'Cold room CR-1, shelf 2',
+    },
+  },
+  {
+    identifier: 'SMP-2211',
+    title: 'R1.0 harvest, hold',
+    properties: {
+      sampleType: 'Harvest',
+      quantity: 500,
+      quantityUnit: 'mL',
+      storageLocation: 'Cold room CR-1, shelf 2',
+    },
+  },
+  {
+    identifier: 'SMP-2232',
+    title: 'R1.0 flask A',
+    properties: {
+      sampleType: 'Harvest',
+      quantity: 175,
+      quantityUnit: 'mL',
+      storageLocation: 'Cold room CR-1, shelf 2',
+    },
+  },
+  {
+    identifier: 'SMP-2233',
+    title: 'R1.0 flask B',
+    properties: {
+      sampleType: 'Harvest',
+      quantity: 170,
+      quantityUnit: 'mL',
+      storageLocation: 'Cold room CR-1, shelf 2',
+    },
+  },
+  {
+    identifier: 'SMP-2234',
+    title: 'R1.5 flask A',
+    properties: {
+      sampleType: 'Harvest',
+      quantity: 180,
+      quantityUnit: 'mL',
+      storageLocation: 'Cold room CR-1, shelf 2',
+    },
+  },
+  {
+    identifier: 'SMP-2235',
+    title: 'R1.5 flask B',
+    properties: {
+      sampleType: 'Harvest',
+      quantity: 165,
+      quantityUnit: 'mL',
+      storageLocation: 'Cold room CR-1, shelf 2',
+    },
+  },
+  {
     identifier: 'SMP-1002',
     title: 'HEK293 WCB-2',
     status: 'available',
     properties: {
       sampleType: 'Cell bank',
+      quantity: 14,
+      quantityUnit: 'vials',
       releasedAt: '2026-06-02T10:00:00Z',
     },
   },
@@ -248,7 +310,12 @@ const SAMPLES: SampleRow[] = [
     identifier: 'SMP-2201',
     title: 'AMB-25-118 inoculum',
     status: 'available',
-    properties: { sampleType: 'Culture', storageLocation: 'Ambr 250, bay 2' },
+    properties: {
+      sampleType: 'Culture',
+      quantity: 40,
+      quantityUnit: 'mL',
+      storageLocation: 'Ambr 250, bay 2',
+    },
   },
   {
     identifier: 'SMP-2190',

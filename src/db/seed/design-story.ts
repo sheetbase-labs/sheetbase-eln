@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 
 import * as schema from '../schema'
+import { asShown } from './design-dates'
 import type { SeedStep } from './run'
 
 const PROCESS = '00000000-0000-4000-8000-000000000300'
@@ -45,17 +46,17 @@ function heading(text: string) {
 const PROTOCOL_STEPS = [
   {
     text: 'Hold harvest at 2–8 °C',
-    completedAt: '2026-09-21T13:10:00Z',
+    completedAt: asShown('2026-09-21T13:10:00Z'),
     note: 'SMP-2231',
   },
   {
     text: 'Filter runs, trains A–C at 50, 100, 150 L/m²',
-    completedAt: '2026-09-23T16:40:00Z',
+    completedAt: asShown('2026-09-23T16:40:00Z'),
     note: '9 filtrate samples · DS-0310',
   },
   {
     text: 'Filtrate turbidity',
-    completedAt: '2026-09-24T15:04:00Z',
+    completedAt: asShown('2026-09-24T15:04:00Z'),
     note: 'DS-0311 · 1 value out of range',
   },
   {
@@ -231,7 +232,7 @@ async function writeStory(db: Db): Promise<void> {
       title,
       quantity,
       unit: { code: unit, symbol: unit, quantityKind: 'other' },
-      observedAt: '2026-09-21T13:10:00Z',
+      observedAt: asShown('2026-09-21T13:10:00Z'),
     })),
   )
 

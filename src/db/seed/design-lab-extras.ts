@@ -302,7 +302,7 @@ const MATERIALS: readonly MaterialSeed[] = [
     lot: 'SLCR9915',
     quantity: 500,
     unit: 'mL',
-    expiry: '2026-10-31',
+    expiry: '2026-08-31',
     storage: 'Chemical store, shelf C',
     status: 'expired',
     project: AAV9,
@@ -1016,7 +1016,7 @@ const CHATS: ReadonlyArray<[string, string, string, string]> = [
     PEOPLE.gareth,
     'Which vector lots are below release limits?',
     'Which vector lots are below release limits?',
-    'One lot is below limit: AAV9-Y445F-CMV-EGFP lot 1 has 41% full capsids against the 60% minimum and 4.8 EU/mL endotoxin, close to the 5 EU/mL limit. It is quarantined. AAV9-LP1-hFIX-Padua lot 1 and AAV8 lot 1 are in the alert band for full capsids (64% and 59%).',
+    'One lot is below limit: AAV9-Y445F-CMV-EGFP lot 1 has 41% full capsids against the 60% minimum and 4.8 EU/mL endotoxin, close to the 5 EU/mL limit. It is quarantined. AAV9-LP1-hFIX-Padua lot 1 and AAV8 lot 1 are in the alert band for full capsids (64% and 62%).',
   ],
   [
     PEOPLE.gareth,
@@ -1028,7 +1028,7 @@ const CHATS: ReadonlyArray<[string, string, string, string]> = [
     PEOPLE.priya,
     'What is waiting on me?',
     'What is waiting on me?',
-    'Two analysis requests are waiting for a decision (the full/empty ratio on HL-0934 and the endotoxin test on lot 2), and the Ambr 250 perfusion report is in review. You are on leave from next week, and Gareth is covering reviews.',
+    'Three analysis requests are waiting for a decision (the full/empty ratio and the particle size on HL-0934, and the endotoxin test on lot 2), and the Ambr 250 perfusion report is in review. You are on leave from next week, and Gareth is covering reviews.',
   ],
 ]
 

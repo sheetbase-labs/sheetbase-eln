@@ -263,11 +263,11 @@ export async function seedDesignSampleWorkflows(db: Db): Promise<void> {
 
   const samples = await recordIds(db, [
     'SMP-2231',
-    'SMP-2226',
-    'SMP-2214',
+    'SMP-2190',
     'SMP-2211',
-    'SMP-2220',
-    'SMP-2250',
+    'SMP-2232',
+    'SMP-2235',
+    'SMP-2251',
   ])
 
   await inTransaction(db, PEOPLE.gareth, async (client) => {
@@ -388,11 +388,11 @@ export async function seedDesignSampleWorkflows(db: Db): Promise<void> {
     }
 
     await move('SMP-2231', ['In testing', 'Awaiting review', 'Released'])
-    await move('SMP-2226', ['In testing', 'Awaiting review'])
-    await move('SMP-2214', ['In testing', 'Awaiting review', 'Released'])
+    await move('SMP-2235', ['In testing', 'Awaiting review', 'Released'])
+    await move('SMP-2232', ['In testing', 'Awaiting review'])
+    await move('SMP-2190', ['In testing'])
     await move('SMP-2211', [])
-    await move('SMP-2250', ['In testing', 'Awaiting review', 'Released'])
-    await move('SMP-2220', ['In testing', 'Rejected'])
+    await move('SMP-2251', ['In testing', 'Rejected'])
   })
 }
 

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import type { Client } from 'pg'
 
 import { withDesignClaims } from './claims'
+import { DESIGN_CLOCK, asShown, monthShown } from './design-dates'
 import { DESIGN_SESSION_IDS } from './identities'
 import type { SeedStep } from './run'
 
@@ -18,11 +19,9 @@ export const PEOPLE = {
   anna: '00000000-0000-4000-8000-000000000315',
 } as const
 
-const DESIGN_DAY = new Date('2026-09-25T09:40:00+01:00')
-
 export const daysBefore = (days: number, hour = 0) =>
   new Date(
-    DESIGN_DAY.getTime() - days * 86_400_000 + hour * 3_600_000,
+    DESIGN_CLOCK.getTime() - days * 86_400_000 + hour * 3_600_000,
   ).toISOString()
 
 export const dayOnly = (days: number) => daysBefore(days).slice(0, 10)
@@ -529,17 +528,17 @@ const REQUESTS: ReadonlyArray<{
     title: 'Mycoplasma test on the new CHO-K1 bank',
     fields: {
       assay: 'Mycoplasma PCR',
-      samples: 'SMP-2227',
+      samples: 'CB-0007',
       priority: 'high',
       needed_by: dayOnly(-1),
-      comments: 'Bank is in quarantine until this is clear.',
+      comments: 'The bank stays in quarantine until this is back.',
     },
-    note: 'Bank CB-0007.',
+    note: 'One vial from the bank, thawed for the test.',
     daysAgo: 10,
     decision: {
       by: PEOPLE.gareth,
       decision: 'completed',
-      note: 'Negative. Certificate saved on the cell bank.',
+      note: 'Positive on both replicates. The bank stays in quarantine and a new one is being thawed.',
       daysAgo: 7,
     },
   },
@@ -598,12 +597,12 @@ const REQUESTS: ReadonlyArray<{
       needed_by: dayOnly(-30),
       comments: 'Only if the instrument has a free week.',
     },
-    note: 'Repeat of a run from July.',
+    note: `Repeat of a run from ${monthShown('2026-07-20')}.`,
     daysAgo: 12,
     decision: {
       by: PEOPLE.priya,
       decision: 'declined',
-      note: 'The SEC-MALS column is out for repacking until November. Use AUC instead.',
+      note: 'The SEC-MALS column is out for repacking for another two months. Use AUC instead.',
       daysAgo: 11,
     },
   },
@@ -826,7 +825,7 @@ export async function seedDesignStocktakes(db: Db): Promise<void> {
 
   const boxes = await db.execute<{ id: string; code: string }>(sql`
     select b.id, b.code from api.storage_boxes b
-     where b.workspace_id = ${PROCESS} and b.code in ('CB-1', 'BX-7B')`)
+     where b.workspace_id = ${PROCESS} and b.code in ('CB-1', 'BX-14')`)
 
   const box = (code: string) => {
     const id = boxes.rows.find((b) => b.code === code)?.id
@@ -847,42 +846,41 @@ export async function seedDesignStocktakes(db: Db): Promise<void> {
     const firstId = required(first.rows[0]?.id, 'first stocktake')
     ids.push(firstId)
 
-    const expected = await client.query<{ id: string; record_id: string }>(
-      `select id, record_id from api.stocktake_items
+    const expected = await client.query<{ record_id: string }>(
+      `select record_id from api.stocktake_items
         where stocktake_id = $1 and state = 'expected' order by identifier`,
       [firstId],
     )
 
-    for (const item of expected.rows.slice(
-      0,
-      Math.max(1, expected.rows.length - 1),
-    )) {
+    const stray = await client.query<{ record_id: string }>(
+      `select id as record_id from api.records
+        where workspace_id = $1 and identifier = 'SMP-2227'`,
+      [PROCESS],
+    )
+
+    for (const item of [...expected.rows, ...stray.rows])
       await client.query('select api.record_stocktake_scan($1,$2,null)', [
         firstId,
         item.record_id,
       ])
-    }
-
-    const missing = await client.query<{ id: string }>(
-      `select id from api.stocktake_items where stocktake_id = $1 and state = 'expected'`,
-      [firstId],
-    )
-
-    for (const item of missing.rows) {
-      await client.query(
-        `select api.resolve_stocktake_item($1,'mark_lost',$2)`,
-        [
-          item.id,
-          'Vial not in the box. Searched the neighbouring rack, not found.',
-        ],
-      )
-    }
 
     await client.query('select api.complete_stocktake($1)', [firstId])
 
+    const misplaced = await client.query<{ id: string }>(
+      `select id from api.stocktake_items
+        where stocktake_id = $1 and state in ('misplaced', 'unexpected')`,
+      [firstId],
+    )
+
+    for (const item of misplaced.rows)
+      await client.query(
+        `select api.resolve_stocktake_item($1,'returned',$2)`,
+        [item.id, 'Left in this box after the last thaw. Back in its own box.'],
+      )
+
     const second = await client.query<{ id: string }>(
       `select id from api.start_stocktake('box',$1,$2)`,
-      [box('BX-7B'), 'Clear-out before the freezer defrost.'],
+      [box('BX-14'), 'Monthly check of the harvest filtrates.'],
     )
 
     const secondId = required(second.rows[0]?.id, 'second stocktake')
@@ -909,6 +907,14 @@ export async function seedDesignStocktakes(db: Db): Promise<void> {
      where id = ${ids[0]}`)
   await db.execute(sql`
     update api.stocktakes set started_at = ${daysBefore(1)}::timestamptz where id = ${ids[1]}`)
+  await db.execute(sql`
+    update api.stocktake_items i
+       set scanned_at = s.started_at + interval '15 minutes',
+           resolved_at = case when i.resolved_at is not null
+                              then s.completed_at + interval '10 minutes' end
+      from api.stocktakes s
+     where s.id = i.stocktake_id and i.scanned_at is not null
+       and s.id = any(${`{${ids.join(',')}}`}::uuid[])`)
 }
 
 const SAVED_SEARCHES: ReadonlyArray<{
@@ -934,7 +940,7 @@ const SAVED_SEARCHES: ReadonlyArray<{
   },
   {
     by: PEOPLE.gareth,
-    name: 'Expired or quarantined materials',
+    name: 'Expired materials',
     query: '',
     visibility: 'workspace',
     args: { p_kind: 'material', p_status: 'expired' },
@@ -944,7 +950,7 @@ const SAVED_SEARCHES: ReadonlyArray<{
     name: 'Drafts older than a fortnight',
     query: '',
     visibility: 'private',
-    args: { p_status: 'draft', p_date_to: '2026-09-11' },
+    args: { p_status: 'draft', p_date_to: asShown('2026-09-11') },
   },
   {
     by: PEOPLE.priya,

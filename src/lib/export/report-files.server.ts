@@ -1,7 +1,6 @@
 import { z } from 'zod'
 
 import { postgrestSelect } from '#/lib/request-auth'
-import { figurePng } from './figure-png.server'
 import { buildRecordFigures } from './record-figures'
 import {
   missingSheets,
@@ -9,14 +8,7 @@ import {
   reportInputs,
   sheetKey,
 } from './report-document'
-import type {
-  ReportDocument,
-  ReportFormat,
-  ReportInputs,
-} from './report-document'
-import { renderReportDocx } from './report-docx'
-import { renderReportHtml } from './report-html'
-import { renderReportPdf } from './report-pdf'
+import type { ReportDocument, ReportInputs } from './report-document'
 
 const sheetRows = z.array(
   z.object({
@@ -96,18 +88,4 @@ export async function loadReportDocument(
     },
     { sheets, figures },
   )
-}
-
-export function renderReport(
-  document: ReportDocument,
-  format: ReportFormat,
-): Promise<Uint8Array> {
-  switch (format) {
-    case 'docx':
-      return renderReportDocx(document, figurePng)
-    case 'pdf':
-      return renderReportPdf(document)
-    case 'html':
-      return renderReportHtml(document)
-  }
 }

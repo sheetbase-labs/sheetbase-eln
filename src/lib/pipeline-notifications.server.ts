@@ -1,7 +1,10 @@
 import type { ExecConnection } from './pipeline-execute.server'
 import type { PipelineConfig } from './pipelines/config'
 import { pipelineNotifySteps } from './pipelines/config'
-import { resolvePipelineActionValue } from './pipeline-actions.server'
+import {
+  PipelineEndStepError,
+  resolvePipelineActionValue,
+} from './pipeline-actions.server'
 import { openSecret } from './connector-secrets.server'
 import { deriveWebhookSecretKey, signPayload } from './webhook-signing'
 import type {
@@ -51,7 +54,7 @@ export async function queuePipelineNotifications(
     throw new Error('The run event could not be found; no webhook was queued.')
   const deliveryIds: string[] = []
 
-  for (const target of targets) {
+  const send = async (target: (typeof targets)[number]) => {
     const { rows } = await conn.query<{
       ciphertext: Buffer | null
       channel_type: string
@@ -124,7 +127,8 @@ export async function queuePipelineNotifications(
           message.body,
         ],
       )
-      continue
+
+      return
     }
 
     const stored = channel.ciphertext?.toString('utf8')
@@ -163,6 +167,18 @@ export async function queuePipelineNotifications(
     )
 
     if (inserted.rows[0]) deliveryIds.push(inserted.rows[0].id)
+  }
+
+  for (const target of targets) {
+    try {
+      await send(target)
+    } catch (error) {
+      throw new PipelineEndStepError(
+        target.name,
+        `Notification ${target.name}`,
+        error instanceof Error ? error : new Error(String(error)),
+      )
+    }
   }
 
   result.notificationDeliveryIds = deliveryIds

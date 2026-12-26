@@ -92,6 +92,12 @@ const GUIDANCE = new Map<string, RunErrorGuidance>(
       fix: 'output',
       retryHelps: false,
     },
+    action_failed: {
+      title: t('data.runErrors.actionFailed'),
+      hint: t('data.runErrors.actionFailedHint'),
+      fix: 'steps',
+      retryHelps: true,
+    },
     contract_blocked: {
       title: t('contracts.pipeline.blockedTitle'),
       hint: t('contracts.pipeline.blockedHint'),

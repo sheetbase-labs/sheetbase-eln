@@ -424,7 +424,7 @@ describe('ELN pipeline actions', () => {
       const message =
         path === 'previous.-1' || path === 'parameters.title.x'
           ? `Action reference ${path} was not found.`
-          : 'Invalid action reference.'
+          : `${path} can't be read here.`
 
       expect(() => resolvePipelineActionValue({ $ref: path }, context)).toThrow(
         message,

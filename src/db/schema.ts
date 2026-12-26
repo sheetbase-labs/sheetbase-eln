@@ -8238,6 +8238,8 @@ export const reportSections = api.table(
     validationDetail: jsonb('validation_detail')
       .notNull()
       .default(sql`'{}'::jsonb`),
+    content: jsonb('content'),
+    version: integer('version').notNull().default(1),
     ...timestamps,
     createdByUserId: text('created_by_user_id')
       .notNull()
@@ -8249,7 +8251,7 @@ export const reportSections = api.table(
   (table) => [
     check(
       'chk_report_sections_title',
-      sql`length(btrim(${table.title})) BETWEEN 1 AND 300`,
+      sql`length(btrim(${table.title})) <= 300 AND (length(btrim(${table.title})) >= 1 OR ${table.content} IS NOT NULL)`,
     ),
     check('chk_report_sections_position', sql`${table.position} >= 0`),
     check(

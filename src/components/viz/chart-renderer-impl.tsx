@@ -71,6 +71,9 @@ export interface ChartRendererProps {
 
   hideTitle?: boolean
 
+  /** Only the plot and its legend, for a page that names and frames it. */
+  plain?: boolean
+
   plotHeight?: number
 
   fillPlot?: boolean
@@ -98,7 +101,8 @@ export function ChartRenderer({
   error = null,
   className,
   actions,
-  hideTitle = false,
+  plain = false,
+  hideTitle = plain,
   plotHeight = 240,
   fillPlot = false,
   showTableAlternative = true,
@@ -131,6 +135,7 @@ export function ChartRenderer({
       caption={spec?.display.caption}
       loading={loading}
       actions={<>{actions}</>}
+      plain={plain}
       className={cn('sheetbase-scope', className)}
       hideTitle={hideTitle}
       expanded={expanded}
@@ -141,7 +146,7 @@ export function ChartRenderer({
         error={error}
         materialised={materialised}
         spec={spec}
-        frozen={frozen}
+        frozen={plain ? null : frozen}
         fillPlot={fillPlot}
         plotHeight={plotHeight}
         facets={facets}

@@ -27,6 +27,9 @@ export interface ChartFrameProps {
   className?: string
 
   hideTitle?: boolean
+
+  /** No box or rules of its own. */
+  plain?: boolean
   expanded?: boolean
   onExpandedChange?: (expanded: boolean) => void
 
@@ -46,6 +49,7 @@ export function ChartFrame({
   children,
   className,
   hideTitle = false,
+  plain = false,
   expanded = false,
   onExpandedChange,
   fill = false,
@@ -56,7 +60,7 @@ export function ChartFrame({
   return (
     <figure
       className={cn(
-        'rounded-lg border bg-surface shadow-xs',
+        !plain && 'rounded-lg border bg-surface shadow-xs',
         fill && 'flex h-full min-h-0 flex-col overflow-hidden',
         className,
       )}
@@ -103,6 +107,7 @@ export function ChartFrame({
         caption={caption}
         legend={legend}
         fill={fill}
+        plain={plain}
       />
     </figure>
   )
@@ -113,7 +118,11 @@ function ChartFootnotes({
   caption,
   legend,
   fill,
-}: Pick<ChartFrameProps, 'provenance' | 'caption' | 'legend' | 'fill'>) {
+  plain,
+}: Pick<
+  ChartFrameProps,
+  'provenance' | 'caption' | 'legend' | 'fill' | 'plain'
+>) {
   return (
     <>
       {provenance ? (
@@ -138,7 +147,8 @@ function ChartFootnotes({
           aria-label={t('data.chartFrame.ariaChartLegend')}
           tabIndex={fill ? 0 : undefined}
           className={cn(
-            'shrink-0 border-t px-4',
+            'shrink-0',
+            !plain && 'border-t px-4',
             fill ? 'max-h-[25%] overflow-y-auto py-1.5' : 'py-3',
           )}
         >

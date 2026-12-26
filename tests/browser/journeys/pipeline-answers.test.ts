@@ -53,8 +53,12 @@ async function asDesignUser<T>(db: Db, work: () => Promise<T>): Promise<T> {
 /** A published pipeline with one run started on the Ambr readings. */
 async function startedRun(name: string, steps: unknown[], saveAs?: string) {
   return withAdminDb(async (db) => {
-    const { rows: found } = await db.query<{ version: string; schema: string }>(
-      `select v.id as version, d.schema_version_id as schema
+    const { rows: found } = await db.query<{
+      version: string
+      dataset: string
+      schema: string
+    }>(
+      `select v.id as version, d.id as dataset, d.schema_version_id as schema
          from api.datasets d join api.dataset_versions v on v.dataset_id = d.id
         where d.display_id = $1 order by v.created_at desc limit 1`,
       [AMBR],
@@ -76,7 +80,9 @@ async function startedRun(name: string, steps: unknown[], saveAs?: string) {
             configVersion: 2,
             mode: 'standard',
             parameters: [],
-            inputs: [{ name: 'readings', required: true }],
+            inputs: [
+              { name: 'readings', required: true, datasetId: ambr.dataset },
+            ],
             steps,
             output: saveAs
               ? {
@@ -213,10 +219,10 @@ test('RUN-05 skipping a question goes on without the answer', async ({
   await settlesAs(run, 'succeeded', 1)
 })
 
-test('RUN-06 a failed run says why, and leads to the step to fix', async ({
+test('RUN-06 a failed run says why, leads to the step to fix and can be run again', async ({
   page,
 }) => {
-  const { pipeline, run } = await startedRun(uniqueName('Divides by zero'), [
+  const { pipeline, version, run } = await startedRun(uniqueName('Divides by zero'), [
     { name: 'all_rows', kind: 'sql', statement: 'select * from readings' },
     {
       name: 'ratio',
@@ -239,6 +245,17 @@ test('RUN-06 a failed run says why, and leads to the step to fix', async ({
   ).toBeHidden()
   await page.getByRole('button', { name: 'Edit pipeline' }).click()
   await expect(page).toHaveURL(new RegExp(`/pipelines/${pipeline}/steps`))
+
+  // Run now on the same data is a second attempt, not a refusal.
+  await page.getByRole('button', { name: /^More for pipeline/ }).click()
+  await page.getByRole('menuitem', { name: 'Run now' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Run', exact: true })
+    .click()
+  await expect
+    .poll(() => retriesOf(version, run), { timeout: 45_000 })
+    .toEqual([{ status: 'failed' }])
 })
 
 test('RUN-07 a lakehouse step reads an open table in the built app', async ({

@@ -59,23 +59,34 @@ export function useRunLauncher(
     onSuccess: (started, { target: launch }) => {
       void refresh()
       setTarget(null)
-      toast(
-        launch.retryOf
-          ? t('data.useRunLauncher.retryStarted', {
-              pipelineName: launch.pipelineName,
-            })
-          : launch.rerunOn
-            ? t('data.useRunLauncher.runStartedVersion', {
+
+      // The same version on the same inputs is run once, so a repeat gets that
+      // earlier run back, already finished.
+      if (started.status === 'succeeded')
+        toast(
+          t('data.useRunLauncher.alreadyRan', {
+            pipelineName: launch.pipelineName,
+          }),
+          { description: t('data.useRunLauncher.alreadyRanDetail') },
+        )
+      else
+        toast(
+          launch.retryOf
+            ? t('data.useRunLauncher.retryStarted', {
                 pipelineName: launch.pipelineName,
-                value: String(launch.version.version),
               })
-            : t('data.useRunLauncher.runStarted', {
-                pipelineName: launch.pipelineName,
-              }),
-        {
-          description: t('data.useRunLauncher.runningNowOpenRun'),
-        },
-      )
+            : launch.rerunOn
+              ? t('data.useRunLauncher.runStartedVersion', {
+                  pipelineName: launch.pipelineName,
+                  value: String(launch.version.version),
+                })
+              : t('data.useRunLauncher.runStarted', {
+                  pipelineName: launch.pipelineName,
+                }),
+          {
+            description: t('data.useRunLauncher.runningNowOpenRun'),
+          },
+        )
       onStarted?.(started)
     },
     onError: (error) => {

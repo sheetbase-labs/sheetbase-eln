@@ -99,26 +99,7 @@ export function RunResult({
           ))}
         </ul>
       ) : actions.length ? null : (
-        <Notice
-          tone="warn"
-          title={t('data.runResult.nothingSaved')}
-          action={
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={
-                <Link
-                  to="/pipelines/$pipelineId/steps"
-                  params={{ pipelineId }}
-                />
-              }
-            >
-              {t('data.runResult.setOutput')}
-            </Button>
-          }
-        >
-          {t('data.runResult.pipelineHasOutputSo')}
-        </Notice>
+        <NothingSaved pipelineId={pipelineId} config={config} />
       )}
 
       {preview && preview.columns.length ? (
@@ -131,5 +112,39 @@ export function RunResult({
         </Muted>
       ) : null}
     </section>
+  )
+}
+
+function NothingSaved({
+  pipelineId,
+  config,
+}: {
+  pipelineId: string
+  config: Partial<PipelineConfig>
+}) {
+  const savesDataset = (config.output?.mode ?? 'none') !== 'none'
+
+  return (
+    <Notice
+      tone="warn"
+      title={t('data.runResult.nothingSaved')}
+      action={
+        savesDataset ? undefined : (
+          <Button
+            size="sm"
+            nativeButton={false}
+            render={
+              <Link to="/pipelines/$pipelineId/steps" params={{ pipelineId }} />
+            }
+          >
+            {t('data.runResult.setOutput')}
+          </Button>
+        )
+      }
+    >
+      {savesDataset
+        ? t('data.runResult.runSavedNothing')
+        : t('data.runResult.pipelineHasOutputSo')}
+    </Notice>
   )
 }

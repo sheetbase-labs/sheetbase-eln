@@ -4,7 +4,9 @@ import { formatDate } from '#/lib/format-date'
 
 import type { Tone } from '#/components/ui/status'
 import type { WorkspaceMemberIdentity } from '#/components/projects/project-data'
+import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
+import { stableJson } from '#/lib/dataset-schema-draft'
 import { notebookDataClient } from '#/lib/notebook-data'
 import {
   executePipelineRun,
@@ -17,6 +19,7 @@ import {
   listPipelineReproductions,
   listPipelineRunOutputs,
   listPipelineRunPrompts,
+  listPipelineRuns,
   listPipelineSchedules,
   listScheduleActivity,
   listScheduleRuns,
@@ -276,12 +279,52 @@ export function runNeedsDetails(
   return inputs.length > 0 || parameters.length > 0
 }
 
+const INPUTS_ALREADY_FAILED = 'SB045'
+
+/**
+ * The database runs the same version on the same inputs once: after a failure
+ * it asks for a named retry. A person who presses Run again means exactly that.
+ */
+async function startOrRetryRun(
+  client: DataClient,
+  input: StartPipelineRunInput,
+): Promise<PipelineRunWire> {
+  try {
+    return await startPipelineRun(client, input)
+  } catch (error) {
+    if (
+      input.retryOfRunId ||
+      !(error instanceof DataClientError) ||
+      error.code !== INPUTS_ALREADY_FAILED
+    )
+      throw error
+
+    const wanted = stableJson([
+      input.inputVersions ?? {},
+      input.parameters ?? {},
+    ])
+
+    const runs = await listPipelineRuns(client, input.definitionVersionId)
+
+    const failed = runs.find(
+      (run) =>
+        !run.trigger_occurrence_id &&
+        stableJson([run.input_versions, run.parameters]) === wanted,
+    )
+
+    if (!failed) throw error
+
+    return startPipelineRun(client, { ...input, retryOfRunId: failed.id })
+  }
+}
+
 export async function startAndExecuteRun(
   input: StartPipelineRunInput,
   onSettled: (outcome: { error?: Error }) => void,
   client: DataClient = notebookDataClient,
 ): Promise<PipelineRunWire> {
-  const started = await startPipelineRun(client, input)
+  const started = await startOrRetryRun(client, input)
+
   void executePipelineRun(started.id).then(
     () => onSettled({}),
     (error) =>

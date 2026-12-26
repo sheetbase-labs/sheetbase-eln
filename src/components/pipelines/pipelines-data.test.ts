@@ -11,6 +11,7 @@ import {
   resolveRunForWorkItem,
   runStatus,
   runNeedsDetails,
+  startAndExecuteRun,
 } from './pipelines-data'
 import { createDataClient } from '#/lib/data-client'
 import type {
@@ -97,6 +98,66 @@ function run(overrides: Partial<PipelineRunWire> = {}): PipelineRunWire {
     ...overrides,
   }
 }
+
+describe('startAndExecuteRun', () => {
+  it('retries the failed run when the same inputs are run again', async () => {
+    const starts: unknown[] = []
+
+    const fetchRows = vi.fn<typeof fetch>(async (input, init) => {
+      const url = z.string().parse(input)
+
+      if (url.includes('start_pipeline_run')) {
+        const args = z
+          .object({ p_retry_of_run_id: z.string().nullable() })
+          .parse(JSON.parse(z.string().parse(init?.body)))
+
+        starts.push(args.p_retry_of_run_id)
+
+        return args.p_retry_of_run_id
+          ? Response.json(run({ id: 'run-9', status: 'running' }))
+          : Response.json(
+              {
+                code: 'SB045',
+                message: 'inputs previously failed; retry with retry_of_run_id',
+              },
+              { status: 400 },
+            )
+      }
+
+      return Response.json([
+        run({
+          id: 'other-inputs',
+          status: 'failed',
+          input_versions: { b: '2', a: '9' },
+        }),
+        run({
+          id: 'scheduled',
+          status: 'failed',
+          trigger_occurrence_id: 'schedule:1',
+          input_versions: { b: '2', a: '1' },
+        }),
+        run({
+          id: 'failed-before',
+          status: 'failed',
+          input_versions: { b: '2', a: '1' },
+        }),
+      ])
+    })
+
+    const started = await startAndExecuteRun(
+      {
+        workspaceId: 'ws-1',
+        definitionVersionId: 'v-1',
+        inputVersions: { a: '1', b: '2' },
+      },
+      () => {},
+      createDataClient(fetchRows),
+    )
+
+    expect(started.id).toBe('run-9')
+    expect(starts).toEqual([null, 'failed-before'])
+  })
+})
 
 describe('buildPipelineRows', () => {
   it('chooses the newest published version and counts runs across versions', () => {

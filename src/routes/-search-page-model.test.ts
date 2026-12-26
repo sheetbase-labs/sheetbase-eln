@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { searchPageParts } from './-search-page-model'
+import { allTabCount, searchPageParts } from './-search-page-model'
 
 const quiet = {
   plugins: { on: true, pending: false, hits: 0, problems: 0 },
@@ -52,5 +52,24 @@ describe('searchPageParts', () => {
       meaning: true,
       plugins: false,
     })
+  })
+})
+
+describe('allTabCount', () => {
+  const plugins = { on: true, pending: false, hits: 0 }
+
+  it('counts what plugins found along with the words found', () => {
+    expect(allTabCount(0, { ...plugins, hits: 10 })).toBe(10)
+    expect(allTabCount(3, { ...plugins, hits: 2 })).toBe(5)
+  })
+
+  it('does not say 0 while a plugin is still looking', () => {
+    expect(allTabCount(0, { ...plugins, pending: true })).toBeUndefined()
+    expect(allTabCount(3, { ...plugins, pending: true })).toBe(3)
+  })
+
+  it('leaves the count alone when no plugin searches', () => {
+    expect(allTabCount(0, { on: false, pending: true, hits: 0 })).toBe(0)
+    expect(allTabCount(undefined, plugins)).toBeUndefined()
   })
 })

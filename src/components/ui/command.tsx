@@ -501,15 +501,32 @@ export function CommandDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  /** Where the keyboard goes once the dialog closes. */
+  /**
+   * Where the keyboard goes once the dialog closes, unless the person has
+   * already moved it to another field by then.
+   */
   finalFocus?: React.RefObject<HTMLElement | null>
   className?: string
   children: React.ReactNode
 }) {
+  const popup = useRef<HTMLDivElement>(null)
+
+  const focusAfterClosing = () => {
+    const focused = document.activeElement
+
+    const movedOn =
+      focused !== null &&
+      focused !== document.body &&
+      !popup.current?.contains(focused)
+
+    return movedOn ? false : (finalFocus?.current ?? true)
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        finalFocus={finalFocus}
+        ref={popup}
+        finalFocus={finalFocus ? focusAfterClosing : undefined}
         className={cn(
           'top-20 w-[min(560px,calc(100vw-32px))] transition-none',
           className,

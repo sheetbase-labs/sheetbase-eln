@@ -1,0 +1,43 @@
+# Puts each merge to main live on sheetbase.dev. The merge queue has already
+# run the full checks on the commit before it reached main; this only releases
+# Railway's build of it (see scripts/deploy-sheetbase-dev.mjs).
+#
+# Needs the repository secret RAILWAY_TOKEN: a Railway project token for the
+# "sheetbase-eln" project's production environment. Without it the job skips.
+
+name: Deploy sheetbase.dev
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. A newer merge waits for the one in progress, and of
+# several waiting only the newest runs.
+concurrency:
+  group: deploy-sheetbase-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy sheetbase.dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      COMMIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.RAILWAY_TOKEN != ''
+        with:
+          sparse-checkout: scripts/deploy-sheetbase-dev.mjs
+          sparse-checkout-cone-mode: false
+      - name: Release Railway's build of this commit
+        if: env.RAILWAY_TOKEN != ''
+        run: node scripts/deploy-sheetbase-dev.mjs
+      - name: No Railway token yet
+        if: env.RAILWAY_TOKEN == ''
+        run: echo "RAILWAY_TOKEN is not set, so this merge was not deployed."

@@ -335,3 +335,15 @@ test('Saved searches: tabs say who can see them, like every other list', async (
     page.locator('tbody tr[data-row-id]').filter({ hasText: 'Everyone' }),
   ).toHaveCount(0)
 })
+
+test('Materials and Shipments keep their dates on a 1280 px screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await open(page, '/materials')
+  await expect(headers(page).filter({ hasText: /^Expires$/ })).toBeInViewport()
+  await expect(headers(page).filter({ hasText: /^Stock$/ })).toBeInViewport()
+
+  await open(page, '/shipments')
+  await expect(headers(page).filter({ hasText: /^Expected$/ })).toBeInViewport()
+})

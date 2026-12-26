@@ -350,9 +350,9 @@ export function MaterialsBody({
             onRowSelectionChange={rowFocus.onRowSelectionChange}
             onRowClick={onOpenMaterial}
             isLoading={page.isPending}
-            // Where a lot is, how much is left and who supplied it matter
-            // more than who owns the record and when it last changed.
-            keepColumns={['expiry', 'supplier', 'lot', 'stock', 'location']}
+            // How much is left, when it expires and where it is matter more
+            // than who supplied it, who owns it and when it last changed.
+            keepColumns={['stock', 'expiry', 'location', 'lot', 'supplier']}
           />
         ) : null}
         <MobileList

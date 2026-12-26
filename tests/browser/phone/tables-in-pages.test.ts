@@ -54,3 +54,20 @@ test('Shipments: a late one says so, and its number says what it counts', async 
   await expect(late).toContainText(/Expected.*Late/)
   await expect(late).toContainText(/Manifest\s*\d/)
 })
+
+test('A shipment shows its whole manifest without scrolling sideways', async ({
+  page,
+}) => {
+  await open(page, '/shipments/SHP-0004')
+
+  const manifest = page.getByRole('list', { name: 'Manifest' })
+
+  await expect(manifest.locator('> li').first()).toContainText('3 vials')
+  await expect(manifest.locator('> li').first()).toContainText(
+    '100 µL per vial',
+  )
+
+  const spill = await manifest.evaluate((el) => el.scrollWidth - el.clientWidth)
+
+  expect(spill).toBeLessThanOrEqual(1)
+})

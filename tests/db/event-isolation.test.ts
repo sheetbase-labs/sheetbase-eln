@@ -395,18 +395,30 @@ describe('EVENT-03 trigger configuration', () => {
     }>(
       `select trigger_occurrence_id, schedule_id from api.pipeline_runs
         where trigger_occurrence_id in ($1, $2)`,
-      [`evt:${recordEvt.id}`, `evt:${reviewEvt.id}`],
+      [
+        `evt:${recordEvt.id}:${recordSchedule.id}`,
+        `evt:${reviewEvt.id}:${reviewSchedule.id}`,
+      ],
     )
     expect(rows.map((r) => r.trigger_occurrence_id).sort()).toEqual(
-      [`evt:${recordEvt.id}`, `evt:${reviewEvt.id}`].sort(),
+      [
+        `evt:${recordEvt.id}:${recordSchedule.id}`,
+        `evt:${reviewEvt.id}:${reviewSchedule.id}`,
+      ].sort(),
     )
     expect(
-      rows.find((r) => r.trigger_occurrence_id === `evt:${recordEvt.id}`)
-        ?.schedule_id,
+      rows.find(
+        (r) =>
+          r.trigger_occurrence_id ===
+          `evt:${recordEvt.id}:${recordSchedule.id}`,
+      )?.schedule_id,
     ).toBe(recordSchedule.id)
     expect(
-      rows.find((r) => r.trigger_occurrence_id === `evt:${reviewEvt.id}`)
-        ?.schedule_id,
+      rows.find(
+        (r) =>
+          r.trigger_occurrence_id ===
+          `evt:${reviewEvt.id}:${reviewSchedule.id}`,
+      )?.schedule_id,
     ).toBe(reviewSchedule.id)
 
     await migrator.query(
@@ -414,6 +426,81 @@ describe('EVENT-03 trigger configuration', () => {
          (select coalesce(max(sequence), 0) from api.change_events where workspace_id = $2)
        where id = any($1)`,
       [[recordSchedule.id, reviewSchedule.id], WS_A],
+    )
+  })
+
+  it('starts every pipeline that listens to one event, not only the first', async () => {
+    const owner = await actor(OWNER_A, WS_A)
+    const second = await rpc<{ id: string }>(
+      owner,
+      'create_pipeline_definition',
+      {
+        p_workspace_id: WS_A,
+        p_key: 'second_listener',
+        p_name: 'Second listener',
+        p_description: null,
+      },
+    )
+    const { rows: first } = await migrator.query<{ configuration: object }>(
+      `select configuration from api.pipeline_definition_versions
+        where definition_id = $1 and lifecycle = 'published'`,
+      [pipeDefByWs[WS_A]],
+    )
+    const version = await rpc<{ id: string }>(
+      owner,
+      'create_pipeline_definition_version',
+      {
+        p_workspace_id: WS_A,
+        p_definition_id: second.id,
+        p_configuration: first[0].configuration,
+      },
+    )
+    await publishPipelineVersion(owner, WS_A, version.id)
+
+    const schedules: string[] = []
+    for (const definitionId of [pipeDefByWs[WS_A], second.id]) {
+      const schedule = await rpc<{ id: string }>(
+        owner,
+        'create_pipeline_schedule',
+        {
+          p_workspace_id: WS_A,
+          p_definition_id: definitionId,
+          p_kind: 'event',
+          p_spec: {
+            eventType: 'record.created',
+            inputVersions: { measurements: inputVersionByWs[WS_A] },
+            parameters: { factor: 7 },
+          },
+          p_enabled: true,
+        },
+      )
+      schedules.push(schedule.id)
+    }
+
+    const heard = await insertSyntheticEvent(WS_A, 'record', 'create')
+    const conn = new PgClient({ connectionString: superuserTestUrl() })
+    await conn.connect()
+    await sweepPipelines(await makeSweepDeps(conn))
+    await conn.end()
+
+    const { rows: runs } = await migrator.query<{ schedule_id: string }>(
+      `select schedule_id from api.pipeline_runs
+        where trigger_occurrence_id like $1 and status <> 'failed'`,
+      [`evt:${heard.id}:%`],
+    )
+    expect(runs.map((r) => r.schedule_id)).toEqual(
+      expect.arrayContaining(schedules),
+    )
+
+    const { rows: failures } = await migrator.query(
+      `select 1 from api.pipeline_trigger_failures where event_id = $1`,
+      [heard.id],
+    )
+    expect(failures).toHaveLength(0)
+
+    await migrator.query(
+      `update api.pipeline_schedules set enabled = false where id = any($1)`,
+      [schedules],
     )
   })
 })
@@ -560,7 +647,7 @@ describe('EVENT-03 workspace isolation', () => {
     }>(
       `select trigger_occurrence_id from api.pipeline_runs
         where schedule_id = $1 and trigger_occurrence_id = $2`,
-      [scheduleByWs[WS_A], `evt:${eventId}`],
+      [scheduleByWs[WS_A], `evt:${eventId}:${scheduleByWs[WS_A]}`],
     )
     expect(runs).toHaveLength(1)
 
@@ -644,7 +731,7 @@ describe('EVENT-03 workspace isolation', () => {
     }>(
       `select trigger_occurrence_id from api.pipeline_runs
         where schedule_id = $1 and trigger_occurrence_id = $2`,
-      [scheduleByWs[WS_A], `evt:${eventId}`],
+      [scheduleByWs[WS_A], `evt:${eventId}:${scheduleByWs[WS_A]}`],
     )
     expect(runs).toHaveLength(1)
   })

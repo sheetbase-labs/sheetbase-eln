@@ -629,7 +629,10 @@ async function sweepEventSchedule(
                     FROM chain
                     JOIN api.pipeline_runs r ON r.id = chain.run_id
                     JOIN api.change_events parent
-                      ON r.trigger_occurrence_id = 'evt:' || parent.id::text
+                      ON parent.id = CASE
+                           WHEN r.trigger_occurrence_id LIKE 'evt:%'
+                           THEN split_part(r.trigger_occurrence_id, ':', 2)::uuid
+                         END
                      AND parent.entity_type = 'pipeline_run'
                    WHERE chain.depth < 50)
                 SELECT 1 FROM chain
@@ -717,7 +720,7 @@ async function sweepEventSchedule(
         break
       }
 
-      const occurrenceId = eventOccurrenceId(event.id)
+      const occurrenceId = eventOccurrenceId(event.id, locked.id)
 
       const prior = await latestRunForOccurrence(
         conn,
@@ -764,7 +767,7 @@ async function sweepEventSchedule(
             skipDetail(going, verdict, heard.newRows ?? 0),
             { label: heard.label },
           )
-          await settleBatched(conn, joined, skip.kind, skip.message)
+          await settleBatched(conn, locked, joined, skip.kind, skip.message)
           await advanceEventCursor(conn, locked.id, event.sequence)
           await conn.commit()
           continue
@@ -829,6 +832,7 @@ async function sweepEventSchedule(
           )
           await settleBatched(
             conn,
+            locked,
             joined,
             'batched',
             'Joined the next run while waiting.',
@@ -932,8 +936,11 @@ function scheduledOccurrenceId(
   return `sched:${scheduleId}:${due}`
 }
 
-function eventOccurrenceId(eventId: string): string {
-  return `evt:${eventId}`
+// One event can start several pipelines, and a run's occurrence is unique in
+// the workspace, so the schedule is part of it. Without it the second pipeline
+// that listens to an event is refused as a repeat of the first one's run.
+function eventOccurrenceId(eventId: string, scheduleId: string): string {
+  return `evt:${eventId}:${scheduleId}`
 }
 
 function isStale(startedAt: string): boolean {
@@ -1253,7 +1260,7 @@ async function noteBatched(
   triggerEvent: string,
 ): Promise<void> {
   for (const event of events) {
-    const occurrenceId = eventOccurrenceId(event.id)
+    const occurrenceId = eventOccurrenceId(event.id, schedule.id)
 
     const { rows } = await conn.query<{ found: boolean }>(
       `SELECT EXISTS (
@@ -1280,6 +1287,7 @@ async function noteBatched(
 
 async function settleBatched(
   conn: SchedulerConnection,
+  schedule: ScheduleRow,
   events: ChangeEventRow[],
   kind: ActivityKind,
   message: string,
@@ -1290,7 +1298,7 @@ async function settleBatched(
     `UPDATE api.pipeline_schedule_activity
         SET kind = $2, message = $3, occurred_at = now()
       WHERE occurrence_id = ANY($1::text[]) AND kind = 'batched'`,
-    [events.map((e) => eventOccurrenceId(e.id)), kind, message],
+    [events.map((e) => eventOccurrenceId(e.id, schedule.id)), kind, message],
   )
 }
 

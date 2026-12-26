@@ -301,7 +301,7 @@ through a second writer.
    failed attempt requires an explicit `retry_of_run_id` (`SB045`), and
    abandoned running attempts are reconciled after a fixed staleness
    threshold. Scheduled/event runs instead carry a **stable trigger
-   occurrence identity** (`sched:<id>:<due_at>` / `evt:<change_event_id>`)
+   occurrence identity** (`sched:<id>:<due_at>` / `evt:<change_event_id>:<schedule_id>`)
    and dedupe by occurrence: one running + one succeeded run per occurrence,
    and a crashed occurrence (started but never executed) is reconciled by the
    sweep and retried as a linked attempt.
@@ -422,7 +422,8 @@ side effects. Failed and cancelled runs have no manifest.
   version. The event cursor does not move backwards.
 - **Event delivery is at-least-once, not silently lossy**: the per-workspace
   `change_events` sequence cursor advances when a run starts; if that run's
-  execution crashes, the sweep recovers it by its `evt:<event_id>` identity.
+  execution crashes, the sweep recovers it by its `evt:<event_id>:<schedule_id>` identity, so
+  every pipeline that listens to an event runs once for it.
   A failed run _start_ keeps the cursor in place, records the failure in
   `api.pipeline_trigger_failures`, and is retried on the next sweep; after
   the retry budget it is explicitly **abandoned** (visible in the failures

@@ -49,6 +49,10 @@ describe('toWorkItem', () => {
     expect(mapped.state).toBe('needs_action')
   })
 
+  it('reads an item that gives no reason, such as a task a pipeline left', () => {
+    expect(toWorkItem(wire({ reason: null })).reason).toBe('')
+  })
+
   it('falls back to the identifier when there is no title', () => {
     const mapped = toWorkItem(wire({ title: null }), NOW)
     expect(mapped.title).toBe('EXP-0142')

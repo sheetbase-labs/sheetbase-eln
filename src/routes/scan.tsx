@@ -5,8 +5,8 @@ import { CameraScanner } from '#/components/scan/camera-scanner'
 import type { ScanResolution, ScanTarget } from '#/components/scan/scan-data'
 import { useScanCodeResolver } from '#/components/scan/plugin-scan'
 import { signInRedirect } from '#/lib/sign-in-redirect'
+import { urlTextParam } from '#/lib/url-text'
 import { t } from '#/copy'
-import { z } from 'zod'
 
 import {
   ScanErrorNotice,
@@ -22,11 +22,9 @@ interface ScanSearch {
 
 export const Route = createFileRoute('/scan')({
   validateSearch: (search): ScanSearch => {
-    const code = z.string().safeParse(search.code)
+    const code = urlTextParam.parse(search.code)?.trim()
 
-    if (!code.success || !code.data.trim()) return {}
-
-    return { code: code.data.trim() }
+    return code ? { code } : {}
   },
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth

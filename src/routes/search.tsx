@@ -19,6 +19,7 @@ import {
 } from '#/lib/search-filter'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { signInRedirect } from '#/lib/sign-in-redirect'
+import { urlTextParam } from '#/lib/url-text'
 import { useSearchFields } from '#/components/search/use-search-fields'
 import { useSearchAi } from './-search-ai'
 
@@ -42,12 +43,6 @@ import { SearchResultsSection } from './-search-results'
 
 export { searchMatchCount } from './-search-page-model'
 
-function urlText(cause: unknown): string | undefined {
-  const parsed = z.string().safeParse(cause)
-
-  return parsed.success ? parsed.data : undefined
-}
-
 function urlTextList(cause: unknown): string[] | undefined {
   const parsed = z.array(z.unknown()).safeParse(cause)
 
@@ -62,11 +57,11 @@ function urlTextList(cause: unknown): string[] | undefined {
 
 export const Route = createFileRoute('/search')({
   validateSearch: (search): SearchPageSearch => ({
-    q: urlText(search.q),
+    q: urlTextParam.parse(search.q),
     type: urlTextList(search.type),
     project: urlTextList(search.project),
     updated: search.updated === '7d' ? '7d' : undefined,
-    owner: urlText(search.owner) || undefined,
+    owner: urlTextParam.parse(search.owner) || undefined,
     from: parseSearchDay(search.from),
     to: parseSearchDay(search.to),
     archived:

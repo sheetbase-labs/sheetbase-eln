@@ -12,7 +12,7 @@ import {
   reportInputs,
   sheetKey,
 } from './report-document'
-import { renderReport } from './report-files.server'
+import { renderReport } from './render-report.server'
 import { renderReportDocx } from './report-docx'
 
 const sheet = {

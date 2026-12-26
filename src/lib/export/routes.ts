@@ -27,7 +27,8 @@ import {
   reportFileName,
 } from './report-document'
 import type { ReportFormat } from './report-document'
-import { loadReportDocument, renderReport } from './report-files.server'
+import { renderReport } from './render-report.server'
+import { loadReportDocument } from './report-files.server'
 import {
   auditEventMatchesCategory,
   auditEventsCsv,

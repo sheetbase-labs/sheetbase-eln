@@ -109,13 +109,13 @@ export function SavedSearchesPopover({
 export function SearchTypeTabs({
   search,
   facets,
-  matchCount,
+  allCount,
   activeType,
   partial,
 }: {
   search: SearchPageSearch
   facets: { types: Map<SearchResultGroup, number> }
-  matchCount: number | undefined
+  allCount: number | undefined
   activeType: string | undefined
   partial: (count: number) => string
 }) {
@@ -128,7 +128,7 @@ export function SearchTypeTabs({
         {
           key: 'all',
           label: t('projects.searchPage.all'),
-          count: matchCount,
+          count: allCount,
           link: { to: '/search', search: { ...search, type: undefined } },
         },
         ...SEARCH_RESULT_GROUPS.filter(

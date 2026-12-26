@@ -23,6 +23,7 @@ import { useSearchFields } from '#/components/search/use-search-fields'
 import { useSearchAi } from './-search-ai'
 
 import {
+  allTabCount,
   readMeaningPreference,
   writeMeaningPreference,
   useSearchFacets,
@@ -217,7 +218,11 @@ function SearchPage() {
             <SearchTypeTabs
               search={search}
               facets={resultsModel.facets}
-              matchCount={resultsModel.matchCount}
+              allCount={allTabCount(resultsModel.matchCount, {
+                on: plugins.showPlugins,
+                pending: plugins.pluginQuery.isPending,
+                hits: plugins.pluginQuery.data?.hits.length ?? 0,
+              })}
               activeType={facetsState.activeType}
               partial={resultsModel.partial}
             />

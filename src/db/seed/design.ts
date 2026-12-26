@@ -3390,7 +3390,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     fields: FILTRATION_FIELDS,
     updatedAt: new Date('2026-09-25T08:40:00+01:00'),
     createdAt: new Date('2026-09-25T08:12:00+01:00'),
-    snapshotLabels: [],
+    snapshotLabels: ['First snapshot'],
     rows: () => filtrationRows(27),
   },
   {
@@ -3406,7 +3406,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     fields: CLARIFICATION_FIELDS,
     updatedAt: new Date('2026-09-24T16:20:00+01:00'),
     createdAt: new Date('2026-09-24T16:00:00+01:00'),
-    snapshotLabels: [],
+    snapshotLabels: ['First snapshot'],
     rows: clarificationRows,
   },
   {
@@ -3447,7 +3447,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     fields: VICELL_FIELDS,
     updatedAt: new Date('2026-09-24T08:05:00+01:00'),
     createdAt: new Date('2026-09-19T13:20:00+01:00'),
-    snapshotLabels: [],
+    snapshotLabels: ['First snapshot'],
     rows: () => vicellRows(48),
   },
   {
@@ -3529,7 +3529,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     fields: AUC_FIELDS,
     updatedAt: new Date('2026-09-19T14:00:00+01:00'),
     createdAt: new Date('2026-09-19T13:10:00+01:00'),
-    snapshotLabels: [],
+    snapshotLabels: ['First snapshot'],
     rows: () => aucRows(30),
   },
   {
@@ -3545,7 +3545,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     fields: CHROMATOGRAPHY_FIELDS,
     updatedAt: new Date('2026-09-18T16:45:00+01:00'),
     createdAt: new Date('2026-09-18T15:30:00+01:00'),
-    snapshotLabels: [],
+    snapshotLabels: ['First snapshot'],
     rows: () => chromatographyRows(64),
   },
   {
@@ -3576,7 +3576,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     description: 'Duplicate standards and unknowns read at 450 nm',
     fields: STANDARD_CURVE_FIELDS,
     updatedAt: new Date('2026-09-25T09:50:00+01:00'),
-    snapshotLabels: [],
+    snapshotLabels: ['First snapshot'],
     rows: standardCurveRows,
   },
 ]
@@ -6862,6 +6862,34 @@ async function seedDesignAnalyses(
   })
 }
 
+/** The dataset a seeded pipeline reads, at its newest snapshot. */
+async function pipelineInput(
+  client: Client,
+  workspaceId: string,
+  displayId: string,
+) {
+  const dataset = await client.query<{
+    datasetId: string
+    schemaVersionId: string
+    versionId: string
+  }>(
+    `select d.id as "datasetId", d.schema_version_id as "schemaVersionId",
+            v.id as "versionId"
+       from api.datasets d
+       join api.dataset_versions v on v.dataset_id = d.id
+      where d.workspace_id = $1 and d.display_id = $2
+      order by v.created_at desc
+      limit 1`,
+    [workspaceId, displayId],
+  )
+
+  const input = dataset.rows.at(0)
+
+  if (!input) throw new Error(`dataset ${displayId} has no snapshot to run on`)
+
+  return input
+}
+
 async function seedDesignPipelines(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -6873,98 +6901,84 @@ async function seedDesignPipelines(
     actorId,
     workspaceId,
     async (client) => {
-      const sv = await client.query(
-        `select v.id from api.dataset_schema_versions v
-         join api.dataset_schema_definitions d on d.id = v.schema_id
-        where d.workspace_id = $1 and d.key = $2
-        order by v.version desc limit 1`,
-        [workspaceId, 'ambr_250_daily_reading'],
-      )
-
-      const schemaVersionId: string | undefined = sv.rows[0]?.id
-
-      if (!schemaVersionId) return null
-
-      const dv = await client.query(
-        `select v.id from api.dataset_versions v
-         join api.datasets d on d.id = v.dataset_id
-        where d.workspace_id = $1
-        order by v.created_at desc limit 1`,
-        [workspaceId],
-      )
-
-      const inputVersionId: string | undefined = dv.rows[0]?.id
-
       const pipelines = [
         {
           key: 'clarification_step_yield',
           displayId: 'PL-0007',
           name: 'Clarification step yield',
           description:
-            'Joins ELISA titre to the filter runs, calculates step yield per load, fits it and proposes an updated figure in EXP-0142.',
-          statement: 'SELECT batch, load, step_yield FROM measurements',
+            'Fits step yield against load for each filter train and saves the fitted figures behind EXP-0142.',
+          reads: 'DS-0312',
+          statement:
+            'SELECT train, load, step_yield, turbidity_out, max_dp FROM measurements',
           steps: [
             {
               name: 'step_yield_per_run',
               language: 'sql',
-              statement: 'SELECT * FROM previous',
+              statement: 'SELECT * FROM previous WHERE step_yield IS NOT NULL',
             },
             {
               name: 'fit_yield_vs_load',
               language: 'sql',
-              statement: 'SELECT * FROM previous',
+              statement:
+                'SELECT train, load, round((regr_intercept(step_yield, load) OVER t + regr_slope(step_yield, load) OVER t * load)::numeric, 1) AS step_yield, turbidity_out, max_dp FROM previous WINDOW t AS (PARTITION BY train)',
             },
             {
               name: 'propose_figure_1',
               language: 'sql',
-              statement: 'SELECT * FROM previous',
+              statement: 'SELECT * FROM previous ORDER BY train, load',
             },
           ],
           runs: 1,
-          failed: 0,
         },
         {
-          key: 'weekly_stability_summary',
+          key: 'weekly_viability_summary',
           displayId: 'PL-0009',
-          name: 'Weekly stability summary',
+          name: 'Weekly viability summary',
           description:
-            'Summarises the stability pull results and writes a table back to the study notebook.',
-          statement: 'SELECT timepoint, monomer FROM measurements',
+            'Averages the viability panel and shows the lowest sample beside it.',
+          reads: 'DS-0305',
+          statement:
+            "SELECT 'Average' AS sample, round(avg(vcd), 1) AS vcd, round(avg(viability), 1) AS viability FROM measurements UNION ALL SELECT 'Lowest', min(vcd), min(viability) FROM measurements",
           runs: 1,
-          failed: 0,
         },
         {
           key: 'plate_reader_pr_01_export',
           displayId: 'PL-0011',
           name: 'Plate reader PR-01 export',
           description:
-            'Imports the plate reader export, checks the units and snapshots the dataset.',
-          statement: 'SELECT well, value FROM measurements',
+            'Keeps the wells the plate reader read and leaves out the blank.',
+          reads: 'DS-0322',
+          statement:
+            "SELECT well, sample, concentration, od450 FROM measurements WHERE sample <> 'Blank' ORDER BY well",
           runs: 1,
-          failed: 0,
         },
         {
           key: 'aex_screen_summary',
           displayId: 'PL-0012',
           name: 'AEX screen summary',
           description:
-            'Summarises the AEX fraction screen into a table the process team can cite.',
-          statement: 'SELECT fraction, yield FROM measurements',
+            'Pools the AEX fractions by row into a table the process team can cite.',
+          reads: 'DS-0287',
+          statement:
+            'SELECT left(fraction, 1) AS fraction, sum(volume_ml) AS volume_ml, round(sum(volume_ml * purity) / sum(volume_ml), 1) AS purity FROM measurements GROUP BY 1 ORDER BY 1',
           runs: 1,
-          failed: 0,
         },
         {
           key: 'ambr_250_daily_import_check',
           displayId: 'PL-0003',
           name: 'Ambr 250 daily import check',
           description:
-            'Reads the day\u2019s Ambr exports, checks units and ranges, and asks a person when a value has no unit.',
-          statement: 'SELECT vessel, day, value FROM measurements',
+            'Reads the last day of Ambr readings, checks the ranges and asks a person to confirm the units.',
+          reads: 'DS-0298',
+          statement:
+            'SELECT * FROM measurements WHERE day = (SELECT max(day) FROM measurements)',
           steps: [
             {
               name: 'check_units',
               language: 'sql',
-              statement: 'SELECT * FROM previous',
+              statement:
+                'SELECT * FROM previous WHERE viability BETWEEN 0 AND 100 AND ph_value BETWEEN 6 AND 8',
             },
             {
               name: 'confirm_units',
@@ -6992,42 +7006,45 @@ async function seedDesignPipelines(
             },
           ],
           runs: 3,
-          failed: 0,
         },
         {
-          key: 'material_expiry_reminders',
+          key: 'filtration_pressure_check',
           displayId: 'PL-0005',
-          name: 'Material expiry reminders',
-          description:
-            'Sends an inbox item to the lot owner a week before a material lot expires.',
-          statement: 'SELECT lot, expiry FROM measurements',
+          name: 'Filtration pressure check',
+          description: 'Lists the filtration runs that went above 1.4 bar.',
+          reads: 'DS-0310',
+          statement:
+            'SELECT * FROM measurements WHERE pressure_bar > 1.4 ORDER BY time_min',
           runs: 2,
-          failed: 0,
         },
         {
           key: 'hek293_viability_trend',
           displayId: 'PL-0015',
           name: 'HEK293 viability trend',
           description:
-            'Charts viability by passage for the HEK293 working banks.',
-          statement: 'SELECT passage, viability FROM measurements',
+            'Smooths viability across the HEK293 working bank samples.',
+          reads: 'DS-0305',
+          statement:
+            'SELECT sample, vcd, round(avg(viability) OVER (ORDER BY sample ROWS 4 PRECEDING), 1) AS viability FROM measurements',
           runs: 0,
-          failed: 0,
           draftOnly: true,
         },
         {
           key: 'tff_flux_decay_fit',
           displayId: 'PL-0016',
           name: 'TFF flux decay fit',
-          description: 'Fits flux against volume processed for the TFF step.',
-          statement: 'SELECT volume, flux FROM measurements',
+          description: 'Fits flow against time for the filtration runs.',
+          reads: 'DS-0310',
+          statement:
+            'SELECT run, experiment, time_min, pressure_bar, round((regr_intercept(flow_lpm, time_min) OVER () + regr_slope(flow_lpm, time_min) OVER () * time_min)::numeric, 2) AS flow_lpm FROM measurements',
           runs: 0,
-          failed: 0,
           draftOnly: true,
         },
       ] as const
 
       for (const p of pipelines) {
+        const input = await pipelineInput(client, workspaceId, p.reads)
+
         const existing = await client.query(
           'select id from api.pipeline_definitions where workspace_id = $1 and key = $2',
           [workspaceId, p.key],
@@ -7061,7 +7078,13 @@ async function seedDesignPipelines(
             mode: 'standard',
             description: p.description,
             parameters: [],
-            inputs: [{ name: 'measurements', required: false }],
+            inputs: [
+              {
+                name: 'measurements',
+                required: true,
+                datasetId: input.datasetId,
+              },
+            ],
             transform: { language: 'sql', statement: p.statement },
             steps:
               'steps' in p
@@ -7087,7 +7110,7 @@ async function seedDesignPipelines(
                 : undefined,
             output: {
               mode: 'create',
-              schemaVersionId,
+              schemaVersionId: input.schemaVersionId,
               datasetName: p.name,
               datasetLabel: 'pipeline output',
               fieldMapping: null,
@@ -7119,7 +7142,7 @@ async function seedDesignPipelines(
           [versionId],
         )
 
-        if (runCount.rows[0].n === 0 && inputVersionId) {
+        if (runCount.rows[0].n === 0) {
           for (let i = 0; i < p.runs; i++) {
             const started = await client.query(
               'select * from api.start_pipeline_run($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7)',
@@ -7128,27 +7151,20 @@ async function seedDesignPipelines(
                 versionId,
                 'manual',
                 '{}',
-                JSON.stringify({ measurements: inputVersionId }),
+                JSON.stringify({ measurements: input.versionId }),
                 null,
-                i === 0 ? null : manualOccurrence(`${p.key}:${i}`),
+                // Its own identity, so Run on the same data starts a real run
+                // instead of opening this one.
+                manualOccurrence(`${p.key}:${i}`),
               ],
             )
 
             const runId = started.rows[0].id
 
-            if (i >= p.runs - p.failed) {
-              await client.query('select api.fail_pipeline_run($1,$2,$3,$4)', [
-                workspaceId,
-                runId,
-                'SB070',
-                'Step failed: input column missing',
-              ])
-            } else {
-              await client.query(
-                'select api.complete_pipeline_run($1,$2,$3::jsonb)',
-                [workspaceId, runId, '{}'],
-              )
-            }
+            await client.query(
+              'select api.complete_pipeline_run($1,$2,$3::jsonb)',
+              [workspaceId, runId, '{}'],
+            )
           }
         }
 
@@ -7224,8 +7240,6 @@ async function seedDesignPipelines(
       return pipelines
     },
   )
-
-  if (!seeded) return
 
   for (const [index, p] of seeded.entries()) {
     await db.execute(sql`

@@ -88,6 +88,8 @@ export interface RecordPageProps {
   /** For a page that opens the side panel itself, as a sheet on a narrow pane. */
   sideOpen?: boolean
   onSideOpenChange?: (open: boolean) => void
+  /** The side panel is `InspectorTabs`, which bring their own padding. */
+  sideTabbed?: boolean
   /** Stays in view where the side panel, which people add from, is hidden. */
   sideAddButton?: React.ComponentProps<typeof Inspector>['addButton']
 
@@ -154,6 +156,7 @@ function RecordPageBody({
   sideLabel,
   sideOpen: pageSideOpen,
   onSideOpenChange,
+  sideTabbed = false,
   sideAddButton,
   detailsInPhoneMenu = false,
   aliasRecordId,
@@ -246,6 +249,7 @@ function RecordPageBody({
             aria-label={sideName}
             label={sideName}
             width={300}
+            flush={sideTabbed}
             open={detailsInMore ? sideOpen : undefined}
             onOpenChange={setSideOpen}
             addButton={sideAddButton}

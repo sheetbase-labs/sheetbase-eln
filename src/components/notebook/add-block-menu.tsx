@@ -15,10 +15,8 @@ import {
 import { Icon } from '#/components/icons'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
 import { cn } from '#/lib/utils'
-import {
-  BLOCK_PICKER_GROUPS,
-  BLOCK_PICKER_OPTIONS,
-} from '#/lib/blocks/registry'
+import { BLOCK_PICKER_GROUPS } from '#/lib/blocks/registry'
+import { useBlockChoices } from './block-choices'
 
 export const PLUGIN_BLOCK_PREFIX = 'plugin:'
 
@@ -33,6 +31,7 @@ export function AddBlockMenu({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const choices = useBlockChoices()
   const plugins = usePluginPoints()
 
   return (
@@ -42,13 +41,16 @@ export function AddBlockMenu({
       title={t('notebook.addBlockMenu.title')}
     >
       <Command label={t('notebook.addBlockMenu.title')}>
-        <CommandInput placeholder={t('notebook.addBlockMenu.placeholder')} />
+        <CommandInput
+          aria-label={t('notebook.addBlockMenu.title')}
+          placeholder={t('notebook.addBlockMenu.placeholder')}
+        />
         <CommandList
           label={t('notebook.addBlockMenu.title')}
           className="max-h-[480px] max-md:max-h-none"
         >
           {BLOCK_PICKER_GROUPS.map((group) => {
-            const items = BLOCK_PICKER_OPTIONS.filter(
+            const items = choices.options.filter(
               (opt) => opt.group === group.id,
             )
 
@@ -81,7 +83,7 @@ export function AddBlockMenu({
               </CommandGroup>
             )
           })}
-          {plugins.blocks.length > 0 ? (
+          {choices.plugins && plugins.blocks.length > 0 ? (
             <CommandGroup heading={t('plugins.screen.pickBlock')}>
               {plugins.blocks.map((item) => (
                 <CommandItem

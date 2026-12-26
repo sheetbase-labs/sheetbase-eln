@@ -4,6 +4,7 @@ import * as React from 'react'
 import { BLOCK_PICKER_GROUPS } from '#/lib/blocks/registry'
 import { cn } from '#/lib/utils'
 import { Icon } from '#/components/icons'
+import { useBlockChoices } from './block-choices'
 import { Kbd } from '#/components/ui/kbd'
 import {
   AI_GROUP_ID,
@@ -43,9 +44,11 @@ export function SlashCommandMenu({
   onHoverIndex,
   ref,
 }: SlashCommandMenuProps) {
+  const { options } = useBlockChoices()
+
   const filtered = React.useMemo(
-    () => slashCommandFilteredOptions(query, withAi, pluginOptions),
-    [query, withAi, pluginOptions],
+    () => slashCommandFilteredOptions(query, withAi, pluginOptions, options),
+    [query, withAi, pluginOptions, options],
   )
 
   if (filtered.length === 0) {

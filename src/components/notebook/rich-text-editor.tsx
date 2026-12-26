@@ -44,6 +44,7 @@ import {
 } from './slash-command-options'
 import { pluginInsertContent } from './plugin-insert'
 import { PLUGIN_BLOCK_PREFIX } from './add-block-menu'
+import { useBlockChoices } from './block-choices'
 import { usePluginActionHost } from '#/components/extensions/plugin-places'
 import { usePluginPoints } from '#/components/extensions/use-plugin-points'
 import { AiComposer } from './ai-composer'
@@ -325,6 +326,8 @@ function useNotebookTextEditing({
 
   const ai = usePageAi()
   const aiLiveRef = useCommittedRef(ai.live)
+  const choices = useBlockChoices()
+  const blockOptionsRef = useCommittedRef(choices.options)
   const pluginPoints = usePluginPoints()
 
   const placeHost = usePluginActionHost()
@@ -333,12 +336,19 @@ function useNotebookTextEditing({
 
   const pluginOptions = React.useMemo(
     () => [
-      ...pluginSlashOptions(pluginPoints.blocks, PLUGIN_BLOCK_PREFIX),
+      ...(choices.plugins
+        ? pluginSlashOptions(pluginPoints.blocks, PLUGIN_BLOCK_PREFIX)
+        : []),
       ...(placeHost?.record
         ? pluginCommandOptions(pluginPoints.slashCommands)
         : []),
     ],
-    [pluginPoints.blocks, pluginPoints.slashCommands, placeHost?.record],
+    [
+      choices.plugins,
+      pluginPoints.blocks,
+      pluginPoints.slashCommands,
+      placeHost?.record,
+    ],
   )
 
   const pluginOptionsRef = useCommittedRef(pluginOptions)
@@ -509,6 +519,7 @@ function useNotebookTextEditing({
                 menu.query,
                 aiLiveRef.current,
                 pluginOptionsRef.current,
+                blockOptionsRef.current,
               )
 
               setSlashMenu((m) => ({
@@ -533,6 +544,7 @@ function useNotebookTextEditing({
                 menu.query,
                 aiLiveRef.current,
                 pluginOptionsRef.current,
+                blockOptionsRef.current,
               )
 
               const selected = filtered.at(menu.index)

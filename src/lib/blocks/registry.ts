@@ -32,6 +32,8 @@ export interface BlockPickerOption {
   icon: IconName
   group: BlockGroupId
   aliases: readonly string[]
+  /** At the top of the / menu. */
+  common?: boolean
 }
 
 export const BLOCK_PICKER_GROUPS: readonly {

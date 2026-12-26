@@ -911,7 +911,7 @@ export const notebook = {
   },
   addBlockMenu: {
     title: 'Insert block',
-    placeholder: 'Insert block: text, sheet, chart, samples…',
+    placeholder: 'Search blocks',
     noBlockTypeMatches:
       'No block type matches. Try “sheet”, “chart” or “file”.',
     addsAfterAfter: 'Adds after “{after}”',
@@ -1406,7 +1406,7 @@ export const notebook = {
     show: 'Show',
     addTextBelow: 'Add text below',
     typeInEmptyText:
-      'Type / to add a sheet, a chart or a heading. Alt+↑/↓ reorders the focused block; Ctrl+↑/↓ moves focus between blocks. Alt+Enter adds text below. The block menu also duplicates or deletes.',
+      'Type / to add a heading or another block. Alt+↑/↓ reorders the focused block; Ctrl+↑/↓ moves focus between blocks. Alt+Enter adds text below. The block menu also duplicates or deletes.',
     blockDeleted: 'Block deleted.',
     undo: 'Undo',
     deleteThisBlock: 'Delete this block?',
@@ -1414,14 +1414,13 @@ export const notebook = {
       'This block has edits that haven’t saved. Deleting now discards those edits. You can undo immediately after deleting.',
     theBlockWillBe:
       'The block will be removed from the notebook. The sheet isn’t archived or deleted, and you can undo immediately after deleting.',
-    theBlockWillBe2:
-      'The block will be removed from the notebook. You can undo immediately after deleting.',
+    theBlockWillBe2: 'You can undo immediately after deleting.',
     deleting: 'Deleting…',
     couldNotInsertThe: 'Couldn’t insert the block.',
     couldNotDuplicateThe: 'Couldn’t duplicate the block.',
     couldNotDeleteThe: 'Couldn’t delete the block.',
     theNotebookChangedElsewhere:
-      'Someone else changed this notebook. The latest order was restored.',
+      'Someone else changed the order. The latest one was restored.',
     couldNotMoveThe: 'Couldn’t move the block.',
     couldNotCreateA: 'Couldn’t create a block.',
     couldNotJoinThe: 'Couldn’t join the paragraphs.',

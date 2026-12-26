@@ -41,39 +41,66 @@ export function arrowGeometry(
   }
 }
 
-export async function renderAnnotatedPng(
-  src: string,
+/** The parts of a canvas that marks need, in the browser or on the server. */
+type MarkContext = Pick<
+  CanvasRenderingContext2D,
+  | 'beginPath'
+  | 'closePath'
+  | 'fill'
+  | 'fillRect'
+  | 'fillText'
+  | 'lineTo'
+  | 'moveTo'
+  | 'stroke'
+  | 'strokeText'
+> & {
+  fillStyle: unknown
+  strokeStyle: unknown
+  lineWidth: number
+  lineJoin: string
+  lineCap: string
+  textAlign: string
+  textBaseline: string
+  font: string
+}
+
+/** Room above the picture for lane names; none without them. */
+export function annotationStrip(
   annotations: readonly ImageAnnotation[],
-): Promise<Blob> {
-  const img = new Image()
-  img.crossOrigin = 'anonymous'
-  img.src = src
-  await img.decode()
-  const size = { w: img.naturalWidth, h: img.naturalHeight }
+  size: ImageSize,
+): number {
+  return sortedLanes(annotations).length > 0
+    ? Math.round(30 * markScale(size))
+    : 0
+}
+
+/** Draws the picture with its arrows, labels and lane names over it. */
+export function drawAnnotatedImage(
+  ctx: MarkContext,
+  drawImage: (top: number) => void,
+  size: ImageSize,
+  annotations: readonly ImageAnnotation[],
+  font = 'sans-serif',
+): void {
   const s = markScale(size)
   const lanes = sortedLanes(annotations)
-  const strip = lanes.length > 0 ? Math.round(30 * s) : 0
-  const canvas = document.createElement('canvas')
-  canvas.width = size.w
-  canvas.height = size.h + strip
-  const ctx = canvas.getContext('2d')
+  const strip = annotationStrip(annotations, size)
 
-  if (!ctx) throw new Error('canvas unavailable')
   ctx.fillStyle = ANNOTATION_STRIP_FILL
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(img, 0, strip)
+  ctx.fillRect(0, 0, size.w, strip)
+  drawImage(strip)
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   ctx.textAlign = 'center'
-  ctx.font = `600 ${15 * s}px sans-serif`
+  ctx.font = `600 ${15 * s}px ${font}`
 
   for (const lane of lanes) {
     ctx.fillStyle = ANNOTATION_COLOR_HEX[lane.color]
     ctx.fillText(lane.text, lane.x * size.w, strip / 2)
   }
 
-  ctx.font = `600 ${17 * s}px sans-serif`
+  ctx.font = `600 ${17 * s}px ${font}`
 
   for (const a of annotations) {
     const color = ANNOTATION_COLOR_HEX[a.color]
@@ -103,6 +130,30 @@ export async function renderAnnotatedPng(
       ctx.fillText(a.text, a.x * size.w, a.y * size.h + strip)
     }
   }
+}
+
+export async function renderAnnotatedPng(
+  src: string,
+  annotations: readonly ImageAnnotation[],
+): Promise<Blob> {
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.src = src
+  await img.decode()
+  const size = { w: img.naturalWidth, h: img.naturalHeight }
+  const canvas = document.createElement('canvas')
+  canvas.width = size.w
+  canvas.height = size.h + annotationStrip(annotations, size)
+  const ctx = canvas.getContext('2d')
+
+  if (!ctx) throw new Error('canvas unavailable')
+
+  drawAnnotatedImage(
+    ctx,
+    (top) => ctx.drawImage(img, 0, top),
+    size,
+    annotations,
+  )
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(

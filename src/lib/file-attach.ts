@@ -182,10 +182,11 @@ export async function uploadProjectFile(args: {
   }
 }
 
-export async function attachFileToBlock(
+/** Stores a file in the project and gives back what its block holds. */
+export async function uploadBlockFile(
   client: DataClient,
-  args: AttachFileArgs,
-): Promise<AttachFileResult> {
+  args: { projectId: string; file: File },
+): Promise<FileBlockPayload> {
   const checked = validateFileForUpload(args.file)
 
   if (!checked.ok) {
@@ -255,6 +256,15 @@ export async function attachFileToBlock(
     )
   }
 
+  return payload
+}
+
+export async function attachFileToBlock(
+  client: DataClient,
+  args: AttachFileArgs,
+): Promise<AttachFileResult> {
+  const payload = await uploadBlockFile(client, args)
+
   const block = await updateBlockPayload(client, {
     blockId: args.blockId,
     payload,
@@ -264,11 +274,11 @@ export async function attachFileToBlock(
 
   return {
     block,
-    fileRecordId: meta.fileRecordId,
-    fileIdentifier: meta.fileIdentifier,
-    displayName: args.file.name,
-    mediaType,
-    byteSize: args.file.size,
+    fileRecordId: payload.fileRecordId,
+    fileIdentifier: payload.fileIdentifier,
+    displayName: payload.displayName,
+    mediaType: payload.mediaType,
+    byteSize: payload.byteSize,
   }
 }
 

@@ -9,6 +9,7 @@ import type {
   PipelineParameter,
   PipelineStepAction,
 } from '#/lib/pipelines/config'
+import { argumentLabel } from './step-list/kinds'
 import type { TableSource } from './plugin-step-sources'
 import { readNumber, useDraftText } from './use-draft-text'
 
@@ -23,6 +24,8 @@ interface ArgumentFieldProps {
   parameters: PipelineParameter[]
   tableSources: TableSource[]
   rows?: boolean
+  /** Columns a row brings, once they are known. */
+  columns?: readonly string[]
   onChange: (value: ArgumentValue | undefined) => void
 }
 
@@ -35,9 +38,7 @@ export function ArgumentField(props: ArgumentFieldProps) {
 }
 
 function fieldCaption(input: OperationInput): string {
-  const label = input.name.replaceAll('_', ' ')
-
-  return label.charAt(0).toUpperCase() + label.slice(1)
+  return argumentLabel(input.name)
 }
 
 function TableArgumentField({
@@ -86,6 +87,7 @@ function ScalarArgumentField({
   value,
   parameters,
   rows = false,
+  columns = [],
   onChange,
 }: ArgumentFieldProps) {
   const caption = fieldCaption(input)
@@ -127,13 +129,11 @@ function ScalarArgumentField({
           />
         ) : null}
         {mode === 'row' ? (
-          <Input
-            className="mono text-caption"
-            aria-label={t('data.stepList.rowColumn', { name: caption })}
-            value={ref?.slice('row.'.length) ?? ''}
-            onChange={(event) =>
-              onChange({ $ref: `row.${event.target.value.trim()}` })
-            }
+          <RowColumnField
+            caption={caption}
+            column={ref?.slice('row.'.length) ?? ''}
+            columns={columns}
+            onChange={(column) => onChange({ $ref: `row.${column}` })}
           />
         ) : null}
         {mode === 'typed' ? (
@@ -145,6 +145,46 @@ function ScalarArgumentField({
         ) : null}
       </div>
     </Field>
+  )
+}
+
+function RowColumnField({
+  caption,
+  column,
+  columns,
+  onChange,
+}: {
+  caption: string
+  column: string
+  columns: readonly string[]
+  onChange: (column: string) => void
+}) {
+  const label = t('data.stepList.rowColumn', { name: caption })
+
+  if (!columns.length)
+    return (
+      <Input
+        className="mono text-caption"
+        aria-label={label}
+        value={column}
+        onChange={(event) => onChange(event.target.value.trim())}
+      />
+    )
+
+  return (
+    <Select
+      size="sm"
+      aria-label={label}
+      value={column}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">{t('data.stepList.chooseColumn')}</option>
+      {[...new Set([...columns, column || columns[0]])].map((name) => (
+        <option key={name} value={name}>
+          {name}
+        </option>
+      ))}
+    </Select>
   )
 }
 

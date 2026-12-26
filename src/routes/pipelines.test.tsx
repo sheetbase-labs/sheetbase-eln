@@ -176,7 +176,9 @@ describe('Pipelines list states', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /New pipeline/ })[0])
     const name = await screen.findByLabelText(/^Name/)
 
-    const key = screen.getByLabelText<HTMLInputElement>(
+    fireEvent.click(screen.getByRole('button', { name: 'More settings' }))
+
+    const key = await screen.findByLabelText<HTMLInputElement>(
       /^Short name for the API/,
     )
 

@@ -1,6 +1,4 @@
 import { t } from '#/copy'
-import { Icon } from '#/components/icons'
-import type { IconName } from '#/components/icons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,61 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import { BoardRow } from '#/features/pipelines/board/board'
-
-export function StepRow({
-  icon,
-  kind,
-  summary,
-  detail,
-  rows,
-  rowsWarn,
-  status,
-  expanded,
-  problem,
-  label,
-  onSelect,
-  menu,
-}: {
-  icon: IconName
-  kind: string
-  summary: string
-
-  detail?: string
-  rows?: string
-  rowsWarn?: boolean
-  status?: React.ReactNode
-  expanded?: boolean
-  problem?: string
-  label: string
-  onSelect?: () => void
-  menu?: React.ReactNode
-}) {
-  return (
-    <BoardRow
-      icon={icon}
-      kind={kind}
-      summary={summary}
-      summaryTitle={summary}
-      detail={detail}
-      rows={rows}
-      rowsWarn={rowsWarn}
-      status={
-        problem ? (
-          <span className="text-danger-text" title={problem}>
-            {t('data.stepList.needsAttention')}
-          </span>
-        ) : (
-          status
-        )
-      }
-      expanded={expanded}
-      label={onSelect ? label : undefined}
-      onSelect={onSelect}
-      menu={menu}
-    />
-  )
-}
+import { BoardButton } from '#/features/pipelines/board/board'
 
 export function StepMenu({
   label,
@@ -86,11 +30,10 @@ export function StepMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={label}
-        className="more focus-visible:outline-2 focus-visible:outline-focus"
-      >
-        <Icon name="more" size={14} />
-      </DropdownMenuTrigger>
+        render={
+          <BoardButton size="sm" iconOnly icon="more" aria-label={label} />
+        }
+      />
       <DropdownMenuContent align="end">
         <DropdownMenuItem
           icon="arrowUp"

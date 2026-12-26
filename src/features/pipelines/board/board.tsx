@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { Button } from '#/components/ui/button'
-import { Card } from '#/components/ui/card'
 import { Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { Status } from '#/components/ui/status'
@@ -23,148 +22,66 @@ export function BoardScope({
   return <div className={cn('pb-scope', className)}>{children}</div>
 }
 
-export function BoardList({ children }: { children: ReactNode }) {
-  return (
-    <Card padding="none" className="pb-list">
-      {children}
-    </Card>
-  )
-}
-
-export function BoardHead({
-  kind,
-  step,
-  rows,
-  state,
-}: {
-  kind: string
-  step: string
-  rows: string
-  state: string
-}) {
-  return (
-    <div className="pb-head max-md:hidden">
-      <span />
-      <span>{kind}</span>
-      <span>{step}</span>
-      <span className="r">{rows}</span>
-      <span>{state}</span>
-      <span />
-    </div>
-  )
-}
-
-export function BoardBlock({
-  ends,
-  selected,
-  children,
-}: {
-  ends?: boolean
-  selected?: boolean
-  children: ReactNode
-}) {
-  return (
-    <div
-      className={cn('pb-blk', ends && 'pb-ends', selected && 'pb-sel')}
-      aria-current={selected ? 'step' : undefined}
-    >
-      {children}
-    </div>
-  )
-}
-
-export function BoardRow({
-  icon,
-  kind,
-  summary,
-  summaryTitle,
-  detail,
-  rows,
-  rowsWarn,
-  status,
-  expanded,
+/** The parts of a pipeline, down the side; on a phone, a strip across the top. */
+export function BoardRail({
   label,
-  onSelect,
-  menu,
-}: {
-  icon: IconName
-  kind: string
-  summary: ReactNode
-
-  summaryTitle?: string
-
-  detail?: string
-  rows?: string
-  rowsWarn?: boolean
-  status?: ReactNode
-  expanded?: boolean
-  label?: string
-  onSelect?: () => void
-  menu?: ReactNode
-}) {
-  return (
-    <div className="pb-row">
-      <span className="ic">
-        <Icon name={icon} size={14} />
-      </span>
-      <span className="k">{kind}</span>
-      <span className="s" title={summaryTitle}>
-        {onSelect ? (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-label={label}
-            onClick={onSelect}
-          >
-            {summary}
-            {detail ? <span className="when">{detail}</span> : null}
-          </button>
-        ) : (
-          <>
-            {summary}
-            {detail ? <span className="when">{detail}</span> : null}
-          </>
-        )}
-      </span>
-      <span className={cn('rows num', rowsWarn && 'warn')}>{rows}</span>
-      <span className="st">{status}</span>
-      {menu ?? <span />}
-    </div>
-  )
-}
-
-export function BoardAdd({
   className,
   children,
   ...rest
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: React.HTMLAttributes<HTMLElement> & { label: string }) {
   return (
-    <div className={cn('pb-add', className)} {...rest}>
+    <nav aria-label={label} className={cn('pb-rail', className)} {...rest}>
       {children}
-    </div>
+    </nav>
   )
 }
 
-export function BoardIo({
-  rows,
+export function BoardRailItem({
+  icon,
+  kind,
+  summary,
+  count,
+  countWarn,
+  state,
+  bad,
+  selected,
+  label,
+  onSelect,
 }: {
-  rows: Array<{
-    label: string
-    value: ReactNode
-    count?: ReactNode
-    mine?: boolean
-  }>
+  icon: IconName
+  kind: string
+  summary: string
+  count?: ReactNode
+  countWarn?: boolean
+  state?: ReactNode
+  bad?: boolean
+  selected: boolean
+  label: string
+  onSelect: () => void
 }) {
   return (
-    <Card padding="none" tone="plain" className="pb-io">
-      {rows.map((row) => (
-        <div key={row.label} className={row.mine ? 'me' : undefined}>
-          <span className="lab">{row.label}</span>
-          <span>{row.value}</span>
-          <span className="cnt num">{row.count}</span>
-        </div>
-      ))}
-    </Card>
+    <button
+      type="button"
+      className="pb-rail-item"
+      aria-label={label}
+      aria-current={selected ? 'step' : undefined}
+      onClick={onSelect}
+    >
+      <span className="ic">
+        <Icon name={icon} size={14} />
+        {bad ? <span className="bad" /> : null}
+      </span>
+      <span className="body">
+        <span className="top">
+          <span className="k">{kind}</span>
+          <span className={cn('num', countWarn && 'warn')}>{count}</span>
+        </span>
+        <span className="s" title={summary}>
+          {summary}
+        </span>
+        {state ? <span className="st">{state}</span> : null}
+      </span>
+    </button>
   )
 }
 

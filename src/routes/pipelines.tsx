@@ -51,7 +51,13 @@ import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { Tabs } from '#/components/ui/tabs'
 import { toast } from '#/components/ui/sonner'
 import { PIPELINE_TEMPLATES } from '#/lib/pipelines/templates'
-import { Select } from '#/components/ui/select'
+import { Choice } from '#/components/ui/choice'
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '#/components/ui/collapsible'
+import { RadioGroup } from '#/components/ui/radio-group'
 import {
   createPipelineDefinition,
   updatePipelineDefinition,
@@ -916,7 +922,21 @@ function NewPipeline({
 
   const [templateId, setTemplateId] = useState('')
 
+  const [showMore, setShowMore] = useState(false)
+
   const keyTouched = useRef(false)
+  const existing = usePipelineRows()
+
+  // Two pipelines can share a name, so the short name moves on by itself.
+  const keyFor = (name: string) => {
+    const base = suggestPipelineKey(name).slice(0, 50)
+    const taken = new Set((existing.data ?? []).map((row) => row.key))
+    let key = base
+
+    for (let n = 2; taken.has(key); n += 1) key = `${base}_${n}`
+
+    return key
+  }
 
   const errors = {
     key: /^[a-z][a-z0-9_]{0,59}$/.test(f.key.trim())
@@ -1011,21 +1031,21 @@ function NewPipeline({
             setF({
               ...f,
               name: e.target.value,
-              key: keyTouched.current
-                ? f.key
-                : suggestPipelineKey(e.target.value),
+              key: keyTouched.current ? f.key : keyFor(e.target.value),
             })
           }
           placeholder={t('data.pipelinesList.placeholderEGPlateReader')}
         />
       </Field>
-      <Field label={t('data.pipelinesList.startFrom')}>
-        <Select
+      <fieldset className="m-0 min-w-0 border-0 p-0">
+        <legend className="mb-1.5 p-0 text-label font-medium">
+          {t('data.pipelinesList.startFrom')}
+        </legend>
+        <RadioGroup
+          aria-label={t('data.pipelinesList.startFrom')}
           value={templateId}
-          onChange={(e) => {
-            const next = PIPELINE_TEMPLATES.find(
-              (template) => template.id === e.target.value,
-            )
+          onValueChange={(value) => {
+            const next = PIPELINE_TEMPLATES.find((entry) => entry.id === value)
 
             setTemplateId(next?.id ?? '')
 
@@ -1033,44 +1053,59 @@ function NewPipeline({
               setF({
                 ...f,
                 name: next.pipelineName,
-                key: keyTouched.current
-                  ? f.key
-                  : suggestPipelineKey(next.pipelineName),
+                key: keyTouched.current ? f.key : keyFor(next.pipelineName),
               })
           }}
         >
-          <option value="">{t('data.pipelinesList.startBlank')}</option>
+          <Choice value="" title={t('data.pipelinesList.startBlank')}>
+            {t('data.pipelinesList.startBlankHint')}
+          </Choice>
           {PIPELINE_TEMPLATES.map((template) => (
-            <option key={template.id} value={template.id}>
-              {template.title}
-            </option>
+            <Choice
+              key={template.id}
+              value={template.id}
+              title={template.title}
+            >
+              {template.summary}
+            </Choice>
           ))}
-        </Select>
-      </Field>
-      <Field
-        label={t('data.pipelinesList.key')}
-        required
-        error={keyError}
-        hint={t('data.pipelinesList.suggestedFromNameCannot')}
+        </RadioGroup>
+      </fieldset>
+      <Collapsible
+        // A name that can't be used has to be seen to be fixed.
+        open={showMore || Boolean(keyError) || Boolean(serverError)}
+        onOpenChange={setShowMore}
       >
-        <Input
-          className="mono"
-          value={f.key}
-          aria-invalid={keyError ? true : undefined}
-          onChange={(e) => {
-            setF({ ...f, key: e.target.value })
-            keyTouched.current = true
-            setServerError(null)
-          }}
-        />
-      </Field>
-      <Field label={t('data.pipelinesList.description')}>
-        <Textarea
-          rows={3}
-          value={f.description}
-          onChange={(e) => setF({ ...f, description: e.target.value })}
-        />
-      </Field>
+        <CollapsibleTrigger className="text-fg-muted">
+          {t('data.stepList.moreSettings')}
+        </CollapsibleTrigger>
+        <CollapsiblePanel className="flex flex-col gap-3 pt-2">
+          <Field label={t('data.pipelinesList.description')}>
+            <Textarea
+              rows={2}
+              value={f.description}
+              onChange={(e) => setF({ ...f, description: e.target.value })}
+            />
+          </Field>
+          <Field
+            label={t('data.pipelinesList.key')}
+            required
+            error={keyError}
+            hint={t('data.pipelinesList.suggestedFromNameCannot')}
+          >
+            <Input
+              className="mono"
+              value={f.key}
+              aria-invalid={keyError ? true : undefined}
+              onChange={(e) => {
+                setF({ ...f, key: e.target.value })
+                keyTouched.current = true
+                setServerError(null)
+              }}
+            />
+          </Field>
+        </CollapsiblePanel>
+      </Collapsible>
     </CreateDialog>
   )
 }

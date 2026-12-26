@@ -1,9 +1,14 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { t } from '#/copy'
 import { Banner } from '#/components/ui/alert'
 import { ChoiceCheckbox } from '#/components/ui/choice'
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '#/components/ui/collapsible'
 import { Field, Input } from '#/components/ui/input'
 import { Select } from '#/components/ui/select'
 import { PickerSelect } from '#/components/record-picker/entity-picker'
@@ -16,7 +21,10 @@ import { parsePluginName } from '#/lib/extensions/points'
 import type { OperationInput } from '#/lib/operations/descriptor'
 import { pipelineActions } from '#/lib/operations/registry'
 import { notebookDataClient } from '#/lib/notebook-data'
-import { CONFIRM_NO_ANSWER_OUTCOMES } from '#/lib/pipelines/config'
+import {
+  CONFIRM_NO_ANSWER_OUTCOMES,
+  MAX_CONFIRM_QUESTION,
+} from '#/lib/pipelines/config'
 import type {
   ConfirmNoAnswerOutcome,
   PipelineInput,
@@ -26,6 +34,7 @@ import type {
   PipelineStepAction,
 } from '#/lib/pipelines/config'
 import { ACTION_AREA_FACET, actionOptions } from './action-options'
+import { AskFields } from './ask-fields'
 import { destinationName } from './destination-name'
 import type { Destination } from './destination-name'
 import { pluginLabel } from './kinds'
@@ -60,18 +69,30 @@ export function AskStepBody({
 }: {
   step: Extract<PipelineStep, { kind: 'ask' }>
 
-  others: string[]
+  /** Steps a person can leave out by skipping. */
+  others: ReadonlyArray<{ name: string; label: string }>
   members: Record<string, string>
   onChange: (step: Extract<PipelineStep, { kind: 'ask' }>) => void
 }) {
   const { ask } = step
   const memberIds = Object.keys(members)
+  const skipped = new Set(ask.skipSteps)
 
   const patch = (next: Partial<typeof ask>) =>
     onChange({ ...step, ask: { ...ask, ...next } })
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <Field label={t('data.stepList.question')} className="sm:col-span-2">
+        <Input
+          aria-label={t('data.stepList.question')}
+          placeholder={t('data.stepList.questionHint')}
+          maxLength={MAX_CONFIRM_QUESTION}
+          value={ask.question ?? ''}
+          onChange={(e) => patch({ question: e.target.value || undefined })}
+        />
+      </Field>
+      <AskFields fields={ask.fields} onChange={(fields) => patch({ fields })} />
       <Field label={t('data.stepsEditor.asked')}>
         <PickerSelect
           noun="member"
@@ -120,24 +141,28 @@ export function AskStepBody({
           }}
         />
       </Field>
-      <Field label={t('data.stepsEditor.skippingLeavesOut')}>
-        <Select
-          multiple
-          aria-label={t('data.stepsEditor.skippingLeavesOut')}
-          value={ask.skipSteps ?? []}
-          onChange={(e) =>
-            patch({
-              skipSteps: [...e.target.selectedOptions].map((o) => o.value),
-            })
-          }
-        >
-          {others.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
+      {others.length ? (
+        <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0 sm:col-span-2">
+          <legend className="mb-1.5 p-0 text-label font-medium">
+            {t('data.stepsEditor.skippingLeavesOut')}
+          </legend>
+          {others.map((other) => (
+            <ChoiceCheckbox
+              key={other.name}
+              variant="plain"
+              title={other.label}
+              checked={skipped.has(other.name)}
+              onCheckedChange={(on) =>
+                patch({
+                  skipSteps: on
+                    ? [...(ask.skipSteps ?? []), other.name]
+                    : ask.skipSteps?.filter((name) => name !== other.name),
+                })
+              }
+            />
           ))}
-        </Select>
-      </Field>
+        </fieldset>
+      ) : null}
     </div>
   )
 }
@@ -218,37 +243,29 @@ function inputOf(
   return input
 }
 
-export function ActionStepBody({
-  step,
-  workspaceId,
-  parameters,
+/** The first sentence; the rest names arguments for people who write code. */
+function plainDescription(description: string): string {
+  const first = description.split(/(?<=\.)\s/)[0]
+
+  return first.includes('`') ? '' : first
+}
+
+type ActionDefinition = ReturnType<typeof pipelineActions>[number]
+
+function ActionPicker({
+  action,
+  definitions,
   onChange,
 }: {
-  step: Extract<PipelineStep, { kind: 'action' }>
-  workspaceId: string
-  parameters: PipelineParameter[]
-  onChange: (step: Extract<PipelineStep, { kind: 'action' }>) => void
+  action: PipelineStepAction
+  definitions: ActionDefinition[]
+  onChange: (next: Partial<PipelineStepAction>) => void
 }) {
-  const points = useExtensionPoints()
-
-  const definitions = useMemo(
-    () => pipelineActions(workspaceId),
-
-    [workspaceId, points.descriptors],
-  )
-
   const options = useMemo(() => actionOptions(definitions), [definitions])
-
-  const { action } = step
   const definition = definitions.find((d) => d.operation === action.operation)
-  const canPropose = Boolean(definition?.proposalKind)
-  const mode = action.mode ?? 'execute'
-
-  const set = (next: Partial<PipelineStepAction>) =>
-    onChange({ ...step, action: { ...action, ...next } })
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       <Field label={t('data.stepList.actionWhich')}>
         <PickerSelect
           noun={t('data.stepList.actionNoun')}
@@ -268,7 +285,7 @@ export function ActionStepBody({
           onChange={(operation) => {
             const next = definitions.find((d) => d.operation === operation)
 
-            set({
+            onChange({
               operation,
               arguments: {},
               mode: next?.proposalKind ? 'propose' : 'execute',
@@ -278,37 +295,112 @@ export function ActionStepBody({
       </Field>
       {action.operation && !definition ? (
         <Banner tone="warn" title={t('data.pluginSteps.missing')}>
-          {t('data.pluginSteps.missingBody', {
-            operation: parsePluginName(action.operation)
-              ? action.operation
-              : action.operation,
-          })}
+          {t('data.pluginSteps.missingBody', { operation: action.operation })}
         </Banner>
       ) : null}
+    </>
+  )
+}
+
+function ActionMode({
+  mode,
+  onChange,
+}: {
+  mode: 'propose' | 'execute'
+  onChange: (mode: 'propose' | 'execute') => void
+}) {
+  return (
+    <Field label={t('data.stepList.actionMode')}>
+      <Select
+        aria-label={t('data.stepList.actionMode')}
+        value={mode}
+        onChange={(e) =>
+          onChange(e.target.value === 'propose' ? 'propose' : 'execute')
+        }
+      >
+        <option value="propose">{t('data.stepList.modePropose')}</option>
+        <option value="execute">{t('data.stepList.modeDo')}</option>
+      </Select>
+    </Field>
+  )
+}
+
+export function ActionStepBody({
+  step,
+  workspaceId,
+  parameters,
+  columns,
+  onChange,
+}: {
+  step: Extract<PipelineStep, { kind: 'action' }>
+  workspaceId: string
+  /** Columns of the rows that reach the step. */
+  columns: readonly string[]
+  parameters: PipelineParameter[]
+  onChange: (step: Extract<PipelineStep, { kind: 'action' }>) => void
+}) {
+  const points = useExtensionPoints()
+
+  const definitions = useMemo(
+    () => pipelineActions(workspaceId),
+
+    [workspaceId, points.descriptors],
+  )
+
+  const { action } = step
+
+  // Fields filled in before stay in view; one being typed in stays where it is.
+  const [opened] = useState(() => new Set(Object.keys(action.arguments)))
+  const definition = definitions.find((d) => d.operation === action.operation)
+  const canPropose = Boolean(definition?.proposalKind)
+
+  const set = (next: Partial<PipelineStepAction>) =>
+    onChange({ ...step, action: { ...action, ...next } })
+
+  const fields = (definition?.arguments ?? []).filter((a) => !a.server)
+
+  const inView = (a: (typeof fields)[number]) =>
+    a.required || opened.has(a.name)
+
+  const main = fields.filter(inView)
+  const optional = fields.filter((a) => !inView(a))
+
+  const field = (argument: (typeof fields)[number]) => (
+    <ArgumentField
+      key={argument.name}
+      input={inputOf(argument)}
+      isTable={false}
+      value={action.arguments[argument.name]}
+      parameters={parameters}
+      tableSources={[]}
+      rows={Boolean(action.forEach)}
+      columns={columns}
+      onChange={(value) => {
+        const next = { ...action.arguments }
+
+        if (value === undefined) delete next[argument.name]
+        else next[argument.name] = value
+        set({ arguments: next })
+      }}
+    />
+  )
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ActionPicker action={action} definitions={definitions} onChange={set} />
       {definition ? (
-        <p className="m-0 text-label text-fg-muted">{definition.description}</p>
+        <p className="m-0 text-label text-fg-muted">
+          {plainDescription(definition.description)}
+        </p>
       ) : null}
       {definition ? (
         <>
-          <Field label={t('data.stepList.actionMode')}>
-            <Select
-              aria-label={t('data.stepList.actionMode')}
-              value={canPropose ? mode : 'execute'}
-              disabled={!canPropose}
-              onChange={(e) =>
-                set({
-                  mode: e.target.value === 'propose' ? 'propose' : 'execute',
-                })
-              }
-            >
-              {canPropose ? (
-                <option value="propose">
-                  {t('data.stepList.modePropose')}
-                </option>
-              ) : null}
-              <option value="execute">{t('data.stepList.modeDo')}</option>
-            </Select>
-          </Field>
+          {canPropose ? (
+            <ActionMode
+              mode={action.mode ?? 'execute'}
+              onChange={(next) => set({ mode: next })}
+            />
+          ) : null}
           <ChoiceCheckbox
             variant="plain"
             title={t('data.stepList.forEachRow')}
@@ -322,28 +414,24 @@ export function ActionStepBody({
               })
             }}
           />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {definition.arguments
-              .filter((a) => !a.server)
-              .map((argument) => (
-                <ArgumentField
-                  key={argument.name}
-                  input={inputOf(argument)}
-                  isTable={false}
-                  value={action.arguments[argument.name]}
-                  parameters={parameters}
-                  tableSources={[]}
-                  rows={Boolean(action.forEach)}
-                  onChange={(value) => {
-                    const next = { ...action.arguments }
-
-                    if (value === undefined) delete next[argument.name]
-                    else next[argument.name] = value
-                    set({ arguments: next })
-                  }}
-                />
-              ))}
-          </div>
+          {main.length ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {main.map(field)}
+            </div>
+          ) : null}
+          {optional.length ? (
+            <Collapsible
+              // Another action starts with its own fields folded.
+              key={definition.operation}
+            >
+              <CollapsibleTrigger className="text-fg-muted">
+                {t('data.stepList.moreFields', { count: optional.length })}
+              </CollapsibleTrigger>
+              <CollapsiblePanel className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
+                {optional.map(field)}
+              </CollapsiblePanel>
+            </Collapsible>
+          ) : null}
         </>
       ) : null}
     </div>

@@ -13,6 +13,8 @@ import {
   buildActivity,
 } from '#/components/pipelines/activity/activity-events'
 import { PublishRequestCard } from '#/components/pipelines/activity/publish-request-card'
+import { HistorySection } from '#/components/pipelines/history/history-section'
+import { hasCapability } from '#/lib/capability'
 import { usePublishApproval } from '#/components/pipelines/activity/use-publish-approval'
 import { useDisplayTimeZone } from '#/lib/display-time-zone'
 import { useUserNames } from '#/lib/user-names'
@@ -81,6 +83,11 @@ function PipelineActivity() {
           <ActivityFeed events={events} actorLabel={actorLabel} />
         )}
       </Section>
+      <HistorySection
+        pipelineId={pipelineId}
+        workspaceId={context.workspace?.id ?? ''}
+        canManage={hasCapability(context.workspace?.role, 'pipelines.manage')}
+      />
     </BoardScope>
   )
 }

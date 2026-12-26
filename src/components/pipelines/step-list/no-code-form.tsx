@@ -29,15 +29,18 @@ import {
   formulaSymbolFor,
   operatorLabel,
 } from '#/lib/pipelines/no-code/summary'
+import { ChoiceCheckbox } from '#/components/ui/choice'
 import { Input } from '#/components/ui/input'
 import { readList, readNumber, useDraftText } from '../use-draft-text'
 import { useEditorRows } from '../use-editor-rows'
+import { ColumnField } from './column-field'
 
 export function NoCodeFormFields({
   kind,
   form,
   onChange,
   columns,
+  textColumns = [],
   inputs,
   inputColumns,
 }: {
@@ -46,6 +49,8 @@ export function NoCodeFormFields({
   onChange: (form: NoCodeForm) => void
 
   columns: string[]
+  /** Columns that hold words, where "1" is text and not a number. */
+  textColumns?: readonly string[]
   inputs: Array<{ name: string }>
 
   inputColumns: Record<string, string[]>
@@ -64,7 +69,8 @@ export function NoCodeFormFields({
           // SAFETY: the step kind names the shape of its form, checked by parseNoCodeForm.
           form={form as FilterForm}
           onChange={onChange}
-          listId={listId}
+          columns={columns}
+          textColumns={textColumns}
           lead={t('data.stepList.keepRowsThat')}
         />
       ) : null}
@@ -73,7 +79,8 @@ export function NoCodeFormFields({
           // SAFETY: the step kind names the shape of its form, checked by parseNoCodeForm.
           form={form as FlagForm}
           onChange={onChange}
-          listId={listId}
+          columns={columns}
+          textColumns={textColumns}
         />
       ) : null}
       {kind === 'join' ? (
@@ -81,7 +88,7 @@ export function NoCodeFormFields({
           // SAFETY: the step kind names the shape of its form, checked by parseNoCodeForm.
           form={form as JoinForm}
           onChange={onChange}
-          listId={listId}
+          columns={columns}
           inputs={inputs}
           inputColumns={inputColumns}
         />
@@ -99,7 +106,7 @@ export function NoCodeFormFields({
           // SAFETY: the step kind names the shape of its form, checked by parseNoCodeForm.
           form={form as CheckRangesForm}
           onChange={onChange}
-          listId={listId}
+          columns={columns}
         />
       ) : null}
     </>
@@ -123,15 +130,27 @@ function Row({
   )
 }
 
+/** A value for a text column is compared as text, even when it is digits. */
+function asWritten(
+  { text: _text, ...condition }: Condition,
+  textColumns: readonly string[],
+): Condition {
+  return textColumns.includes(condition.column)
+    ? { ...condition, text: true }
+    : condition
+}
+
 function ConditionRows({
   form,
   onChange,
-  listId,
+  columns,
+  textColumns,
   lead,
 }: {
   form: { match: 'all' | 'any'; conditions: Condition[] }
   onChange: (form: FilterForm) => void
-  listId: string
+  columns: readonly string[]
+  textColumns: readonly string[]
   lead: string
 }) {
   const { rows, change } = useEditorRows(form.conditions, (conditions) =>
@@ -140,7 +159,9 @@ function ConditionRows({
 
   const set = (index: number, patch: Partial<Condition>) =>
     change(
-      form.conditions.map((c, i) => (i === index ? { ...c, ...patch } : c)),
+      form.conditions.map((c, i) =>
+        i === index ? asWritten({ ...c, ...patch }, textColumns) : c,
+      ),
     )
 
   return (
@@ -164,13 +185,11 @@ function ConditionRows({
         ) : null}
         {rows.map(({ id, value: condition }, index) => (
           <div key={id} className="flex flex-wrap items-center gap-1.5">
-            <BoardInput
-              list={listId}
-              mono
-              className="w-[140px]"
-              aria-label={t('data.stepList.conditionColumn', { n: index + 1 })}
+            <ColumnField
+              label={t('data.stepList.conditionColumn', { n: index + 1 })}
               value={condition.column}
-              onChange={(e) => set(index, { column: e.target.value })}
+              columns={columns}
+              onChange={(column) => set(index, { column })}
             />
             <BoardSelect
               className="w-[130px]"
@@ -234,11 +253,13 @@ function ConditionRows({
 function FlagFields({
   form,
   onChange,
-  listId,
+  columns,
+  textColumns,
 }: {
   form: FlagForm
   onChange: (form: NoCodeForm) => void
-  listId: string
+  columns: readonly string[]
+  textColumns: readonly string[]
 }) {
   const id = useId()
 
@@ -254,7 +275,8 @@ function FlagFields({
       </Row>
       <ConditionRows
         form={form}
-        listId={listId}
+        columns={columns}
+        textColumns={textColumns}
         lead={t('data.stepList.flagRowsThat')}
         onChange={(next) => onChange({ ...form, ...next })}
       />
@@ -265,37 +287,30 @@ function FlagFields({
 function JoinFields({
   form,
   onChange,
-  listId,
+  columns,
   inputs,
   inputColumns,
 }: {
   form: JoinForm
   onChange: (form: NoCodeForm) => void
-  listId: string
+  columns: readonly string[]
   inputs: Array<{ name: string }>
   inputColumns: Record<string, string[]>
 }) {
   const withId = useId()
-  const rightList = `${listId}-right`
   const known = inputColumns[form.with] ?? []
 
   const { rows, change } = useEditorRows(form.keys, (keys) =>
     onChange({ ...form, keys }),
   )
 
-  const bring = useDraftText(
-    form.bring,
-    (columns) => columns.join(', '),
-    readList,
-  )
+  const joinedOn = new Set(form.keys.map((key) => key.right))
+  const brought = new Set(form.bring)
+
+  const bring = useDraftText(form.bring, (names) => names.join(', '), readList)
 
   return (
     <>
-      <datalist id={rightList}>
-        {known.map((column) => (
-          <option key={column} value={column} />
-        ))}
-      </datalist>
       <Row label={t('data.stepList.joinWith')} htmlFor={withId}>
         <div className="flex flex-wrap items-center gap-2">
           <BoardSelect
@@ -331,33 +346,27 @@ function JoinFields({
         <div className="flex flex-col gap-1.5">
           {rows.map(({ id, value: key }, index) => (
             <div key={id} className="flex flex-wrap items-center gap-1.5">
-              <BoardInput
-                list={listId}
-                mono
-                className="w-[140px]"
-                aria-label={t('data.stepList.joinLeftColumn', { n: index + 1 })}
+              <ColumnField
+                label={t('data.stepList.joinLeftColumn', { n: index + 1 })}
                 value={key.left}
-                onChange={(e) =>
+                columns={columns}
+                onChange={(column) =>
                   change(
                     form.keys.map((k, i) =>
-                      i === index ? { ...k, left: e.target.value } : k,
+                      i === index ? { ...k, left: column } : k,
                     ),
                   )
                 }
               />
               <span className="text-fg-muted">=</span>
-              <BoardInput
-                list={rightList}
-                mono
-                className="w-[140px]"
-                aria-label={t('data.stepList.joinRightColumn', {
-                  n: index + 1,
-                })}
+              <ColumnField
+                label={t('data.stepList.joinRightColumn', { n: index + 1 })}
                 value={key.right}
-                onChange={(e) =>
+                columns={known}
+                onChange={(column) =>
                   change(
                     form.keys.map((k, i) =>
-                      i === index ? { ...k, right: e.target.value } : k,
+                      i === index ? { ...k, right: column } : k,
                     ),
                   )
                 }
@@ -391,15 +400,42 @@ function JoinFields({
         </div>
       </Row>
       <Row label={t('data.stepList.bringIn')}>
-        <BoardInput
-          mono
-          aria-label={t('data.stepList.bringInAria')}
-          placeholder={t('data.stepList.bringInPlaceholder')}
-          value={bring.text}
-          onChange={(e) =>
-            onChange({ ...form, bring: bring.read(e.target.value) })
-          }
-        />
+        {known.length ? (
+          <div
+            role="group"
+            aria-label={t('data.stepList.bringInAria')}
+            className="flex flex-wrap gap-x-4 gap-y-1.5 py-1"
+          >
+            {known
+              .filter((column) => !joinedOn.has(column))
+              .map((column) => (
+                <ChoiceCheckbox
+                  key={column}
+                  variant="plain"
+                  title={column}
+                  checked={brought.has(column)}
+                  onCheckedChange={(on) =>
+                    onChange({
+                      ...form,
+                      bring: on
+                        ? [...form.bring, column]
+                        : form.bring.filter((c) => c !== column),
+                    })
+                  }
+                />
+              ))}
+          </div>
+        ) : (
+          <BoardInput
+            mono
+            aria-label={t('data.stepList.bringInAria')}
+            placeholder={t('data.stepList.bringInPlaceholder')}
+            value={bring.text}
+            onChange={(e) =>
+              onChange({ ...form, bring: bring.read(e.target.value) })
+            }
+          />
+        )}
       </Row>
     </>
   )
@@ -611,11 +647,11 @@ function LimitInput({
 function RangeFields({
   form,
   onChange,
-  listId,
+  columns,
 }: {
   form: CheckRangesForm
   onChange: (form: NoCodeForm) => void
-  listId: string
+  columns: readonly string[]
 }) {
   const { rows, change } = useEditorRows(form.ranges, (ranges) =>
     onChange({ ...form, ranges }),
@@ -630,15 +666,11 @@ function RangeFields({
         <div className="flex flex-col gap-1.5">
           {rows.map(({ id, value: range }, index) => (
             <div key={id} className="flex flex-wrap items-center gap-1.5">
-              <BoardInput
-                list={listId}
-                mono
-                className="w-[140px]"
-                aria-label={t('data.stepList.rangeColumn', { n: index + 1 })}
+              <ColumnField
+                label={t('data.stepList.rangeColumn', { n: index + 1 })}
                 value={range.column}
-                onChange={(e) =>
-                  setRange(index, { ...range, column: e.target.value })
-                }
+                columns={columns}
+                onChange={(column) => setRange(index, { ...range, column })}
               />
               <LimitInput
                 label={t('data.stepList.rangeMin', { n: index + 1 })}

@@ -21,7 +21,6 @@ import { usePublishApproval } from '#/components/pipelines/activity/use-publish-
 import { Button } from '#/components/ui/button'
 import { RunDialog } from '#/components/pipelines/run-dialog'
 import { VersionFileSidebar } from '#/components/pipelines/advanced/version-file-sidebar'
-import { StepInspector } from '#/components/pipelines/step-list/inspector'
 import { PipelineMenu } from '#/components/pipelines/step-list/pipeline-menu'
 import {
   PipelineEditorProvider,
@@ -51,7 +50,13 @@ function usePipelineLayout() {
   )
 
   const onSteps = Boolean(matchRoute({ to: '/pipelines/$pipelineId/steps' }))
-  const editor = usePipelineEditorModel(pipelineId, workspaceId)
+
+  const editor = usePipelineEditorModel(
+    pipelineId,
+    workspaceId,
+    context.user.id,
+  )
+
   const members = useWorkspaceMemberNames()
   const navigate = useNavigate()
 
@@ -111,6 +116,12 @@ function PipelineActions({
   nextVersion: number
 }) {
   const { editor, approval, versionList, run } = model
+  const canRun = editor.current?.lifecycle === 'published' && !run.pending
+
+  const launch = () => {
+    if (editor.current)
+      run.launch({ pipelineName: definition.name, version: editor.current })
+  }
 
   return (
     <>
@@ -136,17 +147,12 @@ function PipelineActions({
               : undefined
           }
         />
+      ) : editor.current?.lifecycle === 'published' ? (
+        <Button variant="primary" disabled={!canRun} onClick={launch}>
+          {t('data.pipelineMenu.runNow')}
+        </Button>
       ) : null}
-      <PipelineMenu
-        canRun={editor.current?.lifecycle === 'published' && !run.pending}
-        onRun={() =>
-          editor.current &&
-          run.launch({
-            pipelineName: definition.name,
-            version: editor.current,
-          })
-        }
-      />
+      <PipelineMenu canRun={canRun} onRun={launch} />
     </>
   )
 }
@@ -299,12 +305,6 @@ function PipelineRecordView({
           />
         }
         fill
-        side={
-          onStepList && editor.config && !editor.advanced ? (
-            <StepInspector />
-          ) : undefined
-        }
-        sideLabel={t('data.stepList.inspectorLabel')}
       >
         <Outlet />
         {onStepList && editor.advanced ? <VersionFileSidebar /> : null}

@@ -2,9 +2,9 @@ import { useState } from 'react'
 
 import { t } from '#/copy'
 import {
+  BoardButton,
   BoardCode,
   BoardInput,
-  BoardSegmented,
 } from '#/features/pipelines/board/board'
 import {
   ConfirmDialog,
@@ -16,6 +16,12 @@ import {
   ConfirmDialogHeader,
   ConfirmDialogTitle,
 } from '#/components/ui/confirm-dialog'
+import { ChoiceCheckbox } from '#/components/ui/choice'
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '#/components/ui/collapsible'
 import { PythonStepEditor } from '#/components/pipelines/python-editor'
 import { SqlEditor } from '#/components/pipelines/sql-editor'
 import type { PythonRuntimeInfo } from '#/components/pipelines/pipelines-data'
@@ -29,10 +35,12 @@ import type { NoCodeKind } from '#/lib/pipelines/no-code/forms'
 import { noCodeStatement } from '#/lib/pipelines/no-code/generate'
 import { sqlLines } from '#/lib/pipelines/no-code/format'
 import {
+  isDataStep,
   previousDataStep,
   withContract,
   withForm,
 } from '#/lib/pipelines/step-list'
+import { kindLabel } from './kinds'
 import { NoCodeFormFields } from './no-code-form'
 import { LakehouseStepBody, RemoteJobStepBody } from './remote-bodies'
 import {
@@ -51,6 +59,7 @@ export function StepDetail({
   members,
   runtime,
   facts,
+  textColumns,
   onChange,
   onConvertToSql,
 }: {
@@ -60,6 +69,7 @@ export function StepDetail({
   members: Record<string, string>
   runtime: PythonRuntimeInfo | undefined
   facts: Partial<Record<string, StepFacts>>
+  textColumns: readonly string[]
   onChange: (step: PipelineStep) => void
   onConvertToSql: () => void
 }) {
@@ -67,7 +77,9 @@ export function StepDetail({
   const { inputs, parameters } = config
   const before = previousDataStep(config.steps, index)
 
-  const columns = before ? (facts[before.name]?.columns ?? []) : []
+  // The first step reads the first input.
+  const source = before?.name ?? inputs.at(0)?.name
+  const columns = source ? (facts[source]?.columns ?? []) : []
 
   const inputColumns = Object.fromEntries(
     inputs.map((input) => [input.name, facts[input.name]?.columns ?? []]),
@@ -75,18 +87,13 @@ export function StepDetail({
 
   return (
     <div className="pb-calc" data-testid="step-detail">
-      <StepIdentity
-        step={step}
-        others={config.steps}
-        index={index}
-        onChange={onChange}
-      />
       {isNoCodeKind(step.kind) && 'form' in step ? (
         <NoCodeBody
           step={step}
           kind={step.kind}
           index={index}
           columns={columns}
+          textColumns={textColumns}
           inputs={inputs}
           inputColumns={inputColumns}
           onChange={onChange}
@@ -153,9 +160,7 @@ export function StepDetail({
         <AskStepBody
           step={step}
           members={members}
-          others={config.steps
-            .map((s) => s.name)
-            .filter((n) => n !== step.name)}
+          others={skippableSteps(config.steps, index, step.ask.skipSteps)}
           onChange={onChange}
         />
       ) : null}
@@ -164,6 +169,7 @@ export function StepDetail({
           step={step}
           workspaceId={workspaceId}
           parameters={parameters}
+          columns={columns}
           onChange={onChange}
         />
       ) : null}
@@ -176,7 +182,28 @@ export function StepDetail({
           onChange={onChange}
         />
       ) : null}
+      <StepIdentity
+        step={step}
+        others={config.steps}
+        index={index}
+        onChange={onChange}
+      />
     </div>
+  )
+}
+
+/** The steps after an ask, and any it already leaves out. */
+function skippableSteps(
+  steps: readonly PipelineStep[],
+  index: number,
+  skipSteps: readonly string[] | undefined,
+) {
+  const skipped = new Set(skipSteps)
+
+  return steps.flatMap((step, position) =>
+    position > index || skipped.has(step.name)
+      ? [{ name: step.name, label: `${kindLabel(step)} · ${step.name}` }]
+      : [],
   )
 }
 
@@ -194,44 +221,65 @@ function StepIdentity({
   const taken = others.some((s, i) => i !== index && s.name === step.name)
 
   return (
-    <>
-      <div className="frow">
-        <label htmlFor={`step-name-${index}`}>
-          {t('data.stepList.stepName')}
-        </label>
-        <div>
-          <BoardInput
-            id={`step-name-${index}`}
-            mono
-            aria-label={t('data.stepList.stepNameAria', { n: index + 1 })}
-            aria-invalid={taken || undefined}
-            value={step.name}
-            onChange={(e) => onChange({ ...step, name: e.target.value })}
-          />
-          {taken ? (
-            <div className="text-danger-text">
-              {t('data.pipelineConfig.stepNamesMustUnique')}
-            </div>
-          ) : null}
+    <Collapsible defaultOpen={taken}>
+      <CollapsibleTrigger className="text-fg-muted">
+        {t('data.stepList.moreSettings')}
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="flex flex-col gap-2 pt-2">
+        <div className="frow">
+          <label htmlFor={`step-name-${index}`}>
+            {t('data.stepList.stepName')}
+          </label>
+          <div>
+            <BoardInput
+              id={`step-name-${index}`}
+              mono
+              aria-label={t('data.stepList.stepNameAria', { n: index + 1 })}
+              aria-invalid={taken || undefined}
+              value={step.name}
+              onChange={(e) => onChange({ ...step, name: e.target.value })}
+            />
+            {taken ? (
+              <div className="text-danger-text">
+                {t('data.pipelineConfig.stepNamesMustUnique')}
+              </div>
+            ) : null}
+          </div>
         </div>
-      </div>
-      <div className="frow">
-        <label htmlFor={`step-note-${index}`}>
-          {t('data.stepList.stepNote')}
-        </label>
-        <BoardInput
-          id={`step-note-${index}`}
-          aria-label={t('data.stepList.stepNoteAria', { n: index + 1 })}
-          placeholder={t('data.stepList.stepNoteHint')}
-          value={step.note ?? ''}
-          onChange={(e) => {
-            const { note: _note, ...rest } = step
+        <div className="frow">
+          <label htmlFor={`step-note-${index}`}>
+            {t('data.stepList.stepNote')}
+          </label>
+          <BoardInput
+            id={`step-note-${index}`}
+            aria-label={t('data.stepList.stepNoteAria', { n: index + 1 })}
+            placeholder={t('data.stepList.stepNoteHint')}
+            value={step.note ?? ''}
+            onChange={(e) => {
+              const { note: _note, ...rest } = step
 
-            onChange(e.target.value ? { ...rest, note: e.target.value } : rest)
-          }}
-        />
-      </div>
-    </>
+              onChange(
+                e.target.value ? { ...rest, note: e.target.value } : rest,
+              )
+            }}
+          />
+        </div>
+        {isDataStep(step) ? (
+          <ChoiceCheckbox
+            variant="plain"
+            title={t('data.stepList.onlyIfRows')}
+            checked={Boolean(step.onlyIfRows)}
+            onCheckedChange={(on) => {
+              const { onlyIfRows: _old, ...rest } = step
+
+              onChange(on ? { ...rest, onlyIfRows: true } : rest)
+            }}
+          >
+            {t('data.stepList.onlyIfRowsHint')}
+          </ChoiceCheckbox>
+        ) : null}
+      </CollapsiblePanel>
+    </Collapsible>
   )
 }
 
@@ -240,6 +288,7 @@ function NoCodeBody({
   kind,
   index,
   columns,
+  textColumns,
   inputs,
   inputColumns,
   onChange,
@@ -249,6 +298,7 @@ function NoCodeBody({
   kind: NoCodeKind
   index: number
   columns: string[]
+  textColumns: readonly string[]
   inputs: Array<{ name: string }>
   inputColumns: Record<string, string[]>
   onChange: (step: PipelineStep) => void
@@ -259,38 +309,31 @@ function NoCodeBody({
 
   return (
     <>
-      <div className="flex items-center gap-2">
-        <BoardSegmented
-          label={t('data.stepList.editStepAs', { n: index + 1 })}
-          options={[
-            { value: 'form', label: t('data.stepList.form') },
-            { value: 'sql', label: t('data.stepList.editAsSql') },
-          ]}
-          value="form"
-          onChange={(value) => {
-            if (value === 'sql') setAsking(true)
-          }}
-        />
-        <span className="muted min-w-0 flex-1 text-caption">
-          {t('data.stepList.formWritesSql')}
-        </span>
-      </div>
       <NoCodeFormFields
         kind={kind}
         form={step.form}
         columns={columns}
+        textColumns={textColumns}
         inputs={inputs}
         inputColumns={inputColumns}
         onChange={(form) => onChange(withForm(step, form))}
       />
-      <div className="pb-gen">
-        <span className="font-medium">{t('data.stepList.generatedSql')}</span>
-        <span className="muted">{t('data.stepList.readOnlyWhileForm')}</span>
-      </div>
-      <BoardCode
-        label={t('data.stepList.generatedSqlAria', { n: index + 1 })}
-        lines={sqlLines(made.ok ? made.statement : step.statement)}
-      />
+      <Collapsible>
+        <CollapsibleTrigger className="text-fg-muted">
+          {t('data.stepList.generatedSql')}
+        </CollapsibleTrigger>
+        <CollapsiblePanel className="flex flex-col gap-2 pt-2">
+          <BoardCode
+            label={t('data.stepList.generatedSqlAria', { n: index + 1 })}
+            lines={sqlLines(made.ok ? made.statement : step.statement)}
+          />
+          <div>
+            <BoardButton size="sm" icon="code" onClick={() => setAsking(true)}>
+              {t('data.stepList.editAsSql')}
+            </BoardButton>
+          </div>
+        </CollapsiblePanel>
+      </Collapsible>
       {made.ok ? null : (
         <p className="m-0 text-label text-warn-text" role="status">
           {made.reason}

@@ -109,9 +109,8 @@ export function PipelineMenu({
             icon="history"
             onClick={() =>
               void navigate({
-                to: '/pipelines/$pipelineId/triggers',
+                to: '/pipelines/$pipelineId/activity',
                 params: { pipelineId: editor.pipelineId },
-                hash: 'history',
               })
             }
           >

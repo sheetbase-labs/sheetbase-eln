@@ -1826,7 +1826,11 @@ export const data = {
     onlyIfRowsHint: 'Otherwise the step is skipped.',
     tryResult: 'Try result',
     tryOk: '{rows} rows in {seconds} s.',
-    tryStopped: 'Stopped at {step}.',
+    tryStopped: {
+      one: '{count} row reaches the question. A run waits there for an answer.',
+      other:
+        '{count} rows reach the question. A run waits there for an answer.',
+    },
     showRows: 'Show rows',
     stepName: 'Name',
     stepNameAria: 'Name of step {n}',
@@ -1873,6 +1877,7 @@ export const data = {
     chooseColumn: 'Choose a column',
     columnGone: '{column} (not in the rows)',
     unsaved: 'Unsaved changes',
+    runsKeepUsing: 'Runs keep using version {version} until you publish.',
     unsavedProblem: 'Unsaved changes. To save: {problem}',
     discard: 'Discard changes',
     moreFields: { one: '{count} more field', other: '{count} more fields' },

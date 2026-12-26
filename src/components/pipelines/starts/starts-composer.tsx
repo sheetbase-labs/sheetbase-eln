@@ -23,6 +23,7 @@ export function StartsComposer({
   declared,
   form,
   rules,
+  skips,
 }: {
   pipelineId: string
   workspaceId: string
@@ -31,6 +32,8 @@ export function StartsComposer({
   form: RuleForm
 
   rules: StartRules
+  /** Whether a start is skipped while a run is going. */
+  skips: boolean
 }) {
   const save = useSetStartRules(workspaceId, pipelineId)
   const [editing, setEditing] = useState<PipelineScheduleWire | null>(null)
@@ -112,6 +115,7 @@ export function StartsComposer({
             problems={problems}
             waitText={waitText}
             setWaitText={setWaitText}
+            skips={skips}
           />
         </Card>
       </div>

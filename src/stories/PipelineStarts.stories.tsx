@@ -28,12 +28,7 @@ import { StartsComposer } from '#/components/pipelines/starts/starts-composer'
 import { TestStartsDialog } from '#/components/pipelines/starts/test-starts-dialog'
 import { ScheduleDialog } from '#/components/pipelines/schedule-dialog'
 import { ScheduleHistoryDialog } from '#/components/pipelines/schedule-history'
-import {
-  ElnActions,
-  RunKeeps,
-  RunNotifications,
-  WebhookCard,
-} from '#/components/pipelines/triggers-outputs'
+import { WebhookCard } from '#/components/pipelines/triggers-outputs'
 import { parseStartRules } from '#/lib/pipelines/start-rules'
 import type {
   PipelineRunWire,
@@ -301,48 +296,6 @@ export const WebhookOff: Story = {
   render: () => <WebhookCard definitionId="pl-off" />,
 }
 
-export const Keeps: Story = {
-  render: () => (
-    <RunKeeps
-      pipelineId="pl-1"
-      config={{
-        // SAFETY: RunKeeps reads only `config.output.mode`; this story names the dataset it would create and the card reads no schema version.
-        output: { mode: 'create', datasetName: 'Plate reads' } as never,
-      }}
-    />
-  ),
-}
-
-export const Actions: Story = {
-  render: () => (
-    <div className="flex flex-col gap-6">
-      <ElnActions
-        config={{
-          actions: [
-            // SAFETY: ElnActions reads an action's `name`, `operation`, `mode` and `arguments.p_record_id`, which is exactly what this story supplies.
-            {
-              name: 'cite',
-              operation: 'insert_block',
-              arguments: { p_record_id: 'rec-1' },
-              mode: 'propose',
-            } as never,
-          ],
-        }}
-      />
-      <ElnActions config={{}} />
-    </div>
-  ),
-}
-
-export const Notifications: Story = {
-  decorators: [withClient],
-  render: () => (
-    <RunNotifications
-      config={{ notifications: [{ subscriptionId: 'sub-1' }] }}
-    />
-  ),
-}
-
 function ComposerStory() {
   const form = useRuleForm(rules)
 
@@ -355,6 +308,7 @@ function ComposerStory() {
         declared={{ inputs: [], parameters: [] }}
         form={form}
         rules={rules}
+        skips
       />
     </>
   )
@@ -494,6 +448,7 @@ function GroupsStory() {
           rowsValue={form.rowsValue}
         />
         <ThenGroup
+          skips
           draft={form.draft}
           setDraft={form.setDraft}
           problems={form.problems}

@@ -150,7 +150,6 @@ interface Would {
 function wouldList(
   recipe: PipelineRecipe,
   matched: number,
-  total: number,
   people: Record<string, string>,
   destinations: (id: string) => string,
   datasetName: (id: string) => string,
@@ -229,7 +228,7 @@ function wouldList(
         return {
           icon: 'download',
           text: d('append', {
-            count: total,
+            count: matched,
             dataset: datasetName(action.datasetId),
           }),
           policy: t('features.pipelineSimple.catalogue.auto'),
@@ -237,7 +236,7 @@ function wouldList(
       case 'create':
         return {
           icon: 'plus',
-          text: d('create', { count: total, dataset: action.datasetName }),
+          text: d('create', { count: matched, dataset: action.datasetName }),
           policy: t('features.pipelineSimple.catalogue.auto'),
         }
     }
@@ -687,7 +686,6 @@ function WouldHappen({
   const items = wouldList(
     recipe,
     result.matched,
-    result.total,
     people,
     destinations,
     datasetName,

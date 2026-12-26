@@ -28,7 +28,7 @@ const meta = {
     tanstack: {
       router: {
         route: screenRoutes('/pipelines/$pipelineId/steps', [
-          '/pipelines/$pipelineId/triggers',
+          '/pipelines/$pipelineId/starts',
           '/pipelines/$pipelineId/runs',
           '/pipelines/runs/$runId',
           '/pipelines',
@@ -237,7 +237,7 @@ export const HowItRunsCard: Story = {
       workspaceId="ws-1"
       recipe={recipe}
       datasetLabel="DS-0311 Turbidity"
-      pipelineLink="/pipelines/pl-1/triggers"
+      pipelineLink="/pipelines/pl-1/starts"
       onChange={() => {}}
     />
   ),

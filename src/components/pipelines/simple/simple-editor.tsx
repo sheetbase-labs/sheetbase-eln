@@ -10,6 +10,7 @@ import {
   usePipelineDefinition,
   usePipelineOutputTargets,
   usePipelineVersions,
+  useSchedules,
   useWorkspaceMemberNames,
 } from '#/components/pipelines/pipelines-data'
 import { ConvertDialog } from '#/components/pipelines/convert-dialog'
@@ -18,8 +19,13 @@ import { words } from '#/lib/pipelines/simple/words'
 import { toJson } from '#/lib/json'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { simpleConfig, recipeOf } from '#/lib/pipelines/simple/compile'
+import { startChanges } from '#/lib/pipelines/simple/start'
 import { recipeProblems } from '#/lib/pipelines/simple/recipe'
 import type { PipelineRecipe } from '#/lib/pipelines/simple/recipe'
+import {
+  createPipelineSchedule,
+  deletePipelineSchedule,
+} from '#/lib/pipelines/data'
 import { validatePipelineConfig } from '#/lib/pipelines/config'
 import { usePipelineEditor } from '../step-list/use-pipeline-editor'
 import { DryRunPanel } from './dry-run-panel'
@@ -165,6 +171,7 @@ export function SimpleEditor({
   const members = useWorkspaceMemberNames()
   const channels = useNotificationChannels()
   const targets = usePipelineOutputTargets()
+  const schedules = useSchedules(pipelineId)
   const queryClient = useQueryClient()
   const [convertOpen, setConvertOpen] = useState(false)
   const d = definition.data
@@ -184,8 +191,37 @@ export function SimpleEditor({
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['ui-port', 'pipelines'] })
 
+  // Saving "When a new snapshot of…" also makes the pipeline start that way.
+  const matchStarts = async (saved: PipelineRecipe) => {
+    const { add, remove } = startChanges(
+      saved,
+      stored ?? null,
+      schedules.data ?? (await schedules.refetch()).data ?? [],
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    )
+
+    if (add)
+      await createPipelineSchedule(notebookDataClient, {
+        workspaceId,
+        definitionId: pipelineId,
+        kind: add.kind,
+        spec: add.spec,
+      })
+
+    await Promise.all(
+      remove.map((start) =>
+        deletePipelineSchedule(notebookDataClient, {
+          workspaceId,
+          scheduleId: start.id,
+        }),
+      ),
+    )
+  }
+
   const persist = async (): Promise<string | undefined> => {
     const id = await saveVersion({ built, draft, workspaceId, pipelineId })
+
+    if (recipe) await matchStarts(recipe)
     setEdited(null)
 
     return id
@@ -252,8 +288,11 @@ export function SimpleEditor({
           workspaceId={workspaceId}
           recipe={recipe}
           datasetLabel={datasetLabel}
-          pipelineLink={`/pipelines/${pipelineId}/triggers`}
+          pipelineLink={`/pipelines/${pipelineId}/starts`}
           onChange={setEdited}
+          startsOnSave={
+            JSON.stringify(stored?.when) !== JSON.stringify(recipe.when)
+          }
         />
       </div>
       <SimpleEditorSidebar

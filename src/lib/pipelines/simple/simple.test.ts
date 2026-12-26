@@ -12,6 +12,7 @@ import {
   stripConfig,
 } from './compile'
 import { emptyRecipe, recipeProblems } from './recipe'
+import { startChanges } from './start'
 import type { PipelineRecipe } from './recipe'
 
 const DATASET = '11111111-1111-4111-8111-111111111111'
@@ -38,6 +39,17 @@ describe('compiling a recipe', () => {
     expect(steps.at(-1)).toMatchObject({ name: 'keep_rows', kind: 'sql' })
     expect(parameters.map((p) => p.name)).toEqual(['condition_1'])
     expect(parameters[0].default).toBe(10)
+  })
+
+  it('keeps only the rows the conditions match', () => {
+    const { steps } = compileRecipe(recipe)
+    const keep = steps.at(-1)
+    const match = steps[0]
+
+    expect(keep?.kind === 'sql' && keep.statement).toBe(
+      match.kind === 'sql' && match.statement,
+    )
+    expect(match.kind === 'sql' && match.statement).toContain('WHERE')
   })
 
   it('keeps values out of the SQL text', () => {
@@ -276,5 +288,49 @@ describe('the dry run strip', () => {
 
   it('is left out when no condition has a number', () => {
     expect(stripConfig({ ...recipe, conditions: [] })).toBeNull()
+  })
+})
+
+describe('the start a recipe reads as', () => {
+  const zone = 'Europe/London'
+
+  const start = (datasetId: string) => ({
+    id: datasetId,
+    kind: 'event' as const,
+    spec: { eventType: 'dataset.versioned', datasetId },
+  })
+
+  it('is added by the first save', () => {
+    const { add, remove } = startChanges(recipe, null, [], zone)
+
+    expect(add?.spec).toMatchObject({
+      eventType: 'dataset.versioned',
+      datasetId: DATASET,
+    })
+    expect(remove).toEqual([])
+  })
+
+  it('moves when the recipe reads another dataset', () => {
+    const next = { ...recipe, when: { datasetId: 'other' } }
+    const byHand = { kind: 'cron' as const, spec: { cron: '0 6 * * *' } }
+
+    const changes = startChanges(
+      next,
+      recipe,
+      [start(DATASET), { id: 'cron', ...byHand }],
+      zone,
+    )
+
+    expect(changes.add?.spec.datasetId).toBe('other')
+    expect(changes.remove.map((s) => s.id)).toEqual([DATASET])
+  })
+
+  it('stays removed when another part of the recipe is saved', () => {
+    const next: PipelineRecipe = { ...recipe, join: 'or' }
+
+    expect(startChanges(next, recipe, [], zone)).toEqual({
+      add: null,
+      remove: [],
+    })
   })
 })

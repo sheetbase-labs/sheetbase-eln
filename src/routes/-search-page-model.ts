@@ -336,6 +336,21 @@ export function searchPageParts({
   }
 }
 
+/**
+ * The number on the All tab: everything listed below it, by words and by
+ * plugins. Nothing is claimed while a plugin may still add to an empty list.
+ */
+export function allTabCount(
+  matchCount: number | undefined,
+  plugins: { on: boolean; pending: boolean; hits: number },
+): number | undefined {
+  if (matchCount === undefined || !plugins.on) return matchCount
+
+  if (matchCount === 0 && plugins.pending) return undefined
+
+  return matchCount + plugins.hits
+}
+
 export function useSearchFacets(search: SearchPageSearch) {
   const treeFilter = useMemo(() => decodeFilter(search.filter), [search.filter])
   const filterCount = treeFilter ? countConditions(treeFilter) : 0

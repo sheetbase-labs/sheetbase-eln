@@ -480,13 +480,13 @@ export async function seedDesignRecentWork(db: Db): Promise<void> {
       `select api.withdraw_sample(s.id, 2, s.metadata_version, e.id, 'mL',
                 $2, $3::jsonb)
          from api.records s, api.records e
-        where s.workspace_id = $1 and s.identifier = 'SMP-2231'
+        where s.workspace_id = $1 and s.identifier = 'SMP-2245'
           and e.workspace_id = $1 and e.identifier = 'EXP-0142'`,
       [
         PROCESS,
         'Aliquot for the repeat ELISA.',
         JSON.stringify({
-          title: 'HL-0934 aliquot, repeat ELISA',
+          title: 'B-150 filtrate aliquot, repeat ELISA',
           storageLocation: 'Fridge 2, shelf 1',
         }),
       ],

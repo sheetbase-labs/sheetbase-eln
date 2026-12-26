@@ -5,7 +5,7 @@ A pull request run is the quick one: scope, static checks, unit tests, and the d
 ## Before pushing
 
 - Finish and test locally, then push once. A push while CI runs replaces that run and throws away the minutes it used. Push again only for a real fix, and rebase only for a textual conflict.
-- Changed a screen or a flow? Run `pnpm journeys:local`. It applies migrations, seeds the design workspace, builds the app, and runs the specs for what you changed plus a small smoke set. Name specs to run others: `pnpm journeys:local tests/browser/journeys/core-loop.test.ts`. `JOURNEYS_ALL=1` runs everything (about 35 minutes on four cores).
+- Before queuing, run `pnpm journeys:local`, whatever you changed. A queue failure costs a full run (about two hours of machine time) and the runs behind it: from 24 to 26 Dec, 53 of 99 merged pull requests had at least one, and most failed in a journey outside the changed area. If you touched shared code (`src/lib`, `src/db`, migrations, the shell), run `JOURNEYS_ALL=1 pnpm journeys:local` instead. It applies migrations, seeds the design workspace, builds the app, and runs the specs for what you changed plus a small smoke set. Name specs to run others: `pnpm journeys:local tests/browser/journeys/core-loop.test.ts`. `JOURNEYS_ALL=1` runs everything (about 35 minutes on four cores).
 - Touched the database, migrations or server code under `src/lib` or `src/features`? Run `pnpm test:db`. Touched the API or an SDK? Run `pnpm test:api`. Their jobs do not run on the pull request, so the queue is the first place CI sees them.
 - It needs Postgres 18 with pgvector, PostgREST and the built `@sheetbase-labs` packages, as in `.agents/setup`.
 - List the specs that ran in the PR body.

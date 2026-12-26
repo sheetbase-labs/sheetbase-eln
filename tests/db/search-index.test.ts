@@ -398,6 +398,56 @@ describe('the query', () => {
     expect(await ids(admin, '0311')).toEqual(['DS-0311-X'])
   })
 
+  it('finds a lot number written in the text by its number alone', async () => {
+    const admin = await actor(ADMIN)
+    const buffer = await record('SI-LOT-1', 'Rinse solution', { project: OPEN })
+    await block(buffer, 'callout', {
+      text: 'Lot L-73519, catalogue M-48206',
+      variant: 'info',
+    })
+    for (const query of [
+      '73519',
+      '735',
+      'L-73519',
+      'rinse 73519',
+      '73519 rinse',
+      '"73519"',
+      '48206',
+    ]) {
+      expect(await ids(admin, query), query).toEqual(['SI-LOT-1'])
+    }
+    expect(await ids(admin, 'rinse -73519')).toEqual([])
+    const { rows } = await admin.query<{ matched_context: string }>(
+      `select matched_context from api.search(p_query := '73519', p_limit := 1)`,
+    )
+    expect(rows[0].matched_context).toMatch(/<b>L-73519<\/b>/)
+  })
+
+  it('puts the record with that number in its ID first', async () => {
+    const admin = await actor(ADMIN)
+    await record('SI-64027', 'Titration', { project: OPEN })
+    const repeat = await record('SI-REF-1', 'Repeat', { project: OPEN })
+    await block(repeat, 'callout', {
+      text: 'SI-64027 SI-64027 SI-64027',
+      variant: 'info',
+    })
+    const { rows } = await admin.query<{ identifier: string }>(
+      `select identifier from api.search(p_query := '64027', p_limit := 10)`,
+    )
+    expect(rows.map((r) => r.identifier)).toEqual(['SI-64027', 'SI-REF-1'])
+  })
+
+  it('does not take a short number for the day or month of a date', async () => {
+    const admin = await actor(ADMIN)
+    const dated = await record('SI-DATED', 'Expiry check', { project: OPEN })
+    await block(dated, 'callout', {
+      text: 'Expires 2027-12-30',
+      variant: 'info',
+    })
+    expect(await ids(admin, 'expiry 30')).toEqual([])
+    expect(await ids(admin, 'expiry 2027')).toEqual(['SI-DATED'])
+  })
+
   it('browses by recency when the query is empty', async () => {
     const admin = await actor(ADMIN)
     const { rows } = await admin.query(

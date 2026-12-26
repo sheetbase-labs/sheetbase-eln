@@ -19,9 +19,11 @@ async function stored(recordId: string) {
       title: string
       description: string | null
       source_type: string
+      content_type: string | null
       compared: number | null
     }>(
       `SELECT s.title, s.description, s.source_type,
+              s.content->>'type' AS content_type,
               jsonb_array_length(s.frozen_payload #> '{comparison,rows}') AS compared
          FROM api.report_sections s
          JOIN api.report_definitions d ON d.id = s.report_id
@@ -68,42 +70,43 @@ test('REP-01 a person writes a report, puts results in it, downloads it and send
   await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}/)
   const report = idOf(page)
 
-  // Write a section on the page.
-  await document(page)
-    .getByRole('button', { name: 'Text', exact: true })
-    .click()
-  const heading = document(page).getByRole('textbox', { name: 'Section title' })
-  await expect(heading).toBeFocused()
-  await heading.fill('Why we ran it')
-  await heading.press('Enter')
-  await document(page).locator('[contenteditable=true]').first().click()
+  // The title is in the header, once, and nowhere in the document.
+  await expect(page.getByLabel('Report title')).toHaveValue(title)
+  await expect(document(page).getByText(title)).toHaveCount(0)
+
+  // Write in the notebook's editor, with its / menu.
+  await document(page).getByRole('button', { name: 'Start writing' }).click()
+  await expect(document(page).locator('[contenteditable=true]')).toBeFocused()
+  await page.keyboard.type('/head')
+  await page.getByRole('option', { name: /^Heading/ }).click()
+  await page.keyboard.type('Why we ran it')
+  await page.keyboard.press('Enter')
   await page.keyboard.type('We wanted the best flux.')
-  await page.getByRole('heading', { name: title }).first().click()
   await expect
-    .poll(async () => (await stored(report))[0])
-    .toMatchObject({
-      title: 'Why we ran it',
-      description: expect.stringContaining('We wanted the best flux.'),
-    })
+    .poll(() => stored(report))
+    .toMatchObject([
+      { title: 'Why we ran it', content_type: 'rich_text' },
+      {
+        title: '',
+        description: 'We wanted the best flux.',
+        content_type: 'rich_text',
+      },
+    ])
 
   // Add a submitted result from the panel beside the page.
   await page.getByRole('searchbox', { name: 'Search results' }).fill('EXP-2002')
   await page.getByRole('button', { name: 'Add Best flux' }).click()
-  await expect(
-    document(page).getByRole('region', { name: 'Best flux, section 2' }),
-  ).toContainText('39.1')
+  await expect(document(page)).toContainText('39.1')
   await expect(
     document(page).getByRole('link', { name: 'EXP-2002' }),
   ).toBeVisible()
 
-  // Compare experiments, above the result.
+  // Compare experiments, above the result, from the notebook's add menu.
   await document(page)
-    .getByRole('button', { name: 'Add a section here' })
+    .getByRole('button', { name: 'Insert block after Text' })
     .nth(1)
-    .click()
-  await page
-    .getByRole('menuitem', { name: 'Comparison of experiments' })
-    .click()
+    .click({ force: true })
+  await page.getByRole('option', { name: /^Comparison of experiments/ }).click()
   await page.getByRole('option', { name: /EXP-2001/ }).click()
   await page.getByRole('option', { name: /EXP-2002/ }).click()
   await page.getByRole('button', { name: 'Add 2' }).click()
@@ -116,30 +119,29 @@ test('REP-01 a person writes a report, puts results in it, downloads it and send
     .poll(() => stored(report))
     .toMatchObject([
       { title: 'Why we ran it' },
+      { title: '' },
       { title: 'Results compared', source_type: 'comparison', compared: 2 },
       { title: 'Best flux' },
     ])
 
-  // Take a section out, and put it back where it was.
+  // Take a block out from its menu, and put it back where it was.
+  await compared.hover()
   await document(page)
-    .getByRole('region', { name: /^Results compared/ })
-    .hover()
-  await page
-    .getByRole('button', { name: 'Actions for Results compared' })
+    .getByRole('button', { name: 'Block actions' })
+    .nth(2)
     .click()
-  await page.getByRole('menuitem', { name: 'Remove section' }).click()
-  await expect
-    .poll(() => titles(report))
-    .toEqual(['Why we ran it', 'Best flux'])
-  // Saving the text offered its own Undo, so take the one for the section.
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
   await page
-    .getByRole('listitem')
-    .filter({ hasText: 'Section removed' })
-    .getByRole('button', { name: 'Undo' })
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
     .click()
   await expect
     .poll(() => titles(report))
-    .toEqual(['Why we ran it', 'Results compared', 'Best flux'])
+    .toEqual(['Why we ran it', '', 'Best flux'])
+  await document(page).getByRole('button', { name: 'Undo' }).click()
+  await expect
+    .poll(() => titles(report))
+    .toEqual(['Why we ran it', '', 'Results compared', 'Best flux'])
   await expect(compared).toBeVisible()
 
   // The files hold what the page shows.
@@ -159,7 +161,7 @@ test('REP-01 a person writes a report, puts results in it, downloads it and send
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
 
   // Both came from one saved copy, because nothing changed in between.
-  await page.getByRole('tab', { name: 'Details' }).click()
+  await page.getByRole('tab', { name: 'Properties' }).click()
   await expect(page.getByText('Saved copies')).toBeVisible()
   const copies = await withAdminDb((client) =>
     client.query(
@@ -171,7 +173,7 @@ test('REP-01 a person writes a report, puts results in it, downloads it and send
   )
   expect(copies.rows).toHaveLength(1)
 
-  await page.getByRole('button', { name: 'Send for review' }).click()
+  await page.getByRole('button', { name: 'Submit for review' }).click()
   await expect(page.getByText('In review').first()).toBeVisible()
 })
 
@@ -307,9 +309,7 @@ test('REP-03 a chart is on the page and is a picture in the Word file', async ({
   await dialog.getByRole('button', { name: 'Create report' }).click()
   await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}/)
 
-  const section = document(page).getByRole('region', {
-    name: /^Titre over time/,
-  })
+  const section = document(page)
   await expect(
     section.getByRole('group', { name: /^line chart/ }),
   ).toBeVisible()
@@ -355,9 +355,7 @@ test.describe('on a phone', () => {
       .toEqual(['Best flux'])
     await panel.getByRole('button', { name: 'Close' }).click()
 
-    await expect(
-      document(page).getByRole('region', { name: 'Best flux, section 1' }),
-    ).toContainText('39.1')
+    await expect(document(page)).toContainText('39.1')
     await expect(
       page.getByRole('button', { name: 'Add results' }),
     ).toBeVisible()

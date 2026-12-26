@@ -2,7 +2,6 @@ import { z } from 'zod'
 import type { AgentOperation } from './agent-operations'
 import { pipelineActions } from './operations/registry'
 import { parsePluginName } from './extensions/points'
-import { ExtensionRunError } from './extensions/runtime.server'
 import type { ExecConnection } from './pipeline-execute.server'
 import {
   pythonInputRowSchema,
@@ -125,7 +124,9 @@ function resolveValue(
       ].includes(parts[0] ?? '') ||
       parts.some((part) => !/^[A-Za-z0-9_-]+$/.test(part) || blocked.has(part))
     )
-      throw new Error('Invalid action reference.')
+      throw new Error(
+        `${reference.data} can't be read here. Read previous, parameters, actions, output, outputs or row.`,
+      )
     let current: PythonInputValue = context
 
     for (const part of parts) {
@@ -326,6 +327,20 @@ async function proposePipelineAction(
   return result.data
 }
 
+/** An action or notice that failed once the steps were done, by its name. */
+export class PipelineEndStepError extends Error {
+  readonly step: string
+  readonly code: string | undefined
+
+  constructor(step: string, title: string, cause: Error) {
+    super(`${title}: ${cause.message}`, { cause })
+    this.name = 'PipelineEndStepError'
+    this.step = step
+    // A busy workspace is told by this code, and the run then waits its turn.
+    this.code = z.object({ code: z.string() }).safeParse(cause).data?.code
+  }
+}
+
 export async function executePipelineActions<Value>(
   conn: ExecConnection,
   run: { workspaceId: string; runId: string },
@@ -372,40 +387,29 @@ export async function executePipelineActions<Value>(
       const extensionName = parsePluginName(action.operation)
 
       if (extensionName) {
-        try {
-          const { invokeWithHostCalls, personClient } =
-            await import('./extensions/operation-host.server')
+        const { invokeWithHostCalls, personClient } =
+          await import('./extensions/operation-host.server')
 
-          const hosted = await invokeWithHostCalls(
-            {
-              workspaceId: run.workspaceId,
-              actorUserId,
-              extensionKey: extensionName.key,
-              itemId: extensionName.id,
-              input: resolved,
-            },
-            {
-              workspaceId: run.workspaceId,
-              userId: actorUserId,
-              approve: 'all',
-              client: () => personClient(run.workspaceId, actorUserId),
-            },
-          )
+        const hosted = await invokeWithHostCalls(
+          {
+            workspaceId: run.workspaceId,
+            actorUserId,
+            extensionKey: extensionName.key,
+            itemId: extensionName.id,
+            input: resolved,
+          },
+          {
+            workspaceId: run.workspaceId,
+            userId: actorUserId,
+            approve: 'all',
+            client: () => personClient(run.workspaceId, actorUserId),
+          },
+        )
 
-          if (hosted.kind === 'confirm')
-            throw new Error('The plugin action could not carry on.')
+        if (hosted.kind === 'confirm')
+          throw new Error('The plugin action could not carry on.')
 
-          return pipelineJsonObjectSchema.parse(hosted.result.output)
-        } catch (error) {
-          const reason =
-            error instanceof ExtensionRunError || error instanceof Error
-              ? error.message
-              : String(error)
-
-          throw new Error(
-            `Action ${action.name} (${action.operation}): ${reason}`,
-          )
-        }
+        return pipelineJsonObjectSchema.parse(hosted.result.output)
       }
 
       const definition = available.find(
@@ -454,9 +458,7 @@ export async function executePipelineActions<Value>(
         result === null ||
         (isObject(result) && result.ok === false)
       )
-        throw new Error(
-          `Action ${action.name} (${definition.label}) was rejected.`,
-        )
+        throw new Error('It was rejected.')
 
       if (isObject(result) && definition.omitFromResult) {
         const kept = { ...result }
@@ -471,7 +473,7 @@ export async function executePipelineActions<Value>(
 
     const { previousFor, ...shared } = decodedContext
 
-    for (const action of actions) {
+    const runAction = async (action: PipelineAction) => {
       const own = previousFor?.[action.name]
       const scope = { ...shared, actions: results }
 
@@ -479,14 +481,15 @@ export async function executePipelineActions<Value>(
 
       if (!action.forEach) {
         results[action.name] = await runOnce(action, scope, '')
-        continue
+
+        return
       }
 
       const rows = resolvePipelineActionValue(action.forEach, scope)
 
       if (!Array.isArray(rows) || !rows.every(isObject))
         throw new Error(
-          `Action ${action.name} repeats for each row, but its list is not a list of rows.`,
+          'It repeats for each row, but its list is not a list of rows.',
         )
 
       const each: Array<Awaited<ReturnType<typeof runOnce>>> = []
@@ -496,11 +499,33 @@ export async function executePipelineActions<Value>(
           each.push(await runOnce(action, { ...scope, row }, `:${index}`))
         } catch (error) {
           const reason = error instanceof Error ? error.message : String(error)
-          throw new Error(`Row ${index + 1} of ${rows.length}: ${reason}`)
+          throw new Error(`Row ${index + 1} of ${rows.length}: ${reason}`, {
+            cause: error,
+          })
         }
       }
 
       results[action.name] = each
+    }
+
+    const titleOf = (action: PipelineAction) => {
+      const definition = available.find(
+        (entry) => entry.operation === action.operation,
+      )
+
+      return `Action ${action.name} (${definition?.label ?? action.operation})`
+    }
+
+    for (const action of actions) {
+      try {
+        await runAction(action)
+      } catch (error) {
+        throw new PipelineEndStepError(
+          action.name,
+          titleOf(action),
+          error instanceof Error ? error : new Error(String(error)),
+        )
+      }
     }
   } finally {
     await conn.query('SET ROLE NONE').catch(() => {})

@@ -3153,6 +3153,58 @@ describe('Pipeline workflow extensions', () => {
     })
   })
 
+  it('says which action failed and why, and keeps nothing the run made', async () => {
+    const run = await workflow({
+      configVersion: 2,
+      mode: 'standard',
+      parameters: [],
+      inputs: [],
+      steps: [
+        {
+          name: 'project',
+          kind: 'action',
+          action: {
+            operation: 'create_project',
+            arguments: { p_title: 'Project of a failed run' },
+          },
+        },
+        {
+          name: 'experiment',
+          kind: 'action',
+          action: {
+            operation: 'create_model_record',
+            arguments: {
+              p_project_id: { $ref: 'steps.project.id' },
+              p_kind: 'experiment',
+              p_title: 'Never made',
+            },
+          },
+        },
+      ],
+      output: { mode: 'none' },
+    })
+
+    const { deps, close } = await makeExecDeps(OWNER)
+    const report = await runPipelineExecution(OWNER, run.id, deps)
+    await close()
+    expect(report.errorCode).toBe('action_failed')
+    expect(report.errorMessage).toMatch(
+      /^Action experiment \(.+\): steps\.project\.id can't be read here\./,
+    )
+
+    const failure = await migrator.query(
+      `SELECT detail->>'step' AS step FROM api.pipeline_run_logs
+        WHERE run_id=$1 AND level='error'`,
+      [run.id],
+    )
+    expect(failure.rows).toEqual([{ step: 'experiment' }])
+
+    const kept = await migrator.query(
+      `SELECT id FROM api.projects WHERE title='Project of a failed run'`,
+    )
+    expect(kept.rows).toEqual([])
+  })
+
   it('proposes a notebook block instead of inserting it when the action says propose', async () => {
     const record = (
       await migrator.query<{ id: string; structure_version: number }>(

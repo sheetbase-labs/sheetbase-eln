@@ -3333,6 +3333,9 @@ export const data = {
     outputDatasetRefusedRows: 'The output dataset refused the rows',
     messageBelowSaysWhich:
       'The message below says which rule failed. Fix the SQL or the output mapping and publish a new version.',
+    actionFailed: 'A step at the end of the run failed',
+    actionFailedHint:
+      'Nothing this run made in Sheetbase was kept. Fix what the message says, then run it again.',
     runFailedInsideSheetbase: 'The run failed inside Sheetbase',
     runningAgainMayWork:
       'Running it again may work. If it keeps failing, tell your administrator.',

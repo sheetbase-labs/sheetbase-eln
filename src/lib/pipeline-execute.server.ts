@@ -22,7 +22,10 @@ import type {
   pythonInputRowSchema,
 } from './pipeline-python.server'
 import { queuePipelineNotifications } from './pipeline-notifications.server'
-import { executePipelineActions } from './pipeline-actions.server'
+import {
+  executePipelineActions,
+  PipelineEndStepError,
+} from './pipeline-actions.server'
 import { PluginStepError, runPluginStep } from './pipeline-plugin-step.server'
 import {
   WebCallError,
@@ -128,6 +131,7 @@ export type PipelineErrorCode =
   | 'output_value_invalid'
   | 'dataset_commit_failed'
   | 'contract_blocked'
+  | 'action_failed'
   | 'run_cancelled'
   | 'run_not_waiting'
   | 'prompt_not_found'
@@ -505,8 +509,7 @@ export async function runPipelineExecution(
       }
     }
 
-    let code: PipelineErrorCode =
-      error instanceof PipelineStepError ? error.code : 'pipeline_internal'
+    let code = failureCode(error)
 
     let message = error instanceof Error ? error.message : String(error)
 
@@ -523,7 +526,8 @@ export async function runPipelineExecution(
       if (latest?.status === 'cancelled') {
         code = 'run_cancelled'
         message = 'Run was cancelled.'
-      } else await failRunIfRunning(conn, runId, code, message)
+      } else
+        await failRunIfRunning(conn, runId, code, message, failedStep(error))
       await conn.commit()
     } catch {
       await conn.rollback()
@@ -1922,8 +1926,7 @@ export async function resumePipelineRun<Value>(
       }
     }
 
-    let code: PipelineErrorCode =
-      error instanceof PipelineStepError ? error.code : 'pipeline_internal'
+    let code = failureCode(error)
 
     let message = error instanceof Error ? error.message : String(error)
 
@@ -1942,7 +1945,7 @@ export async function resumePipelineRun<Value>(
         code = 'run_cancelled'
         message = 'Run was cancelled.'
       } else if (latest?.status === 'running')
-        await failRunIfRunning(conn, runId, code, message)
+        await failRunIfRunning(conn, runId, code, message, failedStep(error))
       await conn.commit()
     } catch {
       await conn.rollback()
@@ -2310,6 +2313,18 @@ async function tryPipelineExecutionLock(
 const WORKSPACE_WRITE_WAIT = '20s'
 
 class WorkspaceBusyError extends Error {}
+
+function failureCode<Cause>(error: Cause): PipelineErrorCode {
+  if (error instanceof PipelineStepError) return error.code
+
+  return error instanceof PipelineEndStepError
+    ? 'action_failed'
+    : 'pipeline_internal'
+}
+
+/** The action or notice that failed, for the run page to mark. */
+const failedStep = <Cause>(error: Cause): SqlResultRow =>
+  error instanceof PipelineEndStepError ? { step: error.step } : {}
 
 function isWorkspaceBusy<Cause>(error: Cause): boolean {
   if (error instanceof WorkspaceBusyError) return true
@@ -3307,6 +3322,10 @@ async function executeSteps(
       return { kind: 'cancelled' }
     const outcome = await runStep(index, step)
 
+    // The run page marks the step that failed by this name.
+    if (outcome.kind === 'error')
+      return { ...outcome, detail: { ...outcome.detail, step: step.name } }
+
     if (outcome.kind !== 'rows') return outcome
     let cells = 0
 
@@ -3317,6 +3336,7 @@ async function executeSteps(
         kind: 'error',
         code: 'row_limit_exceeded',
         message: 'Step result exceeds the row or cell limit.',
+        detail: { step: step.name },
       }
     }
 
@@ -4254,6 +4274,7 @@ async function failRunIfRunning(
   runId: string,
   code: string,
   message: string,
+  detail: SqlResultRow = {},
 ): Promise<void> {
   const run = await loadRun(conn, runId)
 
@@ -4272,7 +4293,7 @@ async function failRunIfRunning(
         run.workspace_id,
         run.id,
         truncate(message, 2000),
-        JSON.stringify({ code }),
+        JSON.stringify({ ...detail, code }),
       ],
     )
   } catch {

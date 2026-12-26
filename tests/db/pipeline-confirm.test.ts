@@ -677,16 +677,30 @@ describe('PIPE-02.2 confirm steps', () => {
     expect(report.errorCode).toBe('confirm_not_asked')
   })
 
-  it('re-asks on expiry: the run stops and the temporary prompt is deleted', async () => {
+  it('asks once more on expiry, then stops the run and deletes the prompt', async () => {
     const runId = await runToWaiting(reaskVersionId, 15)
-    await migrator.query(
-      `update api.pipeline_run_prompts set expires_at = now() - interval '1 hour' where run_id = $1`,
+    const expire = async () => {
+      await migrator.query(
+        `update api.pipeline_run_prompts set expires_at = now() - interval '1 hour' where run_id = $1`,
+        [runId],
+      )
+      const { deps, close } = await makeExecDeps(OWNER)
+      const report = await expirePipelinePrompts(deps, new Date())
+      await close()
+
+      return report
+    }
+
+    expect(await expire()).toMatchObject({ reasked: 1, stopped: 0 })
+    const again = await migrator.query<{ status: string; open: boolean }>(
+      `select r.status, p.answer is null and p.expires_at > now() as open
+         from api.pipeline_runs r
+         join api.pipeline_run_prompts p on p.run_id = r.id where r.id = $1`,
       [runId],
     )
-    const { deps, close } = await makeExecDeps(OWNER)
-    const report = await expirePipelinePrompts(deps, new Date())
-    await close()
-    expect(report.reasked).toBe(1)
+    expect(again.rows).toEqual([{ status: 'waiting', open: true }])
+
+    expect(await expire()).toMatchObject({ reasked: 0, stopped: 1 })
 
     const run = await migrator.query<{
       status: string

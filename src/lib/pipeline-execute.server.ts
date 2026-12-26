@@ -1957,6 +1957,7 @@ export async function resumePipelineRun<Value>(
 export interface PipelineExpiryReport {
   examined: number
   reasked: number
+  stopped: number
   applied: number
   failed: number
 }
@@ -2011,6 +2012,59 @@ export async function releaseSettledRunArtefacts(
   return report
 }
 
+const ASKED_AGAIN = 'Nobody answered in time, so the question was asked again.'
+
+async function askedAgain(
+  conn: ExecConnection,
+  prompt: PromptRow,
+): Promise<boolean> {
+  const { rows } = await conn.query(
+    `SELECT 1 FROM api.pipeline_run_logs
+      WHERE run_id = $1 AND stage = 'waiting' AND message = $2
+        AND detail->>'promptId' = $3 LIMIT 1`,
+    [prompt.run_id, ASKED_AGAIN, prompt.id],
+  )
+
+  return rows.length > 0
+}
+
+/** Gives the people asked the same time over again, and tells them. */
+async function askAgain(
+  conn: ExecConnection,
+  run: RunRow,
+  prompt: PromptRow,
+  hours: number,
+): Promise<void> {
+  await conn.query(
+    `UPDATE api.pipeline_run_prompts
+        SET expires_at = now() + make_interval(hours => $2::int) WHERE id = $1`,
+    [prompt.id, hours],
+  )
+
+  await reopenWaitingRun(conn, run.id)
+  await log(conn, run, 'warning', 'waiting', ASKED_AGAIN, {
+    step: prompt.step_id,
+    promptId: prompt.id,
+  })
+  await conn.query(
+    `UPDATE api.pipeline_runs SET status = 'waiting'
+      WHERE id = $1 AND status = 'running'`,
+    [run.id],
+  )
+
+  // The person who started the run may no longer be allowed to remind others.
+  await conn.query('SAVEPOINT sb_pipeline_remind')
+
+  try {
+    await conn.query('SELECT api.remind_pipeline_run($1, $2)', [
+      run.workspace_id,
+      run.id,
+    ])
+  } catch {
+    await conn.query('ROLLBACK TO SAVEPOINT sb_pipeline_remind')
+  }
+}
+
 export async function expirePipelinePrompts(
   deps: PipelineExecuteDeps,
   now: Date = new Date(),
@@ -2020,6 +2074,7 @@ export async function expirePipelinePrompts(
   const report: PipelineExpiryReport = {
     examined: 0,
     reasked: 0,
+    stopped: 0,
     applied: 0,
     failed: 0,
   }
@@ -2202,21 +2257,28 @@ export async function expirePipelinePrompts(
           continue
         }
 
+        if (step && !(await askedAgain(conn, prompt))) {
+          await askAgain(conn, run, prompt, confirmExpiryHours(step.ask))
+          await conn.commit()
+          report.reasked += 1
+          continue
+        }
+
         await endWaitingRun(
           conn,
           run,
           'cancelled',
           'waiting_expired',
-          'Nobody answered before the prompt expired; the next run will ask again.',
+          'Nobody answered, also when asked again; run it again to ask once more.',
           'waiting',
-          'Nobody answered before the prompt expired; the run stops and the next run asks again.',
+          'Nobody answered the second time either, so the run stops.',
           { step: prompt.step_id },
         )
         await conn.query(`DELETE FROM api.pipeline_run_prompts WHERE id = $1`, [
           prompt.id,
         ])
         await conn.commit()
-        report.reasked += 1
+        report.stopped += 1
       } catch (error) {
         logger.warn('pipeline prompt expiry failed', {
           promptId: prompt.id,

@@ -5,16 +5,31 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 import { expect, screen, userEvent } from 'storybook/test'
 import type { RowSelectionState, SortingState } from '@tanstack/react-table'
 
+import { CompareDialog } from '#/components/reports/compare-dialog'
+import { DownloadMenu } from '#/components/reports/download-menu'
+import { EvidencePanel } from '#/components/reports/evidence-panel'
 import {
-  AddEvidenceDialog,
-  AddTextDialog,
-} from '#/components/reports/add-section-dialogs'
-import { GeneratedReports } from '#/components/reports/generated-reports'
-import { NewReportDialog } from '#/components/reports/new-report-dialog'
-import { ReportDocument } from '#/components/reports/report-document'
+  MakeReportButton,
+  NewReportDialog,
+} from '#/components/reports/new-report-dialog'
+import { ReportEditor } from '#/components/reports/report-editor'
+import { ReportSectionView } from '#/components/reports/report-section'
+import type { ReportEditing } from '#/components/reports/report-section'
 import { ReportsRegistryGrid } from '#/components/reports/reports-registry-grid'
-import { SectionCard } from '#/components/reports/section-card'
+import { SavedCopies } from '#/components/reports/saved-copies'
+import {
+  ComparisonTable,
+  ResultTable,
+} from '#/components/reports/section-content'
+import {
+  EmptyReport,
+  SectionInserter,
+} from '#/components/reports/section-inserter'
+import { SubmittedExperimentsField } from '#/components/reports/submitted-experiments'
+import { useSubmittedExperiments } from '#/components/reports/use-submitted-experiments'
+import { TitleField } from '#/components/reports/title-field'
 import { reportKeys } from '#/lib/reports'
+import type { EvidenceRecord } from '#/lib/report-evidence'
 import type {
   ReportDetail,
   ReportGeneration,
@@ -29,7 +44,7 @@ const DEFINITION_ID = '00000000-0000-4000-8000-00000000e702'
 const WORKSPACE_ID = '00000000-0000-4000-8000-00000000e700'
 
 const meta = {
-  title: 'Reports/Builder parts',
+  title: 'Reports/Report page parts',
   parameters: {
     tanstack: {
       router: {
@@ -78,12 +93,17 @@ const textSection: ReportSection = {
 const evidenceSection: ReportSection = {
   id: 'sec-2',
   position: 2,
-  title: 'Run notes (EXP-0117)',
+  title: 'Run notes',
   description: null,
   sectionType: 'evidence',
   sourceType: 'notebook_block',
   sourceRevisionId: 'rev-1',
-  sourceRef: { recordId: 'e-1', recordIdentifier: 'EXP-0117' },
+  sourceRef: {
+    recordId: 'e-1',
+    recordIdentifier: 'EXP-0117',
+    blockId: 'blk-1',
+    revisionVersion: 1,
+  },
   frozenPayload: {
     block: {
       id: 'blk-1',
@@ -106,9 +126,157 @@ const evidenceSection: ReportSection = {
       },
     },
   },
-  validationStatus: 'stale',
+  validationStatus: 'valid',
   validationDetail: {},
 }
+
+const comparison = {
+  rows: [
+    {
+      recordId: 'e-1',
+      identifier: 'EXP-0117',
+      title: 'Harvest clarification',
+      revisionVersion: 1,
+      measured: 'Best flux',
+      value: 39.1,
+      unit: 'LMH',
+      verdict: 'supported',
+      conclusion: '300 L/m² is the better choice on flux.',
+    },
+    {
+      recordId: 'e-2',
+      identifier: 'EXP-0121',
+      title: 'Hold-time check',
+      revisionVersion: 2,
+      measured: 'Titre after 72 h',
+      value: 94,
+      unit: '%',
+      verdict: 'inconclusive',
+      conclusion: 'Repeat with three lots.',
+    },
+  ],
+}
+
+const comparisonSection: ReportSection = {
+  ...evidenceSection,
+  id: 'sec-3',
+  position: 3,
+  title: 'Results compared',
+  sectionType: 'table',
+  sourceType: 'comparison',
+  sourceRef: {},
+  frozenPayload: { comparison },
+}
+
+const experiment: EvidenceRecord = {
+  id: 'e-1',
+  identifier: 'EXP-0117',
+  title: 'Harvest clarification',
+  kind: 'experiment',
+  status: 'approved',
+  revisionId: 'rev-2',
+  version: 2,
+  submittedAt: '2026-10-28T09:00:00Z',
+  items: [
+    {
+      blockId: 'blk-1',
+      type: 'rich_text',
+      label: 'Run notes',
+      detail: 'Feed started at 48 h',
+      block: {
+        id: 'blk-1',
+        recordId: 'e-1',
+        type: 'rich_text',
+        payload: {},
+        payloadSchemaVersion: 1,
+        order: 0,
+        version: 1,
+      },
+    },
+    {
+      blockId: 'blk-2',
+      type: 'metric',
+      label: 'Best flux',
+      detail: '39.1 LMH',
+      block: {
+        id: 'blk-2',
+        recordId: 'e-1',
+        type: 'metric',
+        payload: { label: 'Best flux', value: '39.1', unit: 'LMH' },
+        payloadSchemaVersion: 1,
+        order: 1,
+        version: 1,
+      },
+    },
+  ],
+}
+
+const nothing = () => {}
+
+const editing: ReportEditing = {
+  addText: nothing,
+  pickResult: nothing,
+  compare: nothing,
+  addPlugin: null,
+  latest: new Map([[experiment.id, experiment]]),
+  edits: {
+    retitle: nothing,
+    rename: nothing,
+    write: async () => {},
+    move: nothing,
+    remove: nothing,
+    addText: nothing,
+    addResult: nothing,
+    compare: nothing,
+    addWritten: nothing,
+    update: nothing,
+    insertAt: null,
+    setInsertAt: nothing,
+    newSectionId: null,
+    addingResults: [],
+  },
+}
+
+const submittedExperiments = [
+  {
+    id: 'e-1',
+    identifier: 'EXP-0117',
+    title: 'Harvest clarification',
+    project_id: 'p-1',
+  },
+  {
+    id: 'e-2',
+    identifier: 'EXP-0121',
+    title: 'Hold-time check',
+    project_id: 'p-1',
+  },
+]
+
+const submittedSeed: ReadSeed = {
+  key: [...reportKeys.evidence('p-1'), 'submitted', undefined],
+  value: submittedExperiments,
+}
+
+const writableProjects: ReadSeed[] = [
+  {
+    key: ['ui-port', 'writable-projects', 'projects'],
+    value: [
+      {
+        id: 'p-1',
+        title: 'Process Development',
+        archived_at: null,
+        status: 'active',
+        display_id: 'PRJ-0001',
+        stage: null,
+        modality: null,
+      },
+    ],
+  },
+  {
+    key: ['ui-port', 'writable-projects', 'access'],
+    value: [{ project_id: 'p-1', can_edit: true, can_manage: true }],
+  },
+]
 
 const report: ReportDetail = {
   definitionId: DEFINITION_ID,
@@ -125,7 +293,7 @@ const report: ReportDetail = {
   createdAt: '2026-10-20T09:00:00Z',
   updatedAt: '2026-11-02T09:00:00Z',
   lockedAt: null,
-  sections: [textSection, evidenceSection],
+  sections: [textSection, evidenceSection, comparisonSection],
 }
 
 const listRow = (n: number, over: Partial<ReportListRow>): ReportListRow => ({
@@ -198,134 +366,187 @@ export const RegistryLoading: Story = {
   decorators: [inside(seeded([]), 1000)],
 }
 
-export const Document: Story = {
-  render: () => <ReportDocument report={report} />,
+export const Editing: Story = {
+  render: () => <ReportEditor report={report} editing={editing} />,
   decorators: [inside(seeded([]), 900)],
 }
 
-export const DocumentEmpty: Story = {
-  render: () => <ReportDocument report={{ ...report, sections: [] }} />,
+export const Reading: Story = {
+  render: () => <ReportEditor report={report} editing={null} />,
   decorators: [inside(seeded([]), 900)],
 }
 
-const card = (section: ReportSection, locked = false) => (
-  <SectionCard
-    section={section}
-    index={0}
-    total={2}
-    recordId={RECORD_ID}
-    workspaceId={WORKSPACE_ID}
-    locked={locked}
-    onMove={() => {}}
-  />
-)
-
-export const TextSection: Story = {
-  render: () => card(textSection),
-  decorators: [inside(seeded([]), 760)],
+export const EmptyDocument: Story = {
+  render: () => (
+    <ReportEditor report={{ ...report, sections: [] }} editing={editing} />
+  ),
+  decorators: [inside(seeded([]), 900)],
 }
 
-export const EvidenceSectionStale: Story = {
-  render: () => card(evidenceSection),
-  decorators: [inside(seeded([]), 760)],
-}
-
-export const SectionLocked: Story = {
-  render: () => card({ ...evidenceSection, validationStatus: 'locked' }, true),
+export const SectionWithNewerVersion: Story = {
+  render: () => (
+    <ReportSectionView
+      section={evidenceSection}
+      index={1}
+      total={2}
+      caption={undefined}
+      editing={editing}
+    />
+  ),
   decorators: [inside(seeded([]), 760)],
 }
 
 export const SectionMissingSource: Story = {
-  render: () =>
-    card({ ...evidenceSection, validationStatus: 'missing_source' }),
+  render: () => (
+    <ReportSectionView
+      section={{ ...evidenceSection, frozenPayload: {} }}
+      index={1}
+      total={2}
+      caption={undefined}
+      editing={null}
+    />
+  ),
   decorators: [inside(seeded([]), 760)],
 }
 
-export const AddText: Story = {
+export const Comparison: Story = {
   render: () => (
-    <AddTextDialog
-      open
-      onOpenChange={() => {}}
-      recordId={RECORD_ID}
-      definitionId={DEFINITION_ID}
-      workspaceId={WORKSPACE_ID}
-    />
+    <ComparisonTable label="Results compared" comparison={comparison} />
   ),
-  decorators: [inside(seeded([]))],
+  decorators: [inside(seeded([]), 760)],
 }
 
-export const AddEvidence: Story = {
+export const SubmittedTable: Story = {
   render: () => (
-    <AddEvidenceDialog
-      open
-      onOpenChange={() => {}}
-      recordId={RECORD_ID}
-      definitionId={DEFINITION_ID}
-      workspaceId={WORKSPACE_ID}
-      projectId="p-1"
+    <ResultTable
+      label="Flux by load"
+      grid={{
+        columns: [
+          { id: 'load', label: 'Load' },
+          { id: 'flux', label: 'Flux (LMH)' },
+        ],
+        rows: [
+          ['300 L/m²', '39.1'],
+          ['600 L/m²', '28.4'],
+        ],
+        rowKeys: ['300', '600'],
+      }}
     />
   ),
+  decorators: [inside(seeded([]), 760)],
+}
+
+export const InsertHere: Story = {
+  render: () => <SectionInserter index={0} inserts={editing} shown />,
+  decorators: [inside(seeded([]), 760)],
+  play: async () => {
+    await userEvent.click(await screen.findByRole('button'))
+    await expect(await screen.findByRole('menu')).toBeInTheDocument()
+  },
+}
+
+export const NothingYet: Story = {
+  render: () => <EmptyReport inserts={editing} />,
+  decorators: [inside(seeded([]), 760)],
+}
+
+export const TitleOnThePage: Story = {
+  render: () => <TitleField label="Title" value="Summary" onSave={nothing} />,
+  decorators: [inside(seeded([]), 760)],
+}
+
+const panel = (
+  <EvidencePanel
+    projectId="p-1"
+    sections={[evidenceSection]}
+    edits={editing.edits}
+  />
+)
+
+export const Results: Story = {
+  render: () => panel,
   decorators: [
     inside(
-      seeded([
-        {
-          key: [...reportKeys.evidenceRevisions(RECORD_ID), 'records', 'p-1'],
-          value: [
-            {
-              id: 'e-1',
-              identifier: 'EXP-0117',
-              title: 'Harvest clarification',
-              kind: 'experiment',
-            },
-          ],
-        },
-      ]),
+      seeded([{ key: reportKeys.evidence('p-1'), value: [experiment] }]),
+      300,
     ),
   ],
 }
 
-export const AddEvidenceLoadFailed: Story = {
-  render: () => (
-    <AddEvidenceDialog
-      open
-      onOpenChange={() => {}}
-      recordId={RECORD_ID}
-      definitionId={DEFINITION_ID}
-      workspaceId={WORKSPACE_ID}
-      projectId={null}
-    />
-  ),
-  decorators: [withApiReads('error'), inside(seeded([]))],
+export const ResultsNoneSubmitted: Story = {
+  render: () => panel,
+  decorators: [
+    inside(seeded([{ key: reportKeys.evidence('p-1'), value: [] }]), 300),
+  ],
 }
 
-export const NewReport: Story = {
-  render: () => <NewReportDialog workspaceId={WORKSPACE_ID} />,
+export const Download: Story = {
+  render: () => <DownloadMenu onDownload={nothing} />,
+  decorators: [inside(seeded([]), 200)],
+  play: async () => {
+    await userEvent.click(await screen.findByRole('button'))
+    await expect(await screen.findByRole('menu')).toBeInTheDocument()
+  },
+}
+
+export const Compare: Story = {
+  render: () => (
+    <CompareDialog
+      projectId="p-1"
+      chosen={[]}
+      onClose={nothing}
+      onCompare={nothing}
+    />
+  ),
+  decorators: [inside(seeded([submittedSeed]))],
+}
+
+function ExperimentsField() {
+  const [values, setValues] = useState(['e-1'])
+
+  return (
+    <SubmittedExperimentsField
+      label="Start from experiments"
+      hint="Their tables, charts and conclusions are added for you."
+      submitted={useSubmittedExperiments('p-1')}
+      values={values}
+      onChange={setValues}
+    />
+  )
+}
+
+export const ChosenExperiments: Story = {
+  render: () => <ExperimentsField />,
+  decorators: [inside(seeded([submittedSeed]), 460)],
+}
+
+export const MakeFromSelection: Story = {
+  render: () => (
+    <MakeReportButton workspaceId={WORKSPACE_ID} recordIds={['e-1', 'e-2']} />
+  ),
   decorators: [
     withApiReads('error'),
     inside(
       seeded([
+        ...writableProjects,
+        submittedSeed,
         {
-          key: ['ui-port', 'writable-projects', 'projects'],
-          value: [
-            {
-              id: 'p-1',
-              title: 'Process Development',
-              archived_at: null,
-              status: 'active',
-              display_id: 'PRJ-0001',
-              stage: null,
-              modality: null,
-            },
-          ],
-        },
-        {
-          key: ['ui-port', 'writable-projects', 'access'],
-          value: [{ project_id: 'p-1', can_edit: true, can_manage: true }],
+          key: [...reportKeys.evidence(null), 'submitted', ['e-1', 'e-2']],
+          value: submittedExperiments,
         },
       ]),
       240,
     ),
   ],
+  play: async () => {
+    await userEvent.click(await screen.findByRole('button'))
+    await expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  },
+}
+
+export const NewReport: Story = {
+  render: () => <NewReportDialog workspaceId={WORKSPACE_ID} />,
+  decorators: [withApiReads('error'), inside(seeded(writableProjects), 240)],
   play: async () => {
     await userEvent.click(await screen.findByRole('button'))
     await expect(await screen.findByRole('dialog')).toBeInTheDocument()
@@ -353,25 +574,20 @@ const generations: ReportGeneration[] = [
   },
 ]
 
-export const GeneratedList: Story = {
-  render: () => <GeneratedReports definitionId={DEFINITION_ID} />,
+export const Copies: Story = {
+  render: () => <SavedCopies copies={generations} />,
   decorators: [
     withApiReads('error'),
     inside(
       seeded([
-        {
-          key: reportKeys.generations(DEFINITION_ID),
-          value: generations,
-        },
         { key: ['user-names', ['u-1', 'u-1']], value: { 'u-1': 'Ada Okafor' } },
       ]),
+      300,
     ),
   ],
 }
 
-export const GeneratedEmpty: Story = {
-  render: () => <GeneratedReports definitionId={DEFINITION_ID} />,
-  decorators: [
-    inside(seeded([{ key: reportKeys.generations(DEFINITION_ID), value: [] }])),
-  ],
+export const CopiesNone: Story = {
+  render: () => <SavedCopies copies={[]} />,
+  decorators: [inside(seeded([]), 300)],
 }

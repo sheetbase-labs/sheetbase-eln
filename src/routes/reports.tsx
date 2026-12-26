@@ -260,12 +260,10 @@ function ReportDetails({
 function ReportsEmpty({
   q,
   tab,
-  searchQ,
   workspaceId,
 }: {
   q: string
   tab: ReportTab
-  searchQ: string | undefined
   workspaceId: string
 }) {
   return (
@@ -274,7 +272,7 @@ function ReportsEmpty({
         icon={q ? 'search' : 'report'}
         title={
           q
-            ? t('projects.reports.page.noneMatch', { q: searchQ ?? '' })
+            ? t('projects.reports.page.noneMatch', { q })
             : tab === 'all'
               ? t('projects.reports.page.noneYet')
               : t('projects.reports.page.noneIn', { tab: tabLabel[tab] })
@@ -534,7 +532,6 @@ function ReportsList() {
             <ReportsEmpty
               q={search.q ?? ''}
               tab={tab}
-              searchQ={search.tab}
               workspaceId={workspaceId}
             />
           ) : null}

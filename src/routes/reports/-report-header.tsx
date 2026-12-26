@@ -1,6 +1,8 @@
 import { WorkflowStatusControl } from '#/components/record-page/workflow-status-control'
 import { useRecordWorkflow } from '#/lib/use-record-workflow'
 
+import { DownloadMenu } from '#/components/reports/download-menu'
+import type { useReportDownload } from '#/components/reports/use-report-download'
 import { Button } from '#/components/ui/button'
 import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
 import { Status } from '#/components/ui/status'
@@ -32,26 +34,26 @@ const statusAction: Record<ReportStatus, string> = {
 
 export function ReportActions({
   report,
-  ready,
-  generating,
-  canGenerate,
+  downloads,
+  canEdit,
   changing,
-  onGenerate,
   onChangeStatus,
 }: {
   report: ReportDetail
-  ready: boolean
-  generating: boolean
-  canGenerate: boolean
+  downloads: Pick<
+    ReturnType<typeof useReportDownload>,
+    'available' | 'pending' | 'download'
+  >
+  canEdit: boolean
   changing: boolean
-  onGenerate: () => void
   onChangeStatus: (status: ReportStatus) => void
 }) {
   const ownWorkflow = useOwnReportWorkflow()
+  const empty = report.sections.length === 0
 
   return (
     <>
-      {report.lockedAt === null && !ownWorkflow
+      {canEdit && report.lockedAt === null && !ownWorkflow
         ? // SAFETY: a built-in report holds one of the built-in statuses; a lab's own workflow takes the other branch.
           nextStatuses(report.status as ReportStatus).map((next) => (
             <Button
@@ -65,31 +67,19 @@ export function ReportActions({
             </Button>
           ))
         : null}
-      <Button
-        variant="primary"
-        disabled={
-          generating || report.sections.length === 0 || !ready || !canGenerate
-        }
-        title={
-          canGenerate
-            ? undefined
-            : t('projects.reports.builder.generateNeedsEdit')
-        }
-        onClick={onGenerate}
-      >
-        {generating ? (
-          t('projects.reports.builder.generating')
-        ) : (
-          <>
-            <span className="max-md:hidden">
-              {t('projects.reports.builder.generate')}
-            </span>
-            <span className="md:hidden">
-              {t('projects.reports.builder.generateShort')}
-            </span>
-          </>
-        )}
-      </Button>
+      <DownloadMenu
+        pending={downloads.pending}
+        onDownload={downloads.download}
+        trigger={{
+          variant: 'primary',
+          disabled: empty || !downloads.available,
+          title: empty
+            ? t('projects.reports.download.empty')
+            : downloads.available
+              ? undefined
+              : t('projects.reports.download.denied'),
+        }}
+      />
     </>
   )
 }
@@ -97,11 +87,13 @@ export function ReportActions({
 /** Rarer actions, kept out of the header's button row. */
 export function ReportMore({
   report,
+  canEdit,
   changing,
   onShare,
   onChangeStatus,
 }: {
   report: ReportDetail
+  canEdit: boolean
   changing: boolean
   onShare: () => void
   onChangeStatus: (status: ReportStatus) => void
@@ -109,7 +101,10 @@ export function ReportMore({
   const ownWorkflow = useOwnReportWorkflow()
 
   const reopens =
-    report.lockedAt === null && !ownWorkflow && report.status !== 'draft'
+    canEdit &&
+    report.lockedAt === null &&
+    !ownWorkflow &&
+    report.status !== 'draft'
 
   return (
     <>

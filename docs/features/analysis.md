@@ -26,12 +26,17 @@ invent a second result.
   significance or a biological conclusion from a descriptive summary.
 - A report section embeds a canonical figure or table; it does not copy values
   into a parallel store.
+- A section keeps what it shows (table, analysis result, compared rows) when it
+  is filled, so a report never changes because an experiment did. The page offers
+  the newer version; a person takes it.
 
 ## Where the code is
 
 - `src/features/analysis-cards/` — assistant cards for analyses and charts.
 - `src/features/results-analysis/` — curve fitting and group comparison.
-- `src/features/reports/` — report sections and generation.
+- `src/components/reports/` — the report page: writing, results panel, downloads.
+- `src/features/reports/` — assistant cards for reports.
+- `src/lib/export/report-parts.ts` — what a section shows in PDF, Word and web copies.
 - `src/lib/chart-spec*`, `src/lib/analysis-*`, `src/lib/visualisation-*`.
 - API reference: `docs/api/chart-api.md`, `docs/api/results-analysis-api.md`.
 

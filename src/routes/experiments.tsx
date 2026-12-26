@@ -1,6 +1,7 @@
 import { useSectionListShown } from '#/lib/use-section-list-shown'
 import { useWithoutHeld } from '#/lib/background-tasks/hold'
 import { useCallback, useMemo, useState } from 'react'
+import { MakeReportButton } from '#/components/reports/new-report-dialog'
 import { EmptyState } from '#/components/ui/empty-state'
 import { ListLoadError } from '#/components/ui/list-load-error'
 import { listFailed } from '#/lib/list-failed'
@@ -250,7 +251,6 @@ function Experiments() {
   const canWrite = hasCapability(context.workspace?.role, 'record.create')
   const search = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
-  const queryClient = useQueryClient()
   const bulk = useBulkSelection()
 
   const { openExperiment, openBeside } = useExperimentOpeners(navigate)
@@ -423,17 +423,11 @@ function Experiments() {
         projectName={projectFilterName}
       />
 
-      <RecordBulkBar
-        selection={bulk}
-        kind="experiment"
-        move="project"
-        restore={tab === 'archived'}
+      <ExperimentsBulkBar
+        bulk={bulk}
+        workspaceId={context.workspace?.id}
+        archived={tab === 'archived'}
         canWrite={canWrite}
-        onChanged={() =>
-          void queryClient.invalidateQueries({
-            queryKey: ['ui-port', 'experiments'],
-          })
-        }
       />
       <div
         className="min-h-0 flex-1 overflow-auto border-t border-border max-md:pb-20"
@@ -479,6 +473,38 @@ function Experiments() {
       </div>
       <ListFooter hidden={hidden} />
     </div>
+  )
+}
+
+function ExperimentsBulkBar({
+  bulk,
+  workspaceId = '',
+  archived,
+  canWrite,
+}: {
+  bulk: ReturnType<typeof useBulkSelection>
+  workspaceId?: string
+  archived: boolean
+  canWrite: boolean
+}) {
+  const queryClient = useQueryClient()
+
+  return (
+    <RecordBulkBar
+      selection={bulk}
+      kind="experiment"
+      move="project"
+      restore={archived}
+      canWrite={canWrite}
+      extra={
+        <MakeReportButton workspaceId={workspaceId} recordIds={bulk.ids} />
+      }
+      onChanged={() =>
+        void queryClient.invalidateQueries({
+          queryKey: ['ui-port', 'experiments'],
+        })
+      }
+    />
   )
 }
 

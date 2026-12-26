@@ -23,12 +23,16 @@ export function RecordDescription({
   save: persist,
   onShown,
   invalidates = [],
+  placeholder = t('common.description.placeholder'),
+  savedMessage = t('common.description.saved'),
 }: {
   value: string | null
   editable: boolean
   save: (next: string) => Promise<void>
   onShown?: (next: string) => void
   invalidates?: readonly (readonly unknown[])[]
+  placeholder?: string
+  savedMessage?: string
 }) {
   const queryClient = useQueryClient()
   const saved = value ?? ''
@@ -102,7 +106,7 @@ export function RecordDescription({
     >
       <RichTextEditor
         payload={payload}
-        placeholder={t('common.description.placeholder')}
+        placeholder={placeholder}
         onChange={(next) => {
           setPayload(next)
           typed.current = richTextToMarkdown(next.doc)
@@ -120,7 +124,7 @@ export function RecordDescription({
           if (written.current !== baseline.current) {
             const before = baseline.current
 
-            toast(t('common.description.saved'), {
+            toast(savedMessage, {
               action: {
                 label: t('common.actions.undo'),
                 onClick: () =>

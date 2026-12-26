@@ -47,6 +47,112 @@ async function port() {
   return address.port
 }
 
+// A free port found by listening and closing can be taken by another test
+// worker before this one binds it, so a start that dies on a taken port tries
+// again with new ports (as tests/api/isolated-stack.ts does for PostgREST).
+async function startServices() {
+  for (let attempt = 1; ; attempt++) {
+    const ports = new Set<number>()
+
+    while (ports.size < 3) ports.add(await port())
+
+    const [upstreamPort, appPort, adminPort] = [...ports]
+    baseUrl = `http://127.0.0.1:${appPort}`
+    serviceLog = ''
+
+    const appDatabase = new URL(process.env.DATABASE_URL!)
+
+    appDatabase.pathname = `/${testDatabaseName()}`
+
+    const upstream = spawn('postgrest', [], {
+      env: {
+        ...process.env,
+        PGRST_DB_URI: roleUrl('authenticator'),
+        PGRST_DB_SCHEMAS: 'api',
+        PGRST_DB_ANON_ROLE: 'anon',
+        PGRST_SERVER_HOST: '127.0.0.1',
+        PGRST_SERVER_PORT: String(upstreamPort),
+        PGRST_ADMIN_SERVER_PORT: String(adminPort),
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    const app = spawn(
+      process.execPath,
+      [
+        'node_modules/vite/bin/vite.js',
+        '--host',
+        '127.0.0.1',
+        '--port',
+        String(appPort),
+        '--strictPort',
+      ],
+      {
+        env: {
+          ...process.env,
+          DATABASE_URL: appDatabase.toString(),
+          POSTGREST_URL: `http://127.0.0.1:${upstreamPort}`,
+          NODE_ENV: 'development',
+          VITEST: 'true',
+          SHEETBASE_PIPELINE_WORKER: 'false',
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+
+    processes.push(upstream, app)
+
+    for (const child of [upstream, app]) {
+      child.stdout?.on('data', (part) => {
+        serviceLog += String(part)
+      })
+      child.stderr?.on('data', (part) => {
+        serviceLog += String(part)
+      })
+    }
+
+    const deadline = Date.now() + 120_000
+    let exited = false
+
+    while (Date.now() < deadline) {
+      if (upstream.exitCode !== null || app.exitCode !== null) {
+        exited = true
+        break
+      }
+
+      const status = await fetch(`${baseUrl}/api/token`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      })
+        .then((response) => response.status)
+        .catch(() => 0)
+
+      if (status === 400) return
+
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+
+    const portTaken = /already in use|EADDRINUSE|address in use/i.test(
+      serviceLog,
+    )
+
+    if (!exited || !portTaken || attempt >= 4) {
+      throw new Error(`Services did not start: ${serviceLog.slice(-4000)}`)
+    }
+
+    for (const child of [upstream, app]) {
+      if (child.exitCode === null && child.signalCode === null) {
+        const exit = once(child, 'exit')
+
+        child.kill('SIGTERM')
+        await exit
+      }
+
+      processes.splice(processes.indexOf(child), 1)
+    }
+  }
+}
+
 beforeAll(async () => {
   const prepared = await prepareTestDatabase()
   admin = prepared.migrator
@@ -150,65 +256,7 @@ beforeAll(async () => {
     join(dir, 'acceptance.mjs'),
   )
 
-  const upstreamPort = await port()
-  const appPort = await port()
-  baseUrl = `http://127.0.0.1:${appPort}`
-  const appDatabase = new URL(process.env.DATABASE_URL!)
-  appDatabase.pathname = `/${testDatabaseName()}`
-  const upstream = spawn('postgrest', [], {
-    env: {
-      ...process.env,
-      PGRST_DB_URI: roleUrl('authenticator'),
-      PGRST_DB_SCHEMAS: 'api',
-      PGRST_DB_ANON_ROLE: 'anon',
-      PGRST_SERVER_HOST: '127.0.0.1',
-      PGRST_SERVER_PORT: String(upstreamPort),
-      PGRST_ADMIN_SERVER_PORT: String(await port()),
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  const app = spawn(
-    process.execPath,
-    [
-      'node_modules/vite/bin/vite.js',
-      '--host',
-      '127.0.0.1',
-      '--port',
-      String(appPort),
-      '--strictPort',
-    ],
-    {
-      env: {
-        ...process.env,
-        DATABASE_URL: appDatabase.toString(),
-        POSTGREST_URL: `http://127.0.0.1:${upstreamPort}`,
-        NODE_ENV: 'development',
-        VITEST: 'true',
-        SHEETBASE_PIPELINE_WORKER: 'false',
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
-  )
-  processes.push(upstream, app)
-  for (const child of processes) {
-    child.stdout?.on('data', (part) => {
-      serviceLog += String(part)
-    })
-    child.stderr?.on('data', (part) => {
-      serviceLog += String(part)
-    })
-  }
-  await vi.waitFor(
-    async () => {
-      const response = await fetch(`${baseUrl}/api/token`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{}',
-      })
-      expect(response.status, serviceLog.slice(-4000)).toBe(400)
-    },
-    { timeout: 120_000, interval: 500 },
-  )
+  await startServices()
 }, 240_000)
 
 afterAll(async () => {

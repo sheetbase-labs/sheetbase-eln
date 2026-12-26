@@ -71,6 +71,23 @@ export interface FixedColumn {
   fullSize?: number
 }
 
+/** The last column in view also keeps its text clear of the list's edge. */
+const EDGE_PX = 14
+
+function withEdge(columns: readonly FixedColumn[]): readonly FixedColumn[] {
+  return columns.map((column, index) =>
+    index === columns.length - 1
+      ? {
+          ...column,
+          size: Math.max(
+            column.size,
+            Math.min(column.size, column.fullSize ?? 0) + EDGE_PX,
+          ),
+        }
+      : column,
+  )
+}
+
 /**
  * Column widths for a table that fills its pane. Every column has its own
  * width; what the pane has left once the name column can show its text goes to
@@ -80,8 +97,10 @@ export interface FixedColumn {
  * `cqw` is the pane's own width, so a resize needs no measuring.
  */
 export function fixedWidths(
-  columns: readonly FixedColumn[],
+  visible: readonly FixedColumn[],
 ): ReadonlyMap<string, string | number> {
+  const columns = withEdge(visible)
+
   const name = columns.find((column) => column.grow)
 
   const missing = (column: FixedColumn) =>

@@ -22,14 +22,26 @@ describe('fixedWidths', () => {
       { id: 'name', size: 220, fullSize: 300, grow: true },
       { id: 'details', size: 100, fullSize: 400 },
       { id: 'carrier', size: 200, fullSize: 300 },
+      { id: 'updated', size: 100 },
     ])
 
-    // 300 for the name, 100 and 200 for the others: 600 is spoken for.
+    // 300 for the name, 100, 200 and 100 for the others: 700 is spoken for.
     expect(widths.get('details')).toBe(
-      'calc(100px + clamp(0px, (100cqw - 600px) * 0.7500, 300px))',
+      'calc(100px + clamp(0px, (100cqw - 700px) * 0.7500, 300px))',
     )
     expect(widths.get('carrier')).toBe(
-      'calc(200px + clamp(0px, (100cqw - 600px) * 0.2500, 100px))',
+      'calc(200px + clamp(0px, (100cqw - 700px) * 0.2500, 100px))',
+    )
+  })
+
+  it('gives the last column in view room for the edge, only if it needs it', () => {
+    const status = { id: 'status', size: 130, fullSize: 126 }
+    const name = { id: 'name', size: 220, grow: true }
+
+    expect(fixedWidths([name, status]).get('status')).toBe(140)
+    expect(fixedWidths([status, name]).get('status')).toBe(130)
+    expect(fixedWidths([name, { ...status, fullSize: 90 }]).get('status')).toBe(
+      130,
     )
   })
 })

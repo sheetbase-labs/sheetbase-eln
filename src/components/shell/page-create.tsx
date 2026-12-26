@@ -31,6 +31,16 @@ interface PageCreateRegistry {
 
 const PageCreateContext = createContext<PageCreateRegistry | null>(null)
 
+const RepeatedActionsContext = createContext(false)
+
+/**
+ * Around actions that are already on the page and are repeated in a menu, so
+ * only the first ones answer the top bar and open their form from a link.
+ */
+export function RepeatedActions({ children }: { children: ReactNode }) {
+  return <RepeatedActionsContext value>{children}</RepeatedActionsContext>
+}
+
 export function PageCreateProvider({ children }: { children: ReactNode }) {
   const handlers = useRef(new Map<PrimaryKind, Offer[]>())
   const listeners = useRef(new Set<() => void>())
@@ -138,8 +148,9 @@ export function usePageCreate(
   allowed = true,
 ) {
   const registry = useContext(PageCreateContext)
+  const repeated = useContext(RepeatedActionsContext)
   const latest = useRef(onCreate)
-  const offered = onCreate !== null && allowed
+  const offered = onCreate !== null && allowed && !repeated
 
   useEffect(() => {
     latest.current = onCreate
@@ -154,10 +165,11 @@ export function usePageCreate(
 
 export function useAutoOpenDialog(
   kind: PrimaryKind,
-  autoOpen: boolean,
+  asked: boolean,
   onAutoOpened?: () => void,
   allowed = true,
 ) {
+  const autoOpen = !useContext(RepeatedActionsContext) && asked
   const [open, setOpen] = useState(autoOpen)
   const [prevAutoOpen, setPrevAutoOpen] = useState(autoOpen)
 

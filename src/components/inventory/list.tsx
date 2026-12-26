@@ -20,6 +20,7 @@ import {
   DEFAULT_PHONE_TABS_WIDTH,
   PhoneTabsWidth,
 } from '#/components/ui/phone-tabs'
+import { RepeatedActions } from '#/components/shell/page-create'
 import { usePhone } from '#/lib/use-phone'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useListSearch } from '#/lib/use-list-search'
@@ -203,7 +204,7 @@ export function MoreListActions({ children }: { children: React.ReactNode }) {
             '[&_[data-variant=primary]]:hidden [&_[data-main]]:hidden [&_[data-size^=icon]]:hidden [&_p]:hidden',
           )}
         >
-          {children}
+          <RepeatedActions>{children}</RepeatedActions>
         </div>
       </PopoverContent>
     </Popover>

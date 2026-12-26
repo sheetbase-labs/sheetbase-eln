@@ -332,10 +332,11 @@ test.describe('on a phone', () => {
     page,
   }) => {
     await signIn(page)
-    await open(page, '/reports')
-    await page.getByRole('button', { name: 'New report' }).click()
+    // A quick tap on the button lands here before the list has loaded.
+    await open(page, '/reports?new=true')
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('dialog', { name: 'New report' })
+    await expect(dialog).toHaveCount(1)
     await dialog.getByLabel(/^Title/).fill(uniqueName('Flux on the go'))
     await dialog
       .getByRole('button', { name: /project/i })

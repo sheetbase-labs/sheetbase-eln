@@ -302,7 +302,7 @@ function pipelineColumns(
     },
     {
       id: 'lastRun',
-      size: 210,
+      size: 232,
       header: t('data.pipelinesList.lastRun'),
       accessorFn: (p) =>
         p.lastRun

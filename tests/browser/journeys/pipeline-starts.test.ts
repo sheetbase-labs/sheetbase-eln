@@ -134,9 +134,10 @@ test('Starts and runs saves as you change, edits a daily start in place and list
   // The saved starts are read back slowly, and the row is drawn again when
   // they arrive. A number typed once right after a save must survive that, so
   // type it, let the read-back land, and only then confirm.
-  const readBack = '**/api/db/pipeline_schedules?**'
-  await page.route(readBack, async (route) => {
-    if (route.request().method() === 'GET') {
+  // The route stays in place: taking it away strands a request already held.
+  let slow = true
+  await page.route('**/api/db/pipeline_schedules?**', async (route) => {
+    if (slow && route.request().method() === 'GET') {
       await new Promise((resolve) => setTimeout(resolve, 1500))
     }
     await route.continue().catch(() => undefined)
@@ -146,7 +147,7 @@ test('Starts and runs saves as you change, edits a daily start in place and list
   await page.getByLabel('every', { exact: true }).fill('2')
   await page.waitForTimeout(2500)
   await page.getByLabel('every', { exact: true }).press('Enter')
-  await page.unroute(readBack)
+  slow = false
   await expect
     .poll(async () => (await startRow())?.spec.intervalMinutes)
     .toBe(120)

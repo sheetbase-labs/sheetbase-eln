@@ -48,6 +48,29 @@ describe('runSteps', () => {
     expect(steps[1].label).toBe('Check units')
   })
 
+  it('shows how far a run got that a person stopped at a question', () => {
+    const steps = runSteps(config, { status: 'cancelled' }, [], {
+      step_id: 'deconvolve',
+    })
+
+    expect(steps.map((s) => s.state)).toEqual([
+      'done',
+      'done',
+      'not_started',
+      'not_started',
+    ])
+  })
+
+  it('blames no step when only saving the rows failed', () => {
+    const steps = runSteps(
+      config,
+      { status: 'failed', error_code: 'output_column_mapping' },
+      [log({ level: 'error', message: 'Column "x" does not map' })],
+    )
+
+    expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done'])
+  })
+
   it('pauses a waiting run on its prompt step', () => {
     const steps = runSteps(config, { status: 'waiting' }, [], {
       step_id: 'check_units',

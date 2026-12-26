@@ -47,6 +47,16 @@ const KIND_LABEL: Record<PipelineStepKind, string> = {
   notify: t('data.runSteps.kindNotify'),
 }
 
+/** Every step had finished; the rows could not be saved. */
+const SAVING_FAILED: ReadonlySet<string> = new Set([
+  'contract_blocked',
+  'dataset_commit_failed',
+  'output_column_mapping',
+  'output_schema_not_found',
+  'output_target_not_found',
+  'output_value_invalid',
+])
+
 function declared(
   config: Partial<PipelineConfig>,
 ): Array<{ name: string; kind: string; atEnd: boolean }> {
@@ -59,7 +69,7 @@ function declared(
 
 export function runSteps(
   config: Partial<PipelineConfig>,
-  run: { status: PipelineRunStatus },
+  run: { status: PipelineRunStatus; error_code?: string | null },
   logs: PipelineRunLogWire[],
   prompt?: Pick<PipelineRunPromptWire, 'step_id'>,
 
@@ -89,7 +99,12 @@ export function runSteps(
       ? steps.findIndex((step) => error.message.includes(step.name))
       : -1
 
-    reached = Math.max(fromDetail, fromMessage, 0)
+    // A person stopped it, or nobody answered: it got as far as the question.
+    const asked = !error && prompt ? named(prompt.step_id) : -1
+
+    reached = SAVING_FAILED.has(run.error_code ?? '')
+      ? steps.length
+      : Math.max(fromDetail, fromMessage, asked, 0)
     state = run.status === 'failed' ? 'failed' : 'not_started'
   } else if (run.status === 'running') {
     reached = 0

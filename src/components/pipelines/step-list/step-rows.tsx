@@ -9,6 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
+import { PreviewValue } from '#/components/pipelines/preview-value'
+import { usePreviewRecords } from '#/lib/pipelines/preview-records'
 import type { PreviewCell, ResultPreview } from '#/lib/pipelines/result-preview'
 import { cn } from '#/lib/utils'
 
@@ -23,12 +25,6 @@ function isNumber(value: PreviewCell | undefined): boolean {
   )
 }
 
-function cellText(value: PreviewCell | undefined): string {
-  return value === null || value === undefined || value === ''
-    ? '—'
-    : String(value)
-}
-
 const NONE: readonly string[] = []
 
 /** The first rows at one point of a pipeline, with the columns it added marked. */
@@ -39,6 +35,8 @@ export function StepRows({
   preview: ResultPreview
   newColumns?: readonly string[]
 }) {
+  const records = usePreviewRecords(preview.rows)
+
   const columns = useMemo(() => {
     const added = new Set(newColumns)
 
@@ -94,7 +92,7 @@ export function StepRows({
                   column.added && 'bg-selection-subtle',
                 )}
               >
-                {cellText(row.values[index])}
+                <PreviewValue value={row.values[index]} records={records} />
               </TableCell>
             ))}
           </TableRow>

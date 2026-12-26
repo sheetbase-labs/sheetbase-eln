@@ -5,7 +5,9 @@ import { z } from 'zod'
 import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { TableBox } from '#/components/ui/table'
-import type { PreviewCell, ResultPreview } from '#/lib/pipelines/result-preview'
+import { PreviewValue } from '#/components/pipelines/preview-value'
+import { usePreviewRecords } from '#/lib/pipelines/preview-records'
+import type { ResultPreview } from '#/lib/pipelines/result-preview'
 
 const plural = (n: number, one: string, many: string) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`
@@ -17,10 +19,6 @@ const numericPreviewCellSchema = z.union([
   z.literal(-Infinity),
 ])
 
-function cellText(value: PreviewCell | undefined): string {
-  return value === null || value === undefined ? '—' : String(value)
-}
-
 type PreviewRow = { key: string; values: ResultPreview['rows'][number] }
 
 export function PreviewTable({
@@ -31,6 +29,8 @@ export function PreviewTable({
 
   keptAll?: boolean
 }) {
+  const records = usePreviewRecords(preview.rows)
+
   const rows = useMemo(() => {
     const occurrences = new Map<string, number>()
 
@@ -56,12 +56,12 @@ export function PreviewTable({
 
           return (
             <span className={numeric ? 'num block text-right' : undefined}>
-              {cellText(value)}
+              <PreviewValue value={value} records={records} />
             </span>
           )
         },
       })),
-    [preview.columns],
+    [preview.columns, records],
   )
 
   return (

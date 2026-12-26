@@ -35,6 +35,8 @@ import type {
   PipelineRecipe,
   RecipeAction,
 } from '#/lib/pipelines/simple/recipe'
+import { PreviewValue } from '#/components/pipelines/preview-value'
+import { usePreviewRecords } from '#/lib/pipelines/preview-records'
 import type { ResultPreview } from '#/lib/pipelines/result-preview'
 import { useLatestSnapshot } from './use-simple-data'
 import type { LatestSnapshot } from './use-simple-data'
@@ -252,6 +254,7 @@ function MatchTable({
   hitColumn: string
   unit?: string
 }) {
+  const records = usePreviewRecords(preview.rows)
   const rowKeys = itemKeys(preview.rows)
   const columnKeys = itemKeys(preview.columns)
 
@@ -281,7 +284,7 @@ function MatchTable({
                       'text-right font-semibold text-warning-text',
                   )}
                 >
-                  {cell === null ? '—' : String(cell)}
+                  <PreviewValue value={cell} records={records} />
                   {preview.columns[cellIndex] === hitColumn && unit
                     ? ` ${unit}`
                     : ''}

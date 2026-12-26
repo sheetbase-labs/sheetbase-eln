@@ -441,3 +441,29 @@ test('RUN-08 a pipeline runs on the dataset it usually reads, and a repeat opens
     page.getByText('AEX screen summary already ran on this data'),
   ).toBeVisible()
 })
+
+test('RUN-09 a result names the experiment its rows point at', async ({
+  page,
+}) => {
+  const pipeline = await withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string }>(
+      "select id from api.pipeline_definitions where display_id = 'PL-0005'",
+    )
+
+    return rows[0]!.id
+  })
+
+  await open(page, `/pipelines/${pipeline}`)
+  await page.getByRole('button', { name: 'Run now' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Run', exact: true })
+    .click()
+
+  const result = page.getByRole('region', { name: 'Result' })
+  await expect(result.getByText(/3 rows/).first()).toBeVisible({
+    timeout: 60_000,
+  })
+  await expect(result.getByRole('link', { name: /^EXP-\d+$/ })).toHaveCount(3)
+  await expect(result).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
+})

@@ -79,6 +79,30 @@ describe('step list operations', () => {
     expect(last?.kind === 'ask' && last.ask.skipSteps).toBeFalsy()
   })
 
+  it('renaming a step keeps what an action reads from it', () => {
+    const list = [
+      ...steps(),
+      {
+        name: 'tell',
+        kind: 'action' as const,
+        action: {
+          operation: 'create_inbox_item',
+          arguments: {
+            p_text: { $ref: 'actions.calculate_1.id' },
+            p_other: { $ref: 'actions.calculate_10.id' },
+          },
+        },
+      },
+    ]
+
+    const last = updateStep(list, 1, { ...list[1], name: 'ratio' }).at(-1)
+
+    expect(last?.kind === 'action' && last.action.arguments).toEqual({
+      p_text: { $ref: 'actions.ratio.id' },
+      p_other: { $ref: 'actions.calculate_10.id' },
+    })
+  })
+
   it('renaming a step updates the steps that skip it', () => {
     const list = steps()
     const ask = newStep('ask', list, context)

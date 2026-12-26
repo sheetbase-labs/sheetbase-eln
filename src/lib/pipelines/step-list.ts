@@ -198,6 +198,23 @@ export function withForm(
   })
 }
 
+/** The same arguments, with what they read from a renamed step still found. */
+function renamedRefs<Arguments>(
+  value: Arguments,
+  from: string,
+  to: string,
+): Arguments {
+  // Step names hold only a-z, 0-9 and _, so the name needs no escaping.
+  const reads = new RegExp(`"\\$ref":"(steps|actions)\\.${from}(?=[."])`, 'g')
+
+  return JSON.parse(
+    JSON.stringify(value).replace(
+      reads,
+      (_, root: string) => `"$ref":"${root}.${to}`,
+    ),
+  )
+}
+
 export function updateStep(
   steps: PipelineStep[],
   index: number,
@@ -208,7 +225,27 @@ export function updateStep(
   return steps.map((step, position) => {
     if (position === index) return next
 
-    if (before.name === next.name || step.kind !== 'ask') return step
+    if (before.name === next.name) return step
+
+    if (step.kind === 'action')
+      return {
+        ...step,
+        action: {
+          ...step.action,
+          arguments: renamedRefs(step.action.arguments, before.name, next.name),
+        },
+      }
+
+    if (step.kind === 'plugin')
+      return {
+        ...step,
+        plugin: {
+          ...step.plugin,
+          arguments: renamedRefs(step.plugin.arguments, before.name, next.name),
+        },
+      }
+
+    if (step.kind !== 'ask') return step
     const skip = step.ask.skipSteps
 
     if (!skip?.includes(before.name)) return step

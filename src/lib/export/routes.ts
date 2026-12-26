@@ -24,12 +24,10 @@ import { renderRevisionPdf } from './revision-pdf'
 import {
   REPORT_CONTENT_TYPES,
   REPORT_FORMATS,
-  parseReportHtml,
   reportFileName,
 } from './report-document'
 import type { ReportFormat } from './report-document'
-import { renderReportDocx } from './report-docx'
-import { renderReportPdf } from './report-pdf'
+import { loadReportDocument, renderReport } from './report-files.server'
 import {
   auditEventMatchesCategory,
   auditEventsCsv,
@@ -1404,7 +1402,7 @@ interface ReportGenerationWire {
   report_id: string
   report_version: number
   output_checksum: string
-  output_html: string | null
+  generation_inputs: unknown
   generated_at: string
 }
 
@@ -1439,7 +1437,7 @@ export async function handleReportGenerationExport(
 
   const generations = await postgrestSelect<ReportGenerationWire[]>(
     'report_generations',
-    `id=eq.${generationId}&select=id,workspace_id,report_id,report_version,output_checksum,output_html,generated_at&limit=1`,
+    `id=eq.${generationId}&select=id,workspace_id,report_id,report_version,output_checksum,generation_inputs,generated_at&limit=1`,
     context.token,
   )
 
@@ -1463,19 +1461,8 @@ export async function handleReportGenerationExport(
     ? (definitions.body.at(0)?.document_identifier ?? 'report')
     : 'report'
 
-  const html = generation.output_html ?? ''
-
-  const document = parseReportHtml(html, {
-    checksum: generation.output_checksum,
-    generatedAt: generation.generated_at,
-  })
-
-  const bytes =
-    formatParam === 'docx'
-      ? await renderReportDocx(document)
-      : formatParam === 'pdf'
-        ? await renderReportPdf(document)
-        : new TextEncoder().encode(html)
+  const document = await loadReportDocument(generation, context.token)
+  const bytes = await renderReport(document, formatParam)
 
   await insertReceipt({
     actorUserId: context.userId,

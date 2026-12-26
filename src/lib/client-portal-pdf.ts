@@ -6,12 +6,12 @@ import {
   formatFrozenCell,
   frozenSheetGridFromEvidence,
 } from '#/lib/frozen-sheet-grid'
-import { headlinesOf } from '#/components/notebook/analysis-headlines'
-import { limitNoteText } from '#/lib/censored-value'
-import type { LimitNote } from '#/lib/censored-value'
-import type { AnalysisResult } from '#/lib/analysis-definition'
 import { sheetEvidenceFromEnvelope } from '#/lib/sheet-evidence'
 import { formatDate } from '#/lib/format-date'
+import {
+  printableAnalyses,
+  recordedAnalysisList,
+} from '#/lib/export/recorded-analyses'
 
 const PAGE_WIDTH = 595.28
 const PAGE_HEIGHT = 841.89
@@ -45,8 +45,6 @@ const proseNode: z.ZodType<ProseNode> = z.lazy(() =>
 )
 
 const proseDocument = z.object({ content: z.array(proseNode).optional() })
-
-const proseBody = z.union([proseNode, z.array(proseNode)])
 
 const frozenBlocks = z.array(
   z.object({
@@ -83,26 +81,6 @@ export function blockSnapshotLines(
   }
 
   return lines
-}
-
-function reportSectionLines(
-  payload: ClientPortalRecordDocument['reportSections'][number]['payload'],
-): string[] {
-  const asText = z.string().safeParse(payload)
-
-  if (asText.success) return asText.data.trim() ? [asText.data] : []
-
-  if (payload === null || payload === undefined) return []
-
-  const body = proseBody.safeParse(payload)
-
-  const flattened = body.success
-    ? nodeText(body.data).replace(/\s+/g, ' ').trim()
-    : ''
-
-  if (flattened) return [flattened]
-
-  return [JSON.stringify(payload)]
 }
 
 function wrap(text: string, maxChars: number): string[] {
@@ -183,27 +161,38 @@ export function safeText(value: string): string {
   return out
 }
 
-const recordedAnalysisList = z.array(
-  z.object({
-    blockId: z.string(),
-    status: z.enum(['computed', 'failed']),
-    result: z.custom<AnalysisResult>().nullable(),
-    limits: z.array(z.custom<LimitNote>()).catch([]),
-    engineVersion: z.string(),
-    error: z.string().nullable(),
-    addedAfterSubmission: z.boolean(),
-  }),
-)
+/** The report reads as it does when the lab downloads it, after the cover. */
+async function appendReport(
+  pdf: PDFDocument,
+  shared: ClientPortalRecordDocument['reportSections'],
+): Promise<void> {
+  const [
+    { appendReportSections },
+    { documentSections, reportInputs },
+    { chartBlockFigure },
+  ] = await Promise.all([
+    import('#/lib/export/report-pdf'),
+    import('#/lib/export/report-document'),
+    import('#/lib/export/chart-block-figure'),
+  ])
 
-type RecordedAnalysisItem = z.infer<typeof recordedAnalysisList>[number]
+  const inputs = reportInputs({
+    sections: shared.map(({ payload, ...section }) => ({
+      ...section,
+      frozenPayload: payload,
+    })),
+  })
 
-/** The numbers recorded for a document's sheet analyses, ready to print. */
-function printableAnalyses(items: RecordedAnalysisItem[]) {
-  return items.map((item) => ({
-    ...item,
-    headlines: item.result ? headlinesOf(item.result) : [],
-    limitNotes: item.limits.map(limitNoteText),
-  }))
+  const figures = new Map(
+    inputs.sections.flatMap(({ title, frozenPayload: { block } }) => {
+      const figure =
+        block?.type === 'chart' ? chartBlockFigure(title, block.payload) : null
+
+      return figure && block?.id ? [[block.id, figure] as const] : []
+    }),
+  )
+
+  await appendReportSections(pdf, documentSections(inputs, { figures }))
 }
 
 export async function renderClientPortalRecordPdf(
@@ -313,19 +302,7 @@ export async function renderClientPortalRecordPdf(
   y -= 18
 
   if (doc.kind === 'report' && doc.reportSections.length) {
-    heading('Report sections')
-
-    for (const section of doc.reportSections) {
-      text(section.title, { font: bold, size: 10.5 })
-
-      if (section.description) text(section.description, { size: 10 })
-
-      for (const line of reportSectionLines(section.payload)) {
-        text(line, { size: 10, color: muted })
-      }
-
-      y -= 6
-    }
+    await appendReport(pdf, doc.reportSections)
   } else {
     heading('Content')
     const lines = blockSnapshotLines(doc.blockSnapshot)

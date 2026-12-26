@@ -1,129 +1,254 @@
+// @vitest-environment node
+
+import { extractText } from 'unpdf'
 import { describe, expect, it } from 'vitest'
 
-import { renderReportDocx } from './report-docx'
+import type { PdfFigure } from './chart-figure'
+import { figurePng } from './figure-png.server'
 import {
-  frozenParagraphs,
-  parseReportHtml,
+  missingSheets,
+  reportDocument,
   reportFileName,
-  shortFingerprint,
+  reportInputs,
+  sheetKey,
 } from './report-document'
-import { renderReportPdf } from './report-pdf'
+import { renderReport } from './report-files.server'
+import { renderReportDocx } from './report-docx'
 
-const frozen = JSON.stringify({
-  block: {
-    id: 'b1',
-    type: 'rich_text',
-    payload: {
-      doc: {
-        type: 'doc',
-        content: [
-          { type: 'heading', content: [{ type: 'text', text: 'Method' }] },
-          {
-            type: 'paragraph',
-            content: [{ type: 'text', text: 'Cells were seeded at 2e5/mL.' }],
-          },
-          {
-            type: 'bulletList',
-            content: [
-              {
-                type: 'listItem',
-                content: [
-                  {
-                    type: 'paragraph',
-                    content: [{ type: 'text', text: 'Viability above 95%' }],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    },
+const sheet = {
+  blockId: 'sheet-1',
+  instanceId: 'instance-1',
+  instanceRevision: 1,
+  instanceState: {},
+  composedGrid: {
+    columns: [
+      { id: 'load', label: 'Load' },
+      { id: 'flux', label: 'Flux (LMH)' },
+    ],
+    rows: [
+      ['300 L/m²', 39.1],
+      ['400 L/m²', 34.7],
+    ],
   },
-  revisionDigest: 'a'.repeat(64),
+}
+
+const figure: PdfFigure = {
+  title: 'Flux by load',
+  kind: 'xy',
+  connect: true,
+  xLabel: 'Load (L/m²)',
+  yLabel: 'Flux (LMH)',
+  series: [
+    {
+      label: 'Run <1>',
+      color: '#006EDC',
+      points: [
+        { x: 300, y: 39.1 },
+        { x: 400, y: 34.7 },
+        { x: 500, y: 32.2 },
+      ],
+    },
+  ],
+  hlines: [{ value: 30, label: 'Target' }],
+  note: null,
+}
+
+function section<Payload extends object, Rest extends object>(
+  title: string,
+  frozenPayload: Payload,
+  rest?: Rest,
+) {
+  return {
+    sectionId: title,
+    title,
+    description: null,
+    sourceRevisionId: 'revision-1',
+    sourceRef: { recordIdentifier: 'EXP-2002', revisionVersion: 1 },
+    frozenPayload,
+    ...rest,
+  }
+}
+
+const inputs = reportInputs({
+  reportVersion: 3,
+  documentIdentifier: 'RPT-0001',
+  title: 'Titre & co',
+  subtitle: 'Two loads',
+  sections: [
+    section(
+      'Summary',
+      {},
+      {
+        description:
+          'Flux held **above target** at ≤ 500 L/m².\n\n- Titre 7.6 × 10¹¹ vg/mL\n- No fouling',
+        sourceRevisionId: null,
+        sourceRef: {},
+      },
+    ),
+    section('Flux', {
+      block: { id: 'sheet-1', type: 'sheet', payload: {} },
+      sheet,
+    }),
+    section('Best flux', {
+      block: {
+        id: 'm',
+        type: 'metric',
+        payload: { label: 'Best flux', value: '39.1', unit: 'LMH' },
+      },
+    }),
+    section('Conclusion', {
+      block: {
+        id: 'c',
+        type: 'conclusion',
+        payload: {
+          text: 'Use 300.',
+          verdict: 'supported',
+          basis: 'Three runs',
+        },
+      },
+    }),
+    section('Chart', { block: { id: 'chart-1', type: 'chart', payload: {} } }),
+    section(
+      'Compared',
+      {
+        comparison: {
+          rows: [
+            {
+              recordId: 'r',
+              identifier: 'EXP-2002',
+              title: 'TFF load',
+              measured: 'Best flux',
+              value: '39.1',
+              unit: 'LMH',
+              verdict: 'not_supported',
+              conclusion: 'Stay at 300.',
+            },
+          ],
+        },
+      },
+      { sourceRef: {} },
+    ),
+  ],
 })
-
-const html = `<!DOCTYPE html>
-<html lang="en"><head><title>Titre &amp; co</title></head><body>
-<h1>Titre &amp; co</h1>
-<p class="subtitle">A subtitle</p>
-<p class="meta">REP-0001 · v3</p>
-<section>
-<h2>1. Method</h2>
-<p>Why we ran it</p>
-<p class="meta">Source: notebook_block · revision 1a2b3c4d · status valid</p>
-<pre>${frozen.replace(/</g, '&lt;')}</pre>
-</section>
-</body></html>`
-
-const current = `<!DOCTYPE html>
-<html lang="en"><head><title>R &amp; D</title></head><body>
-<h1>R &amp; D</h1>
-<p class="meta">REP-0002 · v1</p>
-<section>
-<h2>1. Titre</h2>
-<p class="body">First line &lt;ok&gt;
-Second line</p>
-<p class="meta">From EXP-0004 · revision 1a2b3c4d</p>
-</section>
-</body></html>`
 
 const info = {
   checksum: 'abcdef0123456789'.repeat(4),
   generatedAt: '2026-11-23T10:00:00Z',
 }
 
+const document = reportDocument(inputs, info, {
+  figures: new Map([['chart-1', figure]]),
+})
+
+const kinds = (index: number) =>
+  document.sections[index]?.parts.map((part) => part.kind)
+
+const EXPECTED = [
+  'Titre & co',
+  '300 L/m²',
+  '39.1',
+  'Best flux',
+  'Use 300.',
+  'Supported',
+  'Not supported',
+  'Stay at 300.',
+  'From EXP-2002, version 1',
+]
+
+const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes)
+
 describe('report documents', () => {
-  it('reads the stored document', () => {
-    const doc = parseReportHtml(html, info)
-
-    expect(doc.title).toBe('Titre & co')
-    expect(doc.subtitle).toBe('A subtitle')
-    expect(doc.meta).toBe('REP-0001 · v3')
-    expect(doc.fingerprint).toBe(shortFingerprint(info.checksum))
-    expect(doc.sections).toHaveLength(1)
-    expect(doc.sections[0]?.body.map((b) => b.kind)).toEqual([
-      'text',
-      'meta',
-      'heading',
-      'text',
-      'bullet',
-      'code',
-    ])
+  it('holds the table, value, chart and conclusion each section shows', () => {
+    expect(kinds(0)).toEqual(['text', 'item', 'item'])
+    expect(kinds(1)).toEqual(['table', 'caption'])
+    expect(kinds(2)).toEqual(['text', 'caption'])
+    expect(kinds(3)).toEqual(['text', 'note', 'caption'])
+    expect(kinds(4)).toEqual(['figure', 'caption'])
+    expect(kinds(5)).toEqual(['table', 'caption'])
+    expect(document.sections[1]?.parts[0]).toMatchObject({
+      columns: ['Load', 'Flux (LMH)'],
+      rows: [
+        ['300 L/m²', '39.1'],
+        ['400 L/m²', '34.7'],
+      ],
+      numeric: [false, true],
+    })
   })
 
-  it('reads the document the database writes now, in order', () => {
-    const doc = parseReportHtml(current, info)
-
-    expect(doc.title).toBe('R & D')
-    expect(doc.subtitle).toBeNull()
-    expect(doc.sections[0]?.heading).toBe('1. Titre')
-    expect(doc.sections[0]?.body).toEqual([
-      { kind: 'text', text: 'First line <ok>' },
-      { kind: 'text', text: 'Second line' },
-      { kind: 'meta', text: 'From EXP-0004 · revision 1a2b3c4d' },
-    ])
-  })
-
-  it('shows a note instead of JSON for evidence without words', () => {
-    const out = frozenParagraphs(
-      JSON.stringify({ block: { type: 'chart', payload: { series: [] } } }),
+  it('numbers tables and figures in the order they appear', () => {
+    const labels = document.sections.flatMap((s) =>
+      s.parts.flatMap((part) =>
+        part.kind === 'caption' && part.label ? [part.label] : [],
+      ),
     )
 
-    expect(out[0]?.text).toContain('chart')
+    expect(labels).toEqual(['Table 1', 'Figure 1', 'Table 2'])
+  })
+
+  it('finds the table of a report made before sections kept it', () => {
+    const old = reportInputs({
+      title: 'Old',
+      sections: [
+        section('Flux', {
+          block: { id: 'sheet-1', type: 'sheet', payload: {} },
+        }),
+      ],
+    })
+
+    expect(missingSheets(old)).toEqual([
+      { revisionId: 'revision-1', blockId: 'sheet-1' },
+    ])
+    expect(missingSheets(inputs)).toEqual([])
+
+    const found = reportDocument(old, info, {
+      sheets: new Map([[sheetKey('revision-1', 'sheet-1'), sheet]]),
+    })
+
+    expect(found.sections[0]?.parts[0]).toMatchObject({ kind: 'table' })
+  })
+
+  it('prints every result in the PDF', async () => {
+    const bytes = await renderReport(document, 'pdf')
+
+    const { text } = await extractText(new Uint8Array(bytes), {
+      mergePages: true,
+    })
+
+    for (const value of EXPECTED) expect(text).toContain(value)
+    expect(text).toContain('≤')
+    expect(text).toContain('Target')
+  })
+
+  it('puts every result in the web page, escaped, with the chart drawn', async () => {
+    const html = decode(await renderReport(document, 'html'))
+
+    for (const value of EXPECTED)
+      expect(html).toContain(value.replace('&', '&amp;'))
+    expect(html).toContain('<strong>above target</strong>')
+    expect(html).toContain('<svg')
+    expect(html).toContain('Run &lt;1&gt;')
+    expect(html).not.toContain('Run <1>')
+  })
+
+  it('writes a Word file with the chart as a picture', async () => {
+    const drawn: string[] = []
+
+    const docx = await renderReportDocx(document, async (item) => {
+      drawn.push(item.title)
+
+      return figurePng(item)
+    })
+
+    expect(decode(docx.slice(0, 2))).toBe('PK')
+    expect(drawn).toEqual(['Flux by load'])
+
+    const { png, width, height } = await figurePng(figure)
+
+    expect(decode(png.slice(1, 4))).toBe('PNG')
+    expect(width / height).toBeGreaterThan(2)
   })
 
   it('names files from the identifier', () => {
     expect(reportFileName('REP 0001/x', 2, 'docx')).toBe('REP-0001-x-v2.docx')
-  })
-
-  it('renders a PDF and a Word file', async () => {
-    const doc = parseReportHtml(html, info)
-    const pdf = await renderReportPdf(doc)
-    const docx = await renderReportDocx(doc)
-
-    expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe('%PDF-')
-    expect(docx[0]).toBe(0x50)
-    expect(docx[1]).toBe(0x4b)
   })
 })

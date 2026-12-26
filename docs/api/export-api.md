@@ -38,9 +38,9 @@ generated report (the `id` that `generate_report` returns, or a row of
   generation therefore share the same fingerprint and version, and the Word and
   PDF copies print both (with the report number) in the footer of every page.
   The size shown for a generation is the stored HTML; the other formats differ.
-- The PDF and Word files draw each section's saved text (headings, paragraphs,
-  lists) rather than the raw stored data; evidence with no text (a chart or a
-  table) is marked as saved data, with its evidence digest.
+- The PDF and Word files show what the report page shows: written text, tables
+  with their values, charts as pictures, measured values, and the comparison of
+  several experiments. Each result names the experiment and version it is from.
 - Authenticate with the session, or a personal API token holding `lab:read`
   (service credentials cannot). Workspace and report access are enforced by
   the database, and each download writes an `api.data_exports` receipt with

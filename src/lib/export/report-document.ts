@@ -1,246 +1,178 @@
 import { z } from 'zod'
 
-export type ReportParagraph =
-  | { kind: 'text'; text: string }
-  | { kind: 'heading'; text: string }
-  | { kind: 'bullet'; text: string }
-  | { kind: 'code'; text: string }
-  | { kind: 'meta'; text: string }
+import { t } from '#/copy'
+import { fingerprint } from '#/lib/reports'
+import { blockParts, comparisonTable, richTextParts } from './report-parts'
+import type { ReportPart } from './report-parts'
+import { markdownToRichText } from '#/lib/blocks/rich-text-markdown'
+import type { PdfFigure } from './chart-figure'
 
 export interface ReportDocumentSection {
-  heading: string
-
-  body: ReportParagraph[]
+  title: string
+  parts: ReportPart[]
 }
 
 export interface ReportDocument {
+  identifier: string
+  version: number
   title: string
   subtitle: string | null
-
-  meta: string
-
   fingerprint: string
   generatedAt: string | null
   sections: ReportDocumentSection[]
 }
 
-const ENTITIES = new Map([
-  ['&lt;', '<'],
-  ['&gt;', '>'],
-  ['&quot;', '"'],
-  ['&#39;', "'"],
-  ['&amp;', '&'],
-])
-
-const ENTITY_PATTERN = /&(?:lt|gt|quot|#39|amp);/g
-
-function decodeEntities(value: string): string {
-  return value.replace(ENTITY_PATTERN, (m) => ENTITIES.get(m) ?? m)
-}
-
-function stripTags(value: string): string {
-  return decodeEntities(value.replace(/<[^>]*>/g, ''))
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-export function shortFingerprint(checksum: string): string {
-  const head = checksum.slice(0, 8).toUpperCase()
-
-  return `${head.slice(0, 4)}-${head.slice(4)}`
-}
-
-interface ProseNode {
-  type?: string
-  text?: string
-  content?: ProseNode[]
-}
-
-const proseNode: z.ZodType<ProseNode> = z.lazy(() =>
-  z.object({
-    type: z.string().optional(),
-    text: z.string().optional(),
-    content: z.array(proseNode).optional(),
-  }),
-)
-
-type Json = z.infer<ReturnType<typeof z.json>>
-
-const frozenSchema = z.object({
-  block: z
+const sectionSchema = z.object({
+  sectionId: z.string().catch(''),
+  title: z.string().catch(''),
+  description: z.string().nullable().catch(null),
+  sourceType: z.string().catch('free_text'),
+  sourceRevisionId: z.string().nullable().catch(null),
+  sourceRef: z
     .object({
-      type: z.string().optional(),
-      payload: z.json().optional(),
+      blockId: z.string().optional(),
+      recordIdentifier: z.string().optional(),
+      revisionVersion: z.number().optional(),
     })
-    .optional(),
-  snapshot: z.json().optional(),
-  revisionDigest: z.string().optional(),
+    .catch({}),
+  frozenPayload: z
+    .object({
+      block: z
+        .object({
+          id: z.string().optional(),
+          type: z.string(),
+          payload: z.record(z.string(), z.json()).catch({}),
+        })
+        .optional()
+        .catch(undefined),
+      sheet: z.json().optional(),
+      analysisResult: z.json().optional(),
+      comparison: z.json().optional(),
+    })
+    .catch({}),
 })
 
-function nodeText(node: ProseNode): string {
-  return (
-    (node.text ?? '') + (node.content ?? []).map((n) => nodeText(n)).join('')
-  )
+const inputsSchema = z.object({
+  reportVersion: z.number().catch(1),
+  documentIdentifier: z.string().catch(''),
+  title: z.string().catch(''),
+  subtitle: z.string().nullable().catch(null),
+  sections: z.array(sectionSchema).catch([]),
+})
+
+export type ReportInputs = z.infer<typeof inputsSchema>
+
+export type ReportInputSection = z.infer<typeof sectionSchema>
+
+/** What a generation was made from: everything the report shows. */
+export function reportInputs<Value>(value: Value): ReportInputs {
+  return inputsSchema.parse(value ?? {})
 }
 
-function proseParagraphs(nodes: ProseNode[]): ReportParagraph[] {
-  const out: ReportParagraph[] = []
+/** Sheets that a report made before sections kept their tables leaves out. */
+export function missingSheets(inputs: ReportInputs) {
+  return inputs.sections.flatMap((section) => {
+    const { block, sheet } = section.frozenPayload
 
-  for (const node of nodes) {
-    if (node.type === 'bulletList' || node.type === 'orderedList') {
-      for (const item of node.content ?? []) {
-        const text = nodeText(item).replace(/\s+/g, ' ').trim()
-
-        if (text) out.push({ kind: 'bullet', text })
-      }
-
-      continue
-    }
-
-    const text = nodeText(node).replace(/\s+/g, ' ').trim()
-
-    if (!text) continue
-    out.push({ kind: node.type === 'heading' ? 'heading' : 'text', text })
-  }
-
-  return out
+    return block?.type === 'sheet' &&
+      !sheet &&
+      block.id &&
+      section.sourceRevisionId
+      ? [{ revisionId: section.sourceRevisionId, blockId: block.id }]
+      : []
+  })
 }
 
-function textOf(value: Json | undefined): string {
-  const out: string[] = []
-
-  const walk = (node: Json | undefined) => {
-    const list = z.array(z.json()).safeParse(node)
-
-    if (list.success) {
-      for (const item of list.data) walk(item)
-
-      return
-    }
-
-    const record = z.record(z.string(), z.json()).safeParse(node)
-
-    if (!record.success) return
-
-    for (const [key, child] of Object.entries(record.data)) {
-      const text = z.string().safeParse(child)
-
-      if (key === 'text' && text.success) out.push(text.data)
-      else walk(child)
-    }
-  }
-
-  walk(value)
-
-  return out.join(' ').replace(/\s+/g, ' ').trim()
+export function sheetKey(revisionId: string, blockId: string): string {
+  return `${revisionId}:${blockId}`
 }
 
-function safeJson(text: string): Json | null {
-  try {
-    return z.json().parse(JSON.parse(text))
-  } catch {
-    return null
-  }
+interface ReportEvidence {
+  figures?: ReadonlyMap<string, PdfFigure>
+  sheets?: ReadonlyMap<string, unknown>
 }
 
-export function frozenParagraphs(json: string): ReportParagraph[] {
-  const frozen = frozenSchema.safeParse(safeJson(json))
+/** Each section's words, tables and pictures, numbered as they appear. */
+export function documentSections(
+  inputs: Pick<ReportInputs, 'sections'>,
+  evidence: ReportEvidence = {},
+): ReportDocumentSection[] {
+  const numbers = { table: 0, figure: 0 }
 
-  if (!frozen.success) return [{ kind: 'code', text: json.trim() }]
+  return inputs.sections.map((section): ReportDocumentSection => {
+    const { block, comparison, analysisResult } = section.frozenPayload
+    const { recordIdentifier, revisionVersion } = section.sourceRef
 
-  const out: ReportParagraph[] = []
+    const sheet =
+      section.frozenPayload.sheet ??
+      evidence.sheets?.get(
+        sheetKey(section.sourceRevisionId ?? '', block?.id ?? ''),
+      )
 
-  const payload = z
-    .object({ doc: z.unknown().optional() })
-    .safeParse(frozen.data.block?.payload)
+    const parts: ReportPart[] = section.description
+      ? richTextParts(markdownToRichText(section.description))
+      : []
 
-  const doc = proseNode.safeParse(payload.success ? payload.data.doc : null)
+    if (block)
+      parts.push(
+        ...blockParts(block, {
+          sheet,
+          analysisResult,
+          figure: evidence.figures?.get(block.id ?? ''),
+        }),
+      )
+    else if (comparison) parts.push(comparisonTable(comparison))
+    else if (section.sourceType !== 'free_text')
+      parts.push({
+        kind: 'note',
+        text: t('projects.reports.section.sourceMissing'),
+      })
 
-  if (doc.success && doc.data.content?.length) {
-    out.push(...proseParagraphs(doc.data.content))
-  }
+    const kind = parts.find(
+      (part) => part.kind === 'table' || part.kind === 'figure',
+    )?.kind
 
-  if (out.length === 0) {
-    const text = textOf(frozen.data.block?.payload ?? frozen.data.snapshot)
+    const caption =
+      kind === 'table'
+        ? `Table ${++numbers.table}`
+        : kind === 'figure'
+          ? `Figure ${++numbers.figure}`
+          : ''
 
-    if (text) out.push({ kind: 'text', text })
-  }
+    const source = recordIdentifier
+      ? `From ${recordIdentifier}${revisionVersion ? `, version ${revisionVersion}` : ''}`
+      : ''
 
-  if (out.length === 0) {
-    const kind = frozen.data.block?.type
+    if (caption || source)
+      parts.push({ kind: 'caption', label: caption, text: source })
 
-    out.push({
-      kind: 'text',
-      text: kind
-        ? `This section holds a ${kind.replace(/_/g, ' ')}, kept exactly as it was when the report was generated.`
-        : 'This section holds saved data, kept exactly as it was when the report was generated.',
-    })
-  }
-
-  if (frozen.data.revisionDigest) {
-    out.push({
-      kind: 'code',
-      text: `Evidence digest ${frozen.data.revisionDigest}`,
-    })
-  }
-
-  return out
+    return { title: section.title, parts }
+  })
 }
 
-function match(source: string, pattern: RegExp): string | null {
-  const found = pattern.exec(source)
-
-  return found?.[1] === undefined ? null : stripTags(found[1])
-}
-
-export function parseReportHtml(
-  html: string,
+export function reportDocument(
+  inputs: ReportInputs,
   info: { checksum: string; generatedAt: string | null },
+  evidence: ReportEvidence = {},
 ): ReportDocument {
-  const head = html.split(/<section[\s>]/, 1)[0] ?? ''
-
-  const sectionSources = [
-    ...html.matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g),
-  ]
-
-  const sections = sectionSources.map(
-    ([, inner = '']): ReportDocumentSection => {
-      const body: ReportParagraph[] = []
-      let heading = ''
-
-      for (const [, tag, attributes = '', content = ''] of inner.matchAll(
-        /<(h2|p|pre)([^>]*)>([\s\S]*?)<\/\1>/g,
-      )) {
-        if (tag === 'h2') {
-          heading = stripTags(content)
-        } else if (tag === 'pre') {
-          body.push(...frozenParagraphs(decodeEntities(content)))
-        } else if (attributes.includes('meta')) {
-          body.push({ kind: 'meta', text: stripTags(content) })
-        } else {
-          for (const line of decodeEntities(content).split(/\r?\n/)) {
-            const text = line.replace(/\s+/g, ' ').trim()
-
-            if (text) body.push({ kind: 'text', text })
-          }
-        }
-      }
-
-      return { heading, body }
-    },
-  )
-
   return {
-    title:
-      match(head, /<h1[^>]*>([\s\S]*?)<\/h1>/) ??
-      match(head, /<title[^>]*>([\s\S]*?)<\/title>/) ??
-      'Report',
-    subtitle: match(head, /<p class="subtitle">([\s\S]*?)<\/p>/),
-    meta: match(head, /<p class="meta">([\s\S]*?)<\/p>/) ?? '',
-    fingerprint: shortFingerprint(info.checksum),
+    identifier: inputs.documentIdentifier,
+    version: inputs.reportVersion,
+    title: inputs.title || 'Report',
+    subtitle: inputs.subtitle,
+    fingerprint: fingerprint(info.checksum),
     generatedAt: info.generatedAt,
-    sections,
+    sections: documentSections(inputs, evidence),
   }
+}
+
+/** What every page of a printed report says at the bottom. */
+export function reportFooter(doc: ReportDocument): string {
+  return [
+    doc.identifier,
+    `version ${doc.version}`,
+    `fingerprint ${doc.fingerprint}`,
+  ].join('  ·  ')
 }
 
 export const REPORT_FORMATS = ['docx', 'pdf', 'html'] as const

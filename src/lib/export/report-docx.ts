@@ -4,132 +4,237 @@ import {
   Document,
   Footer,
   HeadingLevel,
+  ImageRun,
   Packer,
   PageNumber,
   Paragraph,
+  ShadingType,
+  Table,
+  TableCell,
+  TableRow,
   TextRun,
+  WidthType,
 } from 'docx'
 
-import type { ReportDocument, ReportParagraph } from './report-document'
+import type { PdfFigure } from './chart-figure'
+import { reportFooter } from './report-document'
+import type { ReportDocument } from './report-document'
+import { columnShares } from './report-parts'
+import type { ReportPart, ReportRun, ReportTable } from './report-parts'
 
-const GREY = '666666'
+export type DrawFigure = (
+  figure: PdfFigure,
+) => Promise<{ png: Uint8Array; width: number; height: number }>
 
-function bodyParagraph(part: ReportParagraph): Paragraph {
+const GREY = '5D646F'
+const LINE = { style: BorderStyle.SINGLE, size: 4, color: 'D5D8DC' }
+const NONE = { style: BorderStyle.NONE, size: 0, color: 'auto' }
+const PAGE_WIDTH = 9638
+
+function textRun(run: ReportRun): TextRun[] {
+  return run.text.split('\n').map(
+    (text, index) =>
+      new TextRun({
+        text,
+        break: index > 0 ? 1 : undefined,
+        bold: run.bold,
+        italics: run.italic,
+        superScript: run.raise === 'sup',
+        subScript: run.raise === 'sub',
+        font: run.code ? 'Courier New' : undefined,
+      }),
+  )
+}
+
+const runs = (list: ReportRun[]) => list.flatMap(textRun)
+
+function wordTable(table: ReportTable): Table {
+  const widths = columnShares(table).map((share) =>
+    Math.round(share * PAGE_WIDTH),
+  )
+
+  const row = (cells: string[], head: boolean) =>
+    new TableRow({
+      tableHeader: head,
+      cantSplit: true,
+      children: table.columns.map(
+        (_, column) =>
+          new TableCell({
+            width: { size: widths[column] ?? 0, type: WidthType.DXA },
+            margins: { top: 60, bottom: 60, left: 100, right: 100 },
+            shading: head
+              ? { type: ShadingType.CLEAR, fill: 'F5F6F7', color: 'auto' }
+              : undefined,
+            borders: { top: NONE, left: NONE, right: NONE, bottom: LINE },
+            children: [
+              new Paragraph({
+                alignment: table.numeric[column]
+                  ? AlignmentType.RIGHT
+                  : AlignmentType.LEFT,
+                children: [
+                  new TextRun({
+                    text: cells[column] ?? '',
+                    bold: head,
+                    size: 19,
+                  }),
+                ],
+              }),
+            ],
+          }),
+      ),
+    })
+
+  return new Table({
+    width: { size: PAGE_WIDTH, type: WidthType.DXA },
+    columnWidths: widths,
+    borders: {
+      top: LINE,
+      bottom: LINE,
+      left: NONE,
+      right: NONE,
+      insideHorizontal: LINE,
+      insideVertical: NONE,
+    },
+    rows: [
+      row(table.columns, true),
+      ...table.rows.map((cells) => row(cells, false)),
+    ],
+  })
+}
+
+const quiet = (text: string, bold = false) =>
+  new TextRun({ text, bold, color: GREY, size: 18 })
+
+async function bodyPart(
+  part: ReportPart,
+  drawFigure: DrawFigure,
+): Promise<Paragraph | Table> {
   switch (part.kind) {
-    case 'heading':
-      return new Paragraph({
-        heading: HeadingLevel.HEADING_3,
-        children: [new TextRun(part.text)],
-      })
-    case 'bullet':
-      return new Paragraph({
-        bullet: { level: 0 },
-        children: [new TextRun(part.text)],
-      })
-    case 'meta':
+    case 'text':
       return new Paragraph({
         spacing: { after: 120 },
-        children: [new TextRun({ text: part.text, color: GREY, size: 17 })],
+        children: runs(part.runs),
+      })
+    case 'heading':
+      return new Paragraph({
+        heading: HeadingLevel.HEADING_2,
+        children: runs(part.runs),
+      })
+    case 'item':
+      return new Paragraph({
+        spacing: { after: 40 },
+        indent: { left: 360 * (part.depth + 1), hanging: 360 },
+        tabStops: [{ type: 'left', position: 360 * (part.depth + 1) }],
+        children: [new TextRun(`${part.marker}\t`), ...runs(part.runs)],
+      })
+    case 'quote':
+      return new Paragraph({
+        spacing: { after: 120 },
+        indent: { left: 360 },
+        border: { left: { ...LINE, size: 12, space: 10 } },
+        children: runs(part.runs),
       })
     case 'code':
       return new Paragraph({
         spacing: { after: 120 },
+        children: textRun({ text: part.text, code: true }),
+      })
+    case 'note':
+      return new Paragraph({
+        spacing: { after: 120 },
+        children: [quiet(part.text)],
+      })
+    case 'caption':
+      return new Paragraph({
+        spacing: { before: 80, after: 120 },
         children: [
-          new TextRun({
-            text: part.text,
-            font: 'Courier New',
-            size: 16,
-            color: GREY,
+          ...(part.label ? [quiet(`${part.label}  `, true)] : []),
+          quiet(part.text),
+        ],
+      })
+    case 'figure': {
+      const picture = await drawFigure(part.figure)
+      const width = 620
+
+      return new Paragraph({
+        keepNext: true,
+        children: [
+          new ImageRun({
+            type: 'png',
+            data: picture.png,
+            transformation: {
+              width,
+              height: Math.round((picture.height / picture.width) * width),
+            },
+            altText: {
+              name: part.figure.title || 'Figure',
+              description: part.figure.title,
+              title: part.figure.title,
+            },
           }),
         ],
       })
-    default:
-      return new Paragraph({
-        spacing: { after: 120 },
-        children: [new TextRun(part.text)],
-      })
+    }
+
+    case 'table':
+      return wordTable(part)
   }
 }
 
 export async function renderReportDocx(
   doc: ReportDocument,
+  drawFigure: DrawFigure,
 ): Promise<Uint8Array> {
-  const children: Paragraph[] = [
+  const bodies = await Promise.all(
+    doc.sections.map((section) =>
+      Promise.all(section.parts.map((part) => bodyPart(part, drawFigure))),
+    ),
+  )
+
+  const children: Array<Paragraph | Table> = [
     new Paragraph({
       heading: HeadingLevel.TITLE,
       children: [new TextRun(doc.title)],
     }),
-  ]
-
-  if (doc.subtitle) {
-    children.push(
-      new Paragraph({
-        spacing: { after: 80 },
-        children: [
-          new TextRun({
-            text: doc.subtitle,
-            italics: true,
-            color: GREY,
-            size: 24,
+    ...(doc.subtitle
+      ? [
+          new Paragraph({
+            spacing: { after: 160 },
+            children: [
+              new TextRun({ text: doc.subtitle, color: GREY, size: 24 }),
+            ],
           }),
-        ],
-      }),
-    )
-  }
-
-  children.push(
-    new Paragraph({
-      spacing: { after: 240 },
-      children: [
-        new TextRun({
-          text: [doc.meta, `Fingerprint ${doc.fingerprint}`]
-            .filter(Boolean)
-            .join('  ·  '),
-          color: GREY,
-          size: 18,
-        }),
-      ],
-    }),
-  )
-
-  for (const section of doc.sections) {
-    children.push(
+        ]
+      : []),
+    ...doc.sections.flatMap((section, index) => [
       new Paragraph({
         heading: HeadingLevel.HEADING_1,
-        spacing: { before: 360, after: 80 },
-        border: {
-          top: {
-            style: BorderStyle.SINGLE,
-            size: 6,
-            color: 'E5E5E5',
-            space: 8,
-          },
-        },
-        children: [new TextRun(section.heading)],
+        children: [new TextRun(`${index + 1}. ${section.title}`)],
       }),
-    )
+      ...(bodies[index] ?? []),
+    ]),
+  ]
 
-    for (const part of section.body) children.push(bodyParagraph(part))
-  }
-
-  const footerText = [doc.meta, `Fingerprint ${doc.fingerprint}`]
-    .filter(Boolean)
-    .join('  ·  ')
+  const footer = { color: GREY, size: 16 }
 
   const file = new Document({
     title: doc.title,
-    description: `Fingerprint ${doc.fingerprint}`,
+    description: reportFooter(doc),
     styles: {
-      default: {
-        document: { run: { font: 'Calibri', size: 21 } },
-      },
+      default: { document: { run: { font: 'Calibri', size: 22 } } },
       paragraphStyles: [
+        {
+          id: 'Footer',
+          name: 'footer',
+          basedOn: 'Normal',
+          run: { size: 16, color: GREY },
+        },
         {
           id: 'Title',
           name: 'Title',
           basedOn: 'Normal',
-          run: { bold: true, size: 44, color: '111111' },
-          paragraph: { spacing: { after: 120 } },
+          run: { bold: true, size: 44, color: '16181D' },
+          paragraph: { spacing: { after: 80 } },
         },
         {
           id: 'Heading1',
@@ -137,22 +242,17 @@ export async function renderReportDocx(
           basedOn: 'Normal',
           next: 'Normal',
           quickFormat: true,
-          run: { bold: true, size: 28, color: '111111' },
+          run: { bold: true, size: 28, color: '16181D' },
+          paragraph: { spacing: { before: 360, after: 100 }, keepNext: true },
         },
         {
-          id: 'Heading3',
-          name: 'Heading 3',
+          id: 'Heading2',
+          name: 'Heading 2',
           basedOn: 'Normal',
           next: 'Normal',
           quickFormat: true,
-          run: { bold: true, size: 23, color: '111111' },
-          paragraph: { spacing: { before: 120, after: 60 } },
-        },
-        {
-          id: 'Footer',
-          name: 'footer',
-          basedOn: 'Normal',
-          run: { size: 16, color: GREY },
+          run: { bold: true, size: 23, color: '16181D' },
+          paragraph: { spacing: { before: 160, after: 60 }, keepNext: true },
         },
       ],
     },
@@ -167,23 +267,17 @@ export async function renderReportDocx(
           default: new Footer({
             children: [
               new Paragraph({
-                alignment: AlignmentType.LEFT,
+                style: 'Footer',
                 children: [
                   new TextRun({
-                    text: `${footerText}  ·  Page `,
-                    color: GREY,
-                    size: 16,
+                    text: `${reportFooter(doc)}  ·  page `,
+                    ...footer,
                   }),
-                  new TextRun({
-                    children: [PageNumber.CURRENT],
-                    color: GREY,
-                    size: 16,
-                  }),
-                  new TextRun({ text: ' of ', color: GREY, size: 16 }),
+                  new TextRun({ children: [PageNumber.CURRENT], ...footer }),
+                  new TextRun({ text: ' of ', ...footer }),
                   new TextRun({
                     children: [PageNumber.TOTAL_PAGES],
-                    color: GREY,
-                    size: 16,
+                    ...footer,
                   }),
                 ],
               }),

@@ -1,233 +1,295 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
-import type { PDFFont, PDFPage } from 'pdf-lib'
+import { PDFDocument, rgb } from 'pdf-lib'
+import type { PDFPage } from 'pdf-lib'
 
 import { safeText } from '#/lib/client-portal-pdf'
-import type { ReportDocument } from './report-document'
+import { drawFigure, figureHeight } from './figure-draw'
+import { drawPdfLine, embedPdfFonts, lineWidth, wrapRuns } from './pdf-text'
+import type { PdfFonts } from './pdf-text'
+import { reportFooter } from './report-document'
+import type { ReportDocument, ReportDocumentSection } from './report-document'
+import { columnShares } from './report-parts'
+import type { ReportPart, ReportRun, ReportTable } from './report-parts'
 
 const PAGE_W = 595.28
 const PAGE_H = 841.89
 const MARGIN = 60
-const FOOTER_ROOM = 36
+const FLOOR = MARGIN + 24
 const WIDTH = PAGE_W - MARGIN * 2
+const INDENT = 18
 
-const ink = rgb(0.07, 0.07, 0.07)
-const muted = rgb(0.4, 0.4, 0.4)
-const rule = rgb(0.9, 0.9, 0.9)
+const ink = rgb(0.09, 0.1, 0.12)
+const muted = rgb(0.36, 0.39, 0.44)
+const rule = rgb(0.86, 0.87, 0.89)
+const tint = rgb(0.96, 0.965, 0.97)
 
-interface Fonts {
-  regular: PDFFont
-  bold: PDFFont
-  italic: PDFFont
-  mono: PDFFont
+interface TextOptions {
+  size?: number
+  bold?: boolean
+  color?: ReturnType<typeof rgb>
+  indent?: number
+  after?: number
 }
 
-function wrapLines(
-  text: string,
-  font: PDFFont,
-  size: number,
-  width: number,
-): string[] {
-  const lines: string[] = []
-  let current = ''
+class Pages {
+  page: PDFPage
+  y = PAGE_H - MARGIN
 
-  for (const word of safeText(text).split(/\s+/)) {
-    if (!word) continue
-
-    let piece = word
-
-    while (font.widthOfTextAtSize(piece, size) > width) {
-      let cut = piece.length - 1
-
-      while (
-        cut > 1 &&
-        font.widthOfTextAtSize(piece.slice(0, cut), size) > width
-      )
-        cut -= 1
-
-      if (current) {
-        lines.push(current)
-        current = ''
-      }
-
-      lines.push(piece.slice(0, cut))
-      piece = piece.slice(cut)
-    }
-
-    const candidate = current ? `${current} ${piece}` : piece
-
-    if (font.widthOfTextAtSize(candidate, size) <= width) {
-      current = candidate
-    } else {
-      lines.push(current)
-      current = piece
-    }
+  constructor(
+    readonly pdf: PDFDocument,
+    readonly fonts: PdfFonts,
+  ) {
+    this.page = pdf.addPage([PAGE_W, PAGE_H])
   }
 
-  if (current) lines.push(current)
+  /** Starts a new page when what comes next doesn't fit on this one. */
+  ensure(height: number): boolean {
+    if (this.y - height >= FLOOR) return false
+    this.page = this.pdf.addPage([PAGE_W, PAGE_H])
+    this.y = PAGE_H - MARGIN
 
-  return lines
+    return true
+  }
+
+  text(runs: ReportRun[], options: TextOptions = {}): void {
+    const { size = 10.5, bold, color = ink, indent = 0, after = 6 } = options
+    const leading = size * 1.42
+
+    const lines = wrapRuns(runs, this.fonts, {
+      size,
+      bold,
+      width: WIDTH - indent,
+    })
+
+    for (const line of lines) {
+      this.ensure(leading)
+      drawPdfLine(this.page, line, {
+        x: MARGIN + indent,
+        y: this.y - size,
+        size,
+        color,
+      })
+      this.y -= leading
+    }
+
+    this.y -= after
+  }
+
+  line(y = this.y): void {
+    this.page.drawLine({
+      start: { x: MARGIN, y },
+      end: { x: PAGE_W - MARGIN, y },
+      thickness: 0.5,
+      color: rule,
+    })
+  }
+
+  table(table: ReportTable): void {
+    const size = table.columns.length > 7 ? 7.5 : 9
+    const leading = size * 1.3
+    const widths = columnShares(table).map((share) => share * WIDTH)
+
+    const layout = (cells: string[], bold: boolean) => {
+      const lines = widths.map((width, column) =>
+        wrapRuns([{ text: cells[column] ?? '' }], this.fonts, {
+          size,
+          bold,
+          width: width - 12,
+        }),
+      )
+
+      return {
+        lines,
+        height: Math.max(...lines.map((cell) => cell.length)) * leading + 9,
+      }
+    }
+
+    const draw = (
+      { lines, height }: ReturnType<typeof layout>,
+      head: boolean,
+    ) => {
+      if (head)
+        this.page.drawRectangle({
+          x: MARGIN,
+          y: this.y - height,
+          width: WIDTH,
+          height,
+          color: tint,
+        })
+
+      let x = MARGIN
+
+      lines.forEach((cell, column) => {
+        const width = widths[column] ?? 0
+
+        cell.forEach((line, index) =>
+          drawPdfLine(this.page, line, {
+            x: table.numeric[column]
+              ? x + width - 6 - lineWidth(line, size)
+              : x + 6,
+            y: this.y - 4 - size - index * leading,
+            size,
+            color: ink,
+          }),
+        )
+        x += width
+      })
+
+      this.y -= height
+      this.line()
+    }
+
+    const head = layout(table.columns, true)
+    const rows = table.rows.map((row) => layout(row, false))
+
+    this.ensure(head.height + (rows[0]?.height ?? 0))
+    draw(head, true)
+
+    for (const row of rows) {
+      if (this.ensure(row.height)) draw(head, true)
+      draw(row, false)
+    }
+
+    this.y -= 6
+  }
+
+  part(part: ReportPart): void {
+    switch (part.kind) {
+      case 'text':
+        return this.text(part.runs)
+      case 'heading':
+        this.ensure(48)
+        this.y -= 4
+
+        return this.text(part.runs, { size: 11.5, bold: true, after: 3 })
+      case 'item': {
+        const indent = INDENT * (part.depth + 1)
+
+        this.ensure(15)
+        drawPdfLine(
+          this.page,
+          wrapRuns([{ text: part.marker }], this.fonts, {
+            size: 10.5,
+            width: INDENT * 2,
+          })[0] ?? [],
+          {
+            x: MARGIN + indent - INDENT + 3,
+            y: this.y - 10.5,
+            size: 10.5,
+            color: muted,
+          },
+        )
+
+        return this.text(part.runs, { indent, after: 2 })
+      }
+
+      case 'quote':
+        return this.text(part.runs, { indent: INDENT, color: muted })
+      case 'code':
+        return this.text([{ text: part.text, code: true }], { size: 9 })
+      case 'note':
+        return this.text([{ text: part.text }], { size: 9, color: muted })
+      case 'caption':
+        return this.text(
+          [
+            ...(part.label ? [{ text: `${part.label}  `, bold: true }] : []),
+            { text: part.text },
+          ],
+          { size: 9, color: muted },
+        )
+      case 'figure': {
+        const height = figureHeight(part.figure)
+
+        this.ensure(height + 6)
+        drawFigure(this.page, this.fonts.regular, part.figure, {
+          x: MARGIN,
+          y: this.y - height,
+          width: WIDTH,
+          height,
+        })
+        this.y -= height + 6
+
+        return
+      }
+
+      case 'table':
+        return this.table(part)
+    }
+  }
+}
+
+function drawSections(
+  pages: Pages,
+  sections: readonly ReportDocumentSection[],
+): void {
+  sections.forEach((section, index) => {
+    pages.y -= 14
+    pages.ensure(section.parts[0]?.kind === 'figure' ? 240 : 84)
+    pages.text([{ text: `${index + 1}. ${section.title}` }], {
+      size: 14,
+      bold: true,
+      after: 4,
+    })
+
+    for (const part of section.parts) pages.part(part)
+  })
+}
+
+/** Adds a report's sections to a document that has its own first page. */
+export async function appendReportSections(
+  pdf: PDFDocument,
+  sections: readonly ReportDocumentSection[],
+): Promise<void> {
+  drawSections(new Pages(pdf, await embedPdfFonts(pdf)), sections)
 }
 
 export async function renderReportPdf(
   doc: ReportDocument,
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
+
   pdf.setTitle(safeText(doc.title))
-  pdf.setSubject(`Fingerprint ${doc.fingerprint}`)
+  pdf.setSubject(safeText(reportFooter(doc)))
+  pdf.setProducer('Sheetbase')
 
-  const [regular, bold, italic, mono] = await Promise.all([
-    pdf.embedFont(StandardFonts.Helvetica),
-    pdf.embedFont(StandardFonts.HelveticaBold),
-    pdf.embedFont(StandardFonts.HelveticaOblique),
-    pdf.embedFont(StandardFonts.Courier),
-  ])
+  const made = doc.generatedAt ? new Date(doc.generatedAt) : new Date(0)
 
-  const fonts: Fonts = { regular, bold, italic, mono }
-  const pages: PDFPage[] = []
-  let page = pdf.addPage([PAGE_W, PAGE_H])
-  let y = PAGE_H - MARGIN
-  pages.push(page)
+  pdf.setCreationDate(made)
+  pdf.setModificationDate(made)
 
-  const ensure = (needed: number) => {
-    if (y - needed >= MARGIN + FOOTER_ROOM) return
-    page = pdf.addPage([PAGE_W, PAGE_H])
-    pages.push(page)
-    y = PAGE_H - MARGIN
-  }
+  const pages = new Pages(pdf, await embedPdfFonts(pdf))
 
-  const paragraph = (
-    text: string,
-    options: {
-      font: PDFFont
-      size: number
-      color?: ReturnType<typeof rgb>
-      indent?: number
-      after?: number
-      leading?: number
-    },
-  ) => {
-    const indent = options.indent ?? 0
-    const leading = options.leading ?? options.size * 1.45
+  pages.text([{ text: doc.title }], { size: 21, bold: true, after: 4 })
 
-    for (const line of wrapLines(
-      text,
-      options.font,
-      options.size,
-      WIDTH - indent,
-    )) {
-      ensure(leading)
-      y -= leading
-      page.drawText(line, {
-        x: MARGIN + indent,
-        y,
-        size: options.size,
-        font: options.font,
-        color: options.color ?? ink,
-      })
-    }
+  if (doc.subtitle)
+    pages.text([{ text: doc.subtitle }], { size: 12, color: muted })
 
-    y -= options.after ?? 0
-  }
+  pages.y -= 4
+  pages.line()
+  pages.y -= 4
 
-  paragraph(doc.title, { font: fonts.bold, size: 22, after: 6 })
+  drawSections(pages, doc.sections)
 
-  if (doc.subtitle) {
-    paragraph(doc.subtitle, {
-      font: fonts.italic,
-      size: 12,
-      color: muted,
-      after: 4,
-    })
-  }
+  const footer = safeText(reportFooter(doc))
+  const all = pdf.getPages()
+  const { regular } = pages.fonts
 
-  if (doc.meta) {
-    paragraph(doc.meta, {
-      font: fonts.regular,
-      size: 9,
-      color: muted,
-      after: 4,
-    })
-  }
+  all.forEach((page, index) => {
+    const label = `Page ${index + 1} of ${all.length}`
 
-  paragraph(`Fingerprint ${doc.fingerprint}`, {
-    font: fonts.mono,
-    size: 9,
-    color: muted,
-    after: 10,
-  })
-
-  for (const section of doc.sections) {
-    ensure(70)
-    y -= 6
     page.drawLine({
-      start: { x: MARGIN, y },
-      end: { x: PAGE_W - MARGIN, y },
-      thickness: 0.75,
-      color: rule,
-    })
-    y -= 8
-    paragraph(section.heading, { font: fonts.bold, size: 14, after: 2 })
-
-    for (const part of section.body) {
-      if (part.kind === 'heading') {
-        paragraph(part.text, { font: fonts.bold, size: 11.5, after: 3 })
-      } else if (part.kind === 'bullet') {
-        ensure(15)
-        page.drawText('-', {
-          x: MARGIN + 6,
-          y: y - 15,
-          size: 10.5,
-          font: fonts.regular,
-          color: ink,
-        })
-        paragraph(part.text, {
-          font: fonts.regular,
-          size: 10.5,
-          indent: 18,
-          after: 2,
-        })
-      } else if (part.kind === 'meta') {
-        paragraph(part.text, {
-          font: fonts.regular,
-          size: 8.5,
-          color: muted,
-          after: 5,
-        })
-      } else if (part.kind === 'code') {
-        paragraph(part.text, {
-          font: fonts.mono,
-          size: 8,
-          color: muted,
-          after: 4,
-        })
-      } else {
-        paragraph(part.text, { font: fonts.regular, size: 10.5, after: 5 })
-      }
-    }
-  }
-
-  const footer = safeText(
-    [doc.meta, `Fingerprint ${doc.fingerprint}`].filter(Boolean).join('  ·  '),
-  )
-
-  pages.forEach((p, index) => {
-    p.drawLine({
       start: { x: MARGIN, y: MARGIN },
       end: { x: PAGE_W - MARGIN, y: MARGIN },
       thickness: 0.5,
       color: rule,
     })
-    p.drawText(footer, {
+    page.drawText(footer, {
       x: MARGIN,
       y: MARGIN - 14,
       size: 8,
       font: regular,
       color: muted,
     })
-
-    const label = `Page ${index + 1} of ${pages.length}`
-
-    p.drawText(label, {
+    page.drawText(label, {
       x: PAGE_W - MARGIN - regular.widthOfTextAtSize(label, 8),
       y: MARGIN - 14,
       size: 8,

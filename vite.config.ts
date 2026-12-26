@@ -189,6 +189,8 @@ const config = defineConfig({
     nitro(),
     viteReact(),
   ],
+  // A native module that only the server loads; the dev scan can't read it.
+  optimizeDeps: { exclude: ['@napi-rs/canvas'] },
   server: {
     // Browser journeys set this: a transient server error (a request aborted
     // while the cold dev server compiles) otherwise draws a full-page overlay

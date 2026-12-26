@@ -492,6 +492,15 @@ describe('EVENT-03 trigger configuration', () => {
       expect.arrayContaining(schedules),
     )
 
+    const { rows: noted } = await migrator.query<{ schedule_id: string }>(
+      `select schedule_id from api.pipeline_schedule_activity
+        where kind = 'started' and run_id is not null and schedule_id = any($1)`,
+      [schedules],
+    )
+    expect(noted.map((r) => r.schedule_id).sort()).toEqual(
+      [...schedules].sort(),
+    )
+
     const { rows: failures } = await migrator.query(
       `select 1 from api.pipeline_trigger_failures where event_id = $1`,
       [heard.id],

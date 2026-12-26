@@ -818,26 +818,22 @@ async function sweepEventSchedule(
         await advanceEventCursor(conn, locked.id, event.sequence)
         await clearTriggerFailure(conn, locked.workspace_id, occurrenceId)
 
-        if (rulesSet) {
-          await recordActivity(
-            conn,
-            locked,
-            'started',
-            occurrenceId,
-            joined.length > 0
-              ? `Waited ${rules.waitMinutes} min and took ${joined.length} earlier ${joined.length === 1 ? 'snapshot' : 'snapshots'} with it.`
-              : 'All conditions were true.',
-            { newRows: heard.newRows, joined: joined.length },
-            { label: heard.label, runId },
-          )
-          await settleBatched(
-            conn,
-            locked,
-            joined,
-            'batched',
-            'Joined the next run while waiting.',
-          )
-        }
+        await recordActivity(
+          conn,
+          locked,
+          'started',
+          occurrenceId,
+          startedMessage(rulesSet, rules.waitMinutes, joined.length),
+          { newRows: heard.newRows, joined: joined.length },
+          { label: heard.label, runId },
+        )
+        await settleBatched(
+          conn,
+          locked,
+          joined,
+          'batched',
+          'Joined the next run while waiting.',
+        )
 
         await conn.commit()
         metrics.schedulerEventsProcessed.inc()
@@ -1251,6 +1247,17 @@ async function describeEvent(
   const total = row.new_rows + row.joined_rows
 
   return { label, newRows: total }
+}
+
+function startedMessage(
+  rulesSet: boolean,
+  waitMinutes: number,
+  joined: number,
+): string {
+  if (joined > 0)
+    return `Waited ${waitMinutes} min and took ${joined} earlier ${joined === 1 ? 'snapshot' : 'snapshots'} with it.`
+
+  return rulesSet ? 'All conditions were true.' : 'Started when this arrived.'
 }
 
 async function noteBatched(

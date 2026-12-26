@@ -1213,6 +1213,7 @@ export const data = {
   },
   runPrompt: {
     ariaWhatStepProposes: 'What the step proposes',
+    firstRows: 'The first {shown} of {total} rows.',
     ariaAnsweredPrompt: 'Answered prompt',
     answeredBy: 'Answered by {value}',
     answered: 'Answered',
@@ -1298,6 +1299,8 @@ export const data = {
       'This pipeline has no output, so the result below is only a preview of this run. Create or append to a dataset to keep it.',
     nothingSaved: 'Nothing was saved',
     setOutput: 'Set an output',
+    actionsRan: 'The run’s actions are done',
+    actionCount: '{action}: {count}',
     transformReturnedRows: 'The transform returned no rows',
     computedRunOlderThan: {
       one: '{count} row computed. This run is older than result previews, so the rows aren’t shown.',
@@ -3639,6 +3642,7 @@ export const data = {
     waitingPerson: 'Waiting for a person',
     running: 'Running',
     notStarted: 'Not started',
+    atEnd: 'Runs at the end',
     kindPlugin: 'Plugin',
     kindAsk: 'Ask a person',
     kindAction: 'ELN action',

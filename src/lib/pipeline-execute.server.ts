@@ -2,6 +2,7 @@ import { logger } from '#/lib/logger'
 import { isWorkspaceWriterRole } from '#/lib/workspace-roles'
 import { parseWellPosition } from '#/lib/well-person'
 import { z } from 'zod'
+import { proposedColumns } from '#/lib/pipelines/proposal-columns'
 import {
   buildResultPreview,
   readResultPreview,
@@ -1140,6 +1141,9 @@ function toOutputFieldRows(
 
 const MAX_PENDING_JSON_CHARS = 262_144
 
+/** A proposal too large to store whole still shows the person its start. */
+const PROMPT_ROWS_WHEN_LARGE = 100
+
 export interface PipelineConfirmAnswerInput {
   decision: 'confirm' | 'skip' | 'stop'
   values?: PipelineJsonObject
@@ -1506,7 +1510,14 @@ async function pauseRun(
       JSON.stringify({
         title: `Confirm ${outcome.step.name}`,
         fields: confirm.fields,
-        proposal: { step: outcome.step.name, rows: proposal },
+        proposal: {
+          step: outcome.step.name,
+          columns: proposedColumns(outcome.proposal),
+          rows: Array.isArray(proposal)
+            ? proposal
+            : outcome.proposal.slice(0, PROMPT_ROWS_WHEN_LARGE),
+          rowCount: outcome.proposal.length,
+        },
       }),
       confirm.askedUserIds,
       hours,

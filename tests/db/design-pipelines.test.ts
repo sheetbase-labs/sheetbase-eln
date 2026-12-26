@@ -51,23 +51,18 @@ beforeEach(async () => {
   migrator = new Client({ connectionString: migratorUrl() })
   await migrator.connect()
   await applyMigrations(migrator, 'drizzle')
-  for (const name of [
-    'design people',
-    'design workspaces',
-    'design memberships',
-    'design projects',
-    'design experiments',
-    'design work items',
-  ]) {
-    await seed(name)
+  for (const step of designSteps) {
+    if (step.name === 'design pipelines') break
+    await step.run(db)
   }
+  await seed('design work items')
   actor = new Client({ connectionString: roleUrl('authenticator') })
   await actor.connect()
   await actor.query('set role authenticated')
   await setActorJwt(actor, actorId, workspaceId)
   const definition = await actor.query(
-    `select api.create_dataset_schema_definition($1, 'ambr_250_daily_reading',
-       'Ambr 250 daily reading', null, $2::jsonb) as result`,
+    `select api.create_dataset_schema_definition($1, 'seed_regression',
+       'Seed regression', null, $2::jsonb) as result`,
     [
       workspaceId,
       JSON.stringify([

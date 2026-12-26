@@ -83,6 +83,15 @@ async function writeRuns(db: Db) {
   const full = await versionOf(db, 'PL-0014')
 
   if (full) {
+    const auc = await db.execute<{ id: string; schema_version_id: string }>(
+      sql`select id, schema_version_id from api.datasets
+           where workspace_id = ${PROCESS} and display_id = 'DS-0290'`,
+    )
+
+    const traces = auc.rows.at(0)
+
+    if (!traces) throw new Error('dataset DS-0290 missing')
+
     await db.execute(
       sql`update api.pipeline_definition_versions
              set configuration = ${JSON.stringify(
@@ -90,34 +99,39 @@ async function writeRuns(db: Db) {
                  configVersion: PIPELINE_CONFIG_VERSION,
                  mode: 'standard',
                  parameters: [],
-                 inputs: [{ name: 'traces', required: false }],
+                 inputs: [
+                   { name: 'traces', required: true, datasetId: traces.id },
+                 ],
                  transform: {
                    language: 'sql',
-                   statement: 'SELECT * FROM traces',
+                   statement: 'SELECT sample, ratio FROM traces',
                  },
                  steps: [
                    {
-                     name: 'select_cells',
+                     name: 'drop_empty_cells',
                      language: 'sql',
-                     statement: 'SELECT * FROM previous',
+                     statement:
+                       'SELECT * FROM previous WHERE ratio IS NOT NULL',
                    },
                    {
-                     name: 'deconvolve_auc_traces',
-                     language: 'python',
-                     statement: 'result = previous',
+                     name: 'average_repeat_traces',
+                     language: 'sql',
+                     statement:
+                       'SELECT sample, round(avg(ratio), 1) AS ratio FROM previous GROUP BY sample',
                    },
                    {
-                     name: 'save_full_empty_ratio',
+                     name: 'sort_by_sample',
                      language: 'sql',
-                     statement: 'SELECT * FROM previous',
-                   },
-                   {
-                     name: 'email_owner',
-                     language: 'sql',
-                     statement: 'SELECT * FROM previous',
+                     statement: 'SELECT * FROM previous ORDER BY sample',
                    },
                  ],
-                 output: { mode: 'none', datasetLabel: '' },
+                 output: {
+                   mode: 'create',
+                   schemaVersionId: traces.schema_version_id,
+                   datasetName: 'Full/empty ratio from AUC traces',
+                   datasetLabel: 'pipeline output',
+                   fieldMapping: null,
+                 },
                }),
              )}::jsonb
            where id = ${full}`,
@@ -148,18 +162,15 @@ async function writeRuns(db: Db) {
       )
 
     const lines: Array<[string, string, { step: string }?]> = [
-      ['info', 'step 3 python: resampling 2,416 traces at 0.1 s'],
+      ['info', 'step 3: averaging 2,416 traces'],
       ['info', 'temporary storage 1.6 GB'],
       ['warning', 'temporary storage 2.0 GB · limit reached'],
       [
         'error',
-        "OSError: [Errno 28] No space left on device: '/tmp/run/traces_resampled.parquet'",
-        { step: 'deconvolve_auc_traces' },
+        'could not extend temporary file: No space left on device',
+        { step: 'average_repeat_traces' },
       ],
-      [
-        'info',
-        'run stopped · steps 4 and 5 not started · temporary data deleted',
-      ],
+      ['info', 'run stopped · step 4 not started · temporary data deleted'],
     ]
 
     for (const [i, [level, message, detail]] of lines.entries()) {

@@ -1,12 +1,20 @@
 import { expect, test } from 'playwright/test'
 
-import { open, signIn, withAdminDb } from './helpers'
+import { open, signIn, uniqueName, withAdminDb } from './helpers'
+import {
+  AMBR,
+  WORKSPACE,
+  asDesignUser,
+  settlesAs,
+  startedRun,
+} from './started-run'
 
 test.setTimeout(240_000)
 
 test.use({ viewport: { width: 1440, height: 1000 } })
 
-const WORKSPACE = '00000000-0000-4000-8000-000000000300'
+// Both tests turn the workspace's open tables on and off, so they share a file:
+// files run side by side, tests in one file take turns.
 
 // Runs on the production build, which is where the Parquet engine once could
 // not find its wasm file and every table failed to write.
@@ -77,4 +85,57 @@ test('a steward switches open tables on and the built app writes them', async ({
       ),
     )
     .toBe(false)
+})
+
+test('RUN-07 a lakehouse step reads an open table in the built app', async ({
+  page,
+}) => {
+  await signIn(page)
+  const switches = async (lake: boolean, sql: boolean) =>
+    withAdminDb((db) =>
+      asDesignUser(db, async () => {
+        await db.query('select api.set_lake_settings($1, $2)', [
+          WORKSPACE,
+          lake,
+        ])
+        await db.query('select api.set_pipeline_lakehouse_sql($1, $2)', [
+          WORKSPACE,
+          sql,
+        ])
+      }),
+    )
+  const openTable = () =>
+    withAdminDb(async (db) => {
+      const { rows } = await db.query<{ table_name: string; rows: number }>(
+        `select l.table_name, l.row_count::int as rows
+           from api.lake_tables l join api.datasets d on l.source_key = d.id::text
+          where l.workspace_id = $1 and l.status = 'ready' and l.source_kind = 'dataset'
+            and d.display_id = $2`,
+        [WORKSPACE, AMBR],
+      )
+
+      return rows[0]
+    })
+
+  await switches(true, true)
+
+  try {
+    await expect.poll(openTable, { timeout: 90_000 }).toBeTruthy()
+    const table = (await openTable())!
+    const { pipeline, run } = await startedRun(uniqueName('Reads the lake'), [
+      {
+        name: 'count_rows',
+        kind: 'lakehouse',
+        statement: `select count(*) as readings_found from ${table.table_name}`,
+        lake: { tables: [table.table_name] },
+      },
+    ])
+    await settlesAs(run, 'succeeded', 0)
+    await open(page, `/pipelines/${pipeline}/runs/${run}`)
+    await expect(
+      page.getByRole('cell', { name: String(table.rows), exact: true }),
+    ).toBeVisible()
+  } finally {
+    await switches(false, false)
+  }
 })

@@ -25,8 +25,8 @@ Two step kinds reach outside the run: `remote_job` (a script on an HPC queue; th
 
 Reads or writes an Advanced pipeline's version file (YAML) without saving anything. Scope: `pipelines:read`, or a signed-in session. The body is at most 1 MB.
 
-- `{ "text": "...", "pipeline": ["PL-0021", "assay"], "pythonRuntime": "..." }` returns `{ "ok", "configuration", "startRules", "problems", "lineCount" }`; `startRules` is the file's `starts:` block as start rules, or `null` when it has none. Each problem has a 1-based `line`, `column`, `length` and a `message`. `pipeline` lists the names the file's `pipeline:` line may be.
-- `{ "configuration": {...}, "pipeline": "PL-0021", "version": 2, "title": "Assay", "startRules": {...} }` returns `{ "text" }`; send the pipeline's `start_rules` to have them written as `starts:`.
+- `{ "text": "...", "pipeline": ["PL-0021", "assay"], "pythonRuntime": "..." }` returns `{ "ok", "configuration", "startRules", "problems", "lineCount" }`; `startRules` is the file's `starts:` block as start rules, or `null` when it has none. Each problem has a 1-based `line`, `column`, `length` and a `message`. `pipeline` lists the names the file's `pipeline:` line may be. `datasets` (`{ "DS-0298": "<id>" }`) says which dataset each number in the file is.
+- `{ "configuration": {...}, "pipeline": "PL-0021", "version": 2, "title": "Assay", "startRules": {...} }` returns `{ "text" }`; send the pipeline's `start_rules` to have them written as `starts:`, and `datasets` to have datasets written by number.
 
 To save a file, send the returned `configuration` through `create_pipeline_definition_version` or `update_pipeline_definition_version_draft`, or use `sheetbase push` and the SDK methods `push_version_file` (Python) and `pushVersionFile` (TypeScript), which do both steps, record the push with `record_pipeline_version_push`, and also set the start rules with `set_pipeline_start_rules` when the file has a `starts:` block. See [the version file](../subsystems/pipelines.md#the-version-file-advanced-mode).
 

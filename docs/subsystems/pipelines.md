@@ -74,7 +74,10 @@ pauses for a person; action and notify steps act on the result.
     { "name": "factor", "type": "decimal", "required": true },
     { "name": "note", "type": "text", "required": false, "default": "scaled" },
   ],
-  "inputs": [{ "name": "measurements", "required": true }],
+  "inputs": [
+    // the dataset it usually reads; a run takes its newest snapshot
+    { "name": "measurements", "required": true, "datasetId": "<uuid>" },
+  ],
   "steps": [
     {
       "name": "analysis",
@@ -92,6 +95,7 @@ pauses for a person; action and notify steps act on the result.
       "name": "check_high",
       "kind": "ask",
       "ask": {
+        "question": "Are these readings right?",
         "fields": [{ "key": "ok", "label": "OK?", "type": "boolean" }],
         "askedUserIds": ["<user id>"],
       },
@@ -115,15 +119,15 @@ pauses for a person; action and notify steps act on the result.
 
 Step kinds (`internal.pipeline_step_kinds` lists them, with what each runs as):
 
-| Kind                                                  | Settings key            | What it does                                                                                                                                             |
-| ----------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `filter`, `join`, `calculate`, `check_ranges`, `flag` | `form`, `statement`     | A no-code step: the settings a person picked (`form`) and the one `SELECT` they write (`statement`). The statement is what runs; each kind runs as `sql` |
-| `sql`                                                 | `statement`             | One `SELECT`; reads the step before as `previous`                                                                                                        |
-| `python`                                              | `statement`, `contract` | `transform(inputs, parameters)`; reads the step before as `inputs["previous"]`                                                                           |
-| `plugin`                                              | `plugin`                | A `pipeline-steps` item of an installed plugin                                                                                                           |
-| `ask`                                                 | `ask`                   | Pauses the run and shows the rows so far to the people asked; they pass on unchanged when it goes on                                                     |
-| `action`                                              | `action`                | An ELN action (`operation`, `arguments`, `mode`, `forEach`), run after the output is written                                                             |
-| `notify`                                              | `notify`                | A webhook or channel notification (`subscriptionId`, `payload`), run after the output is written                                                         |
+| Kind                                                  | Settings key            | What it does                                                                                                                                              |
+| ----------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `filter`, `join`, `calculate`, `check_ranges`, `flag` | `form`, `statement`     | A no-code step: the settings a person picked (`form`) and the one `SELECT` they write (`statement`). The statement is what runs; each kind runs as `sql`  |
+| `sql`                                                 | `statement`             | One `SELECT`; reads the step before as `previous`                                                                                                         |
+| `python`                                              | `statement`, `contract` | `transform(inputs, parameters)`; reads the step before as `inputs["previous"]`                                                                            |
+| `plugin`                                              | `plugin`                | A `pipeline-steps` item of an installed plugin                                                                                                            |
+| `ask`                                                 | `ask`                   | Pauses the run and shows the rows so far to the people asked; they pass on unchanged when it goes on. `question` is what they read; `fields` may be empty |
+| `action`                                              | `action`                | An ELN action (`operation`, `arguments`, `mode`, `forEach`), run after the output is written                                                              |
+| `notify`                                              | `notify`                | A webhook or channel notification (`subscriptionId`, `payload`), run after the output is written                                                          |
 
 No-code forms, by kind. `filter`: `{ match: "all"|"any", conditions: [{ column, op, value?, text? }] }`
 keeps the rows that meet them. `join`: `{ with, type: "inner"|"left", keys: [{ left, right }], bring: [column] }`
@@ -505,7 +509,7 @@ side effects. Failed and cancelled runs have no manifest.
 
 ## Incoming webhook triggers
 
-The Triggers tab creates, rotates or disables a Definition-scoped bearer token.
+**Starts and runs** creates, rotates or disables a Definition-scoped bearer token.
 Only its SHA-256 hash is stored in `internal.pipeline_webhook_triggers`; the new
 secret is shown once and never stored in a published configuration.
 
@@ -561,7 +565,9 @@ publishes: Publish stays a button for a person.
 
 `POST /api/pipelines/version-file` does the same reading and writing for tools:
 `{text, pipeline?}` answers `{ok, configuration, problems, lineCount}`, and
-`{configuration, pipeline}` answers `{text}`. It needs a session or a
+`{configuration, pipeline}` answers `{text}`. Both take `datasets`, a map of dataset
+numbers to ids (`{"DS-0298": "<uuid>"}`), so a file can name the dataset an input or
+output uses by its number. It needs a session or a
 `pipelines:read` token and saves nothing; saving is the existing draft calls.
 
 From a repository or a terminal, `sheetbase push PL-0021 pipeline.yaml` saves the
@@ -569,7 +575,10 @@ file as the open draft (or starts one), and prints each mistake as
 `file:line:column: message` with exit code 1 and nothing saved. `sheetbase pull
 PL-0021 [file] [--version N]` writes the draft, or a version, out. Python has
 `pipelines.push_version_file` and `pull_version_file` (sync and async), TypeScript
-`pushVersionFile` and `pullVersionFile`. Only an Advanced pipeline accepts a push.
+`pushVersionFile` and `pullVersionFile`. A push needs an Advanced
+pipeline, or one with no version yet: `sheetbase push --create "Name" --workspace ID
+pipeline.yaml` (`pipelines.create` in both SDKs) makes one and saves the file as its
+first draft. The command line and the SDKs look dataset numbers up themselves.
 
 A push also records itself on the draft with `record_pipeline_version_push`: who
 pushed (the person the token belongs to), when, and the commit. `--commit` names
@@ -625,11 +634,16 @@ and the SDKs' push sends the workspace's sets for you. A set change emits
 
 ## Product integration
 
-- **Authoring** (`/pipelines/$id/steps`): inputs take a description and can show
-  the columns of any example Dataset Version (a click puts one in the SQL); the
-  output is chosen in plain words, lists the columns the schema needs, matches a
-  differently named result column to a field (`fieldMapping`), and checks them
-  against the newest successful run's columns. The run page leads with the
+- **Authoring** (`/pipelines/$id/steps`): the parts of the pipeline are down the
+  side (starts, data, each step, what to keep, settings) and one is open at a
+  time, with the rows it gives below it. Choosing a dataset for an input keeps it
+  as `datasetId`, so tries and runs need nothing picked. The steps before anything
+  that reaches another system are tried again after each change, on the newest
+  snapshot, and nothing is saved. Ask, action and notify steps show what they
+  would ask, change or send; web calls, remote jobs and plugins wait for **Try**.
+  Edits not saved yet are kept in the browser. Under **Keep the result**, a
+  differently named column is matched to a field (`fieldMapping`). A Simple
+  recipe's **When** adds the start it names when the recipe is saved. The run page leads with the
   result preview and a link to the Dataset and Dataset Version it wrote, or says
   that nothing was saved.
 - **Agent operations** (`/pipelines/agents`) are **experimental** and outside the

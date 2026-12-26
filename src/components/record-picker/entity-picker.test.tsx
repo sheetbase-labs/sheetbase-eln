@@ -100,6 +100,31 @@ describe('PickerSelect', () => {
     expect(onChange).toHaveBeenLastCalledWith('')
   })
 
+  it('gives the keyboard back to the field, unless the person has moved on', async () => {
+    const user = userEvent.setup()
+    const other = document.body.appendChild(document.createElement('input'))
+    let moveOn = false
+
+    render(
+      <Single
+        onChange={() => {
+          if (moveOn) queueMicrotask(() => other.focus())
+        }}
+      />,
+    )
+    const field = screen.getByRole('button', { name: /Project/ })
+
+    await choose(user, 'Project', /Plasmid yield/)
+    await waitFor(() => expect(document.activeElement).toBe(field))
+
+    moveOn = true
+    await choose(user, 'Project', /No project/)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(document.activeElement).toBe(other)
+    other.remove()
+  })
+
   it('narrows by search and by a stacked filter, and says when nothing matches', async () => {
     const user = userEvent.setup()
     render(<Single />)

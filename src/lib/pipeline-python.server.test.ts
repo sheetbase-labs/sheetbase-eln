@@ -407,6 +407,18 @@ describe('scientific serialization and worker diagnostics', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('runs a step that sets no contract, packages or artefact key', async () => {
+    fetchMock.mockResolvedValue(Response.json({ rows: [], logs: [], runtime }))
+    await expect(
+      executePythonTransform({
+        ...job,
+        artefactKey: undefined,
+        contract: undefined,
+        requirements: undefined,
+      }),
+    ).resolves.toMatchObject({ rows: [] })
+  })
+
   it('serializes nested Dates without parsing scientific values as wire JSON first', async () => {
     fetchMock.mockResolvedValue(Response.json({ rows: [], logs: [], runtime }))
     const at = new Date('2026-01-01T00:00:00Z')

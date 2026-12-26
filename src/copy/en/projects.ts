@@ -4028,6 +4028,7 @@ export const projects = {
     },
     results: {
       panel: 'Results and details',
+      open: 'Add results',
       tab: 'Results',
       detailsTab: 'Details',
       search: 'Search results',

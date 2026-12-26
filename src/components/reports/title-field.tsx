@@ -52,7 +52,7 @@ export function TitleField({
         if (next === undefined || next === value || (required && !next)) return
         onSave(next)
       }}
-      className="-mx-1.5 w-[calc(100%+12px)] border-transparent bg-transparent px-1.5 py-0 font-[inherit] text-[length:inherit] leading-[inherit] text-inherit hover:border-border max-md:min-h-0 max-md:py-0"
+      className="-mx-1.5 block w-[calc(100%+12px)] border-transparent bg-transparent px-1.5 py-0 font-[inherit] text-[length:inherit] leading-[inherit] min-h-0 text-inherit hover:border-border max-md:min-h-0 max-md:py-0"
     />
   )
 }

@@ -88,6 +88,8 @@ export interface RecordPageProps {
   /** For a page that opens the side panel itself, as a sheet on a narrow pane. */
   sideOpen?: boolean
   onSideOpenChange?: (open: boolean) => void
+  /** Stays in view where the side panel, which people add from, is hidden. */
+  sideAddButton?: React.ComponentProps<typeof Inspector>['addButton']
 
   /** Full-width actions leave a phone no room for the details button too. */
   detailsInPhoneMenu?: boolean
@@ -152,6 +154,7 @@ function RecordPageBody({
   sideLabel,
   sideOpen: pageSideOpen,
   onSideOpenChange,
+  sideAddButton,
   detailsInPhoneMenu = false,
   aliasRecordId,
   overlays,
@@ -245,6 +248,7 @@ function RecordPageBody({
             width={300}
             open={detailsInMore ? sideOpen : undefined}
             onOpenChange={setSideOpen}
+            addButton={sideAddButton}
           >
             <RecordAliasContext value={aliasRecordId}>
               {side}

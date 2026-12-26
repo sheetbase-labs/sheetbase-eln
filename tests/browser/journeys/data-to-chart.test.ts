@@ -62,19 +62,10 @@ async function importAs(page: Page, name: string, rows: number) {
   }).toPass()
   await create.click()
   await expect(page.getByText('Rows to import')).toBeVisible()
-
-  const done = page.getByText(new RegExp(`${rows} added · ${rows} total`))
-
-  // The page asks for its datasets and the review again about a second after
-  // it opens, and a click that lands in that refresh is lost. Click until the
-  // import starts; a repeated click is safe because the commit carries an
-  // idempotency key.
-  await expect(async () => {
-    await page.getByRole('button', { name: `Import ${rows} rows` }).click({
-      timeout: 5000,
-    })
-    await expect(done).toBeVisible({ timeout: 8000 })
-  }).toPass({ timeout: 90_000 })
+  await page.getByRole('button', { name: `Import ${rows} rows` }).click()
+  await expect(
+    page.getByText(new RegExp(`${rows} added · ${rows} total`)),
+  ).toBeVisible({ timeout: 60_000 })
 }
 
 // A scientist with a file and no setup: bring it in, see it, chart it.

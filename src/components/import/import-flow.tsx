@@ -1683,7 +1683,6 @@ function ImportMapActions({ model, actions }: ImportStepProps) {
           disabled={
             busy ||
             !review.data ||
-            review.isFetching ||
             unitErrors.length > 0 ||
             review.data.errors.length > 0
           }
@@ -1732,7 +1731,6 @@ function ImportCheckActions({ model, actions, search }: ImportStepProps) {
         disabled={
           busy ||
           !review.data ||
-          review.isFetching ||
           !worksheetReady ||
           unitErrors.length > 0 ||
           review.data.errors.length > 0

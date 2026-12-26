@@ -588,7 +588,7 @@ export async function tryPipelineDraft(
       trigger_occurrence_id: null,
       schedule_id: null,
       input_digest: null,
-      parameters: input.parameters,
+      parameters: withDefaults(input.configuration, input.parameters),
       input_versions: input.inputVersions,
       actor_user_id: actor,
       actor_credential_id: null,
@@ -2279,6 +2279,33 @@ async function flushLogs(conn: ExecConnection, run: RunRow): Promise<void> {
     await log(conn, run, entry.level, entry.stage, entry.message, entry.detail)
 }
 
+const declaredDefaultsSchema = z.looseObject({
+  parameters: z.array(
+    z.looseObject({ name: z.string(), default: z.json().optional() }),
+  ),
+})
+
+/**
+ * A run keeps the parameters it was given. A schedule, an event or an API call
+ * gives only what it wants to change, and the rest take their defaults.
+ */
+function withDefaults<Configuration>(
+  configuration: Configuration,
+  given: RunRow['parameters'],
+): RunRow['parameters'] {
+  const declared = declaredDefaultsSchema.safeParse(configuration)
+
+  if (!declared.success) return given
+
+  const defaults = declared.data.parameters.flatMap((parameter) =>
+    parameter.default === undefined || parameter.default === null
+      ? []
+      : [[parameter.name, parameter.default]],
+  )
+
+  return { ...Object.fromEntries(defaults), ...given }
+}
+
 async function loadRun(
   conn: ExecConnection,
   runId: string,
@@ -2297,7 +2324,14 @@ async function loadRun(
     [runId],
   )
 
-  return rows[0] ?? null
+  const run = rows.at(0)
+
+  if (!run) return null
+
+  return {
+    ...run,
+    parameters: withDefaults(run.configuration, run.parameters),
+  }
 }
 
 async function assertMember(

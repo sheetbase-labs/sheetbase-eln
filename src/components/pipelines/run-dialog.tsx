@@ -256,6 +256,7 @@ export function RunDialog({
                       name: parameter.name,
                     })}
                     type={parameter.type === 'date' ? 'date' : 'text'}
+                    placeholder={parameterText(parameter)}
                     value={raw}
                     onChange={(e) =>
                       setValues((cur) => ({

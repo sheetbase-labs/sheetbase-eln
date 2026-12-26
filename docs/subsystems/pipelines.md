@@ -188,6 +188,9 @@ A data step receives the preceding result as `previous`: a table in SQL, or
 The first data step's `previous` is the first input, which is how a no-code step
 can come first. Columns keep their types from one step to the next, so a number
 stays a number, also when a step gives no rows.
+When nobody answers an ask step in time, `noAnswer` decides: `reask` (the
+default) gives the same people the same time once more and reminds them, then
+stops the run; `fail` fails it; `apply` goes on as if confirmed.
 An input's rows carry `_sb_row_id` and `_sb_row_revision`, which actions use to
 find the row; they are left out of saved datasets, previews and the rows a person
 is asked about.

@@ -23,6 +23,12 @@ describe('dropOrder', () => {
     ])
   })
 
+  it('keeps them in the order the page gave, the first the longest', () => {
+    expect(
+      dropOrder(ids, [], {}, ['due', 'details', 'owner']).split('\u0000'),
+    ).toEqual(['asked', 'owner', 'details', 'due'])
+  })
+
   it('never drops a pinned column, such as the row buttons', () => {
     expect(
       dropOrder([...ids, 'actions'], ['actions'], {}).split('\u0000'),

@@ -182,6 +182,7 @@ export interface RegistryGridProps<T extends RowData> {
 
   fit?: boolean
 
+  /** Columns that go last when the list is narrow, the most needed first. */
   keepColumns?: readonly string[]
 
   empty?: ReactNode

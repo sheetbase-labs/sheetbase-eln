@@ -136,10 +136,17 @@ export function dropOrder(
     ...force,
   ])
 
+  // `keep` runs from the one that matters most, so the last of it goes first.
+  const rank = (id: string) => {
+    const at = keep.indexOf(id)
+
+    return at < 0 ? keep.length : at
+  }
+
   return data
     .filter((id) => !stay.has(id) && hidden[id] !== false)
     .reverse()
-    .sort((a, b) => Number(keep.includes(a)) - Number(keep.includes(b)))
+    .sort((a, b) => rank(b) - rank(a))
     .join('\u0000')
 }
 

@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm'
+import type { Client } from 'pg'
 
 import { monthShown } from './design-dates'
 import { PEOPLE, PROCESS, daysBefore, inTransaction } from './design-operations'
@@ -20,6 +21,7 @@ type BlockType = 'rich_text' | 'table' | 'metric' | 'conclusion'
 
 type Section =
   | { title: string; text: string }
+  | { title: string; compare: readonly string[] }
   | { title: string; from: string; block: BlockType; note?: string }
 
 interface ReportSeed {
@@ -44,6 +46,10 @@ const REPORTS: readonly ReportSeed[] = [
       {
         title: 'Summary',
         text: 'Tangential flow filtration at 2 L held flux above the 30 L/m²/h target through a 10× concentration, and the AEX load capacity supports a 4 L batch on the 5 mL column scaled to 20 mL.',
+      },
+      {
+        title: 'The three runs side by side',
+        compare: ['EXP-2001', 'EXP-2002', 'EXP-2003'],
       },
       { title: 'TFF load and flux', from: 'EXP-2002', block: 'table' },
       { title: 'TFF conclusion', from: 'EXP-2002', block: 'conclusion' },
@@ -201,6 +207,48 @@ const REPORTS: readonly ReportSeed[] = [
   },
 ]
 
+const DRAFTED: ReportSeed = {
+  title: 'Harvest time and feed titre: for the transfer package',
+  subtitle: 'What the 2 L runs say about when to harvest',
+  project: P.aav9,
+  daysAgo: 1,
+  status: 'draft',
+  sections: [],
+}
+
+/** A report the app drafted from experiments, with its summary begun by hand. */
+async function draftFromExperiments(
+  client: Client,
+): Promise<{ id: string; record: string; seed: ReportSeed }> {
+  const drafted = await client.query<{ id: string; record_id: string }>(
+    `select id, record_id from api.draft_report($1,$2,
+       (select array_agg(id order by identifier) from api.records
+         where workspace_id = $1 and identifier in ('EXP-0133', 'EXP-2001')),
+       $3,$4)`,
+    [PROCESS, DRAFTED.title, DRAFTED.project, DRAFTED.subtitle],
+  )
+
+  const report = drafted.rows.at(0)
+
+  if (!report) throw new Error('report not drafted from experiments')
+
+  await client.query(
+    `select api.update_report_section(p_workspace_id => $1, p_section_id => s.id,
+              p_description => $3)
+       from api.report_sections s
+      where s.report_id = $2 and s.title = 'Summary'`,
+    [
+      PROCESS,
+      report.id,
+      'Harvest at 72 h. Titre was highest there and fell by 96 h, while viability dropped steadily as the cells grew denser.',
+    ],
+  )
+
+  await client.query('select api.validate_report($1,$2)', [PROCESS, report.id])
+
+  return { id: report.id, record: report.record_id, seed: DRAFTED }
+}
+
 export async function seedDesignReports(db: Db): Promise<void> {
   const done = await db.execute(sql`
     select 1 from api.report_definitions
@@ -227,6 +275,21 @@ export async function seedDesignReports(db: Db): Promise<void> {
           await client.query(
             'select id from api.add_report_section($1,$2,$3,$4,$5,$6)',
             [PROCESS, row.id, s.title, s.text, 'text', 'free_text'],
+          )
+          continue
+        }
+
+        if ('compare' in s) {
+          const section = await client.query<{ id: string }>(
+            `select id from api.add_report_section($1,$2,$3,null,'table','comparison')`,
+            [PROCESS, row.id, s.title],
+          )
+
+          await client.query(
+            `select id from api.compare_report_records($1,$2,
+               (select array_agg(id order by identifier) from api.records
+                 where workspace_id = $1 and identifier = any($3)))`,
+            [PROCESS, section.rows[0]?.id, s.compare],
           )
           continue
         }
@@ -298,6 +361,8 @@ export async function seedDesignReports(db: Db): Promise<void> {
         ])
       }
     }
+
+    made.push(await draftFromExperiments(client))
   })
 
   await db.execute(sql`alter table api.records disable trigger set_updated_at`)

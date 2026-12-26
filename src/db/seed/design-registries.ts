@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm'
 import { STARTER_REGISTRIES } from '#/lib/bio-registry'
 import { withDesignClaims } from './claims'
 import { asShown } from './design-dates'
+import { VECTOR_LOT_MODEL, seedVectorLotModel } from './design-vector-lot-model'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -864,36 +865,6 @@ const EXTRA_REGISTRIES = [
   },
 ] as const
 
-const VECTOR_LOT_MODEL = {
-  key: 'vector_lot',
-  name: 'Vector lot',
-  prefix: 'VL',
-  description:
-    'One production run of a registered vector, with its release results.',
-  fields: [
-    { field_name: 'lot_number', label: 'Lot number', show_in_list: true },
-    {
-      field_name: 'titre_vg_per_ml',
-      label: 'Titre (vg/mL)',
-      logical_type: 'decimal',
-      show_in_list: true,
-    },
-    {
-      field_name: 'full_capsids_percent',
-      label: 'Full capsids (%)',
-      logical_type: 'decimal',
-      show_in_list: true,
-    },
-    {
-      field_name: 'endotoxin_eu_per_ml',
-      label: 'Endotoxin (EU/mL)',
-      logical_type: 'decimal',
-    },
-    { field_name: 'produced_on', label: 'Produced', logical_type: 'date' },
-    { field_name: 'stored_at', label: 'Stored at' },
-  ],
-} as const
-
 const BANK_LINES = [
   ['CB-0010', 'hek293'],
   ['CB-0011', 'hek293'],
@@ -923,6 +894,8 @@ export async function seedDesignRegistries(db: Db): Promise<void> {
      where workspace_id = ${PROCESS} and key = 'aav_vector' limit 1`)
 
   if (done.rows.length) return
+
+  await seedVectorLotModel(db)
 
   const ids = new Map<string, string>()
 
@@ -965,16 +938,6 @@ export async function seedDesignRegistries(db: Db): Promise<void> {
       )
     }
 
-    await client.query(
-      'select api.create_starter_model($1,$2,$3,$4,$5::jsonb,false)',
-      [
-        VECTOR_LOT_MODEL.key,
-        VECTOR_LOT_MODEL.name,
-        VECTOR_LOT_MODEL.prefix,
-        VECTOR_LOT_MODEL.description,
-        JSON.stringify(VECTOR_LOT_MODEL.fields),
-      ],
-    )
     await client.query('select api.set_registry_lot_kind($1,$2)', [
       'aav_vector',
       VECTOR_LOT_MODEL.key,

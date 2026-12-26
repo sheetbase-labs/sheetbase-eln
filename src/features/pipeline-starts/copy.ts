@@ -73,6 +73,8 @@ export const copy = {
     waitAfter: 'after the last event, to batch imports',
     runGoing: 'Run going',
     skip: 'Skip',
+    runToo: 'Run it too',
+    runTooHint: 'setting a rule above makes it skip',
     runGoingHint: 'a run waiting for a person counts as going',
     missed: 'Missed runs',
     missedOnce: 'Run once',
@@ -122,6 +124,7 @@ export const copy = {
     nothing: 'Every start becomes a run.',
     wait: 'Waits <b>{minutes} min</b> so a batch of snapshots runs once.',
     skip: 'Skips if a run is going.',
+    runTogether: 'Runs even if another run is going.',
     missedOnce: 'After an outage, missed schedules run <b>once</b>.',
     missedSkip: 'After an outage, missed schedules are <b>skipped</b>.',
     kinds: {

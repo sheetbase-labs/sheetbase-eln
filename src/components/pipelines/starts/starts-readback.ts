@@ -38,9 +38,18 @@ export function conditionWords(rules: StartRules): string {
   )
 }
 
+/** A schedule never overlaps itself; other starts do until rules are set. */
+export function skipsWhileRunning(
+  ways: readonly StartWay[],
+  rulesSet: boolean,
+): boolean {
+  return rulesSet || ways.every((way) => way === 'schedule')
+}
+
 export function readbackLines(
   ways: readonly StartWay[],
   rules: StartRules,
+  rulesSet: boolean,
 ): string[] {
   const lines: string[] = []
   const unique = [...new Set(ways)]
@@ -76,7 +85,13 @@ export function readbackLines(
     )
   }
 
-  lines.push(t('features.pipelineStarts.readback.skip'))
+  lines.push(
+    t(
+      skipsWhileRunning(unique, rulesSet)
+        ? 'features.pipelineStarts.readback.skip'
+        : 'features.pipelineStarts.readback.runTogether',
+    ),
+  )
   lines.push(
     t(
       rules.missedRuns === 'skip'

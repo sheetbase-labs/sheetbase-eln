@@ -36,9 +36,10 @@ import { StartsComposer } from './starts-composer'
 import {
   useDatasetNameMap,
   useDefinitionActivity,
+  useStartRulesSet,
   useWebhookOn,
 } from './starts-data'
-import { readbackLines } from './starts-readback'
+import { readbackLines, skipsWhileRunning } from './starts-readback'
 import { TestStartsDialog } from './test-starts-dialog'
 import './starts-board.css'
 
@@ -104,6 +105,8 @@ export function StartsPage({
   const datasetNames = useDatasetNameMap()
   const webhookOn = useWebhookOn(pipelineId)
   const form = useRuleForm(rules)
+  const anySet = useStartRulesSet(pipelineId)
+  const rulesSet = anySet || form.dirty
   const [testing, setTesting] = useState<StartRules | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const now = appNow()
@@ -116,7 +119,7 @@ export function StartsPage({
 
   const shownRules = form.effective
   const ways = startWays(schedules, webhookOn)
-  const lines = readbackLines(ways, shownRules)
+  const lines = readbackLines(ways, shownRules, rulesSet)
   const log = activity.data ?? []
 
   const { weekRuns, skips, selected, versionOf, heardFor } = weekOf({
@@ -180,6 +183,7 @@ export function StartsPage({
               declared={declared}
               form={form}
               rules={rules}
+              skips={skipsWhileRunning(ways, rulesSet)}
             />
             <div className="starts-side">
               <section>

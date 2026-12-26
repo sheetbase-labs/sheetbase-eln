@@ -11,12 +11,14 @@ export function ThenGroup({
   problems,
   waitText,
   setWaitText,
+  skips,
 }: {
   draft: StartRules
   setDraft: (next: StartRules) => void
   problems: RuleProblems
   waitText: string
   setWaitText: (text: string) => void
+  skips: boolean
 }) {
   return (
     <Group
@@ -45,15 +47,20 @@ export function ThenGroup({
       <Row icon="pause" type={t('features.pipelineStarts.composer.runGoing')}>
         <BoardSelect
           aria-label={t('features.pipelineStarts.composer.runGoing')}
-          value="skip"
+          value={skips ? 'skip' : 'run'}
           disabled
         >
           <option value="skip">
             {t('features.pipelineStarts.composer.skip')}
           </option>
+          <option value="run">
+            {t('features.pipelineStarts.composer.runToo')}
+          </option>
         </BoardSelect>
         <span className="muted">
-          {t('features.pipelineStarts.composer.runGoingHint')}
+          {skips
+            ? t('features.pipelineStarts.composer.runGoingHint')
+            : t('features.pipelineStarts.composer.runTooHint')}
         </span>
       </Row>
       <Row icon="info" type={t('features.pipelineStarts.composer.missed')}>

@@ -35,6 +35,28 @@ export function useStartRules(definitionId: string) {
   })
 }
 
+/**
+ * Whether anyone has set the start rules. Until then new data always starts a
+ * run, even while another is going; with rules set, such a start is skipped.
+ */
+export function useStartRulesSet(definitionId: string): boolean {
+  const stored = useQuery({
+    queryKey: [...startsKeys.rules(definitionId), 'set'],
+    queryFn: async () => {
+      const rows = await notebookDataClient.list<{
+        start_rules: Partial<StartRules> | null
+      }>(
+        'pipeline_definitions',
+        `?select=start_rules&id=eq.${encodeURIComponent(definitionId)}`,
+      )
+
+      return Object.keys(rows[0]?.start_rules ?? {}).length > 0
+    },
+  })
+
+  return stored.data ?? false
+}
+
 export function useSetStartRules(workspaceId: string, definitionId: string) {
   const queryClient = useQueryClient()
 

@@ -14,6 +14,7 @@ import { startPlan, startsRecipe } from '#/lib/pipelines/simple/start'
 import type { PipelineRecipe } from '#/lib/pipelines/simple/recipe'
 import { TokenDraft, TokenSelect } from './token'
 import { formatNumber, readWithin } from '../use-draft-text'
+import { useStartRulesSet } from '../starts/starts-data'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { DescriptionList } from '#/components/ui/layout'
@@ -37,6 +38,7 @@ type AskAction = Extract<PipelineRecipe['actions'][number], { kind: 'ask' }>
 
 function StartsValue({
   listening,
+  startsOnSave,
   recipe,
   datasetLabel,
   canAdd,
@@ -44,13 +46,14 @@ function StartsValue({
   onAdd,
 }: {
   listening: boolean
+  startsOnSave: boolean
   recipe: PipelineRecipe
   datasetLabel: string
   canAdd: boolean
   adding: boolean
   onAdd: () => void
 }) {
-  if (listening) return <>{startsText(recipe, datasetLabel)}</>
+  if (listening || startsOnSave) return <>{startsText(recipe, datasetLabel)}</>
 
   return (
     <span className="flex flex-wrap items-center gap-2">
@@ -137,6 +140,7 @@ export function HowItRuns({
   pipelineLink,
   onChange,
   readOnly = false,
+  startsOnSave = false,
 }: {
   pipelineId: string
   workspaceId: string
@@ -146,8 +150,11 @@ export function HowItRuns({
   pipelineLink: string
   onChange?: (recipe: PipelineRecipe) => void
   readOnly?: boolean
+  /** The next save adds this start. */
+  startsOnSave?: boolean
 }) {
   const schedules = useSchedules(pipelineId)
+  const rulesSet = useStartRulesSet(pipelineId)
   const queryClient = useQueryClient()
   const ask = recipe.actions.find((a) => a.kind === 'ask')
 
@@ -205,6 +212,7 @@ export function HowItRuns({
             <StartsValue
               key="starts"
               listening={listening}
+              startsOnSave={startsOnSave && Boolean(plan)}
               recipe={recipe}
               datasetLabel={datasetLabel}
               canAdd={Boolean(plan)}
@@ -212,7 +220,12 @@ export function HowItRuns({
               onAdd={() => addStart.mutate()}
             />,
           ],
-          [h('runGoing'), h('runGoingText')],
+          [
+            h('runGoing'),
+            rulesSet || plan?.kind === 'cron'
+              ? h('runGoingText')
+              : h('runGoingTogether'),
+          ],
           ...(ask
             ? [
                 [

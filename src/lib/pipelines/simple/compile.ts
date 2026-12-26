@@ -111,6 +111,10 @@ export function compileRecipe(
     return conditionSql(condition, `condition_${index + 1}`)
   })
 
+  const matching = where.length
+    ? `SELECT * FROM ${RECIPE_SOURCE_INPUT} WHERE ${where.join(recipe.join === 'or' ? ' OR ' : ' AND ')}`
+    : `SELECT * FROM ${RECIPE_SOURCE_INPUT}`
+
   if (started) {
     for (const name of ['event_person', 'event_subject'])
       parameters.push({ name, type: 'text', required: false, default: '' })
@@ -125,9 +129,7 @@ export function compileRecipe(
     steps.push({
       name: 'match',
       kind: 'sql',
-      statement: where.length
-        ? `SELECT * FROM ${RECIPE_SOURCE_INPUT} WHERE ${where.join(recipe.join === 'or' ? ' OR ' : ' AND ')}`
-        : `SELECT * FROM ${RECIPE_SOURCE_INPUT}`,
+      statement: matching,
     })
   }
 
@@ -184,6 +186,10 @@ export function compileRecipe(
           name: `ask_${n}`,
           kind: 'ask',
           ask: {
+            question:
+              action.mode === 'confirm'
+                ? 'Are these rows right?'
+                : 'What should happen with these rows?',
             fields:
               action.mode === 'confirm'
                 ? [
@@ -287,7 +293,7 @@ export function compileRecipe(
     steps.push({
       name: 'keep_rows',
       kind: 'sql',
-      statement: `SELECT * FROM ${RECIPE_SOURCE_INPUT}`,
+      statement: matching,
     })
 
   return { inputs, parameters, steps, output }

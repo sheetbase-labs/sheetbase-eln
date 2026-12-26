@@ -49,6 +49,38 @@ export function startPlan(
   }
 }
 
+export interface StartChanges<Start> {
+  add: StartPlan | null
+  remove: Start[]
+}
+
+/**
+ * The starts to add and remove so a pipeline starts the way its recipe reads.
+ * Only a changed "When" moves them: a start someone removed on Starts and runs
+ * stays removed when they save another edit.
+ */
+export function startChanges<Start extends StoredStart>(
+  recipe: PipelineRecipe,
+  before: PipelineRecipe | null,
+  starts: readonly Start[],
+  timeZone: string,
+): StartChanges<Start> {
+  if (before && JSON.stringify(before.when) === JSON.stringify(recipe.when))
+    return { add: null, remove: [] }
+
+  return {
+    add: starts.some((start) => startsRecipe(start, recipe))
+      ? null
+      : startPlan(recipe, timeZone),
+    remove: before
+      ? starts.filter(
+          (start) =>
+            startsRecipe(start, before) && !startsRecipe(start, recipe),
+        )
+      : [],
+  }
+}
+
 export function startsRecipe(
   stored: StoredStart,
   recipe: PipelineRecipe,

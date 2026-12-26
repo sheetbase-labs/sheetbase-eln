@@ -920,7 +920,7 @@ function WhenRow({
   const starts = [
     ...datasets.map((d) => ({
       value: d.id,
-      label: `${r('snapshotOf')} ${d.displayId ?? d.name}`,
+      label: `${r('snapshotOf')} ${d.displayId ? `${d.displayId} ${d.name}` : d.name}`,
     })),
     ...START_EVENTS.map((name) => ({
       value: EVENT + name,

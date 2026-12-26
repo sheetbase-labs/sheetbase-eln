@@ -186,6 +186,7 @@ export const copy = {
     runGoing: 'Run going',
     runGoingText:
       'Skips the start. A run waiting for a person counts as going.',
+    runGoingTogether: 'Starts another run beside it',
     away: 'If nobody answers',
     awayChoice: 'If nobody answers',
     awayHours: 'Hours to wait',

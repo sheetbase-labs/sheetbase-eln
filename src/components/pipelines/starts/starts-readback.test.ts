@@ -6,7 +6,7 @@ import { conditionWords, readbackLines } from './starts-readback'
 
 describe('readbackLines', () => {
   it('says an unruled pipeline starts on every start', () => {
-    const lines = readbackLines(['schedule'], parseStartRules({}))
+    const lines = readbackLines(['schedule'], parseStartRules({}), false)
 
     expect(lines[0]).toBe('Starts when <b>a schedule</b> is due.')
     expect(lines).toContain('Every start becomes a run.')
@@ -20,7 +20,11 @@ describe('readbackLines', () => {
       missedRuns: 'skip',
     })
 
-    const lines = readbackLines(['snapshot', 'snapshot', 'webhook'], rules)
+    const lines = readbackLines(
+      ['snapshot', 'snapshot', 'webhook'],
+      rules,
+      true,
+    )
 
     expect(lines[0]).toBe(
       'Starts when <b>a new snapshot</b> arrives or <b>a webhook call</b> arrives.',
@@ -31,6 +35,16 @@ describe('readbackLines', () => {
     )
     expect(lines.join(' ')).toContain('Waits <b>5 min</b>')
     expect(lines.join(' ')).toContain('<b>skipped</b>')
+  })
+
+  it('says new data starts a run beside another until rules are set', () => {
+    const rules = parseStartRules({})
+    const together = 'Runs even if another run is going.'
+    const skips = 'Skips if a run is going.'
+
+    expect(readbackLines(['snapshot'], rules, false)).toContain(together)
+    expect(readbackLines(['snapshot'], rules, true)).toContain(skips)
+    expect(readbackLines(['schedule'], rules, false)).toContain(skips)
   })
 
   it('joins conditions with or when any is enough', () => {

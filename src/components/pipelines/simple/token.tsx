@@ -1,6 +1,7 @@
 import { Icon } from '#/components/icons'
 import type { IconName } from '#/components/icons'
 import { cn } from '#/lib/utils'
+import { useDraftText } from '../use-draft-text'
 
 const CHIP =
   'inline-flex h-7 max-w-full items-center whitespace-nowrap gap-1.5 rounded-md border border-border bg-surface-muted pl-2 pr-1.5 font-sans text-body font-medium text-fg hover:bg-surface-hover'
@@ -104,6 +105,30 @@ export function TokenInput({
       />
       {suffix ? <span className="text-fg-muted">{suffix}</span> : null}
     </label>
+  )
+}
+
+/** A token whose value is stored as a number or a list, not as its text. */
+export function TokenDraft<T>({
+  value,
+  format,
+  parse,
+  onChange,
+  ...props
+}: Omit<React.ComponentProps<typeof TokenInput>, 'value' | 'onChange'> & {
+  value: T
+  format: (value: T) => string
+  parse: (text: string) => T
+  onChange: (value: T) => void
+}) {
+  const { text, read } = useDraftText(value, format, parse)
+
+  return (
+    <TokenInput
+      {...props}
+      value={text}
+      onChange={(next) => onChange(read(next))}
+    />
   )
 }
 

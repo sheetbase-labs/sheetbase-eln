@@ -30,7 +30,7 @@ import {
   operatorLabel,
 } from '#/lib/pipelines/no-code/summary'
 import { Input } from '#/components/ui/input'
-import { useDraftText } from '../use-draft-text'
+import { readList, readNumber, useDraftText } from '../use-draft-text'
 import { useEditorRows } from '../use-editor-rows'
 
 export function NoCodeFormFields({
@@ -286,11 +286,7 @@ function JoinFields({
   const bring = useDraftText(
     form.bring,
     (columns) => columns.join(', '),
-    (text) =>
-      text
-        .split(',')
-        .map((c) => c.trim())
-        .filter(Boolean),
+    readList,
   )
 
   return (
@@ -412,11 +408,9 @@ function JoinFields({
 type Term = CalculateForm['terms'][number]
 
 function readTerm(text: string): Term {
-  const trimmed = text.trim()
+  const number = readNumber(text)
 
-  return trimmed !== '' && Number.isFinite(Number(trimmed))
-    ? { number: Number(trimmed) }
-    : { column: text }
+  return number === undefined ? { column: text } : { number }
 }
 
 function TermInput({
@@ -445,9 +439,11 @@ function TermInput({
       aria-label={t('data.stepList.termValue', { n: index + 1 })}
       placeholder={t('data.stepList.termPlaceholder')}
       value={text}
-      onChange={(e) =>
-        onChange({ ...(op ? { op } : {}), ...read(e.target.value) })
-      }
+      onChange={(e) => {
+        const next = read(e.target.value)
+
+        onChange(op ? { op, ...next } : next)
+      }}
     />
   )
 }
@@ -583,9 +579,6 @@ function CalculateFields({
   )
 }
 
-const readLimit = (text: string) =>
-  text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : undefined
-
 function LimitInput({
   label,
   placeholder,
@@ -600,7 +593,7 @@ function LimitInput({
   const { text, read } = useDraftText(
     value,
     (limit) => limit?.toString() ?? '',
-    readLimit,
+    readNumber,
   )
 
   return (

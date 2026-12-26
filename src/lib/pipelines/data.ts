@@ -588,28 +588,6 @@ export async function listScheduleRuns(
   )
 }
 
-export async function listLatestScheduleRuns(
-  client: DataClient,
-  scheduleIds: string[],
-): Promise<Map<string, PipelineRunWire>> {
-  const latest = new Map<string, PipelineRunWire>()
-
-  if (scheduleIds.length === 0) return latest
-
-  const runs = await client.list<PipelineRunWire>(
-    'pipeline_runs',
-    `?select=${RUN_FIELDS}&schedule_id=in.(${scheduleIds.map(encodeURIComponent).join(',')})&order=started_at.desc&limit=200`,
-  )
-
-  for (const run of runs) {
-    if (run.schedule_id && !latest.has(run.schedule_id)) {
-      latest.set(run.schedule_id, run)
-    }
-  }
-
-  return latest
-}
-
 export async function listScheduleActivity(
   client: DataClient,
   scheduleId: string,

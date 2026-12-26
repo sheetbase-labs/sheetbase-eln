@@ -8,6 +8,7 @@ import { noCodeStatement } from './no-code/generate'
 import {
   applyFix,
   checkVersionFile,
+  datasetsNamedIn,
   formatVersionFile,
   versionFileText,
 } from './version-file'
@@ -565,5 +566,41 @@ describe('web call steps', () => {
 
     expect(result.config).toBeNull()
     expect(result.problems[0]).toMatchObject({ line })
+  })
+})
+
+describe('datasets by number', () => {
+  const id = '11111111-1111-4111-8111-111111111111'
+
+  const file = [
+    'pipeline: PL-0021',
+    'inputs:',
+    '  readings: { dataset: DS-0298 }',
+    'steps:',
+    '  - id: a',
+    '    sql: SELECT * FROM readings',
+    'output: { mode: append, dataset_id: DS-0298, dataset_label: Low }',
+    '',
+  ].join('\n')
+
+  it('reads and writes a dataset as its number', () => {
+    expect(datasetsNamedIn(file)).toEqual(['DS-0298'])
+
+    const read = check(file, { datasets: { 'DS-0298': id } })
+
+    expect(read.problems).toEqual([])
+    expect(read.config?.inputs[0].datasetId).toBe(id)
+    expect(read.config?.output.datasetId).toBe(id)
+
+    const text = read.config
+      ? versionFileText(read.config, { ...META, datasets: { 'DS-0298': id } })
+      : ''
+
+    expect(text).toContain('dataset: DS-0298')
+    expect(text).not.toContain(id)
+  })
+
+  it('marks a dataset nobody knows', () => {
+    expect(check(file).problems.map((p) => p.line)).toEqual([3, 7])
   })
 })

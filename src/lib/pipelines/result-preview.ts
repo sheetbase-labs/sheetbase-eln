@@ -8,7 +8,7 @@ export const PREVIEW_MAX_CELL_CHARS = 200
 
 export type PreviewCell = string | number | boolean | null
 
-export interface ResultPreview {
+export type ResultPreview = {
   columns: string[]
   rows: PreviewCell[][]
 

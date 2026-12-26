@@ -1904,6 +1904,7 @@ export const PUBLIC_API_DOMAIN_SCHEMAS = {
               type: 'object',
               required: ['fields', 'askedUserIds'],
               properties: {
+                question: { ...TEXT, maxLength: 300 },
                 fields: { type: 'array', items: JSON_VALUE },
                 askedUserIds: { type: 'array', items: TEXT },
                 skipSteps: { type: 'array', items: TEXT },

@@ -51,6 +51,8 @@ const readBody = z.object({
   pythonRuntime: z.string().optional(),
 
   sets: z.record(z.string(), z.array(pipelineJsonObjectSchema)).optional(),
+
+  datasets: z.record(z.string(), z.string()).optional(),
 })
 
 const writeBody = z.object({
@@ -60,6 +62,8 @@ const writeBody = z.object({
   title: z.string().optional(),
 
   startRules: startRulesSchema.optional(),
+
+  datasets: z.record(z.string(), z.string()).optional(),
 })
 
 function fail(status: number, code: string, message: string): Response {
@@ -107,7 +111,7 @@ export async function handleVersionFile(
   const reading = readBody.safeParse(raw)
 
   if (reading.success) {
-    const { text, pipeline, pythonRuntime, sets } = reading.data
+    const { text, pipeline, pythonRuntime, sets, datasets } = reading.data
 
     const names = z
       .union([z.string().transform((name) => [name]), z.array(z.string())])
@@ -117,6 +121,7 @@ export async function handleVersionFile(
     const result = checkVersionFile(text, {
       pipeline: names,
       pythonRuntime,
+      datasets,
 
       sets: z
         .record(z.string(), z.custom<PipelineParameter[]>())
@@ -150,6 +155,7 @@ export async function handleVersionFile(
         version: writing.data.version ?? null,
         title: writing.data.title,
         startRules: writing.data.startRules,
+        datasets: writing.data.datasets,
       }),
     })
   }

@@ -3174,7 +3174,7 @@ describe('Pipeline workflow extensions', () => {
           action: {
             operation: 'create_model_record',
             arguments: {
-              p_project_id: { $ref: 'steps.project.id' },
+              p_project_id: { $ref: 'actions.project.missing' },
               p_kind: 'experiment',
               p_title: 'Never made',
             },
@@ -3189,7 +3189,7 @@ describe('Pipeline workflow extensions', () => {
     await close()
     expect(report.errorCode).toBe('action_failed')
     expect(report.errorMessage).toMatch(
-      /^Action experiment \(.+\): steps\.project\.id can't be read here\./,
+      /^Action experiment \(.+\): Action reference actions\.project\.missing was not found\./,
     )
 
     const failure = await migrator.query(

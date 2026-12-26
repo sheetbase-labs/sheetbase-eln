@@ -129,6 +129,9 @@ export interface PipelineInput {
   description?: string
 
   schemaId?: string
+
+  /** The dataset it usually reads: a run that names no version reads its newest. */
+  datasetId?: string
 }
 
 export interface PipelineOutput {
@@ -182,6 +185,7 @@ export type ConfirmDecision = (typeof CONFIRM_DECISIONS)[number]
 export const DEFAULT_CONFIRM_EXPIRY_HOURS = 24
 export const MAX_CONFIRM_EXPIRY_HOURS = 168
 export const MAX_CONFIRM_FIELDS = 20
+export const MAX_CONFIRM_QUESTION = 300
 export const MAX_CONFIRM_ASKED_USERS = 50
 
 export interface PipelineConfirmField {
@@ -194,6 +198,9 @@ export interface PipelineConfirmField {
 }
 
 export interface PipelineStepConfirm {
+  /** What the person is asked, in the words they read. */
+  question?: string
+
   fields: PipelineConfirmField[]
 
   askedUserIds: string[]
@@ -371,6 +378,7 @@ const rawInputSchema = z
   .looseObject({
     name: z.unknown(),
     required: z.unknown(),
+    datasetId: z.unknown(),
   })
   .partial()
 
@@ -402,6 +410,7 @@ const rawPluginSchema = z
 
 const rawConfirmSchema = z
   .looseObject({
+    question: z.unknown(),
     fields: z.unknown(),
     askedUserIds: z.unknown(),
     noAnswer: z.unknown(),
@@ -1002,6 +1011,14 @@ export function validatePipelineConfig<Configuration>(
           `input ${name} required must be a boolean`,
         )
       }
+
+      if (raw.datasetId !== undefined && !isUuid(raw.datasetId))
+        push(
+          errors,
+          'invalid_value',
+          `${field}.datasetId`,
+          t('data.pipelineConfig.inputDatasetUnknown', { name }),
+        )
     })
   }
 
@@ -1343,7 +1360,11 @@ function validateSteps(
             `${field}.action`,
             t('data.pipelineConfig.actionStepNeedsAction'),
           )
-        else actions.push({ ...action.data, name: name.data })
+        else {
+          actions.push({ ...action.data, name: name.data })
+          checkEffectReads(errors, action.data, `${field}.action`)
+        }
+
         break
       }
 
@@ -1376,6 +1397,12 @@ function validateSteps(
               'invalid_shape',
               `${field}.notify.payload`,
               t('data.pipelineConfig.webhookPayloadMustJson'),
+            )
+          else
+            checkEffectReads(
+              errors,
+              notify.data.payload,
+              `${field}.notify.payload`,
             )
         }
 
@@ -1412,6 +1439,23 @@ function validateSteps(
   return decoded
 }
 
+/** An action or notification runs after the data steps, so it can't read one by name. */
+function checkEffectReads<Values>(
+  errors: ConfigError[],
+  values: Values,
+  field: string,
+): void {
+  const read = /"\$ref":"steps\.([^".]+)/.exec(JSON.stringify(values))
+
+  if (read)
+    push(
+      errors,
+      'invalid_value',
+      field,
+      t('data.pipelineConfig.effectReadsStep', { step: read[1] }),
+    )
+}
+
 function validateConfirmStep(
   errors: ConfigError[],
   decoded: z.ZodSafeParseResult<z.infer<typeof rawConfirmSchema>>,
@@ -1431,10 +1475,17 @@ function validateConfirmStep(
   const raw = decoded.data
 
   if (
-    !Array.isArray(raw.fields) ||
-    raw.fields.length < 1 ||
-    raw.fields.length > MAX_CONFIRM_FIELDS
-  ) {
+    raw.question !== undefined &&
+    !z.string().max(MAX_CONFIRM_QUESTION).safeParse(raw.question).success
+  )
+    push(
+      errors,
+      'invalid_value',
+      `${field}.question`,
+      t('data.pipelineConfig.questionLength', { MAX_CONFIRM_QUESTION }),
+    )
+
+  if (!Array.isArray(raw.fields) || raw.fields.length > MAX_CONFIRM_FIELDS) {
     push(
       errors,
       'invalid_shape',

@@ -14,6 +14,7 @@ import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
 import type { ProposalChange } from '#/lib/assistant-proposals'
 import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { DataClient } from '#/lib/data-client'
+import { sectionName } from '#/lib/report-words'
 
 import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
@@ -73,7 +74,7 @@ export function reportsProposalDefs(): ProviderToolDef[] {
     ),
     toolDef(
       REPORT_SECTION_ADD_TOOL,
-      `Propose adding a section to the end of a report, with optional text. To fill a section from an experiment's results use the section_bind tool after. ${NOTE}`,
+      `Propose adding a section to a report, with optional text, at the end or before another section. To fill a section from an experiment's results use the section_bind tool after. ${NOTE}`,
       proposeReportSectionAddSchema,
     ),
     toolDef(
@@ -162,7 +163,11 @@ interface SectionRow {
   section_type: string
   source_type: string
   description: string | null
+  content: { type: string } | null
 }
+
+const SECTION_COLUMNS =
+  'id,title,position,section_type,source_type,description,content'
 
 const findSection = (
   client: DataClient,
@@ -171,13 +176,13 @@ const findSection = (
 ): Promise<Lookup<SectionRow>> =>
   find<SectionRow>(client, wanted, {
     table: 'report_sections',
-    match: ['title'],
-    select: 'id,title,position,section_type,source_type,description',
+    match: ['title', 'description'],
+    select: SECTION_COLUMNS,
     what: 'report section',
     extra: `&report_id=eq.${encodeURIComponent(reportId)}`,
     order: 'position.asc',
-    label: (row) => row.title,
-    names: (row) => [row.title],
+    label: sectionName,
+    names: (row) => [sectionName(row)],
   })
 
 interface ScheduleRow {
@@ -374,7 +379,7 @@ export async function buildReportsProposal(
 
       if (section?.ok && section.value.source_type !== 'comparison')
         return fail(
-          `${section.value.title} already shows something else. Leave the section out to add a comparison of its own.`,
+          `${sectionName(section.value)} already shows something else. Leave the section out to add a comparison of its own.`,
         )
       const experiments = await findSubmitted(client, input.experiments)
 
@@ -387,7 +392,9 @@ export async function buildReportsProposal(
         reportLink(found.value),
         [
           {
-            label: section?.ok ? section.value.title : 'Adds a table comparing',
+            label: section?.ok
+              ? sectionName(section.value)
+              : 'Adds a table comparing',
             before: null,
             after: experiments.value.map(({ label }) => label).join(', '),
           },
@@ -493,6 +500,19 @@ export async function buildReportsProposal(
       if (input.description)
         changes.push({ label: 'Text', before: null, after: input.description })
 
+      const before = input.before
+        ? await findSection(client, report.id, input.before)
+        : null
+
+      if (before && !before.ok) return fail(before.message)
+
+      if (before?.ok)
+        changes.push({
+          label: 'Before',
+          before: null,
+          after: sectionName(before.value),
+        })
+
       return card(
         name,
         input,
@@ -506,6 +526,7 @@ export async function buildReportsProposal(
           title: input.section.trim(),
           description: input.description ?? null,
           sectionType: input.type ?? 'text',
+          position: before?.ok ? before.value.position : null,
         },
       )
     }
@@ -530,6 +551,15 @@ export async function buildReportsProposal(
 
       if (!section.ok) return fail(section.message)
       const row = section.value
+
+      if (
+        (input.name || input.description !== undefined) &&
+        row.content &&
+        row.content.type !== 'rich_text'
+      )
+        return fail(
+          `${sectionName(row)} is a ${row.content.type.replace(/_/g, ' ')}, which a person changes on the report page. Offer to add a section instead.`,
+        )
       const changes: ProposalChange[] = []
 
       if (input.name)
@@ -563,7 +593,7 @@ export async function buildReportsProposal(
       return card(
         name,
         input,
-        `${row.title} · ${reportLabel(found.value)}`,
+        `${sectionName(row)} · ${reportLabel(found.value)}`,
         reportLink(found.value),
         changes,
         {
@@ -636,7 +666,7 @@ export async function buildReportsProposal(
       return card(
         name,
         input,
-        `${section.value.title} · ${reportLabel(found.value)}`,
+        `${sectionName(section.value)} · ${reportLabel(found.value)}`,
         reportLink(found.value),
         [
           {
@@ -681,7 +711,7 @@ export async function buildReportsProposal(
         [
           {
             label: 'Removes section',
-            before: section.value.title,
+            before: sectionName(section.value),
             after: 'Gone',
           },
         ],
@@ -705,7 +735,7 @@ export async function buildReportsProposal(
 
       const rows = await client.list<SectionRow>(
         'report_sections',
-        `?report_id=eq.${encodeURIComponent(found.value.id)}&select=id,title,position,section_type,source_type,description&order=position.asc`,
+        `?report_id=eq.${encodeURIComponent(found.value.id)}&select=${SECTION_COLUMNS}&order=position.asc`,
       )
 
       const ids: string[] = []
@@ -714,10 +744,13 @@ export async function buildReportsProposal(
       for (const wanted of input.order) {
         const lower = wanted.trim().toLowerCase()
         const free = rows.filter((row) => !taken.has(row.id))
-        const exact = free.filter((row) => row.title.toLowerCase() === lower)
+
+        const exact = free.filter(
+          (row) => sectionName(row).toLowerCase() === lower,
+        )
 
         const partial = free.filter((row) =>
-          row.title.toLowerCase().includes(lower),
+          sectionName(row).toLowerCase().includes(lower),
         )
 
         const chosen =
@@ -731,7 +764,7 @@ export async function buildReportsProposal(
           return fail(
             partial.length === 0
               ? `No section of ${found.value.title} matches "${wanted}" (or it is named twice).`
-              : `More than one section matches "${wanted}": ${partial.map((row) => row.title).join(', ')}. Ask which.`,
+              : `More than one section matches "${wanted}": ${partial.map(sectionName).join(', ')}. Ask which.`,
           )
         ids.push(chosen.id)
         taken.add(chosen.id)
@@ -739,11 +772,14 @@ export async function buildReportsProposal(
 
       if (ids.length !== rows.length)
         return fail(
-          `${found.value.title} has ${rows.length} sections (${rows.map((row) => row.title).join(', ')}); name all of them in the order wanted.`,
+          `${found.value.title} has ${rows.length} sections (${rows.map(sectionName).join(', ')}); name all of them in the order wanted.`,
         )
 
-      const titleOf = (id: string) =>
-        rows.find((row) => row.id === id)?.title ?? ''
+      const titleOf = (id: string) => {
+        const row = rows.find((section) => section.id === id)
+
+        return row ? sectionName(row) : ''
+      }
 
       return card(
         name,
@@ -753,7 +789,7 @@ export async function buildReportsProposal(
         [
           {
             label: 'Order',
-            before: rows.map((row) => row.title).join(' → '),
+            before: rows.map(sectionName).join(' → '),
             after: ids.map(titleOf).join(' → '),
           },
         ],

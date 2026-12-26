@@ -11,6 +11,8 @@ import {
   REPORT_SCHEDULE_ACTIVE_TOOL,
   REPORT_SCHEDULE_SAVE_TOOL,
   REPORT_SECTIONS_REORDER_TOOL,
+  REPORT_SECTION_UPDATE_TOOL,
+  REPORT_SECTION_ADD_TOOL,
   REPORT_SECTION_BIND_TOOL,
   REPORT_SECTION_COMPARE_TOOL,
   REPORT_UPDATE_TOOL,
@@ -145,6 +147,49 @@ describe('the report cards', () => {
     expect(full.proposal.action).toMatchObject({
       kind: 'report.sections_reorder',
       sectionIds: ['s2', 's1'],
+    })
+  })
+
+  it('adds a section before one with no title, and leaves other blocks’ words alone', async () => {
+    const untitled = (id: string, description: string, type: string) => ({
+      id,
+      title: '',
+      position: 1,
+      section_type: 'text',
+      source_type: 'free_text',
+      description,
+      content: { type },
+    })
+
+    const added = await buildReportsProposal(
+      REPORT_SECTION_ADD_TOOL,
+      { ...base, report: 'RPT-0007', section: 'Aim', before: 'It held' },
+      context({
+        report_definitions: [report],
+        report_sections: [untitled('s3', 'It held at 40 LMH.', 'rich_text')],
+      }),
+    )
+
+    if (!added.ok) throw new Error(added.message)
+    expect(added.proposal.action).toMatchObject({ title: 'Aim', position: 1 })
+
+    const changed = await buildReportsProposal(
+      REPORT_SECTION_UPDATE_TOOL,
+      {
+        ...base,
+        report: 'RPT-0007',
+        section: 'Sign',
+        description: 'Signed',
+      },
+      context({
+        report_definitions: [report],
+        report_sections: [untitled('s4', '- [ ] Sign', 'checklist')],
+      }),
+    )
+
+    expect(changed).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('checklist'),
     })
   })
 

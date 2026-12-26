@@ -77,6 +77,7 @@ export async function runReportsAction(
         p_description: action.description,
         p_section_type: action.sectionType,
         p_source_type: 'free_text',
+        p_position: action.position,
       })
 
       return undefined

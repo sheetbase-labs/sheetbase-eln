@@ -1988,7 +1988,7 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     rpc: 'add_report_section',
     label: 'Add a section to a report',
     description:
-      'Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default, `comparison` for a table filled by `compare_report_records`). Returns the section.',
+      'Adds a section to a report: at the end, or at `p_position`, counting from 0. `p_description` is Markdown. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default, `comparison` for a table filled by `compare_report_records`). `p_content` is a notebook block to show instead, as `{"type", "payload"}`: `rich_text`, `checklist`, `callout`, `file`, `linked_record`, `metric` or `conclusion`. Give its words in the title and description too, which lists and search read; with a block, the title may be empty. Returns the section.',
     arguments: [
       {
         name: 'p_workspace_id',
@@ -2024,6 +2024,18 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
       {
         name: 'p_source_type',
         type: 'text',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_content',
+        type: 'jsonb',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_position',
+        type: 'integer',
         required: false,
         nullable: false,
       },

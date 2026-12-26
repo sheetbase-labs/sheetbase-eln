@@ -563,7 +563,7 @@ export const PLANNING_OPERATIONS = defineOperations([
     label: 'Add a section to a report',
     summary: 'Add a report section',
     description:
-      'Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default, `comparison` for a table filled by `compare_report_records`). Returns the section.',
+      'Adds a section to a report: at the end, or at `p_position`, counting from 0. `p_description` is Markdown. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default, `comparison` for a table filled by `compare_report_records`). `p_content` is a notebook block to show instead, as `{"type", "payload"}`: `rich_text`, `checklist`, `callout`, `file`, `linked_record`, `metric` or `conclusion`. Give its words in the title and description too, which lists and search read; with a block, the title may be empty. Returns the section.',
     kind: 'write',
     inputs: [
       workspace(),
@@ -572,6 +572,8 @@ export const PLANNING_OPERATIONS = defineOperations([
       input('p_description', 'text', false),
       input('p_section_type', 'text', false),
       input('p_source_type', 'text', false),
+      input('p_content', 'json', false),
+      input('p_position', 'int', false),
     ],
     result: 'row:report_sections',
     pipeline: {},
@@ -582,7 +584,7 @@ export const PLANNING_OPERATIONS = defineOperations([
     label: 'Change a report section',
     summary: 'Change a report section',
     description:
-      'Changes a section’s title, description, type or position. Leave a field out to keep it. Returns the section.',
+      'Changes a section’s title, description, type, position or `p_content`, the notebook block it shows. Leave a field out to keep it. A new title or description replaces a text block; any other block is changed through `p_content`. With `p_expected_version`, the change is refused if someone else changed the section first. Returns the section.',
     kind: 'write',
     inputs: [
       workspace(),
@@ -591,6 +593,8 @@ export const PLANNING_OPERATIONS = defineOperations([
       input('p_description', 'text', false),
       input('p_section_type', 'text', false),
       input('p_position', 'int', false),
+      input('p_content', 'json', false),
+      input('p_expected_version', 'int', false),
     ],
     result: 'row:report_sections',
   },

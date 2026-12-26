@@ -222,7 +222,7 @@ test('a report reads in the lab’s own words and no built-in buttons', async ({
       timeout: 30_000,
     })
     await expect(
-      page.getByRole('button', { name: /Send for review/ }),
+      page.getByRole('button', { name: /Submit for review/ }),
     ).toHaveCount(0)
     await expect
       .poll(() => stored(report.id), { timeout: 15_000 })

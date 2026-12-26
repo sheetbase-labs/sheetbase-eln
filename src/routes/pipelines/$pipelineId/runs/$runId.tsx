@@ -126,15 +126,8 @@ function useRunRecord() {
             ? t('data.pipelineRun.answerRecordedRunResuming')
             : t('data.pipelineRun.answerRecordedRunResuming2'),
       )
-      void queryClient.invalidateQueries({
-        queryKey: pipelineDataQueryKeys.run(runId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: pipelineDataQueryKeys.runPrompts(runId),
-      })
-      void queryClient.invalidateQueries({
-        queryKey: pipelineDataQueryKeys.runLogs(runId),
-      })
+      // The answer carries the run on, so what it saved and sent changed too.
+      void queryClient.invalidateQueries({ queryKey: ['ui-port', 'pipelines'] })
     },
     onError: (error) =>
       toast.error(

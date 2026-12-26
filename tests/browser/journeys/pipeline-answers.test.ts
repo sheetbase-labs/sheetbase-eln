@@ -73,7 +73,10 @@ test('RUN-03 confirming a question saves the rows it showed', async ({
   await page.getByRole('button', { name: 'Confirm and continue' }).click()
 
   await settlesAs(run, 'succeeded', 1)
-  await expect(page.getByText(name).first()).toBeVisible()
+  // The page the person answered on names the dataset without a reload.
+  const result = page.getByRole('region', { name: 'Result' })
+  await expect(result).toContainText(new RegExp(`rows saved to .*${name}`))
+  await expect(page.getByText('Nothing was saved')).toBeHidden()
 })
 
 test('RUN-04 stopping at a question saves nothing, and the run can be started again', async ({

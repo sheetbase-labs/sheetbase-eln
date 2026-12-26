@@ -45,6 +45,7 @@ import { StepMenu, StepRow } from './step-row'
 import { runStateStatus } from './step-status'
 import { destinationName, useNotificationDestinations } from './step-bodies'
 import { usePipelineEditor } from './use-pipeline-editor'
+import { useEditorRows } from '../use-editor-rows'
 
 type Editor = ReturnType<typeof usePipelineEditor>
 
@@ -171,7 +172,7 @@ function StepBlock({
   config,
   editor,
   selected,
-  setConfig,
+  changeSteps,
   select,
   destinationLabel,
   draftVersion,
@@ -181,7 +182,7 @@ function StepBlock({
   config: PipelineConfig
   editor: Editor
   selected: Selection
-  setConfig: Editor['setConfig']
+  changeSteps: (steps: PipelineStep[], sourceOrder?: PipelineStep[]) => void
   select: (id: Selection) => void
   destinationLabel: (id: string) => string | undefined
   draftVersion: number
@@ -242,31 +243,24 @@ function StepBlock({
             index={index}
             count={config.steps.length}
             convertible={isNoCodeKind(step.kind)}
-            onMove={(by) =>
-              setConfig((c) => ({
-                ...c,
-                steps: moveStep(c.steps, index, by),
-              }))
-            }
-            onDuplicate={() =>
-              setConfig((c) => ({
-                ...c,
-                steps: duplicateStep(c.steps, index),
-              }))
-            }
+            onMove={(by) => {
+              const next = moveStep(config.steps, index, by)
+
+              changeSteps(next, next)
+            }}
+            onDuplicate={() => {
+              const next = duplicateStep(config.steps, index)
+
+              changeSteps(next, next)
+            }}
             onRemove={() => {
-              setConfig((c) => ({
-                ...c,
-                steps: removeStep(c.steps, index),
-              }))
+              changeSteps(
+                removeStep(config.steps, index),
+                config.steps.filter((_, i) => i !== index),
+              )
               select(null)
             }}
-            onConvert={() =>
-              setConfig((c) => ({
-                ...c,
-                steps: convertToSql(c.steps, index),
-              }))
-            }
+            onConvert={() => changeSteps(convertToSql(config.steps, index))}
           />
         }
       />
@@ -280,18 +274,12 @@ function StepBlock({
             runtime={editor.runtime.data}
             facts={{ ...editor.facts.run, ...editor.facts.trial }}
             onChange={(next: PipelineStep) => {
-              setConfig((c) => ({
-                ...c,
-                steps: updateStep(c.steps, index, next),
-              }))
+              changeSteps(updateStep(config.steps, index, next))
 
               if (next.name !== step.name) select(`step:${next.name}`)
             }}
             onConvertToSql={() =>
-              setConfig((c) => ({
-                ...c,
-                steps: convertToSql(c.steps, index),
-              }))
+              changeSteps(convertToSql(config.steps, index))
             }
           />
           {listProblems.length ? (
@@ -500,12 +488,19 @@ async function stepFromFile(
   )
 }
 
+const NO_STEPS: PipelineStep[] = []
+
 export function StepList() {
   const editor = usePipelineEditor()
   const { config, selected, setSelected, setConfig } = editor
   const [dropError, setDropError] = useState<string | null>(null)
   const destinations = useNotificationDestinations()
   const schedules = useSchedules(editor.pipelineId)
+
+  const { rows: stepRows, change: changeSteps } = useEditorRows(
+    config?.steps ?? NO_STEPS,
+    (steps) => setConfig((c) => ({ ...c, steps })),
+  )
 
   if (!config) return null
 
@@ -588,15 +583,15 @@ export function StepList() {
           select={select}
         />
 
-        {config.steps.map((step, index) => (
+        {stepRows.map(({ id, value: step }, index) => (
           <StepBlock
-            key={step.name}
+            key={id}
             step={step}
             index={index}
             config={config}
             editor={editor}
             selected={selected}
-            setConfig={setConfig}
+            changeSteps={changeSteps}
             select={select}
             destinationLabel={destinationLabel}
             draftVersion={draftVersion}

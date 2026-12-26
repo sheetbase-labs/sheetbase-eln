@@ -30,19 +30,8 @@ import {
   operatorLabel,
 } from '#/lib/pipelines/no-code/summary'
 import { Input } from '#/components/ui/input'
-
-function itemKeys<T>(items: readonly T[]): string[] {
-  const seen = new Map<string, number>()
-
-  return items.map((item) => {
-    const base = JSON.stringify(item)
-    const occurrence = seen.get(base) ?? 0
-
-    seen.set(base, occurrence + 1)
-
-    return `${base}#${occurrence}`
-  })
-}
+import { useDraftText } from '../use-draft-text'
+import { useEditorRows } from '../use-editor-rows'
 
 export function NoCodeFormFields({
   kind,
@@ -145,15 +134,14 @@ function ConditionRows({
   listId: string
   lead: string
 }) {
-  const set = (index: number, patch: Partial<Condition>) =>
-    onChange({
-      ...form,
-      conditions: form.conditions.map((c, i) =>
-        i === index ? { ...c, ...patch } : c,
-      ),
-    })
+  const { rows, change } = useEditorRows(form.conditions, (conditions) =>
+    onChange({ ...form, conditions }),
+  )
 
-  const keys = itemKeys(form.conditions)
+  const set = (index: number, patch: Partial<Condition>) =>
+    change(
+      form.conditions.map((c, i) => (i === index ? { ...c, ...patch } : c)),
+    )
 
   return (
     <Row label={lead}>
@@ -174,11 +162,8 @@ function ConditionRows({
             <option value="any">{t('data.stepList.matchAny')}</option>
           </BoardSelect>
         ) : null}
-        {form.conditions.map((condition, index) => (
-          <div
-            key={keys[index]}
-            className="flex flex-wrap items-center gap-1.5"
-          >
+        {rows.map(({ id, value: condition }, index) => (
+          <div key={id} className="flex flex-wrap items-center gap-1.5">
             <BoardInput
               list={listId}
               mono
@@ -218,12 +203,11 @@ function ConditionRows({
               variant="quiet"
               aria-label={t('data.stepList.removeCondition', { n: index + 1 })}
               disabled={form.conditions.length === 1}
-              onClick={() =>
-                onChange({
-                  ...form,
-                  conditions: form.conditions.filter((_, i) => i !== index),
-                })
-              }
+              onClick={() => {
+                const next = form.conditions.filter((_, i) => i !== index)
+
+                change(next, next)
+              }}
             >
               {t('common.actions.remove')}
             </BoardButton>
@@ -236,13 +220,7 @@ function ConditionRows({
             icon="plus"
             disabled={form.conditions.length >= MAX_CONDITIONS}
             onClick={() =>
-              onChange({
-                ...form,
-                conditions: [
-                  ...form.conditions,
-                  { column: '', op: 'eq', value: '' },
-                ],
-              })
+              change([...form.conditions, { column: '', op: 'eq', value: '' }])
             }
           >
             {t('data.stepList.addCondition')}
@@ -300,7 +278,20 @@ function JoinFields({
   const withId = useId()
   const rightList = `${listId}-right`
   const known = inputColumns[form.with] ?? []
-  const keys = itemKeys(form.keys)
+
+  const { rows, change } = useEditorRows(form.keys, (keys) =>
+    onChange({ ...form, keys }),
+  )
+
+  const bring = useDraftText(
+    form.bring,
+    (columns) => columns.join(', '),
+    (text) =>
+      text
+        .split(',')
+        .map((c) => c.trim())
+        .filter(Boolean),
+  )
 
   return (
     <>
@@ -342,11 +333,8 @@ function JoinFields({
       </Row>
       <Row label={t('data.stepList.whereMatches')}>
         <div className="flex flex-col gap-1.5">
-          {form.keys.map((key, index) => (
-            <div
-              key={keys[index]}
-              className="flex flex-wrap items-center gap-1.5"
-            >
+          {rows.map(({ id, value: key }, index) => (
+            <div key={id} className="flex flex-wrap items-center gap-1.5">
               <BoardInput
                 list={listId}
                 mono
@@ -354,12 +342,11 @@ function JoinFields({
                 aria-label={t('data.stepList.joinLeftColumn', { n: index + 1 })}
                 value={key.left}
                 onChange={(e) =>
-                  onChange({
-                    ...form,
-                    keys: form.keys.map((k, i) =>
+                  change(
+                    form.keys.map((k, i) =>
                       i === index ? { ...k, left: e.target.value } : k,
                     ),
-                  })
+                  )
                 }
               />
               <span className="text-fg-muted">=</span>
@@ -372,12 +359,11 @@ function JoinFields({
                 })}
                 value={key.right}
                 onChange={(e) =>
-                  onChange({
-                    ...form,
-                    keys: form.keys.map((k, i) =>
+                  change(
+                    form.keys.map((k, i) =>
                       i === index ? { ...k, right: e.target.value } : k,
                     ),
-                  })
+                  )
                 }
               />
               <BoardButton
@@ -385,12 +371,11 @@ function JoinFields({
                 variant="quiet"
                 disabled={form.keys.length === 1}
                 aria-label={t('data.stepList.removeJoinKey', { n: index + 1 })}
-                onClick={() =>
-                  onChange({
-                    ...form,
-                    keys: form.keys.filter((_, i) => i !== index),
-                  })
-                }
+                onClick={() => {
+                  const next = form.keys.filter((_, i) => i !== index)
+
+                  change(next, next)
+                }}
               >
                 {t('common.actions.remove')}
               </BoardButton>
@@ -402,12 +387,7 @@ function JoinFields({
               variant="quiet"
               icon="plus"
               disabled={form.keys.length >= 10}
-              onClick={() =>
-                onChange({
-                  ...form,
-                  keys: [...form.keys, { left: '', right: '' }],
-                })
-              }
+              onClick={() => change([...form.keys, { left: '', right: '' }])}
             >
               {t('data.stepList.addJoinKey')}
             </BoardButton>
@@ -419,19 +399,56 @@ function JoinFields({
           mono
           aria-label={t('data.stepList.bringInAria')}
           placeholder={t('data.stepList.bringInPlaceholder')}
-          value={form.bring.join(', ')}
+          value={bring.text}
           onChange={(e) =>
-            onChange({
-              ...form,
-              bring: e.target.value
-                .split(',')
-                .map((c) => c.trim())
-                .filter(Boolean),
-            })
+            onChange({ ...form, bring: bring.read(e.target.value) })
           }
         />
       </Row>
     </>
+  )
+}
+
+type Term = CalculateForm['terms'][number]
+
+function readTerm(text: string): Term {
+  const trimmed = text.trim()
+
+  return trimmed !== '' && Number.isFinite(Number(trimmed))
+    ? { number: Number(trimmed) }
+    : { column: text }
+}
+
+function TermInput({
+  term,
+  index,
+  listId,
+  onChange,
+}: {
+  term: Term
+  index: number
+  listId: string
+  onChange: (term: Term) => void
+}) {
+  const { op, column, number } = term
+
+  const { text, read } = useDraftText<Term>(
+    number === undefined ? { column: column ?? '' } : { number },
+    (value) => value.column ?? (value.number ?? '').toString(),
+    readTerm,
+  )
+
+  return (
+    <Input
+      list={listId}
+      className="col"
+      aria-label={t('data.stepList.termValue', { n: index + 1 })}
+      placeholder={t('data.stepList.termPlaceholder')}
+      value={text}
+      onChange={(e) =>
+        onChange({ ...(op ? { op } : {}), ...read(e.target.value) })
+      }
+    />
   )
 }
 
@@ -446,13 +463,12 @@ function CalculateFields({
 }) {
   const nameId = useId()
 
-  const setTerm = (index: number, patch: CalculateForm['terms'][number]) =>
-    onChange({
-      ...form,
-      terms: form.terms.map((term, i) => (i === index ? patch : term)),
-    })
+  const { rows, change } = useEditorRows(form.terms, (terms) =>
+    onChange({ ...form, terms }),
+  )
 
-  const keys = itemKeys(form.terms)
+  const setTerm = (index: number, patch: Term) =>
+    change(form.terms.map((term, i) => (i === index ? patch : term)))
 
   return (
     <>
@@ -470,8 +486,8 @@ function CalculateFields({
           aria-label={t('data.stepList.formula')}
           className="pb-expr"
         >
-          {form.terms.map((term, index) => (
-            <Fragment key={keys[index]}>
+          {rows.map(({ id, value: term }, index) => (
+            <Fragment key={id}>
               {index > 0 ? (
                 <Select
                   aria-label={t('data.stepList.termOperator', { n: index + 1 })}
@@ -491,39 +507,27 @@ function CalculateFields({
                   ))}
                 </Select>
               ) : null}
-              <Input
-                list={listId}
-                className="col"
-                aria-label={t('data.stepList.termValue', { n: index + 1 })}
-                placeholder={t('data.stepList.termPlaceholder')}
-                value={term.column ?? (term.number ?? '').toString()}
-                onChange={(e) => {
-                  const text = e.target.value.trim()
-                  const { op } = term
-                  const base = op ? { op } : {}
-
-                  if (text !== '' && Number.isFinite(Number(text)))
-                    setTerm(index, { ...base, number: Number(text) })
-                  else setTerm(index, { ...base, column: e.target.value })
-                }}
+              <TermInput
+                term={term}
+                index={index}
+                listId={listId}
+                onChange={(next) => setTerm(index, next)}
               />
               {form.terms.length > 1 ? (
                 <button
                   type="button"
                   className="op rm"
                   aria-label={t('data.stepList.removeTerm', { n: index + 1 })}
-                  onClick={() =>
-                    onChange({
-                      ...form,
-                      terms: form.terms
-                        .filter((_, i) => i !== index)
-                        .map((tm, i) =>
-                          i === 0
-                            ? { column: tm.column, number: tm.number }
-                            : tm,
-                        ),
-                    })
-                  }
+                  onClick={() => {
+                    const kept = form.terms.filter((_, i) => i !== index)
+
+                    change(
+                      kept.map((tm, i) =>
+                        i === 0 ? { column: tm.column, number: tm.number } : tm,
+                      ),
+                      kept,
+                    )
+                  }}
                 >
                   ×
                 </button>
@@ -534,12 +538,7 @@ function CalculateFields({
             type="button"
             className="add"
             disabled={form.terms.length >= MAX_TERMS}
-            onClick={() =>
-              onChange({
-                ...form,
-                terms: [...form.terms, { op: '+', column: '' }],
-              })
-            }
+            onClick={() => change([...form.terms, { op: '+', column: '' }])}
           >
             {t('data.stepList.addTerm')}
           </button>
@@ -584,6 +583,38 @@ function CalculateFields({
   )
 }
 
+const readLimit = (text: string) =>
+  text.trim() !== '' && Number.isFinite(Number(text)) ? Number(text) : undefined
+
+function LimitInput({
+  label,
+  placeholder,
+  value,
+  onChange,
+}: {
+  label: string
+  placeholder: string
+  value: number | undefined
+  onChange: (value: number | undefined) => void
+}) {
+  const { text, read } = useDraftText(
+    value,
+    (limit) => limit?.toString() ?? '',
+    readLimit,
+  )
+
+  return (
+    <BoardInput
+      className="h-7 w-[84px] text-caption"
+      inputMode="decimal"
+      aria-label={label}
+      placeholder={placeholder}
+      value={text}
+      onChange={(e) => onChange(read(e.target.value))}
+    />
+  )
+}
+
 function RangeFields({
   form,
   onChange,
@@ -593,28 +624,19 @@ function RangeFields({
   onChange: (form: NoCodeForm) => void
   listId: string
 }) {
+  const { rows, change } = useEditorRows(form.ranges, (ranges) =>
+    onChange({ ...form, ranges }),
+  )
+
   const setRange = (index: number, next: CheckRangesForm['ranges'][number]) =>
-    onChange({
-      ...form,
-      ranges: form.ranges.map((r, i) => (i === index ? next : r)),
-    })
-
-  const keys = itemKeys(form.ranges)
-
-  const limit = (text: string) =>
-    text.trim() !== '' && Number.isFinite(Number(text))
-      ? Number(text)
-      : undefined
+    change(form.ranges.map((r, i) => (i === index ? next : r)))
 
   return (
     <>
       <Row label={t('data.stepList.checkColumns')}>
         <div className="flex flex-col gap-1.5">
-          {form.ranges.map((range, index) => (
-            <div
-              key={keys[index]}
-              className="flex flex-wrap items-center gap-1.5"
-            >
+          {rows.map(({ id, value: range }, index) => (
+            <div key={id} className="flex flex-wrap items-center gap-1.5">
               <BoardInput
                 list={listId}
                 mono
@@ -625,29 +647,23 @@ function RangeFields({
                   setRange(index, { ...range, column: e.target.value })
                 }
               />
-              <BoardInput
-                className="h-7 w-[84px] text-caption"
-                inputMode="decimal"
-                aria-label={t('data.stepList.rangeMin', { n: index + 1 })}
+              <LimitInput
+                label={t('data.stepList.rangeMin', { n: index + 1 })}
                 placeholder={t('data.stepList.rangeMinPlaceholder')}
-                value={range.min ?? ''}
-                onChange={(e) => {
+                value={range.min}
+                onChange={(min) => {
                   const { min: _min, ...rest } = range
-                  const min = limit(e.target.value)
 
                   setRange(index, min === undefined ? rest : { ...rest, min })
                 }}
               />
               <span className="text-fg-muted">–</span>
-              <BoardInput
-                className="h-7 w-[84px] text-caption"
-                inputMode="decimal"
-                aria-label={t('data.stepList.rangeMax', { n: index + 1 })}
+              <LimitInput
+                label={t('data.stepList.rangeMax', { n: index + 1 })}
                 placeholder={t('data.stepList.rangeMaxPlaceholder')}
-                value={range.max ?? ''}
-                onChange={(e) => {
+                value={range.max}
+                onChange={(max) => {
                   const { max: _max, ...rest } = range
-                  const max = limit(e.target.value)
 
                   setRange(index, max === undefined ? rest : { ...rest, max })
                 }}
@@ -657,12 +673,11 @@ function RangeFields({
                 variant="quiet"
                 disabled={form.ranges.length === 1}
                 aria-label={t('data.stepList.removeRange', { n: index + 1 })}
-                onClick={() =>
-                  onChange({
-                    ...form,
-                    ranges: form.ranges.filter((_, i) => i !== index),
-                  })
-                }
+                onClick={() => {
+                  const next = form.ranges.filter((_, i) => i !== index)
+
+                  change(next, next)
+                }}
               >
                 {t('common.actions.remove')}
               </BoardButton>
@@ -674,9 +689,7 @@ function RangeFields({
               variant="quiet"
               icon="plus"
               disabled={form.ranges.length >= MAX_RANGES}
-              onClick={() =>
-                onChange({ ...form, ranges: [...form.ranges, { column: '' }] })
-              }
+              onClick={() => change([...form.ranges, { column: '' }])}
             >
               {t('data.stepList.addRange')}
             </BoardButton>

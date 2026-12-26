@@ -15,6 +15,7 @@ import { pipelineTestRouter, routeQueryClient } from '../-route-test-support'
 import { pipelineDataQueryKeys } from '#/components/pipelines/pipelines-data'
 import type { PythonRuntimeInfo } from '#/components/pipelines/pipelines-data'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
+import { PageAiWorkspaceProvider } from '#/lib/use-page-ai'
 import { dropSharedReads } from '#/lib/data-client'
 import {
   PipelineEditorProvider,
@@ -108,8 +109,11 @@ afterEach(() => {
   dropSharedReads()
 })
 
-function renderSteps() {
+function renderSteps({ ai = false } = {}) {
   const client = routeQueryClient()
+  client.setQueryData(['ai-settings', 'ws-ai'], {
+    readiness: { ready: true, mode: 'provider' },
+  })
   client.setQueryData(pipelineDataQueryKeys.versions('def-1'), [])
   client.setQueryData(pipelineDataQueryKeys.definition('def-1'), {
     name: 'Viability summary',
@@ -123,7 +127,9 @@ function renderSteps() {
   )
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <PageAiWorkspaceProvider value={ai ? 'ws-ai' : null}>
+        <RouterProvider router={router} />
+      </PageAiWorkspaceProvider>
     </QueryClientProvider>,
   )
 }
@@ -208,5 +214,24 @@ describe('Standard editor', () => {
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /^Step 1/ })).toBeNull(),
     )
+  })
+  it('puts the describe box away once a step is added by hand', async () => {
+    renderSteps({ ai: true })
+    const box = { name: 'Describe the pipeline' }
+    await screen.findByRole('textbox', box)
+    addStep('Filter rows')
+    await waitFor(() => expect(screen.queryByRole('textbox', box)).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Describe a change' }))
+    expect(await screen.findByRole('textbox', box)).toBeTruthy()
+  })
+
+  it('keeps the describe box open for someone writing in it', async () => {
+    renderSteps({ ai: true })
+    const box = { name: 'Describe the pipeline' }
+    fireEvent.focus(await screen.findByRole('textbox', box))
+    addStep('Filter rows')
+    await screen.findByRole('button', { name: /^Step 1/ })
+    expect(screen.getByRole('textbox', box)).toBeTruthy()
   })
 })

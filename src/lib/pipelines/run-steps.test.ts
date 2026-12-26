@@ -75,6 +75,36 @@ describe('runNumbers', () => {
 })
 
 describe('runSteps with steps of every kind', () => {
+  it('does not call an action done while a later step still waits', () => {
+    const steps = runSteps(
+      {
+        steps: [
+          { name: 'match', kind: 'sql' as const, statement: 'select 1' },
+          {
+            name: 'flag',
+            kind: 'action' as const,
+            action: { operation: 'flag_dataset_value', arguments: {} },
+          },
+          {
+            name: 'check',
+            kind: 'ask' as const,
+            ask: { fields: [], askedUserIds: [] },
+          },
+        ],
+      },
+      { status: 'waiting' },
+      [],
+      { step_id: 'check' },
+    )
+
+    expect(steps.map((s) => s.state)).toEqual([
+      'done',
+      'not_started',
+      'waiting',
+    ])
+    expect(steps[1].note).toBe('ELN action · Runs at the end')
+  })
+
   it('names each step by its kind', () => {
     const steps = runSteps(
       {

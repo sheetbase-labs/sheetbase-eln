@@ -7,6 +7,8 @@ import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
 import { Muted } from '#/components/ui/layout'
 import { PreviewTable } from '#/components/pipelines/preview-table'
+import type { PipelineConfig } from '#/lib/pipelines/config'
+import { actionsTaken } from '#/components/pipelines/actions-taken'
 import { readResultPreview } from '#/lib/pipelines/result-preview'
 import type {
   PipelineRunOutputWire,
@@ -19,14 +21,18 @@ export function RunResult({
   pipelineId,
   outputs,
   datasetNames,
+  config,
 }: {
   run: Pick<PipelineRunWire, 'result'>
+  /** The version that ran, to name the actions the run took. */
+  config: Partial<PipelineConfig>
   pipelineId: string
   outputs: PipelineRunOutputWire[]
 
   datasetNames: Record<string, string>
 }) {
   const preview = readResultPreview(run.result)
+  const actions = actionsTaken(run.result, config.steps ?? [])
 
   const rowCount =
     preview?.rowCount ??
@@ -40,6 +46,14 @@ export function RunResult({
       <SectionHeading level="small">
         {t('data.runResult.ariaResult')}
       </SectionHeading>
+
+      {actions.length ? (
+        <Notice tone="info" icon="check" title={t('data.runResult.actionsRan')}>
+          {actions
+            .map((taken) => t('data.runResult.actionCount', taken))
+            .join(' · ')}
+        </Notice>
+      ) : null}
 
       {outputs.length ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -84,7 +98,7 @@ export function RunResult({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : actions.length ? null : (
         <Notice
           tone="warn"
           title={t('data.runResult.nothingSaved')}

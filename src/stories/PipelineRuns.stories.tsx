@@ -248,6 +248,7 @@ export const Result: Story = {
   render: () => (
     <RunResult
       run={run}
+      config={{}}
       pipelineId="pl-1"
       outputs={[output]}
       datasetNames={{ 'ds-1': 'Normalised plate reads' }}
@@ -257,7 +258,13 @@ export const Result: Story = {
 
 export const ResultNotKept: Story = {
   render: () => (
-    <RunResult run={run} pipelineId="pl-1" outputs={[]} datasetNames={{}} />
+    <RunResult
+      run={run}
+      config={{}}
+      pipelineId="pl-1"
+      outputs={[]}
+      datasetNames={{}}
+    />
   ),
 }
 

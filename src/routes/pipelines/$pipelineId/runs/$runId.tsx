@@ -618,6 +618,7 @@ function RunBody({ record }: { record: LoadedRunRecord }) {
         {r.status === 'succeeded' ? (
           <RunResult
             run={r}
+            config={version?.configuration ?? {}}
             pipelineId={pipelineId}
             outputs={outputs.data ?? []}
             datasetNames={datasetNames.data ?? {}}

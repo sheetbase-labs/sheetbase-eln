@@ -49,10 +49,11 @@ const KIND_LABEL: Record<PipelineStepKind, string> = {
 
 function declared(
   config: Partial<PipelineConfig>,
-): Array<{ name: string; kind: string }> {
+): Array<{ name: string; kind: string; atEnd: boolean }> {
   return (config.steps ?? []).map((step) => ({
     name: step.name,
     kind: KIND_LABEL[step.kind],
+    atEnd: step.kind === 'action' || step.kind === 'notify',
   }))
 }
 
@@ -96,13 +97,23 @@ export function runSteps(
   }
 
   return steps.map((step, position) => {
-    const stepState: RunStepState =
-      position < reached ? 'done' : position === reached ? state : 'not_started'
+    // Actions and notices wait for every other step, wherever they stand.
+    const held = step.atEnd && position < reached && reached < steps.length
+
+    const stepState: RunStepState = held
+      ? 'not_started'
+      : position < reached
+        ? 'done'
+        : position === reached
+          ? state
+          : 'not_started'
 
     const tail =
       stepState === 'waiting' && job
         ? t('features.pipelineRemote.kinds.waitingJob')
-        : NOTE[stepState]
+        : held && run.status === 'waiting'
+          ? t('data.runSteps.atEnd')
+          : NOTE[stepState]
 
     return {
       index: position + 1,

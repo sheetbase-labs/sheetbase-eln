@@ -1,0 +1,403 @@
+import { expect, test } from 'playwright/test'
+import type { Browser, Page } from 'playwright/test'
+
+import {
+  open,
+  pickRecord,
+  signIn,
+  uniqueName,
+  waitForHydration,
+  withAdminDb,
+} from './helpers'
+import { signInAsDesignUser } from '../../visual/sign-in'
+
+// Whole pipelines in the real app: made, tried, published, run, and the rows
+// they were made for landing in a dataset. The fields are typed one key at a
+// time, as a person does: `fill` hid a field that kept only its first letter.
+
+test.setTimeout(180_000)
+test.use({ viewport: { width: 1440, height: 1000 } })
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page)
+})
+
+const AMBR = 'DS-0298'
+const OTHER_OWNER = '00000000-0000-4000-8000-000000000001'
+
+async function newPipeline(page: Page, name: string): Promise<string> {
+  await open(page, '/pipelines')
+  await page.getByRole('button', { name: 'New pipeline' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog
+    .getByLabel(/^short name for the api/i)
+    .fill(`run_${Date.now().toString(36)}`)
+  await dialog.getByLabel(/^name/i).fill(name)
+  await dialog.getByRole('button', { name: 'Create pipeline' }).click()
+  await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}(\/steps)?$/)
+
+  return new URL(page.url()).pathname.split('/')[2] ?? ''
+}
+
+async function typeInto(page: Page, label: string, text: string) {
+  const field = page.getByLabel(label, { exact: true })
+  await field.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type(text, { delay: 15 })
+  await expect(field).toHaveValue(text)
+}
+
+/** Code editors are not input boxes: typed the same way, read as text. */
+async function typeCode(page: Page, label: string, code: string) {
+  const editor = page.getByLabel(label, { exact: true })
+  await editor.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText(code)
+  await expect(editor).toContainText(code.split('\n')[0]!)
+}
+
+async function addStep(page: Page, kind: RegExp) {
+  await page.getByRole('button', { name: 'Add step' }).click()
+  await page.getByRole('menuitem', { name: kind }).click()
+}
+
+const snapshotOf = (displayId: string) =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{ version: string; dataset: string }>(
+      `select v.id as version, d.id as dataset
+         from api.datasets d join api.dataset_versions v on v.dataset_id = d.id
+        where d.display_id = $1 order by v.created_at desc limit 1`,
+      [displayId],
+    )
+
+    return rows[0]!
+  })
+
+/** The numbers in one column of one snapshot, smallest first. */
+const numbersIn = (version: string, key: string) =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{ value: string }>(
+      `select distinct on (v.row_id) v.row_id, v.numeric_value as value
+         from api.dataset_version_values v
+         join api.dataset_versions dv on dv.id = v.dataset_version_id
+         join api.dataset_schema_version_fields f
+           on f.field_id = v.field_id and f.schema_version_id = dv.schema_version_id
+        where v.dataset_version_id = $1 and f.key = $2`,
+      [version, key],
+    )
+
+    return rows.map((row) => Number(row.value)).sort((a, b) => a - b)
+  })
+
+const datasetOf = (version: string) =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string; name: string }>(
+      `select d.id, d.name from api.datasets d
+         join api.dataset_versions v on v.dataset_id = d.id where v.id = $1`,
+      [version],
+    )
+
+    return rows[0]!
+  })
+
+const datasetNamed = (name: string) =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string; display_id: string }>(
+      'select id, display_id from api.datasets where name = $1',
+      [name],
+    )
+
+    return rows[0]!
+  })
+
+/** The titres a person would now see flagged, smallest first. */
+const flagsOn = (dataset: string) =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{ value: string }>(
+      `select distinct on (f.id) f.id, v.numeric_value as value
+         from api.dataset_value_flags f
+         join api.dataset_version_values v
+           on v.row_id = f.row_id and v.field_id = f.field_id
+        where f.dataset_id = $1 and f.cleared_at is null`,
+      [dataset],
+    )
+
+    return rows.map((row) => Number(row.value)).sort((a, b) => a - b)
+  })
+
+const runsOf = (pipeline: string) =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{
+      id: string
+      status: string
+      error_message: string | null
+      result: { outputDatasetVersionId?: string; rowCount?: number }
+    }>(
+      `select r.id, r.status, r.error_message, r.result
+         from api.pipeline_runs r
+         join api.pipeline_definition_versions v on v.id = r.definition_version_id
+        where v.definition_id = $1 order by r.started_at desc`,
+      [pipeline],
+    )
+
+    return rows
+  })
+
+const lifecycleOf = (pipeline: string) =>
+  withAdminDb(async (db) => {
+    const { rows } = await db.query<{ lifecycle: string }>(
+      `select lifecycle from api.pipeline_definition_versions
+        where definition_id = $1 order by version`,
+      [pipeline],
+    )
+
+    return rows.map((row) => row.lifecycle)
+  })
+
+/** Someone else has to approve what a person asked for. */
+async function approve(browser: Browser, pipeline: string) {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+
+  await signInAsDesignUser(page, OTHER_OWNER)
+  await page.goto(`/pipelines/${pipeline}/activity`)
+  await page.getByRole('button', { name: 'Approve and publish…' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Approve and publish/ })
+    .click()
+  await expect.poll(() => lifecycleOf(pipeline)).toEqual(['published'])
+  await context.close()
+}
+
+test('RUN-01 a no-code pipeline is made, tried, published and run, and its rows land in a dataset', async ({
+  page,
+  browser,
+}) => {
+  const name = uniqueName('High cell density')
+  const kept = uniqueName('Readings kept')
+  const ambr = await snapshotOf(AMBR)
+  const expected = (await numbersIn(ambr.version, 'vcd')).filter(
+    (value) => value >= 18.5 && value < 19.5,
+  )
+  expect(expected.length).toBeGreaterThan(0)
+
+  const id = await newPipeline(page, name)
+
+  await page.getByRole('button', { name: 'Inputs' }).click()
+  await page.getByRole('button', { name: 'Add input' }).click()
+  await typeInto(page, 'Input 1 name', 'readings')
+
+  await addStep(page, /^Filter/)
+  await typeInto(page, 'Name of step 1', 'high_density')
+  await typeInto(page, 'Column of condition 1', 'vcd')
+  await page.getByLabel('Operator of condition 1').selectOption('gte')
+  await typeInto(page, 'Value of condition 1', '18.5')
+
+  // A second step compares numbers it reads from the first.
+  await addStep(page, /^SQL/)
+  await typeCode(
+    page,
+    'SQL of step 2',
+    'select * from previous where vcd < 19.5 and day > 2',
+  )
+
+  await page.getByRole('button', { name: 'Output', exact: true }).click()
+  await page.getByLabel('Output mode').selectOption('Save to a new dataset')
+  await typeInto(page, 'Dataset name', kept)
+  await pickRecord(
+    page,
+    page.getByLabel('Dataset schema version'),
+    /Ambr 250 daily reading/,
+  )
+
+  // Try it: the rows show, and nothing is saved.
+  await page.getByRole('button', { name: 'Try the draft' }).click()
+  const dialog = page.getByRole('dialog')
+  await pickRecord(page, dialog.getByLabel('Dataset version for readings'), {
+    id: ambr.version,
+  })
+  await dialog.getByRole('button', { name: 'Try draft' }).click()
+  await expect(
+    page.getByText(new RegExp(`${expected.length} rows`)).first(),
+  ).toBeVisible({ timeout: 30_000 })
+  expect(await runsOf(id)).toEqual([])
+
+  await page.getByRole('button', { name: 'Publish v1…' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('textbox')
+    .fill('Tried on AMB-25-118')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Ask for approval' })
+    .click()
+  await expect(
+    page.getByRole('button', { name: 'Waiting for approval' }),
+  ).toBeVisible()
+  expect(await lifecycleOf(id)).toEqual(['draft'])
+
+  await approve(browser, id)
+  await page.goto(`/pipelines/${id}/steps`)
+
+  // Run it for real, from the menu beside the pipeline's name.
+  await page.getByRole('button', { name: /^More for pipeline/ }).click()
+  await page.getByRole('menuitem', { name: 'Run now' }).click()
+  const run = page.getByRole('dialog')
+  await pickRecord(page, run.getByLabel('Dataset version for readings'), {
+    id: ambr.version,
+  })
+  await run.getByRole('button', { name: 'Run', exact: true }).click()
+  await expect
+    .poll(async () => (await runsOf(id)).map((row) => row.status), {
+      timeout: 30_000,
+    })
+    .toEqual(['succeeded'])
+
+  // The rows are real data now: a dataset holding exactly what was kept.
+  const [done] = await runsOf(id)
+  const output = done!.result.outputDatasetVersionId!
+  expect(await numbersIn(output, 'vcd')).toEqual(expected)
+  const dataset = await datasetOf(output)
+  expect(dataset.name).toBe(kept)
+  await open(page, `/datasets/${dataset.id}`)
+  await expect(
+    page.getByText(`${expected.length} of ${expected.length}`),
+  ).toBeVisible()
+})
+
+const TITRE_HEADER = 'Sample label,Plate,Well,Dilution,Capsid titre'
+
+/** Brings in a plate reader file, as a new dataset or a further snapshot. */
+async function importTitres(
+  page: Page,
+  into: { newDataset: string } | { dataset: string },
+  titres: readonly number[],
+) {
+  if ('dataset' in into) await open(page, `/import?dataset=${into.dataset}`)
+  else {
+    await open(page, '/import')
+    await expect(async () => {
+      await page
+        .getByRole('radio', { name: /^Start a new dataset like/ })
+        .check()
+      await expect(
+        page.getByLabel('Dataset structure for the new dataset'),
+      ).toBeVisible({ timeout: 3000 })
+    }).toPass()
+    await pickRecord(
+      page,
+      page.getByLabel('Dataset structure for the new dataset'),
+      /^ELISA and turbidity/,
+    )
+    await page.getByLabel('New dataset name').fill(into.newDataset)
+  }
+  const rows = titres.map(
+    (titre, n) => `SMP-${9101 + n},P1,A${n + 1},100,${titre}`,
+  )
+  await page.getByLabel('Laboratory file').setInputFiles({
+    name: `titres-${Date.now()}.csv`,
+    mimeType: 'text/csv',
+    buffer: Buffer.from([TITRE_HEADER, ...rows, ''].join('\n')),
+  })
+  await expect(page).toHaveURL(/\/import\/[0-9a-f-]{36}/)
+  await waitForHydration(page)
+  await page.getByLabel('Source unit for Capsid titre').fill('×10¹¹ cp/mL')
+  await page
+    .getByRole('button', { name: `Import ${titres.length} rows` })
+    .click()
+  await expect(
+    page
+      .getByText(`Imported ${titres.length} rows`)
+      .or(page.getByText(/This import is committed/)),
+  ).toBeVisible({ timeout: 60_000 })
+}
+
+test('RUN-02 a Simple recipe starts when a file is imported, flags what it should and waits for the answer', async ({
+  page,
+  browser,
+}) => {
+  const titres = uniqueName('Capsid titres')
+  await importTitres(page, { newDataset: titres }, [5.2, 4.8])
+  const dataset = await datasetNamed(titres)
+
+  await open(page, '/pipelines')
+  await page.getByRole('button', { name: 'New pipeline' }).click()
+  const made = page.getByRole('dialog')
+  await made
+    .getByLabel('Start from')
+    .selectOption('When an import arrives, check ranges')
+  const name = uniqueName('Check titres')
+  await made.getByLabel(/^name/i).fill(name)
+  await made.getByRole('button', { name: 'Create pipeline' }).click()
+  await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}\/steps/)
+  const id = new URL(page.url()).pathname.split('/')[2] ?? ''
+
+  const recipe = page.getByRole('group', { name: 'The recipe' })
+  await recipe
+    .getByRole('combobox', { name: 'a new snapshot of' })
+    .selectOption(dataset.id)
+  await recipe
+    .getByRole('combobox', { name: 'a column' })
+    .first()
+    .selectOption('Capsid titre')
+  const limit = recipe.getByRole('spinbutton', { name: 'Value' })
+  await limit.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('5.05', { delay: 15 })
+  await expect(limit).toHaveValue('5.05')
+  await recipe
+    .getByRole('combobox', { name: 'a column' })
+    .last()
+    .selectOption('Capsid titre')
+  await recipe
+    .getByRole('combobox', { name: 'someone' })
+    .selectOption('Gareth P.')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText('Draft saved')).toBeVisible()
+  await page.getByRole('button', { name: 'Start this way' }).click()
+  await expect(page.getByText(/^Starts when a new snapshot of/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Publish v1…' }).click()
+  await page.getByRole('dialog').getByRole('textbox').fill('Check every plate')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Ask for approval' })
+    .click()
+  await expect(
+    page.getByRole('button', { name: 'Waiting for approval' }),
+  ).toBeVisible()
+  await approve(browser, id)
+
+  // Importing the next plate is all it takes to start it.
+  await importTitres(page, { dataset: dataset.id }, [5.1, 5, 4.9])
+  await expect
+    .poll(async () => (await runsOf(id)).map((row) => row.status), {
+      timeout: 90_000,
+    })
+    .toEqual(['waiting'])
+
+  // It is in the inbox of the person asked, with the rows it is about.
+  await open(page, '/inbox?type=runs')
+  await page.getByText(name).first().click()
+  const asked = page.getByRole('table', { name: 'What the step proposes' })
+  await expect(asked.getByText('5.1', { exact: true })).toBeVisible()
+  await expect(asked.getByText('4.9', { exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('columnheader', { name: 'capsid titre' }),
+  ).toBeVisible()
+  await expect(page.getByText('ELN action · Runs at the end')).toBeVisible()
+  expect(await flagsOn(dataset.id)).toEqual([])
+  await page.getByLabel('Confirm these rows').check()
+  await page.getByLabel(/^Reason/).fill('Seen on the plate')
+  await page.getByRole('button', { name: 'Confirm and continue' }).click()
+  await expect
+    .poll(async () => (await runsOf(id)).map((row) => row.status))
+    .toEqual(['succeeded'])
+  await expect(page.getByText('Flag a value: 2')).toBeVisible()
+  expect(await flagsOn(dataset.id)).toEqual([5.1, 5.2])
+
+  // The start itself is on record, beside the run it made.
+  await open(page, `/pipelines/${id}/starts`)
+  await expect(page.getByText('Started when this arrived.')).toBeVisible()
+})

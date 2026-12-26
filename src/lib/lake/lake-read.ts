@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type * as arrowTypes from 'apache-arrow'
 
+import { loadParquet } from './lake-parquet'
 import type { LakeColumn, LakeType } from './lake-parquet'
 
 export type LakeValue = string | number | boolean | null
@@ -69,7 +70,7 @@ export async function readLakeParquet(
 ): Promise<Array<Record<string, LakeValue>>> {
   const [arrow, parquet] = await Promise.all([
     import('apache-arrow'),
-    import('parquet-wasm/node'),
+    loadParquet(),
   ])
 
   const table: arrowTypes.Table = arrow.tableFromIPC(

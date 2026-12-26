@@ -22,7 +22,7 @@ import {
 } from '#/components/ui/phone-tabs'
 import { usePhone } from '#/lib/use-phone'
 import { Skeleton } from '#/components/ui/skeleton'
-import { SEARCH_SETTLE_MS, useSettledValue } from '#/lib/settled-value'
+import { useListSearch } from '#/lib/use-list-search'
 import { cn } from '#/lib/utils'
 import { Toolbar, ToolbarDivider, ToolbarSpacer } from '#/components/ui/toolbar'
 import {
@@ -512,11 +512,7 @@ export function ListToolbar<T extends RowData>({
   const onToggleField = views?.onToggleField
   const trailing = Boolean((fields?.length && onToggleField) || filter || right)
 
-  const { value: query, setValue: search } = useSettledValue(
-    q ?? '',
-    SEARCH_SETTLE_MS,
-    onSearch,
-  )
+  const { value: query, setValue: search } = useListSearch(q ?? '', onSearch)
 
   const { setAnchor, slot } = useToolbarSlot()
   const phone = usePhone()

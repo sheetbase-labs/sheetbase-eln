@@ -163,6 +163,22 @@ test('ANA-11 a saved statistic opens loaded, under its own name and address', as
   await expect(page).toHaveURL(new RegExp(`/analysis/${id}$`))
 })
 
+test('ANA-14 a row clicked straight after typing in the search opens', async ({
+  page,
+}) => {
+  await open(page, '/analysis')
+  await waitForHydration(page)
+  const row = page.getByRole('link', { name: /^AN-\d+$/ }).first()
+  await expect(row).toBeVisible()
+
+  // Every ID matches, so the row stays in place while the search settles.
+  await page.getByRole('searchbox', { name: 'Search analyses' }).fill('AN-')
+  await row.click()
+
+  await expect(page.getByRole('searchbox')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/analysis\/[0-9a-f-]{36}$/)
+})
+
 test('ANA-12 chart settings appear in the chart builder, not while analysing', async ({
   page,
 }) => {

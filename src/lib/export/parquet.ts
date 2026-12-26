@@ -1,5 +1,6 @@
 import type * as arrowTypes from 'apache-arrow'
 
+import { loadParquet } from '../lake/lake-parquet'
 import type { ExportCellValue, ExportField, ExportRow } from './delimited'
 
 export const PARQUET_MAX_ROWS = 200_000
@@ -18,7 +19,7 @@ export async function parquetDocument(
 
   const [arrow, parquet] = await Promise.all([
     import('apache-arrow'),
-    import('parquet-wasm/node'),
+    loadParquet(),
   ])
 
   const columns: Record<string, arrowTypes.Vector> = {}

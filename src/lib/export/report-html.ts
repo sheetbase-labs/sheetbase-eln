@@ -22,6 +22,7 @@ th,td{padding:.4rem .6rem;text-align:left;border-bottom:1px solid #e3e5e8;vertic
 th{background:#f5f6f7;font-weight:600}
 .n{text-align:right;font-variant-numeric:tabular-nums}
 svg{display:block;width:100%;height:auto;margin:.75rem 0}
+img{display:block;max-width:100%;height:auto;margin:.75rem 0}
 @media print{body{margin:0;max-width:none}table,svg{break-inside:avoid}h2,h3{break-after:avoid}}
 `
 
@@ -54,7 +55,9 @@ async function partHtml(part: ReportPart): Promise<string> {
     case 'text':
       return `<p>${runs(part.runs)}</p>`
     case 'heading':
-      return `<h3>${runs(part.runs)}</h3>`
+      return part.top
+        ? `<h2>${runs(part.runs)}</h2>`
+        : `<h3>${runs(part.runs)}</h3>`
     case 'item':
       return `<div class="item" style="margin-left:${part.depth * 1.5}rem"><span class="quiet">${escape(part.marker)}</span><span>${runs(part.runs)}</span></div>`
     case 'quote':
@@ -67,6 +70,8 @@ async function partHtml(part: ReportPart): Promise<string> {
       return `<p class="quiet small">${part.label ? `<strong>${escape(part.label)}</strong> ` : ''}${escape(part.text)}</p>`
     case 'figure':
       return figureSvg(part.figure)
+    case 'picture':
+      return `<img alt="${escape(part.name)}" width="${part.picture.width}" src="data:image/png;base64,${Buffer.from(part.picture.png).toString('base64')}"/>`
     case 'table': {
       const cell = (tag: string) => (value: string, column: number) =>
         `<${tag}${part.numeric[column] ? ' class="n"' : ''}>${escape(value)}</${tag}>`
@@ -82,10 +87,10 @@ export async function renderReportHtml(
   doc: ReportDocument,
 ): Promise<Uint8Array> {
   const sections = await Promise.all(
-    doc.sections.map(async (section, index) => {
+    doc.sections.map(async (section) => {
       const parts = await Promise.all(section.parts.map(partHtml))
 
-      return `<section><h2>${index + 1}. ${escape(section.title)}</h2>\n${parts.join('\n')}</section>`
+      return `<section>${section.title ? `<h2>${escape(section.title)}</h2>\n` : ''}${parts.join('\n')}</section>`
     }),
   )
 

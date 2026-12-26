@@ -30,19 +30,29 @@ export interface ReportTable {
   numeric: boolean[]
 }
 
+/** A picture file, redrawn as PNG so every kind of report can hold it. */
+export interface ReportPicture {
+  png: Uint8Array
+  width: number
+  height: number
+}
+
 export type ReportPart =
   | { kind: 'text'; runs: ReportRun[] }
-  | { kind: 'heading'; runs: ReportRun[] }
+  /** `top` for one that starts a section, as a section's title does. */
+  | { kind: 'heading'; runs: ReportRun[]; top?: boolean }
   | { kind: 'item'; runs: ReportRun[]; marker: string; depth: number }
   | { kind: 'quote'; runs: ReportRun[] }
   | { kind: 'code'; text: string }
   | { kind: 'note'; text: string }
   | { kind: 'caption'; label: string; text: string }
   | { kind: 'figure'; figure: PdfFigure }
+  | { kind: 'picture'; picture: ReportPicture; name: string }
   | ReportTable
 
 interface ProseNode {
   type?: string
+  attrs?: { level?: number }
   text?: string
   marks?: Array<{ type?: string }>
   content?: ProseNode[]
@@ -51,6 +61,10 @@ interface ProseNode {
 const proseNode: z.ZodType<ProseNode> = z.lazy(() =>
   z.object({
     type: z.string().optional(),
+    attrs: z
+      .looseObject({ level: z.number().optional().catch(undefined) })
+      .optional()
+      .catch(undefined),
     text: z.string().optional(),
     marks: z
       .array(z.object({ type: z.string().optional() }).loose())
@@ -114,7 +128,8 @@ function listParts(list: ProseNode, depth: number): ReportPart[] {
   )
 }
 
-export function richTextParts<Doc>(doc: Doc): ReportPart[] {
+/** Headings sit below a section's title unless they start sections themselves. */
+export function richTextParts<Doc>(doc: Doc, sections = false): ReportPart[] {
   const parsed = proseNode.safeParse(doc)
 
   if (!parsed.success) return []
@@ -130,17 +145,14 @@ export function richTextParts<Doc>(doc: Doc): ReportPart[] {
     if (node.type === 'codeBlock')
       return [{ kind: 'code', text: runs.map((run) => run.text).join('') }]
 
-    return [
-      {
-        kind:
-          node.type === 'heading'
-            ? 'heading'
-            : node.type === 'blockquote'
-              ? 'quote'
-              : 'text',
-        runs,
-      },
-    ]
+    if (node.type === 'heading')
+      return [
+        sections && (node.attrs?.level ?? 2) <= 2
+          ? { kind: 'heading', runs, top: true }
+          : { kind: 'heading', runs },
+      ]
+
+    return [{ kind: node.type === 'blockquote' ? 'quote' : 'text', runs }]
   })
 }
 
@@ -215,6 +227,7 @@ export function comparisonTable<Value>(value: Value): ReportTable {
 }
 
 interface BlockEvidence {
+  picture?: ReportPicture
   sheet?: unknown
   analysisResult?: unknown
   figure?: PdfFigure
@@ -407,6 +420,56 @@ function chartParts(payload: Payload, evidence: BlockEvidence): ReportPart[] {
       ]
 }
 
+function calloutParts(payload: Payload): ReportPart[] {
+  const text = words.parse(payload.text)
+
+  return text ? [{ kind: 'quote', runs: [{ text }] }] : []
+}
+
+function linkedRecordParts(payload: Payload): ReportPart[] {
+  const text = [
+    words.parse(payload.targetIdentifier),
+    words.parse(payload.label),
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return text ? [{ kind: 'text', runs: [{ text }] }] : []
+}
+
+function fileParts(payload: Payload, evidence: BlockEvidence): ReportPart[] {
+  const name = words.parse(payload.displayName) || words.parse(payload.fileName)
+  const caption = words.parse(payload.caption)
+
+  if (evidence.picture)
+    return [
+      { kind: 'picture', picture: evidence.picture, name: caption || name },
+      ...(caption ? [{ kind: 'note' as const, text: caption }] : []),
+    ]
+
+  return name || caption
+    ? [{ kind: 'note', text: [name, caption].filter(Boolean).join('. ') }]
+    : []
+}
+
+/** What a block written in the report prints as: only what is on the page. */
+export function writtenParts(
+  block: { type: string; payload: Payload },
+  evidence: BlockEvidence = {},
+): ReportPart[] {
+  switch (block.type) {
+    case 'rich_text':
+      return richTextParts(block.payload.doc, true)
+    case 'conclusion':
+      return [
+        { kind: 'heading', runs: [{ text: 'Conclusion' }] },
+        ...conclusionParts(block.payload),
+      ]
+    default:
+      return blockParts(block, evidence)
+  }
+}
+
 /** What one piece of evidence prints as, whichever file it goes into. */
 export function blockParts(
   block: { type: string; payload: Payload },
@@ -431,6 +494,12 @@ export function blockParts(
       return tableParts(payload)
     case 'checklist':
       return checklistParts(payload)
+    case 'callout':
+      return calloutParts(payload)
+    case 'linked_record':
+      return linkedRecordParts(payload)
+    case 'file':
+      return fileParts(payload, evidence)
     case 'chart':
     case 'analysis':
       return chartParts(payload, evidence)

@@ -1,5 +1,5 @@
 import { PDFDocument, rgb } from 'pdf-lib'
-import type { PDFPage } from 'pdf-lib'
+import type { PDFImage, PDFPage } from 'pdf-lib'
 
 import { safeText } from '#/lib/client-portal-pdf'
 import { drawFigure, figureHeight } from './figure-draw'
@@ -8,7 +8,12 @@ import type { PdfFonts } from './pdf-text'
 import { reportFooter } from './report-document'
 import type { ReportDocument, ReportDocumentSection } from './report-document'
 import { columnShares } from './report-parts'
-import type { ReportPart, ReportRun, ReportTable } from './report-parts'
+import type {
+  ReportPart,
+  ReportPicture,
+  ReportRun,
+  ReportTable,
+} from './report-parts'
 
 const PAGE_W = 595.28
 const PAGE_H = 841.89
@@ -33,6 +38,7 @@ interface TextOptions {
 class Pages {
   page: PDFPage
   y = PAGE_H - MARGIN
+  readonly pictures = new Map<ReportPicture, PDFImage>()
 
   constructor(
     readonly pdf: PDFDocument,
@@ -152,11 +158,54 @@ class Pages {
     this.y -= 6
   }
 
+  /** A heading that starts a section, kept with what follows it. */
+  title(runs: ReportRun[], room = 84): void {
+    this.y -= 14
+    this.ensure(room)
+    this.text(runs, { size: 14, bold: true, after: 4 })
+  }
+
+  async embedPictures(parts: readonly ReportPart[]): Promise<void> {
+    await Promise.all(
+      parts.map(async (part) => {
+        if (part.kind !== 'picture') return
+        this.pictures.set(
+          part.picture,
+          await this.pdf.embedPng(part.picture.png),
+        )
+      }),
+    )
+  }
+
+  picture(picture: ReportPicture): void {
+    const image = this.pictures.get(picture)
+
+    if (!image) return
+    const { width, height } = picture
+
+    // A picture of 96 dots to the inch, no wider or taller than the page.
+    const scale = Math.min(
+      0.75,
+      WIDTH / width,
+      (PAGE_H - MARGIN - FLOOR - 24) / height,
+    )
+
+    this.ensure(height * scale + 6)
+    this.page.drawImage(image, {
+      x: MARGIN,
+      y: this.y - height * scale,
+      width: width * scale,
+      height: height * scale,
+    })
+    this.y -= height * scale + 6
+  }
+
   part(part: ReportPart): void {
     switch (part.kind) {
       case 'text':
         return this.text(part.runs)
       case 'heading':
+        if (part.top) return this.title(part.runs)
         this.ensure(48)
         this.y -= 4
 
@@ -211,27 +260,27 @@ class Pages {
         return
       }
 
+      case 'picture':
+        return this.picture(part.picture)
       case 'table':
         return this.table(part)
     }
   }
 }
 
-function drawSections(
+async function drawSections(
   pages: Pages,
   sections: readonly ReportDocumentSection[],
-): void {
-  sections.forEach((section, index) => {
-    pages.y -= 14
-    pages.ensure(section.parts[0]?.kind === 'figure' ? 240 : 84)
-    pages.text([{ text: `${index + 1}. ${section.title}` }], {
-      size: 14,
-      bold: true,
-      after: 4,
-    })
+): Promise<void> {
+  await pages.embedPictures(sections.flatMap(({ parts }) => parts))
 
-    for (const part of section.parts) pages.part(part)
-  })
+  for (const { title, parts } of sections) {
+    if (title)
+      pages.title([{ text: title }], parts[0]?.kind === 'figure' ? 240 : 84)
+    else pages.y -= 4
+
+    for (const part of parts) pages.part(part)
+  }
 }
 
 /** Adds a report's sections to a document that has its own first page. */
@@ -239,7 +288,7 @@ export async function appendReportSections(
   pdf: PDFDocument,
   sections: readonly ReportDocumentSection[],
 ): Promise<void> {
-  drawSections(new Pages(pdf, await embedPdfFonts(pdf)), sections)
+  await drawSections(new Pages(pdf, await embedPdfFonts(pdf)), sections)
 }
 
 export async function renderReportPdf(
@@ -267,7 +316,7 @@ export async function renderReportPdf(
   pages.line()
   pages.y -= 4
 
-  drawSections(pages, doc.sections)
+  await drawSections(pages, doc.sections)
 
   const footer = safeText(reportFooter(doc))
   const all = pdf.getPages()

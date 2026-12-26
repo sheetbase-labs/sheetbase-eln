@@ -3,12 +3,14 @@ import { z } from 'zod'
 import { postgrestSelect } from '#/lib/request-auth'
 import { buildRecordFigures } from './record-figures'
 import {
+  fileBlocks,
   missingSheets,
   reportDocument,
   reportInputs,
   sheetKey,
 } from './report-document'
 import type { ReportDocument, ReportInputs } from './report-document'
+import { loadReportPictures } from './report-pictures.server'
 
 const sheetRows = z.array(
   z.object({
@@ -70,7 +72,7 @@ export async function loadReportDocument(
 ): Promise<ReportDocument> {
   const inputs = reportInputs(generation.generation_inputs)
 
-  const [sheets, figures] = await Promise.all([
+  const [sheets, figures, pictures] = await Promise.all([
     loadMissingSheets(inputs, token),
     buildRecordFigures(
       inputs.sections.flatMap((section) =>
@@ -78,6 +80,7 @@ export async function loadReportDocument(
       ),
       token,
     ),
+    loadReportPictures(fileBlocks(inputs), token),
   ])
 
   return reportDocument(
@@ -86,6 +89,6 @@ export async function loadReportDocument(
       checksum: generation.output_checksum,
       generatedAt: generation.generated_at,
     },
-    { sheets, figures },
+    { sheets, figures, pictures },
   )
 }

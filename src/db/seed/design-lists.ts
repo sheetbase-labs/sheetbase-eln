@@ -60,7 +60,7 @@ const EXPERIMENTS: ExperimentRow[] = [
     owner: 'gareth',
     project: 'ambr',
     protocol: ['PRT-014', 2],
-    started: '2026-09-19T09:00:00+01:00',
+    started: '2026-09-04T09:00:00+01:00',
     updated: '2026-09-24T15:30:00+01:00',
   },
   {

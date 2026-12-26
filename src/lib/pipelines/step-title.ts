@@ -1,5 +1,5 @@
 import { t } from '#/copy'
-import { PIPELINE_STEP_KINDS } from './config'
+import { PIPELINE_STEP_KINDS } from './step-kind-names'
 
 /** `step_yield_per_run` as a person would write it. */
 export function humaniseStepName(name: string): string {

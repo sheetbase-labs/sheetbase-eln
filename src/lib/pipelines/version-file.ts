@@ -11,7 +11,8 @@ import type { Node } from 'yaml'
 import { z } from 'zod'
 
 import { t } from '#/copy'
-import { PIPELINE_STEP_KINDS, validatePipelineConfig } from './config'
+import { validatePipelineConfig } from './config'
+import { PIPELINE_STEP_KINDS } from './step-kind-names'
 import type {
   PipelineConfig,
   PipelineParameter,

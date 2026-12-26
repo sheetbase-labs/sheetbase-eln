@@ -1,4 +1,4 @@
-import { PIPELINE_STEP_KINDS } from './config'
+import { PIPELINE_STEP_KINDS } from './step-kind-names'
 import {
   KIND_OBJECTS,
   OUTPUT_KEYS,

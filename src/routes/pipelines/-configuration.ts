@@ -5,8 +5,8 @@ import {
   CONFIRM_NO_ANSWER_OUTCOMES,
   PIPELINE_CONFIG_VERSION,
   PIPELINE_MODES,
-  PIPELINE_STEP_KINDS,
 } from '#/lib/pipelines/config'
+import { PIPELINE_STEP_KINDS } from '#/lib/pipelines/step-kind-names'
 import type { ConfigError, PipelineConfig } from '#/lib/pipelines/config'
 import { t } from '#/copy'
 import {

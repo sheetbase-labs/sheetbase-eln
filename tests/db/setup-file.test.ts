@@ -62,6 +62,56 @@ describe('lab setup file', () => {
     expect(JSON.stringify(file)).not.toContain('created_by_user_id')
   })
 
+  it('leaves the dataset a pipeline usually reads behind', async () => {
+    const c = await actor(ADMIN, SRC)
+
+    const made = await c.query<{ id: string }>(
+      "SELECT id FROM api.create_pipeline_definition($1, 'usual_dataset', 'Usual dataset', NULL)",
+      [SRC],
+    )
+
+    await c.query(
+      'SELECT api.create_pipeline_definition_version($1, $2, $3::jsonb)',
+      [
+        SRC,
+        made.rows[0].id,
+        JSON.stringify({
+          configVersion: 2,
+          mode: 'standard',
+          parameters: [],
+          inputs: [
+            {
+              name: 'readings',
+              required: true,
+              description: 'Daily readings',
+              datasetId: '0e030000-0000-4000-8000-000000000001',
+              schemaId: '0e030000-0000-4000-8000-000000000002',
+            },
+          ],
+          steps: [
+            { name: 'all', kind: 'sql', statement: 'SELECT * FROM readings' },
+          ],
+          output: { mode: 'none', datasetLabel: '' },
+        }),
+      ],
+    )
+
+    const { rows } = await c.query<{
+      f: {
+        contents: {
+          pipelines: Array<{ key: string; configuration: { inputs: unknown } }>
+        }
+      }
+    }>('SELECT api.export_lab_setup() AS f')
+
+    expect(
+      rows[0].f.contents.pipelines.find((item) => item.key === 'usual_dataset')
+        ?.configuration.inputs,
+    ).toEqual([
+      { name: 'readings', required: true, description: 'Daily readings' },
+    ])
+  })
+
   it('refuses people who cannot edit the schema', async () => {
     const c = await actor(SCI, SRC)
 

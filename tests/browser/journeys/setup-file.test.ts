@@ -72,6 +72,39 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
          on conflict (term_list_id, key) do nothing`,
       [workspace],
     )
+
+    // And one pipeline with Python in it.
+    await db.query(
+      `insert into api.pipeline_definitions (workspace_id, key, name)
+         values ($1, 'journey_python', 'Journey Python')
+         on conflict (workspace_id, key) do nothing`,
+      [workspace],
+    )
+    await db.query(
+      `insert into api.pipeline_definition_versions (definition_id, workspace_id, version, configuration)
+         select d.id, d.workspace_id, 1, $2::jsonb from api.pipeline_definitions d
+          where d.workspace_id = $1 and d.key = 'journey_python'
+            and not exists (select 1 from api.pipeline_definition_versions v where v.definition_id = d.id)`,
+      [
+        workspace,
+        JSON.stringify({
+          configVersion: 2,
+          mode: 'standard',
+          parameters: [],
+          inputs: [{ name: 'readings', required: true }],
+          steps: [
+            {
+              name: 'keep_all',
+              kind: 'sql',
+              statement: 'select * from readings',
+            },
+            { name: 'model', kind: 'python', statement: 'result = previous' },
+          ],
+          pythonRuntime: `sheetbase/python@sha256:${'1'.repeat(64)}`,
+          output: { mode: 'none', datasetLabel: '' },
+        }),
+      ],
+    )
   })
 
   // Export from the lab with the design data.
@@ -106,6 +139,9 @@ test('a lab’s setup is exported, imported into an empty workspace, and importi
 
   expect(text).not.toContain('askedUserIds')
   expect(text).not.toContain('created_by_user_id')
+  // Every demo pipeline names the dataset it usually reads; the next lab has
+  // no such dataset.
+  expect(text).not.toMatch(/"inputs":\[[^\]]*"datasetId"/)
 
   // An empty workspace of someone else.
   const owner = await createUser(uniqueName('Setup owner'))

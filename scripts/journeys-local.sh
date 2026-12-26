@@ -51,6 +51,11 @@ if [ ${#specs[@]} -eq 0 ]; then
       while read -r f; do [ -n "$f" ] && specs+=("$f"); done < <(find tests/browser -name '*.test.ts' -print0 | xargs -0 grep -lw -- "$folder" | head -4)
     done
     mapfile -t specs < <(printf '%s\n' "${specs[@]}" | awk '!seen[$0]++' | head -16)
+    # Shared code reaches every journey, and most queue failures were in a
+    # journey outside the changed area, so the picked specs are not enough.
+    if grep -qE '^(src/lib/|src/db/|drizzle/|src/components/(shell|layout)|src/routes/__root)' <<<"$changed"; then
+      echo 'Shared code changed: the specs below are a start. JOURNEYS_ALL=1 pnpm journeys:local runs every journey.'
+    fi
   fi
 fi
 

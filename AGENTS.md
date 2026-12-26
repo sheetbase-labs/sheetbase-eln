@@ -12,4 +12,4 @@ Before writing any screen, find the piece in `docs/ui-components.md`. If it fall
 
 ## Merging
 
-Push once; don't push while CI runs unless it's a real fix; rebase only for a conflict. Changed a screen or flow? Run `pnpm journeys:local` and list the specs in the PR body. A PR run is static and unit only (database, API, SDK jobs when their files change); server change? run `pnpm test:db` and `pnpm test:api` first. Journeys and the rest run once in the merge queue; queue green PRs per `docs/development/merging.md`.
+Push once; don't push while CI runs unless it's a real fix; rebase only for a conflict. Before queuing run `pnpm journeys:local`, list its specs in the PR body (JOURNEYS_ALL=1 for src/lib or src/db). A PR run is static and unit only (database, API, SDK jobs when their files change); server change? run `pnpm test:db` and `pnpm test:api` first. Journeys and the rest run once in the merge queue; queue green PRs per `docs/development/merging.md`.

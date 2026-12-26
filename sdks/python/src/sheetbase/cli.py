@@ -50,6 +50,12 @@ def build_parser() -> argparse.ArgumentParser:
     version_push.add_argument("pipeline", help="pipeline display id (PL-0021), key or UUID")
     version_push.add_argument("file", type=Path)
     version_push.add_argument(
+        "--create",
+        metavar="NAME",
+        help="make the pipeline first, with this name; PIPELINE is then its key (needs --workspace)",
+    )
+    version_push.add_argument("--workspace", help="workspace UUID, for --create")
+    version_push.add_argument(
         "--commit",
         help="the commit the file came from, recorded as the last push; default: HEAD of the file's git repository",
     )
@@ -128,10 +134,18 @@ def _run_parser_command(args: argparse.Namespace) -> int:
 
 
 def _run_version_file_command(args: argparse.Namespace, base_url: str, credential: str) -> int:
+    from sheetbase._pipeline_source import dataset_numbers
     from sheetbase.resources.pipelines import VersionFileError
 
     try:
-        scopes = ["pipelines:read", "pipelines:write"] if args.command == "push" else ["pipelines:read"]
+        scopes = ["pipelines:read"]
+        if args.command == "push":
+            scopes.append("pipelines:write")
+            text = args.file.read_text(encoding="utf-8")
+            if dataset_numbers(text):
+                scopes.append("datasets:read")
+            if args.create and not args.workspace:
+                raise ValueError("--create needs --workspace.")
         with SheetbaseClient(base_url, credential, scopes) as client:
             if args.command == "pull":
                 text = client.pipelines.pull_version_file(args.pipeline, version=args.version)
@@ -141,9 +155,11 @@ def _run_version_file_command(args: argparse.Namespace, base_url: str, credentia
                 else:
                     sys.stdout.write(text)
                 return 0
+            if args.create and client.pipelines.get(args.pipeline) is None:
+                client.pipelines.create(workspace_id=args.workspace, key=args.pipeline, name=args.create)
             version, created = client.pipelines.push_version_file(
                 args.pipeline,
-                args.file.read_text(encoding="utf-8"),
+                text,
                 commit=args.commit or _git_head(args.file),
             )
     except VersionFileError as error:

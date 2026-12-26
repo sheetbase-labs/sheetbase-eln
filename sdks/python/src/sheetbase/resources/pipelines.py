@@ -12,7 +12,7 @@ import time
 from typing import Any, Optional, Sequence
 
 from sheetbase._http import HttpTransport
-from sheetbase._pipeline_source import apply_step_source, check_source
+from sheetbase._pipeline_source import apply_step_source, check_source, dataset_numbers
 
 SETTLED = ("succeeded", "failed", "cancelled")
 _UUID = re.compile(r"^[0-9a-f-]{36}$", re.IGNORECASE)
@@ -134,6 +134,22 @@ class PipelinesResource:
                 raise TimeoutError(f"Run {run_id} is still {run['status']}.")
             time.sleep(interval)
 
+    def create(
+        self,
+        *,
+        workspace_id: str,
+        key: str,
+        name: str,
+        description: Optional[str] = None,
+    ) -> Any:
+        """Make an empty pipeline. Give it steps with ``push_version_file`` or ``create_draft``."""
+        body: dict[str, Any] = {"p_workspace_id": workspace_id, "p_key": key, "p_name": name}
+        if description is not None:
+            body["p_description"] = description
+        # A lab action, reached through the generic RPC path rather than a dedicated wrapper.
+        rpc = "create_pipeline_definition"
+        return self._transport.post(f"/api/db/rpc/{rpc}", json_body=body)
+
     def create_draft(
         self, *, workspace_id: str, definition_id: str, configuration: dict[str, Any]
     ) -> Any:
@@ -242,6 +258,16 @@ class PipelinesResource:
     def _sets_by_key(self) -> dict[str, Any]:
         return {row["key"]: row["parameters"] for row in self.parameter_sets()}
 
+    def _datasets_by_number(self, text: str) -> dict[str, str]:
+        numbers = dataset_numbers(text)
+        if not numbers:
+            return {}
+        rows = self._transport.get(
+            "/api/db/datasets",
+            params={"display_id": f"in.({','.join(numbers)})", "select": "id,display_id"},
+        )
+        return {row["display_id"]: row["id"] for row in rows}
+
     def read_version_file(
         self,
         text: str,
@@ -249,12 +275,14 @@ class PipelinesResource:
         pipeline: Optional[Sequence[str]] = None,
         python_runtime: Optional[str] = None,
         sets: Optional[dict[str, Any]] = None,
+        datasets: Optional[dict[str, str]] = None,
     ) -> dict[str, Any]:
         """Check a version file on the server: ``{"ok", "configuration", "problems", "lineCount"}``.
 
         Saves nothing. It judges the file by the rules the editor uses and answers each
         mistake with its line and column. ``pipeline`` names (display id, key) the file's
-        ``pipeline:`` line must be one of.
+        ``pipeline:`` line must be one of; ``datasets`` maps the numbers it uses (``DS-0298``)
+        to ids.
         """
         body: dict[str, Any] = {"text": text}
         if pipeline:
@@ -263,6 +291,8 @@ class PipelinesResource:
             body["pythonRuntime"] = python_runtime
         if sets:
             body["sets"] = sets
+        if datasets:
+            body["datasets"] = datasets
         return self._transport.post("/api/pipelines/version-file", json_body=body)
 
     def write_version_file(
@@ -307,7 +337,7 @@ class PipelinesResource:
     def push_version_file(
         self, id_or_key: str, text: str, *, commit: Optional[str] = None
     ) -> tuple[Any, bool]:
-        """Save a version file as a draft of an Advanced pipeline; returns ``(version, created)``.
+        """Save a version file as a draft of an Advanced or new, empty pipeline; returns ``(version, created)``.
 
         Updates the open draft, or starts one. A file with a mistake raises
         ``VersionFileError`` and saves nothing. Nothing is published: runs keep using the
@@ -320,17 +350,17 @@ class PipelinesResource:
         versions = self.versions(definition["id"])
         draft = next((v for v in versions if v["lifecycle"] == "draft"), None)
         base = draft or (versions[0] if versions else None)
-        if base is None:
-            raise LookupError("The pipeline has no version to start from.")
-        if base["configuration"].get("mode") != "advanced":
+        configuration = base["configuration"] if base else {"mode": "advanced"}
+        if configuration.get("mode") != "advanced":
             raise ValueError(
                 "This pipeline is not Advanced. Convert it in the app first (the ⋯ menu), then push."
             )
         result = self.read_version_file(
             text,
             pipeline=[n for n in (definition.get("display_id"), definition["key"]) if n],
-            python_runtime=base["configuration"].get("pythonRuntime"),
+            python_runtime=configuration.get("pythonRuntime"),
             sets=self._sets_by_key(),
+            datasets=self._datasets_by_number(text),
         )
         if not result["ok"]:
             raise VersionFileError(result["problems"])

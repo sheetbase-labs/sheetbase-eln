@@ -320,7 +320,9 @@ await client.pipelines.syncStep({
 })
 ```
 
-Saving a draft needs a personal token with `pipelines:write`.
+`client.pipelines.create` makes a pipeline, and `pushVersionFile` saves its first
+draft from a version file. Saving a draft needs a personal token with
+`pipelines:write`.
 
 ### Record workflows, moves and boards
 

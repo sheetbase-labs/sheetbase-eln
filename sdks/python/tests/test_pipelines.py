@@ -284,6 +284,30 @@ class TestVersionFile:
         recorded = json.loads(pushed.calls.last.request.content)
         assert recorded["p_version_id"] == "v-draft" and recorded["p_commit"] == "3f2a1c9"
 
+    def test_push_fills_a_new_pipeline_and_looks_up_the_datasets_it_numbers(self, mock_transport):
+        sets_table(mock_transport)
+        mock_transport.get("/api/db/pipeline_definitions").respond(200, json=[DEFINITION])
+        mock_transport.get("/api/db/pipeline_definition_versions").respond(200, json=[])
+        datasets = mock_transport.get("/api/db/datasets").respond(200, json=[{"id": "d-1", "display_id": "DS-0298"}])
+        read = mock_transport.post("/api/pipelines/version-file").respond(
+            200, json={"ok": True, "configuration": ADVANCED, "problems": [], "lineCount": 3}
+        )
+        mock_transport.post("/api/db/rpc/create_pipeline_definition_version").respond(200, json={"id": "v-1"})
+        mock_transport.post("/api/db/rpc/record_pipeline_version_push").respond(200, json={"id": "v-1"})
+        with client() as c:
+            _, created = c.pipelines.push_version_file("PL-0021", "inputs:\n  readings: { dataset: DS-0298 }\n")
+        assert created is True
+        assert "DS-0298" in str(datasets.calls.last.request.url)
+        assert json.loads(read.calls.last.request.content)["datasets"] == {"DS-0298": "d-1"}
+
+    def test_create_makes_an_empty_pipeline(self, mock_transport):
+        route = mock_transport.post("/api/db/rpc/create_pipeline_definition").respond(200, json={"id": DEF})
+        with client() as c:
+            c.pipelines.create(workspace_id=WS, key="low_glucose", name="Low glucose")
+        assert json.loads(route.calls.last.request.content) == {
+            "p_workspace_id": WS, "p_key": "low_glucose", "p_name": "Low glucose",
+        }
+
     def test_push_records_without_a_commit(self, mock_transport):
         sets_table(mock_transport)
         mock_transport.get("/api/db/pipeline_definitions").respond(200, json=[DEFINITION])

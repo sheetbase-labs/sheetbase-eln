@@ -360,7 +360,10 @@ with SheetbaseClient(base_url, credential, ["pipelines:read", "pipelines:write"]
 ```
 
 Saving a draft needs a personal token. The same is available from the shell:
-`sheetbase push-step analysis.py --workspace ... --pipeline ... --step analyse`
+`sheetbase push-step analysis.py --workspace ... --pipeline ... --step analyse`,
+or a whole new pipeline from its file with
+`sheetbase push --create "Low glucose" --workspace ... pipeline.yaml`
+(`client.pipelines.create` and `push_version_file` in Python),
 with `SHEETBASE_URL` and `SHEETBASE_CREDENTIAL` set.
 
 ## Time and duration values

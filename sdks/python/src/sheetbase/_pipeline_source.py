@@ -86,3 +86,11 @@ def apply_step_source(
             "(the runtimes your instance offers are at GET /api/pipelines/runtime)."
         )
     return new
+
+
+_DATASET_NUMBER = re.compile(r"\bdataset(?:_id)?:\s*[\"']?([A-Z]+-\d+)", re.IGNORECASE)
+
+
+def dataset_numbers(text: str) -> list[str]:
+    """The datasets a version file calls by number, such as ``DS-0298``."""
+    return sorted({number.upper() for number in _DATASET_NUMBER.findall(text)})

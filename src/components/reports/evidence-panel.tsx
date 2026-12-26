@@ -21,6 +21,7 @@ import {
   resultKey,
 } from '#/lib/report-evidence'
 import type { EvidenceItem, EvidenceRecord } from '#/lib/report-evidence'
+import { sectionName } from '#/lib/report-words'
 import { reportKeys } from '#/lib/reports'
 import type { ReportSection } from '#/lib/reports'
 import { t } from '#/copy'
@@ -149,13 +150,17 @@ function InsertionPoint({
   sections: readonly ReportSection[]
   edits: Pick<ReportEdits, 'insertAt' | 'setInsertAt'>
 }) {
-  const next = edits.insertAt === null ? undefined : sections.at(edits.insertAt)
+  // The first thing after it that has words to go by; an empty line has none.
+  const next =
+    edits.insertAt === null
+      ? undefined
+      : sections.slice(edits.insertAt).find(sectionName)
 
   if (!next) return null
 
   return (
     <p className="m-0 flex flex-col items-start text-label text-fg">
-      {t('projects.reports.results.addingHere', { title: next.title })}
+      {t('projects.reports.results.addingHere', { title: sectionName(next) })}
       <Button
         variant="quiet"
         size="sm"

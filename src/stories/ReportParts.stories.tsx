@@ -12,22 +12,19 @@ import {
   MakeReportButton,
   NewReportDialog,
 } from '#/components/reports/new-report-dialog'
-import { ReportEditor } from '#/components/reports/report-editor'
-import { ReportSectionView } from '#/components/reports/report-section'
-import type { ReportEditing } from '#/components/reports/report-section'
+import { ReportDocument } from '#/components/reports/report-document'
+import type { ReportEditing } from '#/components/reports/report-document'
+import { ReportResult } from '#/components/reports/report-result'
 import { ReportsRegistryGrid } from '#/components/reports/reports-registry-grid'
 import { SavedCopies } from '#/components/reports/saved-copies'
 import {
   ComparisonTable,
   ResultTable,
 } from '#/components/reports/section-content'
-import {
-  EmptyReport,
-  SectionInserter,
-} from '#/components/reports/section-inserter'
 import { SubmittedExperimentsField } from '#/components/reports/submitted-experiments'
 import { useSubmittedExperiments } from '#/components/reports/use-submitted-experiments'
 import { TitleField } from '#/components/reports/title-field'
+import { reportRecord } from '#/lib/report-blocks'
 import { reportKeys } from '#/lib/reports'
 import type { EvidenceRecord } from '#/lib/report-evidence'
 import type {
@@ -88,6 +85,8 @@ const textSection: ReportSection = {
   frozenPayload: {},
   validationStatus: 'valid',
   validationDetail: {},
+  content: null,
+  version: 1,
 }
 
 const evidenceSection: ReportSection = {
@@ -128,6 +127,8 @@ const evidenceSection: ReportSection = {
   },
   validationStatus: 'valid',
   validationDetail: {},
+  content: null,
+  version: 1,
 }
 
 const comparison = {
@@ -214,7 +215,6 @@ const experiment: EvidenceRecord = {
 const nothing = () => {}
 
 const editing: ReportEditing = {
-  addText: nothing,
   pickResult: nothing,
   compare: nothing,
   addPlugin: null,
@@ -222,17 +222,17 @@ const editing: ReportEditing = {
   edits: {
     retitle: nothing,
     rename: nothing,
-    write: async () => {},
-    move: nothing,
-    remove: nothing,
-    addText: nothing,
+    write: async () => ({ ok: true }),
+    insert: async () => 'sec-9',
+    restore: async () => 'sec-9',
+    move: async () => {},
+    remove: async () => {},
     addResult: nothing,
     compare: nothing,
     addWritten: nothing,
     update: nothing,
     insertAt: null,
     setInsertAt: nothing,
-    newSectionId: null,
     addingResults: [],
   },
 }
@@ -367,28 +367,42 @@ export const RegistryLoading: Story = {
 }
 
 export const Editing: Story = {
-  render: () => <ReportEditor report={report} editing={editing} />,
+  render: () => (
+    <ReportDocument
+      record={reportRecord(report)}
+      sections={report.sections}
+      editing={editing}
+    />
+  ),
   decorators: [inside(seeded([]), 900)],
 }
 
 export const Reading: Story = {
-  render: () => <ReportEditor report={report} editing={null} />,
+  render: () => (
+    <ReportDocument
+      record={reportRecord(report)}
+      sections={report.sections}
+      editing={null}
+    />
+  ),
   decorators: [inside(seeded([]), 900)],
 }
 
 export const EmptyDocument: Story = {
   render: () => (
-    <ReportEditor report={{ ...report, sections: [] }} editing={editing} />
+    <ReportDocument
+      record={reportRecord(report)}
+      sections={[]}
+      editing={editing}
+    />
   ),
   decorators: [inside(seeded([]), 900)],
 }
 
-export const SectionWithNewerVersion: Story = {
+export const ResultWithNewerVersion: Story = {
   render: () => (
-    <ReportSectionView
+    <ReportResult
       section={evidenceSection}
-      index={1}
-      total={2}
       caption={undefined}
       editing={editing}
     />
@@ -396,12 +410,10 @@ export const SectionWithNewerVersion: Story = {
   decorators: [inside(seeded([]), 760)],
 }
 
-export const SectionMissingSource: Story = {
+export const ResultMissingSource: Story = {
   render: () => (
-    <ReportSectionView
+    <ReportResult
       section={{ ...evidenceSection, frozenPayload: {} }}
-      index={1}
-      total={2}
       caption={undefined}
       editing={null}
     />
@@ -433,20 +445,6 @@ export const SubmittedTable: Story = {
       }}
     />
   ),
-  decorators: [inside(seeded([]), 760)],
-}
-
-export const InsertHere: Story = {
-  render: () => <SectionInserter index={0} inserts={editing} shown />,
-  decorators: [inside(seeded([]), 760)],
-  play: async () => {
-    await userEvent.click(await screen.findByRole('button'))
-    await expect(await screen.findByRole('menu')).toBeInTheDocument()
-  },
-}
-
-export const NothingYet: Story = {
-  render: () => <EmptyReport inserts={editing} />,
   decorators: [inside(seeded([]), 760)],
 }
 
@@ -575,7 +573,9 @@ const generations: ReportGeneration[] = [
 ]
 
 export const Copies: Story = {
-  render: () => <SavedCopies copies={generations} />,
+  render: () => (
+    <SavedCopies record={reportRecord(report)} copies={generations} />
+  ),
   decorators: [
     withApiReads('error'),
     inside(
@@ -588,6 +588,6 @@ export const Copies: Story = {
 }
 
 export const CopiesNone: Story = {
-  render: () => <SavedCopies copies={[]} />,
+  render: () => <SavedCopies record={reportRecord(report)} copies={[]} />,
   decorators: [inside(seeded([]), 300)],
 }

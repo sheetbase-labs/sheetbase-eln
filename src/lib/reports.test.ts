@@ -12,9 +12,13 @@ import {
   placeId,
   reportStatus,
   sectionKindForBlock,
-  updateSection,
 } from './reports'
-import type { ReportSection, ReportSectionFrozenPayload } from './reports'
+import { addBlockSection, saveBlockSection } from './report-writing'
+import type {
+  ReportSection,
+  ReportSectionFrozenPayload,
+  SectionContentBlock,
+} from './reports'
 
 const stub = dataClientTestDouble
 
@@ -73,6 +77,8 @@ const sectionWith = (
   frozenPayload,
   validationStatus: 'valid',
   validationDetail: {},
+  content: null,
+  version: 1,
 })
 
 describe('frozenBlockOf', () => {
@@ -208,18 +214,65 @@ describe('calls', () => {
     })
   })
 
-  it('clears a section’s text with an empty string, not null', async () => {
+  it('keeps a block’s words beside it, for what reads titles and text', async () => {
     const rpc = vi.fn(async () => ({}))
-    await updateSection(stub({ rpc }), {
+
+    const content: SectionContentBlock = {
+      type: 'rich_text',
+      payload: {
+        doc: {
+          type: 'doc',
+          content: [
+            {
+              type: 'heading',
+              attrs: { level: 2 },
+              content: [{ type: 'text', text: 'Summary' }],
+            },
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'It held.' }],
+            },
+          ],
+        },
+      },
+    }
+
+    await addBlockSection(stub({ rpc }), {
+      workspaceId: 'ws',
+      definitionId: 'def-1',
+      content,
+      position: 0,
+    })
+    expect(rpc).toHaveBeenLastCalledWith('add_report_section', {
+      p_workspace_id: 'ws',
+      p_report_id: 'def-1',
+      p_title: 'Summary',
+      p_description: 'It held.',
+      p_section_type: 'text',
+      p_source_type: 'free_text',
+      p_content: content,
+      p_position: 0,
+    })
+
+    const empty = {
+      type: 'rich_text',
+      payload: { doc: { type: 'doc', content: [] } },
+    }
+
+    await saveBlockSection(stub({ rpc }), {
       workspaceId: 'ws',
       sectionId: 's',
-      body: '',
+      expectedVersion: 4,
+      content: empty,
     })
-    expect(rpc).toHaveBeenCalledWith('update_report_section', {
+    // Emptied words are saved as empty, not left as they were.
+    expect(rpc).toHaveBeenLastCalledWith('update_report_section', {
       p_workspace_id: 'ws',
       p_section_id: 's',
-      p_title: null,
+      p_title: '',
       p_description: '',
+      p_content: empty,
+      p_expected_version: 4,
     })
   })
 })

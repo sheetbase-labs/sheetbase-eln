@@ -21,6 +21,8 @@ const section = (sourceRef: ReportSectionSourceRef): ReportSection => ({
   frozenPayload: {},
   validationStatus: 'valid',
   validationDetail: {},
+  content: null,
+  version: 1,
 })
 
 const quoted = { recordId: 'e1', blockId: 'b1', revisionVersion: 1 }

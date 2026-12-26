@@ -3,6 +3,7 @@ import { workflowStatusEntry } from '#/lib/workflow-words'
 
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
+import { notebookBlockPayloadSchema } from '#/lib/notebook-data'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import type { Tone } from '#/components/ui/status'
 import { t } from '#/copy'
@@ -102,6 +103,15 @@ export interface ReportSection {
   frozenPayload: ReportSectionFrozenPayload
   validationStatus: SectionValidation
   validationDetail: ReportSectionValidationDetail
+  /** The notebook block it holds; null for a result, or words set elsewhere. */
+  content: SectionContentBlock | null
+  /** Goes up with each change to what it says. */
+  version: number
+}
+
+export interface SectionContentBlock {
+  type: string
+  payload: NotebookBlock['payload']
 }
 
 export interface ReportDetail {
@@ -223,6 +233,38 @@ export async function fetchReports(
   }))
 }
 
+export interface SectionWire {
+  id: string
+  position: number
+  title: string
+  description: string | null
+  section_type: string
+  source_type: string
+  source_revision_id: string | null
+  source_ref: ReportSectionSourceRef
+  frozen_payload: ReportSectionFrozenPayload
+  validation_status: SectionValidation
+  validation_detail: ReportSectionValidationDetail
+  content: SectionContentBlock | null
+  version: number
+}
+
+export const sectionOf = (s: SectionWire): ReportSection => ({
+  id: s.id,
+  position: s.position,
+  title: s.title,
+  description: s.description,
+  sectionType: s.section_type,
+  sourceType: s.source_type,
+  sourceRevisionId: s.source_revision_id,
+  sourceRef: s.source_ref,
+  frozenPayload: s.frozen_payload,
+  validationStatus: s.validation_status,
+  validationDetail: s.validation_detail,
+  content: s.content,
+  version: s.version,
+})
+
 interface DetailWire {
   id: string
   workspace_id: string
@@ -237,19 +279,7 @@ interface DetailWire {
   created_at: string
   updated_at: string
   projects: { title: string } | null
-  report_sections: Array<{
-    id: string
-    position: number
-    title: string
-    description: string | null
-    section_type: string
-    source_type: string
-    source_revision_id: string | null
-    source_ref: ReportSectionSourceRef
-    frozen_payload: ReportSectionFrozenPayload
-    validation_status: SectionValidation
-    validation_detail: ReportSectionValidationDetail
-  }>
+  report_sections: SectionWire[]
 }
 
 const sheetWire = z.array(
@@ -317,7 +347,7 @@ export async function fetchReport(
 
   const rows = await client.list<DetailWire>(
     'report_definitions',
-    `?record_id=eq.${id}&select=id,workspace_id,record_id,project_id,title,subtitle,document_identifier,status,version,created_by_user_id,created_at,updated_at,projects(title),report_sections(id,position,title,description,section_type,source_type,source_revision_id,source_ref,frozen_payload,validation_status,validation_detail)&report_sections.order=position.asc,id.asc&limit=1`,
+    `?record_id=eq.${id}&select=id,workspace_id,record_id,project_id,title,subtitle,document_identifier,status,version,created_by_user_id,created_at,updated_at,projects(title),report_sections(id,position,title,description,section_type,source_type,source_revision_id,source_ref,frozen_payload,validation_status,validation_detail,content,version)&report_sections.order=position.asc,id.asc&limit=1`,
   )
 
   const r = rows.at(0)
@@ -344,22 +374,7 @@ export async function fetchReport(
     createdByUserId: r.created_by_user_id,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    sections: await withMissingSheets(
-      client,
-      r.report_sections.map((s) => ({
-        id: s.id,
-        position: s.position,
-        title: s.title,
-        description: s.description,
-        sectionType: s.section_type,
-        sourceType: s.source_type,
-        sourceRevisionId: s.source_revision_id,
-        sourceRef: s.source_ref,
-        frozenPayload: s.frozen_payload,
-        validationStatus: s.validation_status,
-        validationDetail: s.validation_detail,
-      })),
-    ),
+    sections: await withMissingSheets(client, r.report_sections.map(sectionOf)),
   }
 }
 
@@ -424,22 +439,48 @@ export function sectionKindForBlock(blockType: string): SectionKind {
   }
 }
 
+/** Where a new section goes; the end of the report when it is left out. */
+export interface NewSection {
+  workspaceId: string
+  definitionId: string
+  title: string
+  position?: number | null
+}
+
+export const wireContent = ({ type, payload }: SectionContentBlock) => ({
+  type,
+  payload,
+})
+
+export async function addSection(
+  client: DataClient,
+  input: NewSection & {
+    kind: SectionKind
+    body?: string | null
+    content?: SectionContentBlock
+  },
+): Promise<ReportSection> {
+  return sectionOf(
+    await client.rpc<SectionWire>('add_report_section', {
+      p_workspace_id: input.workspaceId,
+      p_report_id: input.definitionId,
+      p_title: input.title.trim(),
+      p_description: input.body?.trim() || null,
+      p_section_type: input.kind.sectionType,
+      p_source_type: input.kind.sourceType,
+      p_content: input.content ? wireContent(input.content) : null,
+      p_position: input.position ?? null,
+    }),
+  )
+}
+
 export async function addTextSection(
   client: DataClient,
-  input: {
-    workspaceId: string
-    definitionId: string
-    title: string
-    body?: string
-  },
-): Promise<{ id: string }> {
-  return client.rpc<{ id: string }>('add_report_section', {
-    p_workspace_id: input.workspaceId,
-    p_report_id: input.definitionId,
-    p_title: input.title.trim(),
-    p_description: input.body?.trim() || null,
-    p_section_type: 'text',
-    p_source_type: 'free_text',
+  input: NewSection & { body?: string },
+): Promise<ReportSection> {
+  return addSection(client, {
+    ...input,
+    kind: { sectionType: 'text', sourceType: 'free_text' },
   })
 }
 
@@ -454,31 +495,18 @@ export interface EvidenceChoice {
 
 export async function addEvidenceSection(
   client: DataClient,
-  input: {
-    workspaceId: string
-    definitionId: string
-    title: string
-    evidence: EvidenceChoice
-  },
-): Promise<{ id: string }> {
-  const kind = sectionKindForBlock(input.evidence.blockType)
-
-  const section = await client.rpc<{ id: string }>('add_report_section', {
-    p_workspace_id: input.workspaceId,
-    p_report_id: input.definitionId,
-    p_title: input.title.trim(),
-    p_description: null,
-    p_section_type: kind.sectionType,
-    p_source_type: kind.sourceType,
+  input: NewSection & { evidence: EvidenceChoice },
+): Promise<ReportSection> {
+  const section = await addSection(client, {
+    ...input,
+    kind: sectionKindForBlock(input.evidence.blockType),
   })
 
-  await bindEvidence(client, {
+  return bindEvidence(client, {
     workspaceId: input.workspaceId,
     sectionId: section.id,
     evidence: input.evidence,
   })
-
-  return section
 }
 
 /** Fills a section with one row for each experiment, from its submitted results. */
@@ -491,37 +519,27 @@ export async function compareRecords(
     /** The exact versions to quote; the latest of each when left out. */
     revisionIds?: string[]
   },
-): Promise<void> {
-  await client.rpc('compare_report_records', {
-    p_workspace_id: input.workspaceId,
-    p_section_id: input.sectionId,
-    p_record_ids: input.recordIds,
-    p_revision_ids: input.revisionIds ?? null,
-  })
+): Promise<ReportSection> {
+  return sectionOf(
+    await client.rpc<SectionWire>('compare_report_records', {
+      p_workspace_id: input.workspaceId,
+      p_section_id: input.sectionId,
+      p_record_ids: input.recordIds,
+      p_revision_ids: input.revisionIds ?? null,
+    }),
+  )
 }
 
 export async function addComparisonSection(
   client: DataClient,
-  input: {
-    workspaceId: string
-    definitionId: string
-    title: string
-    recordIds: string[]
-    revisionIds?: string[]
-  },
-): Promise<{ id: string }> {
-  const section = await client.rpc<{ id: string }>('add_report_section', {
-    p_workspace_id: input.workspaceId,
-    p_report_id: input.definitionId,
-    p_title: input.title.trim(),
-    p_description: null,
-    p_section_type: 'table',
-    p_source_type: 'comparison',
+  input: NewSection & { recordIds: string[]; revisionIds?: string[] },
+): Promise<ReportSection> {
+  const section = await addSection(client, {
+    ...input,
+    kind: { sectionType: 'table', sourceType: 'comparison' },
   })
 
-  await compareRecords(client, { ...input, sectionId: section.id })
-
-  return section
+  return compareRecords(client, { ...input, sectionId: section.id })
 }
 
 /** Starts a report that already holds the results of the chosen experiments. */
@@ -549,46 +567,10 @@ export async function draftReport(
   return { recordId: row.record_id, definitionId: row.id }
 }
 
-/** Puts a removed section back as it was, at the end of the report. */
-export async function restoreSection(
-  client: DataClient,
-  input: {
-    workspaceId: string
-    definitionId: string
-    section: ReportSection
-  },
-): Promise<{ id: string }> {
-  const { section, ...report } = input
-  const { sourceRef } = section
-
-  if (sourceRef.comparison)
-    return addComparisonSection(client, {
-      ...report,
-      title: section.title,
-      recordIds: sourceRef.comparison.map((version) => version.recordId),
-      revisionIds: sourceRef.comparison.map((version) => version.revisionId),
-    })
-
-  if (section.sourceRevisionId && sourceRef.blockId)
-    return addEvidenceSection(client, {
-      ...report,
-      title: section.title,
-      evidence: {
-        revisionId: section.sourceRevisionId,
-        blockId: sourceRef.blockId,
-        blockType: section.frozenPayload.block?.type ?? '',
-        recordId: sourceRef.recordId ?? '',
-        recordIdentifier: sourceRef.recordIdentifier ?? '',
-        revisionVersion: sourceRef.revisionVersion ?? 1,
-      },
-    })
-
-  return addTextSection(client, {
-    ...report,
-    title: section.title,
-    body: section.description ?? undefined,
-  })
-}
+const contentSchema = z
+  .object({ type: z.string(), payload: notebookBlockPayloadSchema })
+  .nullable()
+  .catch(null)
 
 const savedSchema = z.object({
   generation_inputs: z.object({
@@ -605,6 +587,7 @@ const savedSchema = z.object({
         sourceRevisionId: z.string().nullable().catch(null),
         sourceRef: z.custom<ReportSectionSourceRef>().catch({}),
         frozenPayload: z.custom<ReportSectionFrozenPayload>().catch({}),
+        content: contentSchema,
       }),
     ),
   }),
@@ -644,6 +627,7 @@ export async function fetchSavedReport(
         frozenPayload: section.frozenPayload,
         validationStatus: 'valid',
         validationDetail: {},
+        version: 1,
       })),
     ),
   }
@@ -652,36 +636,35 @@ export async function fetchSavedReport(
 export async function bindEvidence(
   client: DataClient,
   input: { workspaceId: string; sectionId: string; evidence: EvidenceChoice },
-): Promise<void> {
-  await client.rpc('bind_report_section_source', {
-    p_workspace_id: input.workspaceId,
-    p_section_id: input.sectionId,
-    p_source_revision_id: input.evidence.revisionId,
-    p_source_ref: {
-      blockId: input.evidence.blockId,
-      recordId: input.evidence.recordId,
-      recordIdentifier: input.evidence.recordIdentifier,
-      revisionVersion: input.evidence.revisionVersion,
-    },
-  })
+): Promise<ReportSection> {
+  return sectionOf(
+    await client.rpc<SectionWire>('bind_report_section_source', {
+      p_workspace_id: input.workspaceId,
+      p_section_id: input.sectionId,
+      p_source_revision_id: input.evidence.revisionId,
+      p_source_ref: {
+        blockId: input.evidence.blockId,
+        recordId: input.evidence.recordId,
+        recordIdentifier: input.evidence.recordIdentifier,
+        revisionVersion: input.evidence.revisionVersion,
+      },
+    }),
+  )
 }
 
-export async function updateSection(
+/** Gives a result another heading. */
+export async function renameSection(
   client: DataClient,
-  input: {
-    workspaceId: string
-    sectionId: string
-    title?: string
-
-    body?: string
-  },
-): Promise<void> {
-  await client.rpc('update_report_section', {
-    p_workspace_id: input.workspaceId,
-    p_section_id: input.sectionId,
-    p_title: input.title ?? null,
-    p_description: input.body ?? null,
-  })
+  input: { workspaceId: string; sectionId: string; title: string },
+): Promise<ReportSection> {
+  return sectionOf(
+    await client.rpc<SectionWire>('update_report_section', {
+      p_workspace_id: input.workspaceId,
+      p_section_id: input.sectionId,
+      p_title: input.title,
+      p_description: null,
+    }),
+  )
 }
 
 export async function removeSection(

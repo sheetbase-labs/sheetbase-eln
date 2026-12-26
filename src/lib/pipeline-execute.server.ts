@@ -3883,6 +3883,8 @@ function mapOutputRows(
       const field = slugToField.get(slug)
 
       if (!field) {
+        if (INPUT_ROW_COLUMNS.has(column)) continue
+
         return {
           kind: 'error',
           code: 'output_column_mapping',
@@ -3937,6 +3939,10 @@ function mapOutputRows(
 
   return { kind: 'ok', rows: batches }
 }
+
+// What an input row is, not what it says: `SELECT *` carries these along so an
+// action can point at the row, and they are never written to an output.
+const INPUT_ROW_COLUMNS = new Set(['_sb_row_id', '_sb_row_revision'])
 
 const COERCE_ERROR = Symbol('coerce-error')
 

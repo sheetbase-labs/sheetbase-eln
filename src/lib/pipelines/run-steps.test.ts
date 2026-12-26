@@ -71,6 +71,21 @@ describe('runSteps', () => {
     expect(steps.map((s) => s.state)).toEqual(['done', 'done', 'done', 'done'])
   })
 
+  it('blames no step when the run was refused before the first one', () => {
+    const steps = runSteps(
+      config,
+      { status: 'failed', error_code: 'invalid_configuration' },
+      [
+        log({
+          level: 'error',
+          message: 'Choose an available Python runtime before saving.',
+        }),
+      ],
+    )
+
+    expect(new Set(steps.map((s) => s.state))).toEqual(new Set(['not_started']))
+  })
+
   it('pauses a waiting run on its prompt step', () => {
     const steps = runSteps(config, { status: 'waiting' }, [], {
       step_id: 'check_units',

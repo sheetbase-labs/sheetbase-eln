@@ -50,7 +50,11 @@ const previewRowSchema = z.custom<z.infer<typeof rawRowSchema>>(
 const resultPreviewSchema = z
   .array(previewRowSchema)
   .transform((rows): ResultPreview => {
-    const allColumns = rows[0] ? Object.keys(rows[0]) : []
+    // `SELECT *` carries which input row each one is; that is not a result.
+    const allColumns = rows[0]
+      ? Object.keys(rows[0]).filter((column) => !column.startsWith('_sb_'))
+      : []
+
     const columns = allColumns.slice(0, PREVIEW_MAX_COLUMNS)
     const shown = rows.slice(0, PREVIEW_MAX_ROWS)
 

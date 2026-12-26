@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { cn } from '#/lib/utils'
+import { useEditorRows } from '../use-editor-rows'
 import { Icon } from '#/components/icons'
 import { Avatar } from '#/components/ui/avatar'
 import { IconButton } from '#/components/ui/icon-button'
@@ -167,19 +168,6 @@ function ConditionLine({
       )}
     </>
   )
-}
-
-function itemKeys<T>(items: readonly T[]): string[] {
-  const seen = new Map<string, number>()
-
-  return items.map((item) => {
-    const base = JSON.stringify(item)
-    const occurrence = seen.get(base) ?? 0
-
-    seen.set(base, occurrence + 1)
-
-    return `${base}#${occurrence}`
-  })
 }
 
 type ActionOf<Kind extends RecipeAction['kind']> = Extract<
@@ -634,16 +622,12 @@ function RecipeConditions({
   onChange: (next: PipelineRecipe) => void
   columns: DatasetColumn[]
 }) {
-  const keys = itemKeys(recipe.conditions)
+  const { rows, change } = useEditorRows(recipe.conditions, (conditions) =>
+    onChange({ ...recipe, conditions }),
+  )
 
   const add = () =>
-    onChange({
-      ...recipe,
-      conditions: [
-        ...recipe.conditions,
-        { column: '', operator: 'above', value: 0 },
-      ],
-    })
+    change([...recipe.conditions, { column: '', operator: 'above', value: 0 }])
 
   if (recipe.conditions.length === 0)
     return (
@@ -659,16 +643,15 @@ function RecipeConditions({
 
   return (
     <>
-      {recipe.conditions.map((condition, index) => (
+      {rows.map(({ id, value: condition }, index) => (
         <Row
-          key={keys[index]}
+          key={id}
           keyword={index === 0 ? r('if') : undefined}
-          onRemove={() =>
-            onChange({
-              ...recipe,
-              conditions: recipe.conditions.filter((_, i) => i !== index),
-            })
-          }
+          onRemove={() => {
+            const next = recipe.conditions.filter((_, i) => i !== index)
+
+            change(next, next)
+          }}
         >
           {index > 0 ? (
             <TokenSelect
@@ -689,12 +672,7 @@ function RecipeConditions({
             condition={condition}
             columns={columns}
             onChange={(next) =>
-              onChange({
-                ...recipe,
-                conditions: recipe.conditions.map((c, i) =>
-                  i === index ? next : c,
-                ),
-              })
+              change(recipe.conditions.map((c, i) => (i === index ? next : c)))
             }
           />
           {index === recipe.conditions.length - 1 &&
@@ -724,7 +702,10 @@ function RecipeActions({
   onConvert: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const keys = itemKeys(recipe.actions)
+
+  const { rows, change } = useEditorRows(recipe.actions, (actions) =>
+    onChange({ ...recipe, actions }),
+  )
 
   const keep = recipe.actions.find(
     (a) => a.kind === 'append' || a.kind === 'create',
@@ -732,26 +713,22 @@ function RecipeActions({
 
   return (
     <>
-      {recipe.actions.map((action, index) => (
+      {rows.map(({ id, value: action }, index) => (
         <Row
-          key={keys[index]}
+          key={id}
           keyword={index === 0 ? r('thenDo') : r('and')}
-          onRemove={() =>
-            onChange({
-              ...recipe,
-              actions: recipe.actions.filter((_, i) => i !== index),
-            })
-          }
+          onRemove={() => {
+            const next = recipe.actions.filter((_, i) => i !== index)
+
+            change(next, next)
+          }}
         >
           <ActionLine
             action={action}
             columns={columns}
             people={people}
             onChange={(next) =>
-              onChange({
-                ...recipe,
-                actions: recipe.actions.map((a, i) => (i === index ? next : a)),
-              })
+              change(recipe.actions.map((a, i) => (i === index ? next : a)))
             }
           />
         </Row>
@@ -781,12 +758,7 @@ function RecipeActions({
                     columns.map((c) => [c.key, c.id]),
                   ),
                 }}
-                onPick={(action) =>
-                  onChange({
-                    ...recipe,
-                    actions: [...recipe.actions, action],
-                  })
-                }
+                onPick={(action) => change([...recipe.actions, action])}
                 onConvert={() => {
                   setMenuOpen(false)
                   onConvert()

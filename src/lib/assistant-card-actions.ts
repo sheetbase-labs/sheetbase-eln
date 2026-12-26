@@ -363,10 +363,12 @@ export const CARD_ACTIONS = {
   'sheetbase.study.task_unbook':
     'take an instrument or room off a planner task',
   'sheetbase.report.create': 'start a report',
+  'sheetbase.report.draft': 'start a report from experiments',
   'sheetbase.report.update': 'change a report',
   'sheetbase.report.section_add': 'add a section to a report',
   'sheetbase.report.section_update': 'change a report section',
   'sheetbase.report.section_bind': 'point a report section at its data',
+  'sheetbase.report.section_compare': 'compare experiments in a report',
   'sheetbase.report.section_remove': 'remove a report section',
   'sheetbase.report.sections_reorder': 'reorder a report’s sections',
   'sheetbase.report.schedule_save': 'schedule a report by email',

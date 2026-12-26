@@ -1,4 +1,5 @@
 import type { DataClient } from '#/lib/data-client'
+import { t } from '#/copy'
 
 import type { FeatureActionResult } from '../define'
 import type { ReportsAction } from './cards'
@@ -21,6 +22,40 @@ export async function runReportsAction(
       )
 
       return { openHref: `/reports/${made.record_id}` }
+    }
+
+    case 'report.draft': {
+      const made = await client.rpc<{ record_id: string }>('draft_report', {
+        p_workspace_id: action.workspaceId,
+        p_title: action.title,
+        p_record_ids: action.recordIds,
+        p_project_id: action.projectId,
+        p_subtitle: action.subtitle,
+      })
+
+      return { openHref: `/reports/${made.record_id}` }
+    }
+
+    case 'report.section_compare': {
+      const section = action.sectionId
+        ? { id: action.sectionId }
+        : await client.rpc<{ id: string }>('add_report_section', {
+            p_workspace_id: action.workspaceId,
+            p_report_id: action.reportId,
+            p_title: t('projects.reports.compare.sectionTitle'),
+            p_description: null,
+            p_section_type: 'table',
+            p_source_type: 'comparison',
+          })
+
+      await client.rpc('compare_report_records', {
+        p_workspace_id: action.workspaceId,
+        p_section_id: section.id,
+        p_record_ids: action.recordIds,
+        p_revision_ids: null,
+      })
+
+      return undefined
     }
 
     case 'report.update':

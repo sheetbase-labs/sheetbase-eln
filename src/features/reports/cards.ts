@@ -58,7 +58,7 @@ const sectionRef = z
   .string()
   .min(1)
   .max(200)
-  .describe('The section, by words from its title.')
+  .describe('The section, by words from its title, or its text if it has none.')
 
 export const REPORT_CARD_STATUSES = ['draft', 'in_review', 'archived'] as const
 
@@ -146,8 +146,15 @@ export const proposeReportSectionAddSchema = z.strictObject({
   summary,
   report: reportRef,
   section: z.string().min(1).max(200).describe('The new section’s title.'),
-  description: z.string().max(2000).optional().describe('Its text.'),
+  description: z
+    .string()
+    .max(2000)
+    .optional()
+    .describe('Its text, as Markdown.'),
   type: z.enum(SECTION_TYPES).optional().describe('`text` if left out.'),
+  before: sectionRef
+    .optional()
+    .describe('The section it goes before; the end of the report if left out.'),
 })
 
 export const proposeReportSectionUpdateSchema = z.strictObject({
@@ -339,6 +346,8 @@ export type ReportsAction =
       title: string
       description: string | null
       sectionType: (typeof SECTION_TYPES)[number]
+      /** Counting from 0; the end of the report when it is null. */
+      position: number | null
     }
   | {
       kind: 'report.section_update'

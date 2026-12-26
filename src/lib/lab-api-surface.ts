@@ -2087,6 +2087,8 @@ export const LAB_TABLES: LabTableIndex = {
       ['source_revision_id', 'uuid', 0],
       ['source_ref', 'json', 1],
       ['frozen_payload', 'json', 1],
+      ['content', 'json', 0],
+      ['version', 'int', 1],
       ['validation_status', 'text', 1],
       ['validation_detail', 'json', 1],
       ['created_at', 'ts', 1],

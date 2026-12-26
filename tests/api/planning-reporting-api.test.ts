@@ -169,6 +169,28 @@ describe('planning and reporting over the API', () => {
       p_title: 'Summary',
     })
     expect(section.report_id).toBe(report.id)
+    const block = await act('add_report_section', {
+      p_workspace_id: WS,
+      p_report_id: report.id,
+      p_title: '',
+      p_content: { type: 'callout', payload: { text: 'Mind the pH' } },
+      p_position: 0,
+    })
+    const saved = await act('update_report_section', {
+      p_workspace_id: WS,
+      p_section_id: block.id,
+      p_content: { type: 'callout', payload: { text: 'pH 7.2' } },
+      p_expected_version: block.version,
+    })
+    expect(saved).toMatchObject({
+      content: { type: 'callout', payload: { text: 'pH 7.2' } },
+      version: block.version + 1,
+    })
+    const ordered = await read(
+      'report_sections',
+      `?report_id=eq.${report.id}&order=position.asc`,
+    )
+    expect(ordered.map(({ id }) => id)).toEqual([block.id, section.id])
     await act('update_report_definition', {
       p_workspace_id: WS,
       p_report_id: report.id,

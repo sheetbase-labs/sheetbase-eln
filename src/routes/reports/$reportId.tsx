@@ -250,6 +250,14 @@ function LoadedReport({
       }
       sideOpen={sideOpen}
       onSideOpenChange={setSideOpen}
+      sideAddButton={
+        editing
+          ? {
+              label: t('projects.reports.results.open'),
+              onOpen: () => editing.pickResult(report.sections.length),
+            }
+          : undefined
+      }
       side={
         <ReportSide
           report={report}

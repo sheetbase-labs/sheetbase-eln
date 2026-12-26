@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '#/components/icons'
+import type { IconName } from '#/components/icons'
 import { Breadcrumb } from './breadcrumb'
 import type { Crumb } from './breadcrumb'
 import { Button } from './button'
@@ -435,6 +436,31 @@ function InspectorButton({
     )
 
   return (
+    <FloatingPanelButton
+      icon="info"
+      label={label}
+      tuckedAway={tuckedAway}
+      onOpen={onOpen}
+    />
+  )
+}
+
+/** Over the page's corner, where the panel does not fit beside it. */
+function FloatingPanelButton({
+  icon,
+  label,
+  tuckedAway = false,
+  keepLabel,
+  onOpen,
+}: {
+  icon: IconName
+  label: string
+  tuckedAway?: boolean
+  /** Shows its words on a phone too, not only the icon. */
+  keepLabel?: boolean
+  onOpen: () => void
+}) {
+  return (
     <Button
       data-local-inspector-trigger
       type="button"
@@ -445,9 +471,10 @@ function InspectorButton({
       aria-label={label}
       title={label}
       data-tucked={tuckedAway || undefined}
+      data-keep-label={keepLabel || undefined}
       className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] right-4 z-30 rounded-full shadow-overlay transition-[opacity,translate] duration-200 data-[tucked]:pointer-events-none data-[tucked]:translate-y-24 data-[tucked]:opacity-0 data-[tucked]:focus-visible:pointer-events-auto data-[tucked]:focus-visible:translate-y-0 data-[tucked]:focus-visible:opacity-100 xl:hidden print:hidden"
     >
-      <Icon name="info" size={14} />
+      <Icon name={icon} size={14} />
       {label}
     </Button>
   )
@@ -461,6 +488,7 @@ export function Inspector({
   size = 'default',
   flush = false,
   onRequest = false,
+  addButton,
   open: controlledOpen,
   onOpenChange,
   ...props
@@ -476,6 +504,11 @@ export function Inspector({
    * a sheet on a narrower one.
    */
   onRequest?: boolean
+  /**
+   * For a panel that people add from: a button that names what it adds and
+   * stays in view wherever the panel does not fit beside the page.
+   */
+  addButton?: { label: string; onOpen: () => void }
 
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -540,6 +573,9 @@ export function Inspector({
           headerSlot={headerSlot}
           onOpen={() => setOpen(true)}
         />
+      ) : null}
+      {addButton && !wide ? (
+        <FloatingPanelButton icon="plus" keepLabel {...addButton} />
       ) : null}
       <Sheet open={open && !wide} onOpenChange={setOpen}>
         <SheetContent title={label}>

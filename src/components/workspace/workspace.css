@@ -1083,8 +1083,9 @@
   .workspace-page-content:has([data-local-inspector-trigger].fixed) {
     padding-bottom: env(safe-area-inset-bottom);
   }
-  /* Details becomes a round icon; its name stays for screen readers. */
-  .workspace-page [data-local-inspector-trigger].fixed {
+  /* Details becomes a round icon; its name stays for screen readers. A button
+     that says what it adds keeps its words. */
+  .workspace-page [data-local-inspector-trigger].fixed:not([data-keep-label]) {
     width: 36px;
     height: 36px;
     padding: 0;

@@ -58,6 +58,13 @@ function subscribeToSheets(onChange: () => void): () => void {
   }
 }
 
+/** A button that floats over the page's foot stays free to tap. */
+function floatingButtonReach(): number {
+  const button = document.querySelector<HTMLElement>('[data-keep-label].fixed')
+
+  return button ? button.offsetHeight + SHEET_GAP_PX : 0
+}
+
 /**
  * How far up from the bottom of an open sheet a toast has to sit. Above the
  * whole sheet where the page's title stays clear, and above the sheet's own
@@ -68,7 +75,7 @@ function sheetReach(): number {
     document.querySelectorAll<HTMLElement>(OPEN_SHEET),
   ).at(-1)
 
-  if (!sheet) return 0
+  if (!sheet) return floatingButtonReach()
 
   // Offsets, not rectangles: the sheet is still sliding in when this is read.
   const { inset, accessory } = keyboardInset()

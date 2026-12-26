@@ -36,7 +36,7 @@ export function ReportEditor({
     <Card
       render={<article aria-label={report.title} />}
       padding="none"
-      className="mx-auto w-full max-w-[820px] px-14 py-12 max-md:px-4 max-md:py-6"
+      className="mx-auto w-full max-w-[820px] px-14 py-12 max-xl:mb-14 max-md:px-4 max-md:py-6"
     >
       <ReportHeading report={report} editing={editing} />
       {ids.length === 0 ? (
@@ -101,7 +101,7 @@ function ReportHeading({
   editing: ReportEditing | null
 }) {
   return (
-    <hgroup className="mb-3 border-b border-border pb-5">
+    <hgroup className="border-b border-border pb-5 max-md:mb-3">
       <SectionHeading className="text-title">
         {editing ? (
           <TitleField

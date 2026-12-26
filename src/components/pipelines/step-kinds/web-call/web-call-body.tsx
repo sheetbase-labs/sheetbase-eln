@@ -29,7 +29,7 @@ export function useWebConnections() {
     queryFn: () =>
       notebookDataClient.list<WebConnection>(
         'pipeline_connections',
-        '?select=id,key,name,base_url,status,secret_names&order=name.asc',
+        '?select=id,key,name,base_url,status,secret_names&kind=eq.web&order=name.asc',
       ),
     staleTime: 30_000,
   })

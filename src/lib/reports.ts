@@ -3,8 +3,11 @@ import { workflowStatusEntry } from '#/lib/workflow-words'
 
 import { DataClientError } from '#/lib/data-client'
 import type { DataClient } from '#/lib/data-client'
-import type { NotebookBlock, RevisionWire } from '#/lib/notebook-data'
+import type { NotebookBlock } from '#/lib/notebook-data'
 import type { Tone } from '#/components/ui/status'
+import { frozenSheetGridFromEvidence } from '#/lib/frozen-sheet-grid'
+import type { FrozenSheetGrid } from '#/lib/frozen-sheet-grid'
+import { sheetEvidenceFromEnvelope } from '#/lib/sheet-evidence'
 import { t } from '#/copy'
 import { toneOf } from '#/lib/status-tone'
 
@@ -46,6 +49,16 @@ export interface ReportSectionSourceRef {
   recordId?: string
   recordIdentifier?: string
   revisionVersion?: number
+
+  comparison?: ComparedVersion[]
+}
+
+/** The submitted version of an experiment that a comparison quotes. */
+export interface ComparedVersion {
+  recordId: string
+  revisionId: string
+  recordIdentifier: string
+  revisionVersion: number
 }
 
 interface FrozenBlockWire {
@@ -63,6 +76,15 @@ export interface ReportSectionFrozenPayload {
   snapshot?: StoredJson
 
   revisionDigest?: string
+
+  /** The submitted sheet's columns and rows, for a section that shows one. */
+  sheet?: StoredJson
+
+  /** The numbers recorded for an analysis when it was submitted. */
+  analysisResult?: StoredJson
+
+  /** One row for each experiment a comparison section holds. */
+  comparison?: StoredJson
 }
 
 export interface ReportSectionValidationDetail {
@@ -115,15 +137,6 @@ export interface ReportGeneration {
   generatedAt: string
 }
 
-export interface ReportReadiness {
-  sections: number
-  valid: number
-  missingSource: number
-  stale: number
-  locked: number
-  ready: boolean
-}
-
 export const reportKeys = {
   all: ['ui-port', 'reports'] as const,
   list: ['ui-port', 'reports', 'list'] as const,
@@ -131,8 +144,8 @@ export const reportKeys = {
     ['ui-port', 'reports', 'detail', recordId] as const,
   generations: (definitionId: string) =>
     ['ui-port', 'reports', 'generations', definitionId] as const,
-  evidenceRevisions: (recordId: string) =>
-    ['ui-port', 'reports', 'evidence', recordId] as const,
+  evidence: (projectId: string | null) =>
+    ['ui-port', 'reports', 'evidence', projectId] as const,
 }
 
 export interface ReportStatusBadge {
@@ -242,6 +255,63 @@ interface DetailWire {
   }>
 }
 
+const sheetWire = z.array(
+  z.object({
+    revision_id: z.string(),
+    block_id: z.string(),
+    instance_id: z.string(),
+    composed_grid: z.json(),
+    instance_state: z.json(),
+  }),
+)
+
+/** A report locked before sections kept their tables still names the version. */
+async function withMissingSheets(
+  client: DataClient,
+  sections: ReportSection[],
+): Promise<ReportSection[]> {
+  const lacking = sections.filter(
+    (section) =>
+      section.frozenPayload.block?.type === 'sheet' &&
+      !section.frozenPayload.sheet &&
+      section.sourceRevisionId,
+  )
+
+  if (lacking.length === 0) return sections
+
+  const ids = [...new Set(lacking.map((section) => section.sourceRevisionId))]
+
+  const found = sheetWire.parse(
+    await client.list(
+      'revision_sheet_evidence',
+      `?revision_id=in.(${ids.join(',')})&select=revision_id,block_id,instance_id,composed_grid,instance_state`,
+    ),
+  )
+
+  return sections.map((section) => {
+    const sheet = found.find(
+      (row) =>
+        row.revision_id === section.sourceRevisionId &&
+        row.block_id === section.frozenPayload.block?.id,
+    )
+
+    if (!sheet || section.frozenPayload.sheet) return section
+
+    return {
+      ...section,
+      frozenPayload: {
+        ...section.frozenPayload,
+        sheet: {
+          blockId: sheet.block_id,
+          instanceId: sheet.instance_id,
+          composedGrid: sheet.composed_grid,
+          instanceState: sheet.instance_state,
+        },
+      },
+    }
+  })
+}
+
 export async function fetchReport(
   client: DataClient,
   recordId: string,
@@ -277,19 +347,22 @@ export async function fetchReport(
     createdByUserId: r.created_by_user_id,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    sections: r.report_sections.map((s) => ({
-      id: s.id,
-      position: s.position,
-      title: s.title,
-      description: s.description,
-      sectionType: s.section_type,
-      sourceType: s.source_type,
-      sourceRevisionId: s.source_revision_id,
-      sourceRef: s.source_ref,
-      frozenPayload: s.frozen_payload,
-      validationStatus: s.validation_status,
-      validationDetail: s.validation_detail,
-    })),
+    sections: await withMissingSheets(
+      client,
+      r.report_sections.map((s) => ({
+        id: s.id,
+        position: s.position,
+        title: s.title,
+        description: s.description,
+        sectionType: s.section_type,
+        sourceType: s.source_type,
+        sourceRevisionId: s.source_revision_id,
+        sourceRef: s.source_ref,
+        frozenPayload: s.frozen_payload,
+        validationStatus: s.validation_status,
+        validationDetail: s.validation_detail,
+      })),
+    ),
   }
 }
 
@@ -390,7 +463,7 @@ export async function addEvidenceSection(
     title: string
     evidence: EvidenceChoice
   },
-): Promise<void> {
+): Promise<{ id: string }> {
   const kind = sectionKindForBlock(input.evidence.blockType)
 
   const section = await client.rpc<{ id: string }>('add_report_section', {
@@ -407,6 +480,176 @@ export async function addEvidenceSection(
     sectionId: section.id,
     evidence: input.evidence,
   })
+
+  return section
+}
+
+/** Fills a section with one row for each experiment, from its submitted results. */
+export async function compareRecords(
+  client: DataClient,
+  input: {
+    workspaceId: string
+    sectionId: string
+    recordIds: string[]
+    /** The exact versions to quote; the latest of each when left out. */
+    revisionIds?: string[]
+  },
+): Promise<void> {
+  await client.rpc('compare_report_records', {
+    p_workspace_id: input.workspaceId,
+    p_section_id: input.sectionId,
+    p_record_ids: input.recordIds,
+    p_revision_ids: input.revisionIds ?? null,
+  })
+}
+
+export async function addComparisonSection(
+  client: DataClient,
+  input: {
+    workspaceId: string
+    definitionId: string
+    title: string
+    recordIds: string[]
+    revisionIds?: string[]
+  },
+): Promise<{ id: string }> {
+  const section = await client.rpc<{ id: string }>('add_report_section', {
+    p_workspace_id: input.workspaceId,
+    p_report_id: input.definitionId,
+    p_title: input.title.trim(),
+    p_description: null,
+    p_section_type: 'table',
+    p_source_type: 'comparison',
+  })
+
+  await compareRecords(client, { ...input, sectionId: section.id })
+
+  return section
+}
+
+/** Starts a report that already holds the results of the chosen experiments. */
+export async function draftReport(
+  client: DataClient,
+  input: {
+    workspaceId: string
+    title: string
+    subtitle?: string
+    projectId?: string | null
+    recordIds: string[]
+  },
+): Promise<{ recordId: string; definitionId: string }> {
+  const row = await client.rpc<{ id: string; record_id: string }>(
+    'draft_report',
+    {
+      p_workspace_id: input.workspaceId,
+      p_title: input.title.trim(),
+      p_record_ids: input.recordIds,
+      p_project_id: input.projectId || null,
+      p_subtitle: input.subtitle?.trim() || null,
+    },
+  )
+
+  return { recordId: row.record_id, definitionId: row.id }
+}
+
+/** Puts a removed section back as it was, at the end of the report. */
+export async function restoreSection(
+  client: DataClient,
+  input: {
+    workspaceId: string
+    definitionId: string
+    section: ReportSection
+  },
+): Promise<{ id: string }> {
+  const { section, ...report } = input
+  const { sourceRef } = section
+
+  if (sourceRef.comparison)
+    return addComparisonSection(client, {
+      ...report,
+      title: section.title,
+      recordIds: sourceRef.comparison.map((version) => version.recordId),
+      revisionIds: sourceRef.comparison.map((version) => version.revisionId),
+    })
+
+  if (section.sourceRevisionId && sourceRef.blockId)
+    return addEvidenceSection(client, {
+      ...report,
+      title: section.title,
+      evidence: {
+        revisionId: section.sourceRevisionId,
+        blockId: sourceRef.blockId,
+        blockType: section.frozenPayload.block?.type ?? '',
+        recordId: sourceRef.recordId ?? '',
+        recordIdentifier: sourceRef.recordIdentifier ?? '',
+        revisionVersion: sourceRef.revisionVersion ?? 1,
+      },
+    })
+
+  return addTextSection(client, {
+    ...report,
+    title: section.title,
+    body: section.description ?? undefined,
+  })
+}
+
+const savedSchema = z.object({
+  generation_inputs: z.object({
+    title: z.string(),
+    subtitle: z.string().nullable().catch(null),
+    sections: z.array(
+      z.object({
+        sectionId: z.string(),
+        position: z.number(),
+        title: z.string(),
+        description: z.string().nullable().catch(null),
+        sectionType: z.string(),
+        sourceType: z.string(),
+        sourceRevisionId: z.string().nullable().catch(null),
+        sourceRef: z.custom<ReportSectionSourceRef>().catch({}),
+        frozenPayload: z.custom<ReportSectionFrozenPayload>().catch({}),
+      }),
+    ),
+  }),
+})
+
+export type ReportContent = Pick<
+  ReportDetail,
+  'title' | 'subtitle' | 'sections'
+>
+
+/** What a saved copy holds, to show it the way the report page does. */
+export async function fetchSavedReport(
+  client: DataClient,
+  generationId: string,
+): Promise<ReportContent | null> {
+  const id = z.uuid().parse(generationId)
+
+  const rows = await client.list<unknown>(
+    'report_generations',
+    `?id=eq.${id}&select=generation_inputs&limit=1`,
+  )
+
+  const parsed = savedSchema.safeParse(rows.at(0))
+
+  if (!parsed.success) return null
+  const { title, subtitle, sections } = parsed.data.generation_inputs
+
+  return {
+    title,
+    subtitle,
+    sections: await withMissingSheets(
+      client,
+      sections.map(({ sectionId, ...section }) => ({
+        ...section,
+        id: sectionId,
+        sourceRef: section.sourceRef,
+        frozenPayload: section.frozenPayload,
+        validationStatus: 'valid',
+        validationDetail: {},
+      })),
+    ),
+  }
 }
 
 export async function bindEvidence(
@@ -465,41 +708,16 @@ export async function reorderSections(
   })
 }
 
-export function moveId(
+/** The order with one section moved to a place, or put in at it. */
+export function placeId(
   ids: readonly string[],
   id: string,
-  direction: -1 | 1,
+  index: number,
 ): string[] {
-  const from = ids.indexOf(id)
-  const to = from + direction
+  const rest = ids.filter((other) => other !== id)
+  rest.splice(Math.min(Math.max(index, 0), rest.length), 0, id)
 
-  if (from < 0 || to < 0 || to >= ids.length) return [...ids]
-  const next = [...ids]
-  next.splice(from, 1)
-  next.splice(to, 0, id)
-
-  return next
-}
-
-const readinessSchema = z.object({
-  sections: z.number(),
-  valid: z.number(),
-  missingSource: z.number(),
-  stale: z.number(),
-  locked: z.number(),
-  ready: z.boolean(),
-})
-
-export async function validateReport(
-  client: DataClient,
-  input: { workspaceId: string; definitionId: string },
-): Promise<ReportReadiness> {
-  const raw = await client.rpc<unknown>('validate_report', {
-    p_workspace_id: input.workspaceId,
-    p_report_id: input.definitionId,
-  })
-
-  return readinessSchema.parse(raw)
+  return rest
 }
 
 interface GenerationWire {
@@ -571,59 +789,10 @@ export async function fetchGenerations(
   return rows.map(mapGeneration)
 }
 
-export async function fetchGenerationHtml(
-  client: DataClient,
-  generationId: string,
-): Promise<string> {
-  const id = z.uuid().parse(generationId)
-
-  const rows = await client.list<{ output_html: string | null }>(
-    'report_generations',
-    `?id=eq.${id}&select=output_html&limit=1`,
-  )
-
-  return rows.at(0)?.output_html ?? ''
-}
-
 export function fingerprint(checksum: string): string {
   const head = checksum.slice(0, 8).toUpperCase()
 
   return `${head.slice(0, 4)}-${head.slice(4)}`
-}
-
-export interface EvidenceRevision {
-  id: string
-  version: number
-  reason: string
-  createdAt: string
-}
-
-export async function fetchEvidenceRevisions(
-  client: DataClient,
-  recordId: string,
-): Promise<EvidenceRevision[]> {
-  const id = z.uuid().parse(recordId)
-
-  const rows = await client.list<
-    Pick<RevisionWire, 'id' | 'structure_version' | 'reason' | 'created_at'>
-  >(
-    'revisions',
-    `?record_id=eq.${id}&select=id,structure_version,reason,created_at&order=created_at.desc,id.desc&limit=20`,
-  )
-
-  return rows.map((r) => ({
-    id: r.id,
-    version: r.structure_version,
-    reason: r.reason,
-    createdAt: r.created_at,
-  }))
-}
-
-export interface EvidenceBlock {
-  id: string
-  type: string
-
-  text: string
 }
 
 export function payloadText(payload: StoredJson): string {
@@ -651,30 +820,6 @@ export function payloadText(payload: StoredJson): string {
   return out.join(' ').replace(/\s+/g, ' ').trim()
 }
 
-export async function fetchRevisionBlocks(
-  client: DataClient,
-  revisionId: string,
-): Promise<EvidenceBlock[]> {
-  const id = z.uuid().parse(revisionId)
-
-  const rows = await client.list<Pick<RevisionWire, 'block_snapshot'>>(
-    'revisions',
-    `?id=eq.${id}&select=block_snapshot&limit=1`,
-  )
-
-  const blocks = rows.at(0)?.block_snapshot ?? []
-
-  return blocks.map((b) => {
-    const payload = storedJsonSchema.safeParse(b.payload)
-
-    return {
-      id: b.id,
-      type: b.type,
-      text: payload.success ? payloadText(payload.data) : '',
-    }
-  })
-}
-
 export function frozenBlockOf(section: ReportSection): NotebookBlock | null {
   const block = section.frozenPayload.block
 
@@ -691,24 +836,46 @@ export function frozenBlockOf(section: ReportSection): NotebookBlock | null {
   }
 }
 
-export interface SectionValidationBadge {
-  tone: 'ok' | 'warn' | 'bad' | 'none'
-  label: string
+/** "Table 1", "Figure 2": numbered in the order they appear. */
+export function captionOf(
+  sections: readonly ReportSection[],
+): Map<string, string> {
+  const captions = new Map<string, string>()
+  let tables = 0
+  let figures = 0
+
+  for (const section of sections) {
+    const type = section.frozenPayload.block?.type
+
+    if (
+      type === 'sheet' ||
+      type === 'table' ||
+      section.frozenPayload.comparison
+    )
+      captions.set(
+        section.id,
+        t('projects.reports.section.table', { n: ++tables }),
+      )
+    else if (type === 'chart' || type === 'analysis')
+      captions.set(
+        section.id,
+        t('projects.reports.section.figure', { n: ++figures }),
+      )
+  }
+
+  return captions
 }
 
-export function validationLabel(
-  status: SectionValidation,
-): SectionValidationBadge {
-  switch (status) {
-    case 'valid':
-      return { tone: 'ok', label: t('projects.reports.check.valid') }
-    case 'locked':
-      return { tone: 'ok', label: t('projects.reports.check.locked') }
-    case 'stale':
-      return { tone: 'warn', label: t('projects.reports.check.stale') }
-    case 'missing_source':
-      return { tone: 'bad', label: t('projects.reports.check.missing') }
-    default:
-      return { tone: 'none', label: t('projects.reports.check.pending') }
-  }
+/** The table a sheet section shows, as it was submitted. */
+export function frozenSheetOf(section: ReportSection): FrozenSheetGrid | null {
+  const evidence = sheetEvidenceFromEnvelope({
+    sheetEvidence: [section.frozenPayload.sheet],
+  })
+    .values()
+    .next().value
+
+  if (!evidence) return null
+  const grid = frozenSheetGridFromEvidence(evidence)
+
+  return grid.columns.length > 0 ? grid : null
 }

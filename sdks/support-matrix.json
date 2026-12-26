@@ -827,6 +827,12 @@
       "typescript": "resource"
     },
     {
+      "name": "compare_report_records",
+      "resource": "lab",
+      "python": "generic",
+      "typescript": "generic"
+    },
+    {
       "name": "complete_plate_worklist",
       "resource": "lab",
       "python": "generic",
@@ -1056,6 +1062,12 @@
     },
     {
       "name": "dissolve_experiment_series",
+      "resource": "lab",
+      "python": "generic",
+      "typescript": "generic"
+    },
+    {
+      "name": "draft_report",
       "resource": "lab",
       "python": "generic",
       "typescript": "generic"

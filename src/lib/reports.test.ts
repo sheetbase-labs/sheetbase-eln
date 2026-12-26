@@ -3,27 +3,28 @@ import { describe, expect, it, vi } from 'vitest'
 import { dataClientTestDouble } from '#/lib/data-client-test-support'
 import {
   addEvidenceSection,
+  captionOf,
   createReport,
+  draftReport,
   fingerprint,
   frozenBlockOf,
-  moveId,
   payloadText,
+  placeId,
   reportStatus,
   sectionKindForBlock,
   updateSection,
-  validationLabel,
 } from './reports'
 import type { ReportSection, ReportSectionFrozenPayload } from './reports'
 
 const stub = dataClientTestDouble
 
-describe('moveId', () => {
-  it('moves an id one place and leaves the ends alone', () => {
-    expect(moveId(['a', 'b', 'c'], 'b', -1)).toEqual(['b', 'a', 'c'])
-    expect(moveId(['a', 'b', 'c'], 'b', 1)).toEqual(['a', 'c', 'b'])
-    expect(moveId(['a', 'b', 'c'], 'a', -1)).toEqual(['a', 'b', 'c'])
-    expect(moveId(['a', 'b', 'c'], 'c', 1)).toEqual(['a', 'b', 'c'])
-    expect(moveId(['a', 'b'], 'zzz', 1)).toEqual(['a', 'b'])
+describe('placeId', () => {
+  it('moves an id to a place, or puts a new one in at it', () => {
+    expect(placeId(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b'])
+    expect(placeId(['a', 'b', 'c'], 'a', 1)).toEqual(['b', 'a', 'c'])
+    expect(placeId(['a', 'b'], 'new', 1)).toEqual(['a', 'new', 'b'])
+    expect(placeId(['a', 'b'], 'a', 9)).toEqual(['b', 'a'])
+    expect(placeId(['a', 'b'], 'b', -1)).toEqual(['b', 'a'])
   })
 })
 
@@ -58,26 +59,26 @@ describe('sectionKindForBlock', () => {
   })
 })
 
-describe('frozenBlockOf', () => {
-  const section = (
-    frozenPayload: ReportSectionFrozenPayload,
-  ): ReportSection => ({
-    id: 's',
-    position: 1,
-    title: 'T',
-    description: null,
-    sectionType: 'text',
-    sourceType: 'revision_block',
-    sourceRevisionId: 'r',
-    sourceRef: { recordId: 'rec-1' },
-    frozenPayload,
-    validationStatus: 'valid',
-    validationDetail: {},
-  })
+const sectionWith = (
+  frozenPayload: ReportSectionFrozenPayload,
+): ReportSection => ({
+  id: 's',
+  position: 1,
+  title: 'T',
+  description: null,
+  sectionType: 'text',
+  sourceType: 'revision_block',
+  sourceRevisionId: 'r',
+  sourceRef: { recordId: 'rec-1' },
+  frozenPayload,
+  validationStatus: 'valid',
+  validationDetail: {},
+})
 
+describe('frozenBlockOf', () => {
   it('reads the frozen block in the shape the notebook preview takes', () => {
     const block = frozenBlockOf(
-      section({
+      sectionWith({
         block: { id: 'b1', type: 'rich_text', payload: { a: 1 }, order: 2 },
       }),
     )
@@ -93,18 +94,11 @@ describe('frozenBlockOf', () => {
   })
 
   it('returns null when nothing is frozen yet', () => {
-    expect(frozenBlockOf(section({}))).toBeNull()
+    expect(frozenBlockOf(sectionWith({}))).toBeNull()
   })
 })
 
 describe('labels', () => {
-  it('names each check result in plain words', () => {
-    expect(validationLabel('valid').tone).toBe('ok')
-    expect(validationLabel('stale').tone).toBe('warn')
-    expect(validationLabel('missing_source').tone).toBe('bad')
-    expect(validationLabel('pending').tone).toBe('none')
-  })
-
   it('shows approved and published reports as approved', () => {
     expect(reportStatus('published')).toEqual(reportStatus('approved'))
     expect(reportStatus('draft').tone).toBe('draft')
@@ -115,7 +109,48 @@ describe('labels', () => {
   })
 })
 
+describe('captionOf', () => {
+  const showing = (id: string, frozenPayload: ReportSectionFrozenPayload) => ({
+    ...sectionWith(frozenPayload),
+    id,
+  })
+
+  it('numbers tables and figures apart, in the order they appear', () => {
+    const captions = captionOf([
+      showing('text', {}),
+      showing('compared', { comparison: { rows: [] } }),
+      showing('chart', { block: { type: 'chart' } }),
+      showing('sheet', { block: { type: 'sheet' } }),
+    ])
+
+    expect([...captions]).toEqual([
+      ['compared', 'Table 1'],
+      ['chart', 'Figure 1'],
+      ['sheet', 'Table 2'],
+    ])
+  })
+})
+
 describe('calls', () => {
+  it('starts a report from the experiments chosen', async () => {
+    const rpc = vi.fn(async () => ({ id: 'def-1', record_id: 'rec-1' }))
+
+    await draftReport(stub({ rpc }), {
+      workspaceId: 'ws',
+      title: ' Loads compared ',
+      projectId: 'p1',
+      recordIds: ['e1', 'e2'],
+    })
+    expect(rpc).toHaveBeenCalledWith(
+      'draft_report',
+      expect.objectContaining({
+        p_title: 'Loads compared',
+        p_record_ids: ['e1', 'e2'],
+        p_project_id: 'p1',
+      }),
+    )
+  })
+
   it('creates a report with the project and a trimmed title', async () => {
     const rpc = vi.fn(async () => ({ id: 'def-1', record_id: 'rec-1' }))
 

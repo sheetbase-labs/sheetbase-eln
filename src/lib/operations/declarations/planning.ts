@@ -512,6 +512,24 @@ export const PLANNING_OPERATIONS = defineOperations([
     ],
   },
   {
+    name: 'draft_report',
+    assistant: { tool: 'sheetbase.report.draft' },
+    label: 'Start a report from experiments',
+    summary: 'Start a report from experiments',
+    description:
+      'Starts a report that already holds the submitted tables, charts and conclusions of 1 to 50 experiments. More than one also gets a table that compares them. Returns the report. Sends `report.created`.',
+    kind: 'write',
+    inputs: [
+      workspace(),
+      input('p_title', 'text'),
+      input('p_record_ids', 'uuid[]'),
+      input('p_project_id', 'uuid', false),
+      input('p_subtitle', 'text', false),
+    ],
+    result: 'row:report_definitions',
+    pipeline: {},
+  },
+  {
     name: 'update_report_definition',
     assistant: { tool: 'sheetbase.report.update' },
     label: 'Change a report',
@@ -545,7 +563,7 @@ export const PLANNING_OPERATIONS = defineOperations([
     label: 'Add a section to a report',
     summary: 'Add a report section',
     description:
-      'Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default). Returns the section.',
+      'Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default, `comparison` for a table filled by `compare_report_records`). Returns the section.',
     kind: 'write',
     inputs: [
       workspace(),
@@ -589,6 +607,23 @@ export const PLANNING_OPERATIONS = defineOperations([
       input('p_section_id', 'uuid'),
       input('p_source_revision_id', 'uuid'),
       input('p_source_ref', 'json', false),
+    ],
+    result: 'row:report_sections',
+    pipeline: {},
+  },
+  {
+    name: 'compare_report_records',
+    assistant: { tool: 'sheetbase.report.section_compare' },
+    label: 'Compare experiments in a report section',
+    summary: 'Compare experiments in a report',
+    description:
+      'Fills a section with one row for each experiment: what was measured, the result, the outcome and the conclusion, from its latest submitted version. Run it again to bring the table up to date. `p_revision_ids` pins exact versions, in the same order. Returns the section.',
+    kind: 'write',
+    inputs: [
+      workspace(),
+      input('p_section_id', 'uuid'),
+      input('p_record_ids', 'uuid[]'),
+      input('p_revision_ids', 'uuid[]', false),
     ],
     result: 'row:report_sections',
     pipeline: {},

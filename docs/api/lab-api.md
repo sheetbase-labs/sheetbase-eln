@@ -2243,6 +2243,20 @@ Scope: `lab:write`.
 | `p_project_id`         | uuid | Project id.        |
 | `p_template_record_id` | uuid |                    |
 
+### `draft_report`
+
+Start a report from experiments. Starts a report that already holds the submitted tables, charts and conclusions of 1 to 50 experiments. More than one also gets a table that compares them. Returns the report. Sends `report.created`.
+
+Scope: `lab:write`. Refuses with `SB047` for an empty or too long list, and `SB049` when an experiment has not been submitted.
+
+| Argument           | Type   |                                          |
+| ------------------ | ------ | ---------------------------------------- |
+| `p_workspace_id` * | uuid   | Your workspace id.                       |
+| `p_title` *        | text   | Title.                                   |
+| `p_record_ids` *   | uuid[] | The experiments, in the order they show. |
+| `p_project_id`     | uuid   | Project id.                              |
+| `p_subtitle`       | text   |                                          |
+
 ### `update_report_definition`
 
 Change a report. Changes a report’s title, subtitle, status or template. Leave a field out to keep it. Returns the report. Sends `report.updated`.
@@ -2261,7 +2275,7 @@ Scope: `lab:write`.
 
 ### `add_report_section`
 
-Add a report section. Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default). Returns the section.
+Add a report section. Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default, `comparison` for a table filled by `compare_report_records`). Returns the section.
 
 Scope: `lab:write`.
 
@@ -2301,6 +2315,19 @@ Scope: `lab:write`.
 | `p_section_id` *         | uuid |                    |
 | `p_source_revision_id` * | uuid |                    |
 | `p_source_ref`           | json |                    |
+
+### `compare_report_records`
+
+Compare experiments in a report. Fills a section with one row for each experiment: what was measured, the result, the outcome and the conclusion, from its latest submitted version. Run it again to bring the table up to date. Returns the section.
+
+Scope: `lab:write`. Add the section first with `add_report_section` and `p_source_type` set to `comparison`.
+
+| Argument           | Type   |                                            |
+| ------------------ | ------ | ------------------------------------------ |
+| `p_workspace_id` * | uuid   | Your workspace id.                         |
+| `p_section_id` *   | uuid   |                                            |
+| `p_record_ids` *   | uuid[] | The experiments, in the order they show.   |
+| `p_revision_ids`   | uuid[] | Exact versions to show, in the same order. |
 
 ### `remove_report_section`
 

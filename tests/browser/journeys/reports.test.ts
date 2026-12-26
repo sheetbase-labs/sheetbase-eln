@@ -4,6 +4,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { expect, test } from 'playwright/test'
 import type { Page } from 'playwright/test'
 
+import { PHONE } from '../phone/phone'
 import { open, signIn, uniqueName, withAdminDb } from './helpers'
 
 test.setTimeout(90_000)
@@ -322,4 +323,42 @@ test('REP-03 a chart is on the page and is a picture in the Word file', async ({
 
   // Blank axes and no letters would be a few kilobytes.
   expect(picture?.[1].length ?? 0).toBeGreaterThan(10_000)
+})
+
+test.describe('on a phone', () => {
+  test.use({ ...PHONE })
+
+  test('REP-04 a result goes into the report from the button that stays in view', async ({
+    page,
+  }) => {
+    await signIn(page)
+    await open(page, '/reports')
+    await page.getByRole('button', { name: 'New report' }).click()
+
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel(/^Title/).fill(uniqueName('Flux on the go'))
+    await dialog
+      .getByRole('button', { name: /project/i })
+      .first()
+      .click()
+    await page.getByRole('option', { name: /AAV9 process transfer/ }).click()
+    await dialog.getByRole('button', { name: 'Create report' }).click()
+    await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}/)
+
+    await page.getByRole('button', { name: 'Add results' }).click()
+    const panel = page.getByRole('dialog', { name: 'Results and details' })
+    await panel.getByRole('searchbox').fill('EXP-2002')
+    await panel.getByRole('button', { name: 'Add Best flux' }).click()
+    await expect
+      .poll(() => titles(idOf(page)), { timeout: 15_000 })
+      .toEqual(['Best flux'])
+    await panel.getByRole('button', { name: 'Close' }).click()
+
+    await expect(
+      document(page).getByRole('region', { name: 'Best flux, section 1' }),
+    ).toContainText('39.1')
+    await expect(
+      page.getByRole('button', { name: 'Add results' }),
+    ).toBeVisible()
+  })
 })

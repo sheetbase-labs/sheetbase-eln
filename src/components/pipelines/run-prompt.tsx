@@ -13,6 +13,7 @@ import { RegistryGrid } from '#/components/inventory/registry-grid'
 import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { TableBox } from '#/components/ui/table'
 import type { PipelineRunPromptAnswer } from '#/lib/pipelines/data'
+import { columnsToShow } from '#/lib/pipelines/proposal-columns'
 import { PARAMETER_TYPES } from '#/lib/pipelines/config'
 import type { PipelineConfirmField } from '#/lib/pipelines/config'
 import {
@@ -41,6 +42,7 @@ export interface PromptFormSchema {
   proposalStep: string | null
   proposalColumns: string[]
   proposalRows: z.infer<typeof pipelineJsonObjectSchema>[]
+  proposalCount: number
 }
 
 const stringListSchema = z
@@ -70,6 +72,8 @@ const promptFieldSchema = z
 const proposalSchema = z
   .object({
     step: z.string().nullable().catch(null),
+    columns: stringListSchema,
+    rowCount: z.number().nullable().catch(null),
     rows: z
       .array(pipelineJsonValueSchema)
       .catch([])
@@ -81,7 +85,7 @@ const proposalSchema = z
         }),
       ),
   })
-  .catch({ step: null, rows: [] })
+  .catch({ step: null, columns: [], rowCount: null, rows: [] })
 
 const promptFormSchema = z.object({
   title: z.string().nullable().catch(null),
@@ -104,7 +108,7 @@ function readPromptFormSchema(
 ): PromptFormSchema {
   const parsed = promptFormSchema.parse(raw)
   const rows = parsed.proposal.rows
-  const columns = rows.length ? Object.keys(rows[0]) : []
+  const columns = columnsToShow(rows, parsed.proposal.columns)
 
   return {
     title: parsed.title,
@@ -113,6 +117,7 @@ function readPromptFormSchema(
     proposalStep: parsed.proposal.step,
     proposalColumns: columns,
     proposalRows: rows,
+    proposalCount: parsed.proposal.rowCount ?? rows.length,
   }
 }
 
@@ -193,7 +198,21 @@ type ProposalRow = {
 function ProposalTable({ schema }: { schema: PromptFormSchema }) {
   if (!schema.proposalColumns.length) return null
 
-  return <ProposalGrid schema={schema} />
+  const shown = schema.proposalRows.length
+
+  return (
+    <>
+      <ProposalGrid schema={schema} />
+      {schema.proposalCount > shown ? (
+        <p className="m-0 text-caption text-fg-muted">
+          {t('data.runPrompt.firstRows', {
+            shown,
+            total: schema.proposalCount,
+          })}
+        </p>
+      ) : null}
+    </>
+  )
 }
 
 function ProposalGrid({ schema }: { schema: PromptFormSchema }) {
@@ -233,6 +252,7 @@ function ProposalGrid({ schema }: { schema: PromptFormSchema }) {
         columns={columns}
         getRowId={(entry) => entry.key}
         selectable={false}
+        fit={false}
       />
     </TableBox>
   )

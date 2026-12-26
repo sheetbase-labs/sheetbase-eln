@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { proposedColumns } from './proposal-columns'
+
 export const PREVIEW_MAX_ROWS = 50
 export const PREVIEW_MAX_COLUMNS = 40
 export const PREVIEW_MAX_CELL_CHARS = 200
@@ -51,9 +53,7 @@ const resultPreviewSchema = z
   .array(previewRowSchema)
   .transform((rows): ResultPreview => {
     // `SELECT *` carries which input row each one is; that is not a result.
-    const allColumns = rows[0]
-      ? Object.keys(rows[0]).filter((column) => !column.startsWith('_sb_'))
-      : []
+    const allColumns = proposedColumns(rows)
 
     const columns = allColumns.slice(0, PREVIEW_MAX_COLUMNS)
     const shown = rows.slice(0, PREVIEW_MAX_ROWS)

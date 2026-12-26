@@ -1,23 +1,15 @@
 import { z } from 'zod'
 
-import {
-  chartSpec,
-  frozenAnalysis,
-  frozenChart,
-} from '#/components/notebook/scientific-payload'
+import { frozenAnalysis } from '#/components/notebook/scientific-payload'
 import { analysisBlockParts } from '#/lib/analysis-definition'
-import {
-  chartUsedFieldIds,
-  materialiseFrozenChart,
-  materialiseFrozenFacets,
-  materialiseLiveChart,
-} from '#/lib/chart-data'
+import { chartUsedFieldIds, materialiseLiveChart } from '#/lib/chart-data'
 import { filterRowsByFlags } from '#/lib/dataset-flags'
 import { keepsFirstSeriesLook } from '#/lib/chart-series-style'
 import { materialiseFacetedCharts } from '#/lib/chart-spec'
 import { CHART_ROW_ID_KEY } from '#/lib/visualisation-pipeline'
 import type { DatasetRowInput } from '#/lib/dataset-product'
 import type { DatasetValueFlag } from '#/lib/dataset-flags'
+import { chartBlockFigure } from './chart-block-figure'
 import { figureFromChart } from './chart-figure'
 import type { PdfFigure } from './chart-figure'
 import { postgrestRpc } from '#/lib/request-auth'
@@ -136,20 +128,6 @@ async function analysisFigure(
     : null
 
   return figureFromChart(title, spec, chart, facets)
-}
-
-function chartBlockFigure(title: string, payload: Payload): PdfFigure | null {
-  const spec = chartSpec.safeParse(payload.spec)
-  const frozen = frozenChart.safeParse(payload.frozen)
-
-  if (!spec.success || !frozen.success) return null
-
-  return figureFromChart(
-    title,
-    spec.data,
-    materialiseFrozenChart(frozen.data),
-    materialiseFrozenFacets(frozen.data)?.panels,
-  )
 }
 
 export async function buildRecordFigures(

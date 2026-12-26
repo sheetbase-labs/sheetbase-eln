@@ -119,6 +119,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
+    "@napi-rs/canvas": "^1.1.0",
     "@sheetbase-labs/sheetbase-advanced-search": "0.12.3",
     "@sheetbase-labs/sheetbase-explorer": "0.12.3",
     "@sheetbase-labs/sheetbase-shared": "0.12.3",

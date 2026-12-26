@@ -5,6 +5,12 @@ import { formatNumber } from '#/lib/format-numbers'
 import { safeText } from '#/lib/client-portal-pdf'
 import type { PdfFigure } from './chart-figure'
 
+/** What a figure is drawn on: a PDF page, or anything that takes its calls. */
+export type FigureSurface = Pick<
+  PDFPage,
+  'drawCircle' | 'drawLine' | 'drawRectangle' | 'drawSvgPath' | 'drawText'
+>
+
 interface Box {
   x: number
   y: number
@@ -30,7 +36,7 @@ function seriesColourOf(figure: PdfFigure) {
 }
 
 function drawMarker(
-  page: PDFPage,
+  page: FigureSurface,
   symbol: (typeof MARKERS)[number],
   x: number,
   y: number,
@@ -106,7 +112,7 @@ function yValues(figure: PdfFigure): number[] {
 }
 
 function drawHeatmap(
-  page: PDFPage,
+  page: FigureSurface,
   font: PDFFont,
   figure: PdfFigure,
   plot: Box,
@@ -190,7 +196,7 @@ export function figureHeight(figure: PdfFigure): number {
 }
 
 function drawPanels(
-  page: PDFPage,
+  page: FigureSurface,
   font: PDFFont,
   figure: PdfFigure,
   box: Box,
@@ -225,7 +231,7 @@ function drawPanels(
 }
 
 export function drawFigure(
-  page: PDFPage,
+  page: FigureSurface,
   font: PDFFont,
   figure: PdfFigure,
   box: Box,

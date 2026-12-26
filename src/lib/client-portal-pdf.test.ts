@@ -250,13 +250,45 @@ describe('client portal record PDF', () => {
         {
           title: 'Genome titre by PEI:DNA ratio',
           description: null,
-          payload: { note: 'Titre held across the sweep.' },
+          payload: {
+            block: {
+              id: 'conclusion',
+              type: 'conclusion',
+              payload: { text: 'Titre held across the sweep.' },
+            },
+          },
+        },
+        {
+          title: 'Runs compared',
+          description: null,
+          payload: {
+            comparison: {
+              rows: [
+                {
+                  recordId: 'r1',
+                  identifier: 'EXP-1',
+                  title: 'First run',
+                  revisionVersion: 1,
+                  measured: 'Titre',
+                  value: '7.5',
+                  unit: 'g/L',
+                },
+              ],
+            },
+          },
         },
       ],
     })
 
     const header = new TextDecoder().decode(bytes.slice(0, 5))
     expect(header).toBe('%PDF-')
+
+    // Report text is placed word by word.
+    const text = (await pdfText(bytes)).replace(/\s+/g, ' ')
+
+    expect(text).toContain('Titre held across the sweep.')
+    expect(text).toContain('7.5 g/L')
+    expect(text).not.toContain('{')
   })
 })
 

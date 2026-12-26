@@ -10,6 +10,7 @@ import type {
   PipelineStepAction,
 } from '#/lib/pipelines/config'
 import type { TableSource } from './plugin-step-sources'
+import { readNumber, useDraftText } from './use-draft-text'
 
 type ArgumentValue = PipelineStepAction['arguments'][string]
 
@@ -107,6 +108,12 @@ function ScalarArgumentField({
   const typed = z.union([z.string(), z.number()]).safeParse(value)
   const numeric = input.type === 'num' || input.type === 'int'
 
+  const draft = useDraftText<string | number | undefined>(
+    typed.success ? typed.data : undefined,
+    (stored) => String(stored ?? ''),
+    (text) => (numeric ? readNumber(text) : undefined) ?? (text || undefined),
+  )
+
   return (
     <Field label={caption} hint={input.description} required={input.required}>
       <div className="flex flex-col gap-1.5">
@@ -131,21 +138,9 @@ function ScalarArgumentField({
         ) : null}
         {mode === 'typed' ? (
           <Input
-            value={typed.success ? String(typed.data) : ''}
+            value={draft.text}
             inputMode={numeric ? 'decimal' : undefined}
-            onChange={(event) => {
-              const text = event.target.value
-
-              if (text === '') return onChange(undefined)
-
-              if (numeric) {
-                const n = Number(text)
-
-                return onChange(Number.isFinite(n) ? n : text)
-              }
-
-              onChange(text)
-            }}
+            onChange={(event) => onChange(draft.read(event.target.value))}
           />
         ) : null}
       </div>

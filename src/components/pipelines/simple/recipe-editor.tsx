@@ -32,7 +32,13 @@ import type {
   RecipeCondition,
 } from '#/lib/pipelines/simple/recipe'
 import { ActionMenu } from './action-menu'
-import { TokenAdd, TokenInput, TokenSelect } from './token'
+import { TokenAdd, TokenDraft, TokenInput, TokenSelect } from './token'
+import {
+  formatNumber,
+  readList,
+  readNumber,
+  readWithin,
+} from '../use-draft-text'
 import {
   useDatasetColumns,
   useInstruments,
@@ -138,20 +144,13 @@ function ConditionLine({
       />
       {condition.operator === 'is_empty' ? null : (
         <>
-          <TokenInput
+          <TokenDraft
             label={r('value')}
             type={numeric ? 'number' : 'text'}
-            value={String(condition.value ?? '')}
-            onChange={(value) =>
-              onChange({
-                ...condition,
-                value: numeric
-                  ? value === ''
-                    ? undefined
-                    : Number(value)
-                  : value,
-              })
-            }
+            value={condition.value}
+            format={(value) => String(value ?? '')}
+            parse={(text) => (numeric ? readNumber(text) : text)}
+            onChange={(value) => onChange({ ...condition, value })}
           />
           {numeric ? (
             <TokenInput
@@ -275,24 +274,24 @@ function CheckRangeAction({
         onChange={(column) => onChange({ ...action, column })}
       />
       <span>{r('rangeBetween')}</span>
-      <TokenInput
+      <TokenDraft
         label={r('rangeMin')}
         type="number"
         placeholder={r('rangeMin')}
-        value={action.min === undefined ? '' : String(action.min)}
-        onChange={(v) =>
-          onChange({ ...action, min: v === '' ? undefined : Number(v) })
-        }
+        value={action.min}
+        format={formatNumber}
+        parse={readNumber}
+        onChange={(min) => onChange({ ...action, min })}
       />
       <span>{r('joinAnd')}</span>
-      <TokenInput
+      <TokenDraft
         label={r('rangeMax')}
         type="number"
         placeholder={r('rangeMax')}
-        value={action.max === undefined ? '' : String(action.max)}
-        onChange={(v) =>
-          onChange({ ...action, max: v === '' ? undefined : Number(v) })
-        }
+        value={action.max}
+        format={formatNumber}
+        parse={readNumber}
+        onChange={(max) => onChange({ ...action, max })}
       />
     </>
   )
@@ -322,19 +321,13 @@ function AskAction({
         onChange={(userId) => onChange({ ...action, userId })}
       />
       {action.mode === 'choose' ? (
-        <TokenInput
+        <TokenDraft
           label={r('options')}
           placeholder={r('options')}
-          value={(action.options ?? []).join(', ')}
-          onChange={(text) =>
-            onChange({
-              ...action,
-              options: text
-                .split(',')
-                .map((option) => option.trim())
-                .filter(Boolean),
-            })
-          }
+          value={action.options ?? []}
+          format={(options) => options.join(', ')}
+          parse={readList}
+          onChange={(options) => onChange({ ...action, options })}
         />
       ) : null}
       <span className="ml-1 font-sans text-caption text-fg-muted">
@@ -445,17 +438,14 @@ function ExpiringAction({
         onChange={(userId) => onChange({ ...action, userId })}
       />
       <span className="font-sans text-body text-fg">{r('expiringWithin')}</span>
-      <TokenInput
+      <TokenDraft
         label={r('expiringDays')}
         type="number"
-        value={String(action.days)}
+        value={action.days}
         suffix={r('dayUnit')}
-        onChange={(value) =>
-          onChange({
-            ...action,
-            days: Math.min(365, Math.max(1, Math.round(Number(value) || 1))),
-          })
-        }
+        format={formatNumber}
+        parse={readWithin(365)}
+        onChange={(days) => onChange({ ...action, days })}
       />
     </>
   )

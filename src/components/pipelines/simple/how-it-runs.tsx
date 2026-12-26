@@ -12,7 +12,8 @@ import { notebookDataClient } from '#/lib/notebook-data'
 import { createPipelineSchedule } from '#/lib/pipelines/data'
 import { startPlan, startsRecipe } from '#/lib/pipelines/simple/start'
 import type { PipelineRecipe } from '#/lib/pipelines/simple/recipe'
-import { TokenInput, TokenSelect } from './token'
+import { TokenDraft, TokenSelect } from './token'
+import { formatNumber, readWithin } from '../use-draft-text'
 import { Card } from '#/components/ui/card'
 import { SectionHeading } from '#/components/ui/section-heading'
 import { DescriptionList } from '#/components/ui/layout'
@@ -105,24 +106,18 @@ function AwayValue({
             }
           />
           <span>{h('awayAfter')}</span>
-          <TokenInput
+          <TokenDraft
             label={h('awayHours')}
             type="number"
-            value={String(ask.hours)}
+            value={ask.hours}
             suffix="h"
-            onChange={(value) =>
+            format={formatNumber}
+            parse={readWithin(168)}
+            onChange={(hours) =>
               onChange({
                 ...recipe,
                 actions: recipe.actions.map((action) =>
-                  action.kind === 'ask'
-                    ? {
-                        ...action,
-                        hours: Math.min(
-                          168,
-                          Math.max(1, Math.round(Number(value) || 1)),
-                        ),
-                      }
-                    : action,
+                  action.kind === 'ask' ? { ...action, hours } : action,
                 ),
               })
             }

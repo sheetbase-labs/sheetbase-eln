@@ -6,7 +6,8 @@ import { expect } from 'vitest'
 import { applyJobQueueSchema } from '../../scripts/lib/job-queue-schema.mjs'
 import { applyMigrations } from '../../scripts/lib/migrations.mjs'
 
-import type { SandboxConnection } from '#/lib/pipeline-sandbox.server'
+import { SANDBOX_TYPES } from '#/lib/pipeline-sandbox-types'
+import type { SandboxConnection } from '#/lib/pipeline-sandbox-types'
 
 config({ path: ['.env.local', '.env'] })
 
@@ -328,7 +329,10 @@ export async function connectTestSandbox(): Promise<SandboxConnection> {
       'postgresql://pipeline_sandbox:pipeline-sandbox-dev-password@localhost:5432/sheetbase',
   )
   url.pathname = `/${testDatabaseName()}`
-  const client = new Client({ connectionString: url.toString() })
+  const client = new Client({
+    connectionString: url.toString(),
+    types: SANDBOX_TYPES,
+  })
   await client.connect()
   const pid = await client.query<{ pid: number }>('select pg_backend_pid() pid')
   return {

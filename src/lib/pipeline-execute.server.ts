@@ -50,7 +50,7 @@ import {
   SandboxUnavailableError,
   connectPipelineSandbox,
 } from './pipeline-sandbox.server'
-import type { ConnectSandbox } from './pipeline-sandbox.server'
+import type { ConnectSandbox, SandboxColumn } from './pipeline-sandbox.server'
 import type { QueryResultRow } from 'pg'
 import {
   pipelineJsonObjectSchema,
@@ -2597,7 +2597,7 @@ async function materializeInputRows(
     .map(
       (c) =>
         `(ARRAY_AGG(v.${valueColumn(c.logicalType)} ORDER BY v.ordinal) ` +
-        `FILTER (WHERE v.field_id = '${c.fieldId}'))[1] AS ${quote(c.slug)}`,
+        `FILTER (WHERE v.field_id = '${c.fieldId}'))[1]::${pgTypeFor(c.logicalType)} AS ${quote(c.slug)}`,
     )
     .join(', ')
 
@@ -2630,6 +2630,8 @@ type TransformOutcome =
       kind: 'rows'
       rows: SqlResultRow[]
       durationMs: number
+
+      columns?: SandboxColumn[]
 
       usage?: PythonTransformUsage
 
@@ -2735,6 +2737,7 @@ async function executeSteps(
   const started = Date.now()
   const web = external.web ?? newWebCallSession('live', [])
   let previous: SqlResultRow[] | undefined
+  let previousColumns: SandboxColumn[] | undefined
 
   const skipped = new Set<string>()
 
@@ -3041,7 +3044,26 @@ async function executeSteps(
       }
     }
 
-    if (previous) await materializePrevious(conn, previous)
+    if (previous) await materializePrevious(conn, previous, previousColumns)
+    else if (READS_PREVIOUS.test(step.statement)) {
+      // The first step has no step before it, so it reads the first input.
+      const first = config.inputs.at(0)
+
+      if (!first)
+        return {
+          kind: 'error',
+          code: 'transform_failed',
+          message: `Step ${step.name} has nothing to read. Add an input, or a step before it.`,
+          detail: { step: step.name },
+        }
+
+      await conn.query('DROP TABLE IF EXISTS pg_temp.previous')
+      await conn.query(
+        `CREATE TEMP TABLE previous ON COMMIT DROP AS
+           SELECT * FROM pg_temp.${quoteIdentifier(first.name)}`,
+      )
+      await sandbox.copyTable(conn, 'previous')
+    }
 
     if (step.kind === 'lakehouse') {
       const loaded = await loadLakeTables({
@@ -3192,6 +3214,11 @@ async function executeSteps(
     }
 
     previous = outcome.rows
+
+    // A step that gave no rows can't show its columns, so the next step reads
+    // the ones it was handed.
+    if (outcome.columns || outcome.rows.length > 0)
+      previousColumns = outcome.columns
     stepResults[step.name] = outcome.rows
     await log(
       conn,
@@ -3265,11 +3292,16 @@ function quoteIdentifier(value: string): string {
   return `"${value.replaceAll('"', '""')}"`
 }
 
+const READS_PREVIOUS = /\bprevious\b/i
+
 async function materializePrevious(
   conn: ExecConnection,
   rows: SqlResultRow[],
+  typed?: SandboxColumn[],
 ): Promise<void> {
-  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))]
+  const columns = typed
+    ? typed.map((column) => column.name)
+    : [...new Set(rows.flatMap((row) => Object.keys(row)))]
 
   if (
     columns.length > INPUT_FIELD_LIMIT ||
@@ -3281,7 +3313,9 @@ async function materializePrevious(
     )
   }
 
-  const fields = columns.map((name) => {
+  const fields = columns.map((name, index) => {
+    if (typed) return `${quoteIdentifier(name)} ${typed[index].type}`
+
     const values = rows.flatMap((row) =>
       row[name] === null || row[name] === undefined ? [] : [row[name]],
     )
@@ -3380,7 +3414,12 @@ async function executeTransform(
       }
     }
 
-    return { kind: 'rows', rows, durationMs: Date.now() - started }
+    return {
+      kind: 'rows',
+      rows,
+      columns: result.columns,
+      durationMs: Date.now() - started,
+    }
   } catch (error) {
     if (error instanceof SandboxUnavailableError) {
       return {

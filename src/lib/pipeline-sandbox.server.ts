@@ -2,9 +2,17 @@ import { Client } from 'pg'
 import type { QueryResultRow } from 'pg'
 
 import { env } from '#/env.server'
+import { SANDBOX_TYPES } from './pipeline-sandbox-types'
 
 export interface SandboxQueryResult<T extends QueryResultRow> {
   rows: T[]
+  fields?: Array<{ name: string; dataTypeID: number }>
+}
+
+/** A result column and the Postgres type the next step reads it back as. */
+export interface SandboxColumn {
+  name: string
+  type: string
 }
 
 export interface SandboxConnection {
@@ -46,7 +54,7 @@ export const connectPipelineSandbox: ConnectSandbox = async () => {
     )
   }
 
-  const client = new Client({ connectionString })
+  const client = new Client({ connectionString, types: SANDBOX_TYPES })
   await client.connect()
 
   const pid = await client.query<{ pid: number }>(
@@ -131,7 +139,7 @@ export class SandboxSession {
   async run<T extends QueryResultRow>(
     statement: string,
     timeoutSeconds: number,
-  ): Promise<{ rows: T[] }> {
+  ): Promise<{ rows: T[]; columns?: SandboxColumn[] }> {
     const sandbox = await this.session()
     await sandbox.query(`SET statement_timeout = '${timeoutSeconds}s'`)
     let watchdog: ReturnType<typeof setTimeout> | undefined
@@ -145,7 +153,24 @@ export class SandboxSession {
     }
 
     try {
-      return await sandbox.query<T>(statement)
+      const { rows, fields } = await sandbox.query<T>(statement)
+
+      if (!fields) return { rows }
+
+      const named = await sandbox.query<SandboxColumn>(
+        `SELECT name, format_type(oid, NULL) AS type
+           FROM unnest($1::text[], $2::oid[]) WITH ORDINALITY AS f(name, oid, n)
+          ORDER BY n`,
+        [
+          fields.map((field) => field.name),
+          fields.map((field) => field.dataTypeID),
+        ],
+      )
+
+      // Two columns of one name reach the rows as the last of them.
+      const columns = new Map(named.rows.map((column) => [column.name, column]))
+
+      return { rows, columns: [...columns.values()] }
     } catch (error) {
       await this.close()
       throw error

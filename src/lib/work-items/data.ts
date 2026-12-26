@@ -54,7 +54,7 @@ export interface WorkItemWire {
   identifier: string | null
   title: string | null
   project_id: string | null
-  reason: string
+  reason: string | null
   due_at: string | null
   state: string
   created_at: string | null
@@ -172,7 +172,7 @@ export function toWorkItem(row: WorkItemWire, now: Date = appNow()): WorkItem {
       ? sentenceFromKey(row.identifier!)
       : (row.title ?? row.identifier ?? 'Untitled'),
     projectId: row.project_id,
-    reason: readableReason(row.reason),
+    reason: readableReason(row.reason ?? ''),
     dueAt,
     state,
     createdAt: row.created_at,

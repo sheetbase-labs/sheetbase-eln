@@ -1477,7 +1477,7 @@ describe('NotebookDocument — optimistic reorder and rollback', () => {
     await new Promise((r) => setTimeout(r, 0))
     expect(blockIdOrder(container)).toEqual(['b1', 'b2', 'b3'])
 
-    expect(screen.getByText(/changed this notebook/i)).toBeTruthy()
+    expect(screen.getByText(/changed the order/i)).toBeTruthy()
     expect(container.querySelector('[data-move-error="stale"]')).toBeTruthy()
   })
 

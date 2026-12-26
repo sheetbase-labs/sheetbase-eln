@@ -9,6 +9,10 @@ import { WithdrawReviewDialog } from '#/components/notebook/withdraw-review-dial
 import type { ReviewSubmissionWire } from '#/lib/reviews'
 import type { NextStep } from '#/components/experiments/next-step'
 import { RecordLockedLine } from '#/components/record-page/record-locked-line'
+import {
+  RECORD_TITLE_CLASS,
+  RECORD_TITLE_ONE_LINE_CLASS,
+} from '#/components/record-page/record-title-class'
 import { RecordStateLine } from '#/components/record-page/record-state-line'
 import { formatDate } from '#/lib/notebook-data'
 import { RecordTitleInput } from '../records/$recordId/-notebook-page'
@@ -38,11 +42,11 @@ export function ExperimentTitle({
       tags={e.tags ?? []}
       updatedAt={e.updated_at}
       className={cn(
-        'h-auto w-full min-w-0 border-transparent bg-transparent px-0 text-title shadow-none max-md:text-[length:inherit] max-md:leading-6',
+        RECORD_TITLE_CLASS,
         // Above the steps the whole title shows until the page is scrolled.
         checklist?.open
           ? 'max-md:group-data-[collapsed]/header:!h-6 max-md:group-data-[collapsed]/header:whitespace-nowrap max-md:group-data-[collapsed]/header:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]'
-          : 'max-md:!h-6 max-md:overflow-hidden max-md:whitespace-nowrap max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-20px),transparent)]',
+          : RECORD_TITLE_ONE_LINE_CLASS,
       )}
     />
   )

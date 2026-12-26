@@ -24,6 +24,7 @@ export function blockTypeLabel(type: string): string {
       signature_request: t('notebook.notebookDocument.signatureRequest'),
       corrective_actions: t('notebook.notebookDocument.correctiveActions'),
       conclusion: t('notebook.notebookDocument.conclusion'),
+      report_result: t('projects.reports.compare.result'),
     }),
   )
 

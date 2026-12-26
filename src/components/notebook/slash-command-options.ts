@@ -113,10 +113,11 @@ export function slashCommandFilteredOptions(
   query: string,
   withAi = false,
   pluginOptions: readonly SlashCommandOption[] = [],
+  blockOptions: readonly BlockPickerOption[] = BLOCK_PICKER_OPTIONS,
 ) {
   const all: SlashCommandOption[] = [
     ...(withAi ? [AI_OPTION] : []),
-    ...BLOCK_PICKER_OPTIONS,
+    ...blockOptions,
     HEADING_OPTION,
     ...pluginOptions,
   ]
@@ -128,7 +129,8 @@ export function slashCommandFilteredOptions(
   const placed = all.map((opt): SlashCommandOption => {
     if (!browsing) return { ...opt, group: MATCH_GROUP_ID }
 
-    if (COMMON_RANK.has(opt.type)) return { ...opt, group: COMMON_GROUP_ID }
+    if (opt.common || COMMON_RANK.has(opt.type))
+      return { ...opt, group: COMMON_GROUP_ID }
 
     if (recentRank.has(opt.type)) return { ...opt, group: RECENT_GROUP_ID }
 
@@ -139,7 +141,7 @@ export function slashCommandFilteredOptions(
     const group = GROUP_ORDER.indexOf(opt.group)
 
     if (opt.group === COMMON_GROUP_ID) {
-      return group * 100 + (COMMON_RANK.get(opt.type) ?? 0)
+      return group * 100 + (COMMON_RANK.get(opt.type) ?? COMMON_TYPES.length)
     }
 
     if (opt.group === RECENT_GROUP_ID) {
@@ -213,6 +215,8 @@ export function slashCommandFilterCount(
   query: string,
   withAi = false,
   pluginOptions: readonly SlashCommandOption[] = [],
+  blockOptions: readonly BlockPickerOption[] = BLOCK_PICKER_OPTIONS,
 ): number {
-  return slashCommandFilteredOptions(query, withAi, pluginOptions).length
+  return slashCommandFilteredOptions(query, withAi, pluginOptions, blockOptions)
+    .length
 }

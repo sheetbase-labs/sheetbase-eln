@@ -349,7 +349,8 @@ function NotebookBlockTitle({
       onBlur={() => {
         const trimmed = titleDraft.trim()
 
-        if (trimmed !== (title ?? '')) onTitleChange(trimmed)
+        if (!trimmed) setTitleDraft(title ?? '')
+        else if (trimmed !== title) onTitleChange(trimmed)
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -358,7 +359,7 @@ function NotebookBlockTitle({
         }
       }}
       placeholder={t('common.states.untitled')}
-      className="mb-1 h-auto rounded-none border-0 bg-transparent p-0 font-display text-prose font-semibold placeholder:text-fg-muted/40"
+      className="mb-1 h-auto rounded-none border-0 bg-transparent p-0 pr-20 font-display text-prose font-semibold focus-visible:outline-none placeholder:text-fg-muted/40"
     />
   )
 }

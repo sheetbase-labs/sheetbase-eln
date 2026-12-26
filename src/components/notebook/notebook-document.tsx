@@ -51,7 +51,7 @@ import {
   NotebookBlockList,
   NotebookBlockRow,
 } from './notebook-block-reorder'
-import type { NotebookBlockState } from './notebook-block'
+import type { NotebookBlockProps, NotebookBlockState } from './notebook-block'
 import { moveTargetIndex, neighboursForTarget } from './block-reorder-targets'
 import { BlockPreview } from './block-preview'
 import type { MakeSheetRequest } from './make-sheet-from-file'
@@ -187,6 +187,15 @@ export interface NotebookDocumentProps {
   onBlockHashChange?: (hash: string) => void
 
   renderBlock?: (block: NotebookBlockData) => React.ReactNode | null
+
+  /** Items at the end of a block's menu, for a block the page draws itself. */
+  blockMenu?: (block: NotebookBlockData) => React.ReactNode
+
+  /** For a block whose title is typed over where it stands. */
+  onRenameBlock?: (block: NotebookBlockData, title: string) => void
+
+  /** What an empty document says, when it is not a notebook. */
+  emptyText?: { title: string; description: string }
   className?: string
 }
 
@@ -1251,8 +1260,11 @@ function NotebookDocumentContent(props: NotebookDocumentProps) {
       {orderedIds.length === 0 && !isReadOnly ? (
         <EmptyState
           className="mx-auto my-8 w-full max-w-3xl items-center rounded-lg border border-dashed bg-surface-muted/20 px-6 text-center"
-          title={t('notebook.notebookDocument.title')}
-          description={t('notebook.notebookDocument.description')}
+          title={props.emptyText?.title ?? t('notebook.notebookDocument.title')}
+          description={
+            props.emptyText?.description ??
+            t('notebook.notebookDocument.description')
+          }
           action={
             <>
               <Button
@@ -1461,6 +1473,100 @@ function NotebookDocumentDialogs({
   )
 }
 
+function blockMenuItems(
+  block: NotebookBlockData,
+  index: number,
+  {
+    canMove,
+    handleInsert,
+    handleDuplicate,
+    moveByOne,
+    orderedIds,
+    setConfirmDelete,
+  }: ReturnType<typeof useNotebookDocument>,
+): NonNullable<NotebookBlockProps['menuItems']> {
+  return [
+    {
+      id: 'insert-below',
+      label: t('notebook.notebookDocument.insertTextBelowLabel'),
+      onSelect: () => void handleInsert('rich_text', block.id),
+      separatorAfter: true,
+      movesSelection: true,
+    },
+    ...(canMove
+      ? [
+          {
+            id: 'move-up',
+            label: t('notebook.notebookDocument.moveUpLabel'),
+            onSelect: () => moveByOne(block, 'up'),
+            disabled: index === 0,
+          },
+          {
+            id: 'move-down',
+            label: t('notebook.notebookDocument.moveDownLabel'),
+            onSelect: () => moveByOne(block, 'down'),
+            disabled: index === orderedIds.length - 1,
+            separatorAfter: true,
+          },
+        ]
+      : []),
+    {
+      id: 'duplicate',
+      label: t('common.actions.duplicate'),
+      onSelect: () => handleDuplicate(block),
+      movesSelection: true,
+    },
+    {
+      id: 'delete',
+      label: t('common.actions.delete'),
+      onSelect: () => setConfirmDelete(block),
+      separatorAfter: true,
+    },
+  ]
+}
+
+function renameOf(
+  block: NotebookBlockData,
+  title: string,
+  isReadOnly: boolean,
+  { onRenameBlock }: NotebookDocumentProps,
+): ((title: string) => void) | undefined {
+  return onRenameBlock && !isReadOnly && title.trim()
+    ? (next) => onRenameBlock(block, next)
+    : undefined
+}
+
+function menuExtraOf(
+  block: NotebookBlockData,
+  pluginMenu: React.ReactNode,
+  isReadOnly: boolean,
+  { blockMenu }: NotebookDocumentProps,
+): React.ReactNode {
+  return blockMenu && !isReadOnly ? (
+    <>
+      {blockMenu(block)}
+      {pluginMenu}
+    </>
+  ) : (
+    pluginMenu
+  )
+}
+
+function blockStateOf(is: {
+  isReadOnly: boolean
+  isDragging: boolean
+  isEditing: boolean
+  isSelected: boolean
+}): NotebookBlockState {
+  if (is.isReadOnly) return 'read-only'
+
+  if (is.isDragging) return 'dragging'
+
+  if (is.isEditing) return 'editing'
+
+  return is.isSelected ? 'selected' : 'default'
+}
+
 function NotebookDocumentBlockRow({
   id,
   index,
@@ -1476,15 +1582,10 @@ function NotebookDocumentBlockRow({
     selectedId,
     activeId,
     isReadOnly,
-    orderedIds,
     blockById,
     proseRuns,
     canMove,
     draggingId,
-    moveByOne,
-    handleInsert,
-    handleDuplicate,
-    setConfirmDelete,
   } = notebook
 
   const block = blockById.get(id)
@@ -1499,12 +1600,14 @@ function NotebookDocumentBlockRow({
   const isActive = activeId === block.id
   const isDragging = draggingId === block.id
 
-  let blockState: NotebookBlockState = 'default'
+  const rename = renameOf(block, title, isReadOnly, options)
 
-  if (isReadOnly) blockState = 'read-only'
-  else if (isDragging) blockState = 'dragging'
-  else if (editingSelection && isActive) blockState = 'editing'
-  else if (isSelected) blockState = 'selected'
+  const blockState = blockStateOf({
+    isReadOnly,
+    isDragging,
+    isSelected,
+    isEditing: isActive && isSelected && (editable || Boolean(rename)),
+  })
 
   const proseRun = proseRuns[block.id]
 
@@ -1528,7 +1631,8 @@ function NotebookDocumentBlockRow({
           ariaLabel: t('notebook.notebookDocument.blockNamed', {
             label: block.type,
           }),
-          menuExtra: pluginMenu,
+          onTitleChange: rename,
+          menuExtra: menuExtraOf(block, pluginMenu, isReadOnly, options),
           actions: (
             <NotebookDocumentBlockDiscussion
               blockId={block.id}
@@ -1539,44 +1643,7 @@ function NotebookDocumentBlockRow({
           ),
           menuItems: isReadOnly
             ? undefined
-            : [
-                {
-                  id: 'insert-below',
-                  label: t('notebook.notebookDocument.insertTextBelowLabel'),
-                  onSelect: () => void handleInsert('rich_text', block.id),
-                  separatorAfter: true,
-                  movesSelection: true,
-                },
-                ...(canMove
-                  ? [
-                      {
-                        id: 'move-up',
-                        label: t('notebook.notebookDocument.moveUpLabel'),
-                        onSelect: () => moveByOne(block, 'up'),
-                        disabled: index === 0,
-                      },
-                      {
-                        id: 'move-down',
-                        label: t('notebook.notebookDocument.moveDownLabel'),
-                        onSelect: () => moveByOne(block, 'down'),
-                        disabled: index === orderedIds.length - 1,
-                        separatorAfter: true,
-                      },
-                    ]
-                  : []),
-                {
-                  id: 'duplicate',
-                  label: t('common.actions.duplicate'),
-                  onSelect: () => handleDuplicate(block),
-                  movesSelection: true,
-                },
-                {
-                  id: 'delete',
-                  label: t('common.actions.delete'),
-                  onSelect: () => setConfirmDelete(block),
-                  separatorAfter: true,
-                },
-              ],
+            : blockMenuItems(block, index, notebook),
         }}
       >
         <NotebookDocumentBlockBody

@@ -80,6 +80,8 @@ return `null` by contract.
 | `src/components/sheet/cell-conflict-data.ts`            | Conflict transport functions, wire types and the `CONFLICT_REASON_MAX` constant. Nothing renders; the conflict panel has its own story.              |
 | `src/components/sheet/formula-references.ts`            | A1/range helpers and the imperative `ReferencePicker` controller, not React components. The formula editor stories exercise their rendered consumer. |
 | `src/components/sheet/sheet-grid-renderer-context.ts`   | A context and its type, not a component. The workspace supplies the grid renderer; the sheet stories render the workspace that provides it.          |
+| `src/components/notebook/block-choices.ts`              | A context only; nothing renders. The report stories show the menu it narrows.                                                                        |
+| `src/components/record-page/record-title-class.ts`      | Two class strings shared by the experiment and report titles; nothing renders.                                                                       |
 
 ## Model fields
 

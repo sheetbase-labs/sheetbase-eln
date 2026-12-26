@@ -762,6 +762,308 @@ describe('Pipeline execution (AUTO-02)', () => {
     ).toEqual([20, 40, 80])
   })
 
+  /** Publishes a pipeline of these steps on the shared input and runs it. */
+  async function runSteps(
+    key: string,
+    configuration: z.input<typeof pipelineJsonObjectSchema>,
+    inputVersions: Record<string, string> = {
+      measurements: inputDatasetVersionId,
+    },
+  ) {
+    const owner = await actor(OWNER, WS)
+
+    const definition = await rpc(owner, 'create_pipeline_definition', {
+      p_workspace_id: WS,
+      p_key: key,
+      p_name: key,
+    })
+
+    const version = await rpc(owner, 'create_pipeline_definition_version', {
+      p_workspace_id: WS,
+      p_definition_id: definition.id,
+      p_configuration: {
+        ...pipelineConfig(''),
+        parameters: [],
+        ...configuration,
+      },
+    })
+
+    await publishPipelineVersion(owner, WS, version.id)
+
+    const run = await rpc(owner, 'start_pipeline_run', {
+      p_workspace_id: WS,
+      p_definition_version_id: version.id,
+      p_trigger_kind: 'manual',
+      p_parameters: {},
+      p_input_versions: inputVersions,
+    })
+
+    const { deps, close } = await makeExecDeps(OWNER)
+    const report = await runPipelineExecution(OWNER, run.id, deps)
+    await close()
+
+    return report
+  }
+
+  it('lets a step read the columns of a step before it that found no rows', async () => {
+    const report = await runSteps('no_rows_then_step', {
+      steps: [
+        {
+          name: 'none',
+          kind: 'sql',
+          statement: 'SELECT batch, value FROM measurements WHERE value > 99',
+        },
+        {
+          name: 'high',
+          kind: 'sql',
+          statement:
+            'SELECT batch, avg(value) AS value FROM previous WHERE value > 5 GROUP BY batch',
+        },
+      ],
+      output: { mode: 'none', datasetLabel: 'nothing kept' },
+    })
+
+    expect(report, JSON.stringify(report)).toMatchObject({ ok: true })
+    expect(report.run?.result).toMatchObject({ rowCount: 0 })
+  })
+
+  it('starts with a filter, which reads the first input, and saves whole rows', async () => {
+    const report = await runSteps('filter_first', {
+      steps: [
+        {
+          name: 'high',
+          kind: 'filter',
+          form: {
+            match: 'all',
+            conditions: [{ column: 'value', op: 'gt', value: '3' }],
+          },
+          statement: 'SELECT * FROM previous WHERE "value" > 3',
+        },
+      ],
+    })
+
+    expect(report, JSON.stringify(report)).toMatchObject({ ok: true })
+
+    const { rows } = await migrator.query<{ value: string }>(
+      `select v.numeric_value as value
+         from api.dataset_version_values v
+         join api.dataset_schema_version_fields f
+           on f.field_id = v.field_id and f.schema_version_id = $2
+        where v.dataset_version_id = $1 and f.key = 'value'
+        order by 1`,
+      [report.run!.result.outputDatasetVersionId, schemaVersionId],
+    )
+
+    expect(rows.map((row) => Number(row.value))).toEqual([4, 8])
+  })
+
+  it('fills in the defaults of the parameters a start leaves out', async () => {
+    const steps = [
+      {
+        name: 'high',
+        kind: 'sql',
+        statement: 'SELECT batch, value FROM previous WHERE value > {{limit}}',
+      },
+    ]
+
+    const parameters = [
+      { name: 'limit', type: 'decimal', required: false, default: 3 },
+    ]
+
+    const report = await runSteps('defaults_filled', {
+      steps,
+      parameters,
+      output: { mode: 'none', datasetLabel: 'nothing kept' },
+    })
+
+    expect(report, JSON.stringify(report)).toMatchObject({ ok: true })
+    expect(report.run?.result).toMatchObject({ rowCount: 2 })
+  })
+
+  it('says what is missing when the first step has nothing to read', async () => {
+    const report = await runSteps(
+      'nothing_to_read',
+      {
+        inputs: [],
+        steps: [
+          { name: 'first', kind: 'sql', statement: 'SELECT * FROM previous' },
+        ],
+        output: { mode: 'none', datasetLabel: 'nothing kept' },
+      },
+      {},
+    )
+
+    expect(report).toMatchObject({
+      ok: false,
+      errorCode: 'transform_failed',
+      errorMessage: expect.stringContaining('Step first has nothing to read'),
+    })
+  })
+
+  it('carries every kind of column from an input, through typed steps, into the output', async () => {
+    // Anywhere east of UTC, a date read as local midnight is the day before.
+    vi.stubEnv('TZ', 'Europe/London')
+    const owner = await actor(OWNER, WS)
+
+    const schema = await rpc(owner, 'create_dataset_schema_definition', {
+      p_workspace_id: WS,
+      p_key: 'every_column',
+      p_name: 'Every column',
+      p_description: null,
+      p_fields: [
+        'text',
+        'integer',
+        'decimal',
+        'boolean',
+        'date',
+        'timestamp',
+        'time',
+        'duration',
+        'well',
+        'person',
+      ].map((logicalType) => ({
+        key: `a_${logicalType}`,
+        label: logicalType,
+        logicalType,
+        nullable: true,
+      })),
+    })
+
+    await rpc(owner, 'publish_dataset_schema_version', {
+      p_schema_version_id: schema.schema_version_id,
+    })
+
+    const cells = {
+      a_text: 'Vessel 1',
+      a_integer: 12,
+      a_decimal: 0.25,
+      a_boolean: true,
+      a_date: '2026-06-01',
+      a_timestamp: '2026-06-01T08:30:00.000Z',
+      a_time: '08:30',
+      a_duration: 5400,
+      a_well: 'B03',
+      a_person: OWNER,
+    }
+
+    const fields = await migrator.query<{ id: string; key: string }>(
+      `select field_id as id, key from api.dataset_schema_version_fields
+        where schema_version_id = $1 order by key`,
+      [schema.schema_version_id],
+    )
+
+    const dataset = await owner.query<{ id: string }>(
+      `insert into api.datasets(workspace_id, schema_version_id, name, created_by_user_id)
+       values ($1, $2, 'Every column', $3) returning id`,
+      [WS, schema.schema_version_id, OWNER],
+    )
+
+    const filled = new Map(Object.entries(cells))
+
+    await rpc(owner, 'commit_dataset_row_batch', {
+      p_dataset_id: dataset.rows[0].id,
+      p_expected_dataset_revision: 1,
+      p_rows: [
+        {
+          operation: 'create',
+          rowId: crypto.randomUUID(),
+          values: Object.fromEntries(
+            fields.rows.map((field) => [field.id, filled.get(field.key)!]),
+          ),
+        },
+      ],
+      p_idempotency_key: 'every-column-input',
+    })
+
+    const input = await rpc(owner, 'snapshot_dataset', {
+      p_dataset_id: dataset.rows[0].id,
+      p_expected_dataset_revision: 2,
+      p_label: 'one of each',
+    })
+
+    const definition = await rpc(owner, 'create_pipeline_definition', {
+      p_workspace_id: WS,
+      p_key: 'every_column',
+      p_name: 'Every column',
+    })
+
+    const version = await rpc(owner, 'create_pipeline_definition_version', {
+      p_workspace_id: WS,
+      p_definition_id: definition.id,
+      p_configuration: {
+        ...pipelineConfig(''),
+        parameters: [],
+        inputs: [{ name: 'source', required: true }],
+        steps: [
+          {
+            name: 'read',
+            kind: 'sql',
+            statement: `SELECT ${Object.keys(cells).join(', ')} FROM source`,
+          },
+          {
+            name: 'pass',
+            kind: 'sql',
+            statement: `SELECT a_text, a_integer, a_decimal, a_boolean, a_date, a_timestamp,
+                               a_time, make_interval(secs => a_duration) AS a_duration, a_well, a_person
+                          FROM previous
+                         WHERE a_integer >= 12 AND a_decimal < 1 AND a_boolean
+                           AND a_date + 1 = DATE '2026-06-02' AND a_time > TIME '08:00'
+                           AND a_timestamp < TIMESTAMPTZ '2026-06-01T09:00:00Z'`,
+          },
+          {
+            name: 'intervals',
+            kind: 'sql',
+            statement:
+              "SELECT * FROM previous WHERE a_duration > INTERVAL '1 hour'",
+          },
+        ],
+        output: {
+          mode: 'create',
+          schemaVersionId: schema.schema_version_id,
+          datasetName: 'Every column, copied',
+          datasetLabel: 'copied',
+          fieldMapping: null,
+        },
+      },
+    })
+
+    await publishPipelineVersion(owner, WS, version.id)
+
+    const run = await rpc(owner, 'start_pipeline_run', {
+      p_workspace_id: WS,
+      p_definition_version_id: version.id,
+      p_trigger_kind: 'manual',
+      p_parameters: {},
+      p_input_versions: { source: input.id },
+    })
+
+    const { deps, close } = await makeExecDeps(OWNER)
+    const report = await runPipelineExecution(OWNER, run.id, deps)
+    await close()
+    vi.unstubAllEnvs()
+
+    expect(report, JSON.stringify(report)).toMatchObject({ ok: true })
+
+    const valuesOf = async (versionId: string) => {
+      const { rows } = await migrator.query(
+        `select field_id, text_value, integer_value, numeric_value, boolean_value,
+                date_value::text, timestamp_value::text
+           from api.dataset_version_values
+          where dataset_version_id = $1 order by field_id`,
+        [versionId],
+      )
+
+      return rows
+    }
+
+    const landed = await valuesOf(
+      z.string().parse(report.run!.result.outputDatasetVersionId),
+    )
+
+    expect(landed).toHaveLength(fields.rows.length)
+    expect(landed).toEqual(await valuesOf(input.id))
+  })
+
   describe('Try draft', () => {
     const counts = async () => {
       const { rows } = await migrator.query(
@@ -2668,8 +2970,8 @@ describe('Pipeline workflow extensions', () => {
         preview: {
           columns: ['batch', 'value', 'scaled'],
           rows: [
-            ['A', '7', '21'],
-            ['B', '19', '57'],
+            ['A', 7, 21],
+            ['B', 19, 57],
           ],
           rowCount: 2,
         },
@@ -2699,8 +3001,8 @@ describe('Pipeline workflow extensions', () => {
           result: {
             resultPreview: {
               rows: [
-                ['A', '7', '21'],
-                ['B', '19', '57'],
+                ['A', 7, 21],
+                ['B', 19, 57],
               ],
             },
           },

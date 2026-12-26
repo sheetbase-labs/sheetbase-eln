@@ -127,7 +127,7 @@ describe('pipeline_sandbox login', () => {
 
   it('holds no privilege on any table, view or schema outside its temp schema', async () => {
     const conn = await sandbox()
-    const tables = await conn.query<{ n: string }>(
+    const tables = await conn.query<{ n: number }>(
       `select count(*) n from pg_class c
          join pg_namespace s on s.oid = c.relnamespace
         where s.nspname not in ('pg_catalog', 'information_schema', 'pg_toast')
@@ -136,7 +136,7 @@ describe('pipeline_sandbox login', () => {
           and has_table_privilege(current_user, c.oid,
               'select, insert, update, delete, truncate, references, trigger')`,
     )
-    expect(tables.rows[0].n).toBe('0')
+    expect(tables.rows[0].n).toBe(0)
     const schemas = await conn.query<{ nspname: string }>(
       `select nspname from pg_namespace
         where nspname not in ('pg_catalog', 'information_schema', 'pg_toast')
@@ -218,17 +218,29 @@ describe('pipeline_sandbox login', () => {
     }))
     await session.copyTable(admin, 'sb_source')
     expect(session.has('sb_source')).toBe(true)
-    const { rows } = await session.run<{
-      id: string
-      amount: string
-      label: string | null
-    }>('select id, amount, label from sb_source order by id nulls last', 5)
+    const { rows, columns } = await session.run(
+      'select id, amount, label, at, d, id = 1 as same, d as label from sb_source order by id nulls last',
+      5,
+    )
+    // A whole number too long for JSON stays text; every value is JSON.
     expect(rows[0]).toEqual({
       id: '9007199254740993',
-      amount: '1.10',
-      label: 'a',
+      amount: 1.1,
+      label: '2026-01-02',
+      at: '2026-01-02T03:04:05.000Z',
+      d: '2026-01-02',
+      same: false,
     })
-    expect(rows[1]).toEqual({ id: null, amount: null, label: null })
+    expect(Object.values(rows[1])).toEqual([null, null, null, null, null, null])
+    // The types the next step reads them back as, one per name.
+    expect(columns).toEqual([
+      { name: 'id', type: 'bigint' },
+      { name: 'amount', type: 'numeric' },
+      { name: 'label', type: 'date' },
+      { name: 'at', type: 'timestamp with time zone' },
+      { name: 'd', type: 'date' },
+      { name: 'same', type: 'boolean' },
+    ])
     await session.close()
     expect(ended).toBe(true)
     expect(session.has('sb_source')).toBe(false)

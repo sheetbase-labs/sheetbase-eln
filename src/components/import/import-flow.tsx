@@ -270,7 +270,10 @@ function useUploadTarget({
     readable,
   } = useImportReaders()
 
-  const [mode, setMode] = useState<'append' | 'new' | 'file' | null>(null)
+  // Opened from a dataset, the file goes there, without waiting for the lists.
+  const [mode, setMode] = useState<'append' | 'new' | 'file' | null>(
+    initialDatasetId ? 'append' : null,
+  )
 
   const [columnsStage, setColumnsStage] = useState<{
     fileId: string

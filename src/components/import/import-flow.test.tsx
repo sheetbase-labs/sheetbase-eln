@@ -476,6 +476,26 @@ describe('ImportUploadFlow', () => {
     release()
   })
 
+  it('sends the file on at once when opened from a Dataset, while the list is still loading', async () => {
+    http.state.datasetReady = new Promise<void>((resolve) => {
+      datasetGates.push(resolve)
+    })
+    await renderFlow(
+      <ImportUploadFlow
+        workspaceId="ws-1"
+        createdByUserId="user-1"
+        initialDatasetId="ds-2"
+      />,
+    )
+    await userEvent.upload(
+      await screen.findByLabelText('Laboratory file'),
+      new File(['a,b'], 'elisa-plates-05.csv', { type: 'text/csv' }),
+    )
+    await waitFor(() => {
+      expect(location().pathname).toMatch(/^\/import\//)
+    })
+  })
+
   it('states a failed Dataset read instead of claiming the workspace has none, and retries it', async () => {
     http.state.datasetFailure = true
     http.state.datasets = true

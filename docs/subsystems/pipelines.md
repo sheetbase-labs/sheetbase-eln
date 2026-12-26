@@ -313,7 +313,8 @@ through a second writer.
    Dataset Versions) — never supplied by the caller, so replay, concurrency
    and retry decisions are authoritative. Manual runs dedupe by this digest:
    a prior success replays for data-only requests. Deliberate UI invocations with ELN actions or webhooks carry a fresh `manual:<uuid>` identity, retained for network retries within that invocation. A concurrent duplicate conflicts (`SB044`), a
-   failed attempt requires an explicit `retry_of_run_id` (`SB045`), and
+   failed attempt requires an explicit `retry_of_run_id` (`SB045`; the app
+   names it itself when a person presses Run now again), and
    abandoned running attempts are reconciled after a fixed staleness
    threshold. Scheduled/event runs instead carry a **stable trigger
    occurrence identity** (`sched:<id>:<due_at>` / `evt:<change_event_id>:<schedule_id>`)

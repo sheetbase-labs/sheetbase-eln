@@ -395,3 +395,49 @@ test('RUN-02 a Simple recipe starts when a file is imported, flags what it shoul
   await open(page, `/pipelines/${id}/starts`)
   await expect(page.getByText('Started when this arrived.')).toBeVisible()
 })
+
+test('RUN-08 a pipeline runs on the dataset it usually reads, and a repeat opens the same run', async ({
+  page,
+}) => {
+  const pipeline = await withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string }>(
+      "select id from api.pipeline_definitions where display_id = 'PL-0012'",
+    )
+
+    return rows[0]!.id
+  })
+
+  const run = async () => {
+    await open(page, `/pipelines/${pipeline}`)
+    await page.getByRole('button', { name: 'Run now' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(
+      dialog.getByLabel('Dataset version for measurements'),
+    ).toContainText('AEX screen fractions')
+    await dialog.getByRole('button', { name: 'Run', exact: true }).click()
+    await expect(page).toHaveURL(/\/runs\/[0-9a-f-]{36}$/)
+    await expect(page.getByText(/8 rows/).first()).toBeVisible({
+      timeout: 60_000,
+    })
+
+    return page.url()
+  }
+
+  const first = await run()
+  const ran = (await runsOf(pipeline))[0]!
+  expect(first).toContain(ran.id)
+  expect(ran.status).toBe('succeeded')
+  // One pooled row for each of the eight rows of the plate. Row A's eight
+  // fractions add up to 169.5 mL.
+  const volumes = await numbersIn(
+    ran.result.outputDatasetVersionId!,
+    'volume_ml',
+  )
+  expect(volumes).toHaveLength(8)
+  expect(volumes[0]).toBe(169.5)
+
+  expect(await run()).toBe(first)
+  await expect(
+    page.getByText('AEX screen summary already ran on this data'),
+  ).toBeVisible()
+})

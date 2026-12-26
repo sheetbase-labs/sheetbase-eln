@@ -1298,6 +1298,7 @@ export const data = {
     pipelineHasOutputSo:
       'This pipeline has no output, so the result below is only a preview of this run. Create or append to a dataset to keep it.',
     nothingSaved: 'Nothing was saved',
+    runSavedNothing: 'This run finished without saving a dataset.',
     setOutput: 'Set an output',
     actionsRan: 'The run’s actions are done',
     actionCount: '{action}: {count}',
@@ -2183,6 +2184,8 @@ export const data = {
     runStartedVersion: 'Run of {pipelineName} started on version {value}',
     runStarted: 'Run of {pipelineName} started',
     runningNowOpenRun: 'It’s running now. Open the run to follow its log.',
+    alreadyRan: '{pipelineName} already ran on this data',
+    alreadyRanDetail: 'Nothing has changed since, so here is that run.',
     couldStartRun: 'Couldn’t start the run',
     databaseRefused: 'The request was refused',
   },

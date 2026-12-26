@@ -42,6 +42,7 @@ export function RecordBulkBar({
   canWrite,
   onChanged,
   instant,
+  extra,
   client = notebookDataClient,
 }: {
   selection: BulkSelection
@@ -59,6 +60,9 @@ export function RecordBulkBar({
 
   // Small selections show the change at once when the list gives this.
   instant?: BulkInstant
+
+  /** What only this list can do with its selection. */
+  extra?: React.ReactNode
   client?: DataClient
 }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
@@ -129,6 +133,7 @@ export function RecordBulkBar({
         ) : null}
         {canWrite && !restore ? (
           <>
+            {extra}
             <Button size="sm" icon="user" onClick={() => setDialog('assign')}>
               {t('library.bulk.assign')}
             </Button>

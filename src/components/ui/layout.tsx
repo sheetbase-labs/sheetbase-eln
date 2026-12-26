@@ -1,6 +1,13 @@
 import { useRender } from '@base-ui/react/use-render'
 import { HelpText } from './help-text'
-import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '#/components/icons'
 import { Breadcrumb } from './breadcrumb'
@@ -499,6 +506,15 @@ export function Inspector({
     onOpenChange?.(next)
   }
 
+  // Asked for while it already stands beside the page: nothing to open, now or
+  // when the pane gets narrower later.
+  const alreadyShown = open && wide && !onRequest
+  const settle = useEffectEvent(() => setOpen(false))
+
+  useEffect(() => {
+    if (alreadyShown) settle()
+  }, [alreadyShown])
+
   return (
     <>
       {onRequest && !open ? null : (
@@ -525,7 +541,7 @@ export function Inspector({
           onOpen={() => setOpen(true)}
         />
       ) : null}
-      <Sheet open={open && !(onRequest && wide)} onOpenChange={setOpen}>
+      <Sheet open={open && !wide} onOpenChange={setOpen}>
         <SheetContent title={label}>
           <div className={cn('flex flex-col', flush ? 'gap-0' : 'gap-5 p-4')}>
             {children}

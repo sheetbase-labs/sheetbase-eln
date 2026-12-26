@@ -85,6 +85,10 @@ export interface RecordPageProps {
   side?: React.ReactNode
   sideLabel?: string
 
+  /** For a page that opens the side panel itself, as a sheet on a narrow pane. */
+  sideOpen?: boolean
+  onSideOpenChange?: (open: boolean) => void
+
   /** Full-width actions leave a phone no room for the details button too. */
   detailsInPhoneMenu?: boolean
 
@@ -146,6 +150,8 @@ function RecordPageBody({
   tabs,
   side,
   sideLabel,
+  sideOpen: pageSideOpen,
+  onSideOpenChange,
   detailsInPhoneMenu = false,
   aliasRecordId,
   overlays,
@@ -156,7 +162,14 @@ function RecordPageBody({
   actionsOwnMenu = false,
   children,
 }: RecordPageProps) {
-  const [sideOpen, setSideOpen] = useState(false)
+  const [ownSideOpen, setOwnSideOpen] = useState(false)
+  const sideOpen = pageSideOpen ?? ownSideOpen
+
+  const setSideOpen = (open: boolean) => {
+    setOwnSideOpen(open)
+    onSideOpenChange?.(open)
+  }
+
   const [naming, setNaming] = useState(false)
   const sideName = sideLabel ?? t('notebook.recordPage.sidePanel')
 

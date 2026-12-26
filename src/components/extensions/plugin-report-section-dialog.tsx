@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
@@ -12,9 +11,6 @@ import {
   DialogHeader,
 } from '#/components/ui/dialog'
 import { Select } from '#/components/ui/select'
-import { toast } from '#/components/ui/sonner'
-import { notebookDataClient } from '#/lib/notebook-data'
-import { addTextSection, reportKeys } from '#/lib/reports'
 import { t } from '#/copy'
 import { PluginFrame } from './plugin-frame'
 import { operationAccess, usePluginPoints } from './use-plugin-points'
@@ -40,40 +36,21 @@ export function AddPluginSectionDialog({
   onOpenChange,
   recordId,
   definitionId,
-  workspaceId,
   projectId,
+  onAdd,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   recordId: string
   definitionId: string
-  workspaceId: string
   projectId?: string | null
+  onAdd: (section: Section) => void
 }) {
   const points = usePluginPoints()
-  const queryClient = useQueryClient()
   const sections = points.reportSections
   const [chosen, setChosen] = React.useState(0)
   const [result, setResult] = React.useState<Section | null>(null)
   const item = sections.at(Math.min(chosen, sections.length - 1))
-
-  const add = useMutation({
-    mutationFn: (section: Section) =>
-      addTextSection(notebookDataClient, {
-        workspaceId,
-        definitionId,
-        title: section.title,
-        body: section.text,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: reportKeys.detail(recordId),
-      })
-      setResult(null)
-      onOpenChange(false)
-    },
-    onError: () => toast.error(t('projects.reports.addText.failed')),
-  })
 
   const onEmit: EmitHandler = React.useCallback((name, payload) => {
     if (name !== 'section') return
@@ -153,8 +130,13 @@ export function AddPluginSectionDialog({
           </DialogClose>
           <Button
             variant="primary"
-            disabled={!result || add.isPending}
-            onClick={() => result && add.mutate(result)}
+            disabled={!result}
+            onClick={() => {
+              if (!result) return
+              onAdd(result)
+              setResult(null)
+              onOpenChange(false)
+            }}
           >
             {t('plugins.reportSection.add')}
           </Button>

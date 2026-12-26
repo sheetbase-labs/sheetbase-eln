@@ -1,55 +1,44 @@
 import { useState } from 'react'
-import { statusIsInAny } from '#/lib/workflow-words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { ShareWithClientDialog } from '#/components/client-sharing/share-with-client-dialog'
-import {
-  AddEvidenceDialog,
-  AddTextDialog,
-} from '#/components/reports/add-section-dialogs'
-import { GeneratedReports } from '#/components/reports/generated-reports'
-import { ReportDocument } from '#/components/reports/report-document'
+import { AddPluginSectionDialog } from '#/components/extensions/plugin-report-section-dialog'
+import { usePluginPoints } from '#/components/extensions/use-plugin-points'
 import { RecordPage } from '#/components/record-page/record-page'
+import { CompareDialog } from '#/components/reports/compare-dialog'
+import { ReportEditor } from '#/components/reports/report-editor'
+import type { ReportEditing } from '#/components/reports/report-section'
+import { useReportDownload } from '#/components/reports/use-report-download'
+import { useReportEdits } from '#/components/reports/use-report-edits'
+import type { ReportEdits } from '#/components/reports/use-report-edits'
 import { RecordUnavailablePage } from '#/components/ui/record-unavailable'
 import { toast } from '#/components/ui/sonner'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { useRecentViewTracking } from '#/lib/recents'
+import { fetchQuotedEvidence, quotedRecordIds } from '#/lib/report-evidence'
 import {
   fetchReport,
-  generateReport,
   isPermissionDenied,
-  moveId,
   reportAccess,
-  reorderSections,
   reportKeys,
   reportStatus,
   updateReport,
-  validateReport,
 } from '#/lib/reports'
-import type { ReportStatus } from '#/lib/reports'
-import { AddPluginSectionDialog } from '#/components/extensions/plugin-report-section-dialog'
-import { usePluginPoints } from '#/components/extensions/use-plugin-points'
-import { useRecentViewTracking } from '#/lib/recents'
-import { useUserNames } from '#/lib/user-names'
-import { fetchMyProjectPermissions } from '#/lib/workspace-access'
+import type { ReportDetail, ReportSection, ReportStatus } from '#/lib/reports'
 import { signInRedirect } from '#/lib/sign-in-redirect'
+import { useUserNames } from '#/lib/user-names'
+import { statusIsInAny } from '#/lib/workflow-words'
+import { fetchMyProjectPermissions } from '#/lib/workspace-access'
 import { t } from '#/copy'
-import { z } from 'zod'
 
 import { ReportActions, ReportMore, ReportStatusChip } from './-report-header'
-import { reportFacts, reportTabs, reportTrail } from './-report-record'
-import { ReportSide } from './-report-readiness'
+import { reportFacts, reportTrail } from './-report-record'
+import { ReportSide } from './-report-side'
+import type { ReportSideTab } from './-report-side'
 import { ReportStateLines } from './-report-state'
-import { ReportSections } from './-report-sections'
-import { REPORT_TABS } from './-report-tabs'
-
-const reportSearchSchema = z.object({
-  section: z.enum(REPORT_TABS).optional().catch(undefined),
-})
 
 export const Route = createFileRoute('/reports/$reportId')({
-  validateSearch: (search) => reportSearchSchema.parse(search),
   beforeLoad: async ({ context: rootContext, location }) => {
     const context = rootContext.auth
 
@@ -59,7 +48,7 @@ export const Route = createFileRoute('/reports/$reportId')({
 
     return { context }
   },
-  component: ReportPage,
+  component: ReportRoute,
 })
 
 function useReportAccess(projectId: string | null | undefined) {
@@ -74,86 +63,13 @@ function useReportAccess(projectId: string | null | undefined) {
   )
 }
 
-function ReportPage() {
-  const { reportId } = Route.useParams()
-  const { context } = Route.useRouteContext()
-  const search = Route.useSearch()
-  const tab = search.section ?? 'build'
+function useChangeStatus(
+  report: ReportDetail | null | undefined,
+  workspaceId: string,
+) {
   const queryClient = useQueryClient()
-  const workspaceId = context.workspace?.id ?? ''
-  const [textOpen, setTextOpen] = useState(false)
-  const [evidenceOpen, setEvidenceOpen] = useState(false)
-  const [pluginOpen, setPluginOpen] = useState(false)
-  const pluginSections = usePluginPoints().reportSections
-  const [shareOpen, setShareOpen] = useState(false)
 
-  const query = useQuery({
-    queryKey: reportKeys.detail(reportId),
-    queryFn: () => fetchReport(notebookDataClient, reportId),
-  })
-
-  const report = query.data
-
-  const { canEdit, canGenerate } = useReportAccess(report?.projectId)
-
-  const names = useUserNames(report ? [report.createdByUserId] : [])
-  useRecentViewTracking('record', report ? report.recordId : null)
-
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: reportKeys.detail(reportId) })
-
-  const check = useMutation({
-    mutationFn: () =>
-      validateReport(notebookDataClient, {
-        workspaceId,
-        definitionId: report?.definitionId ?? '',
-      }),
-    onSuccess: () => void refresh(),
-    onError: (error: Error) =>
-      toast.error(
-        isPermissionDenied(error)
-          ? t('projects.reports.builder.checkDenied')
-          : t('projects.reports.builder.checkFailed'),
-      ),
-  })
-
-  const generate = useMutation({
-    mutationFn: () =>
-      generateReport(notebookDataClient, {
-        workspaceId,
-        definitionId: report?.definitionId ?? '',
-      }),
-    onSuccess: () => {
-      toast(t('projects.reports.builder.generatedToast'))
-      void queryClient.invalidateQueries({
-        queryKey: reportKeys.generations(report?.definitionId ?? ''),
-      })
-      void queryClient.invalidateQueries({ queryKey: reportKeys.list })
-    },
-    onError: (error: Error) =>
-      toast.error(
-        isPermissionDenied(error)
-          ? t('projects.reports.builder.generateDenied')
-          : t('projects.reports.builder.generateFailed'),
-      ),
-  })
-
-  const move = useMutation({
-    mutationFn: (input: { id: string; direction: -1 | 1 }) =>
-      reorderSections(notebookDataClient, {
-        workspaceId,
-        definitionId: report?.definitionId ?? '',
-        sectionIds: moveId(
-          (report?.sections ?? []).map((s) => s.id),
-          input.id,
-          input.direction,
-        ),
-      }),
-    onSuccess: () => void refresh(),
-    onError: () => toast.error(t('projects.reports.section.moveFailed')),
-  })
-
-  const changeStatus = useMutation({
+  return useMutation({
     mutationFn: (status: ReportStatus) =>
       updateReport(notebookDataClient, {
         workspaceId,
@@ -166,7 +82,9 @@ function ReportPage() {
           status: reportStatus(status).label.toLowerCase(),
         }),
       )
-      void refresh()
+      void queryClient.invalidateQueries({
+        queryKey: reportKeys.detail(report?.recordId ?? ''),
+      })
       void queryClient.invalidateQueries({ queryKey: reportKeys.list })
     },
     onError: (error: Error) =>
@@ -176,8 +94,38 @@ function ReportPage() {
           : t('projects.reports.builder.statusFailed'),
       ),
   })
+}
 
-  if (!report) {
+/** The latest version of everything the report quotes, to offer a newer one. */
+function useLatestEvidence(report: ReportDetail, enabled: boolean) {
+  const ids = quotedRecordIds(report.sections)
+
+  const quoted = useQuery({
+    queryKey: [...reportKeys.evidence(report.projectId), 'quoted', ids],
+    enabled: enabled && ids.length > 0,
+    staleTime: 30_000,
+    queryFn: () => fetchQuotedEvidence(notebookDataClient, ids),
+  })
+
+  return new Map((quoted.data ?? []).map((record) => [record.id, record]))
+}
+
+function ReportRoute() {
+  const { reportId } = Route.useParams()
+
+  // A pane that moves to another report starts afresh.
+  return <ReportPage key={reportId} reportId={reportId} />
+}
+
+function ReportPage({ reportId }: { reportId: string }) {
+  const { context } = Route.useRouteContext()
+
+  const query = useQuery({
+    queryKey: reportKeys.detail(reportId),
+    queryFn: () => fetchReport(notebookDataClient, reportId),
+  })
+
+  if (!query.data)
     return (
       <RecordUnavailablePage
         trail={[
@@ -196,30 +144,65 @@ function ReportPage() {
         }}
       />
     )
-  }
+
+  return (
+    <LoadedReport
+      report={query.data}
+      workspaceId={context.workspace?.id ?? ''}
+    />
+  )
+}
+
+interface Comparing {
+  index: number
+  section: ReportSection | null
+}
+
+function LoadedReport({
+  report,
+  workspaceId,
+}: {
+  report: ReportDetail
+  workspaceId: string
+}) {
+  const [comparing, setComparing] = useState<Comparing | null>(null)
+  const [pluginAt, setPluginAt] = useState<number | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const [sideOpen, setSideOpen] = useState(false)
+  const [sideTab, setSideTab] = useState<ReportSideTab>('results')
+  const pluginSections = usePluginPoints().reportSections
+
+  const { canEdit, canGenerate } = useReportAccess(report.projectId)
+  const names = useUserNames([report.createdByUserId])
+  useRecentViewTracking('record', report.recordId)
+
+  const edits = useReportEdits(report, workspaceId)
+  const downloads = useReportDownload(report, workspaceId, canGenerate)
+  const changeStatus = useChangeStatus(report, workspaceId)
 
   const locked = report.lockedAt !== null
 
   const editable =
+    canEdit &&
     !locked &&
     statusIsInAny('report', report.status, ['not_started', 'active'], ['draft'])
 
-  const readiness = (() => {
-    const counts = { valid: 0, stale: 0, missing: 0 }
+  const latest = useLatestEvidence(report, editable)
 
-    for (const s of report.sections) {
-      if (s.sourceType === 'free_text') continue
-
-      if (s.validationStatus === 'stale') counts.stale += 1
-      else if (s.validationStatus === 'missing_source') counts.missing += 1
-      else counts.valid += 1
-    }
-
-    return counts
-  })()
-
-  const attention = readiness.stale + readiness.missing
-  const ready = report.sections.length > 0 && attention === 0
+  const editing: ReportEditing | null = editable
+    ? {
+        edits,
+        latest,
+        addText: edits.addText,
+        pickResult: (index) => {
+          edits.setInsertAt(index < report.sections.length ? index : null)
+          setSideTab('results')
+          setSideOpen(true)
+        },
+        compare: (index, section) => setComparing({ index, section }),
+        addPlugin: pluginSections.length > 0 ? setPluginAt : null,
+      }
+    : null
 
   return (
     <RecordPage
@@ -234,11 +217,9 @@ function ReportPage() {
       actions={
         <ReportActions
           report={report}
-          ready={ready}
-          generating={generate.isPending}
-          canGenerate={canGenerate}
+          downloads={downloads}
+          canEdit={canEdit}
           changing={changeStatus.isPending}
-          onGenerate={() => generate.mutate()}
           onChangeStatus={(next) => changeStatus.mutate(next)}
         />
       }
@@ -246,8 +227,9 @@ function ReportPage() {
       more={
         <ReportMore
           report={report}
+          canEdit={canEdit}
           changing={changeStatus.isPending}
-          onShare={() => setShareOpen(true)}
+          onShare={() => setSharing(true)}
           onChangeStatus={(next) => changeStatus.mutate(next)}
         />
       }
@@ -261,69 +243,89 @@ function ReportPage() {
           />
         ) : null
       }
-      tabs={reportTabs(report, tab)}
-      sideLabel={t('projects.reports.builder.details')}
+      sideLabel={
+        editable
+          ? t('projects.reports.results.panel')
+          : t('projects.reports.builder.details')
+      }
+      sideOpen={sideOpen}
+      onSideOpenChange={setSideOpen}
       side={
         <ReportSide
           report={report}
-          readiness={readiness}
-          ready={ready}
+          copies={downloads.copies}
+          edits={editable ? edits : null}
+          tab={sideTab}
+          onTabChange={setSideTab}
           userLabel={names.userLabel}
-          checking={check.isPending}
-          onCheck={() => check.mutate()}
         />
       }
       overlays={
-        <>
-          <AddTextDialog
-            open={textOpen}
-            onOpenChange={setTextOpen}
-            recordId={report.recordId}
-            definitionId={report.definitionId}
-            workspaceId={workspaceId}
-          />
-          <AddPluginSectionDialog
-            open={pluginOpen}
-            onOpenChange={setPluginOpen}
-            recordId={report.recordId}
-            definitionId={report.definitionId}
-            workspaceId={workspaceId}
-            projectId={report.projectId}
-          />
-          <AddEvidenceDialog
-            open={evidenceOpen}
-            onOpenChange={setEvidenceOpen}
-            recordId={report.recordId}
-            definitionId={report.definitionId}
-            workspaceId={workspaceId}
-            projectId={report.projectId}
-          />
-          {shareOpen ? (
-            <ShareWithClientDialog
-              open={shareOpen}
-              onOpenChange={setShareOpen}
-              recordId={report.recordId}
-            />
-          ) : null}
-        </>
+        <ReportDialogs
+          report={report}
+          edits={edits}
+          comparing={comparing}
+          onComparing={setComparing}
+          pluginAt={pluginAt}
+          onPluginAt={setPluginAt}
+          sharing={sharing}
+          onSharing={setSharing}
+        />
       }
     >
-      {tab === 'build' ? (
-        <ReportSections
-          report={report}
-          workspaceId={workspaceId}
-          editable={editable}
-          showPluginButton={pluginSections.length > 0}
-          onMove={(id, direction) => move.mutate({ id, direction })}
-          onAddText={() => setTextOpen(true)}
-          onAddEvidence={() => setEvidenceOpen(true)}
-          onAddPlugin={() => setPluginOpen(true)}
-        />
-      ) : tab === 'preview' ? (
-        <ReportDocument report={report} />
-      ) : (
-        <GeneratedReports definitionId={report.definitionId} />
-      )}
+      <ReportEditor report={report} editing={editing} />
     </RecordPage>
+  )
+}
+
+function ReportDialogs({
+  report,
+  edits,
+  comparing,
+  onComparing,
+  pluginAt,
+  onPluginAt,
+  sharing,
+  onSharing,
+}: {
+  report: ReportDetail
+  edits: ReportEdits
+  comparing: Comparing | null
+  onComparing: (next: Comparing | null) => void
+  pluginAt: number | null
+  onPluginAt: (next: number | null) => void
+  sharing: boolean
+  onSharing: (next: boolean) => void
+}) {
+  return (
+    <>
+      <AddPluginSectionDialog
+        open={pluginAt !== null}
+        onOpenChange={(open) => (open ? undefined : onPluginAt(null))}
+        recordId={report.recordId}
+        definitionId={report.definitionId}
+        projectId={report.projectId}
+        onAdd={(section) => edits.addWritten(section, pluginAt)}
+      />
+      {comparing ? (
+        <CompareDialog
+          projectId={report.projectId}
+          chosen={(comparing.section?.sourceRef.comparison ?? []).map(
+            (version) => version.recordId,
+          )}
+          onClose={() => onComparing(null)}
+          onCompare={(recordIds) =>
+            edits.compare(comparing.section, recordIds, comparing.index)
+          }
+        />
+      ) : null}
+      {sharing ? (
+        <ShareWithClientDialog
+          open
+          onOpenChange={onSharing}
+          recordId={report.recordId}
+        />
+      ) : null}
+    </>
   )
 }

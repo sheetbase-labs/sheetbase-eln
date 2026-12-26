@@ -81,7 +81,7 @@ function StandardSteps() {
       </div>
     )
 
-  return <StepsEditor initiallyDescribing={editor.config.steps.length === 0} />
+  return <StepsEditor empty={editor.config.steps.length === 0} />
 }
 
 function draftState(editor: ReturnType<typeof usePipelineEditor>) {
@@ -155,15 +155,12 @@ function DraftBar({
   )
 }
 
-function StepsEditor({
-  initiallyDescribing,
-}: {
-  /** Writing a first pipeline starts with the box; one with steps is read first. */
-  initiallyDescribing: boolean
-}) {
+function StepsEditor({ empty }: { empty: boolean }) {
   const editor = usePipelineEditor()
   const ai = usePageAi()
-  const [describing, setDescribing] = useState(initiallyDescribing)
+  // Until someone opens, closes or writes in the box, it shows only while there are no steps.
+  const [chosen, setChosen] = useState<boolean>()
+  const describing = chosen ?? empty
   const view = editor.aiContext
 
   if (!view) return null
@@ -173,9 +170,7 @@ function StepsEditor({
       {editor.trialAt || ai.live || editor.dirty ? (
         <DraftBar
           describing={describing}
-          onDescribe={
-            ai.live ? () => setDescribing((shown) => !shown) : undefined
-          }
+          onDescribe={ai.live ? () => setChosen(!describing) : undefined}
         />
       ) : null}
 
@@ -186,7 +181,10 @@ function StepsEditor({
       ) : null}
 
       {describing && ai.live ? (
-        <div className="border-b border-border px-4 py-3 sm:px-6">
+        <div
+          className="border-b border-border px-4 py-3 sm:px-6"
+          onFocus={() => setChosen(true)}
+        >
           <AiPipelineBox
             current={{
               description: view.description,

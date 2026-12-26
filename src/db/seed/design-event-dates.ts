@@ -49,10 +49,7 @@ const BORN_WITH_RECORD = [
 ] as const
 
 /** Days before the design clock, then hours, for each stage a sample reached. */
-const WORKFLOW_TIMES: Record<
-  string,
-  ReadonlyArray<readonly [number, number]>
-> = {
+const WORKFLOW_TIMES = {
   'SMP-2231': [
     [5, 6.1],
     [5, 6.5],
@@ -80,7 +77,7 @@ const WORKFLOW_TIMES: Record<
     [3, 1],
     [2, 4.7],
   ],
-}
+} satisfies Record<string, ReadonlyArray<readonly [number, number]>>
 
 /** Rows each ELISA snapshot held, and when it was taken. */
 const ELISA_SNAPSHOTS: ReadonlyArray<readonly [number, number, number]> = [

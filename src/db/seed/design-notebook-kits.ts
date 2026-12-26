@@ -807,6 +807,24 @@ export const KITS = {
         title: 'Release panel, helper plasmids',
         objective:
           'Test the rep-cap and helper plasmid lots against the release specification.',
+        conditions: [
+          'Rep-cap, lot RC-021',
+          'Helper, lot HP-033',
+          'Rep-cap, lot RC-022',
+          'Helper, lot HP-034',
+        ],
+        readouts: [
+          { name: 'Supercoiled', unit: '%', base: 91, spread: 0.04, digits: 1 },
+          {
+            name: 'Endotoxin',
+            unit: 'EU/mg',
+            base: 0.055,
+            spread: 0.6,
+            digits: 2,
+            higherIsBetter: false,
+            limit: 0.05,
+          },
+        ],
       },
     ],
   },

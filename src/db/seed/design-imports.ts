@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
 import { asShown } from './design-dates'
+import { storeSeedBytes } from './design-file-bytes'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -52,7 +53,6 @@ async function store(
 
   if (found.rows.length > 0) return
   const bytes = Buffer.from(file.text, 'utf8')
-  const checksum = createHash('sha256').update(bytes).digest('hex')
   const key = `${PROCESS}/${file.id}/${createHash('md5').update(file.id).digest('hex')}`
 
   const target = resolve(
@@ -62,6 +62,7 @@ async function store(
 
   await mkdir(dirname(target), { recursive: true })
   await writeFile(target, bytes)
+  const { checksum } = await storeSeedBytes(db, key, bytes)
   await withDesignClaims(db, GARETH, PROCESS, async (client) => {
     await client.query(
       'select * from api.create_dataset_import_file($1,$2,$3,$4,$5,$6,$7,$8)',

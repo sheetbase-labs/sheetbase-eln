@@ -316,7 +316,11 @@ function timelineFor(p: Planned): Timeline {
   }
 }
 
-async function setStatus(db: Db, id: string, status: string): Promise<void> {
+export async function setStatus(
+  db: Db,
+  id: string,
+  status: string,
+): Promise<void> {
   await db.execute(sql`alter table api.records disable trigger user`)
 
   try {

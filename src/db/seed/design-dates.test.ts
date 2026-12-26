@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { asShown, monthShown } from './design-dates'
@@ -22,5 +24,32 @@ describe('dates written inside demo text', () => {
     vi.stubEnv('SHEETBASE_NOW', '2026-09-25T08:40:00Z')
     expect(asShown('harvested 20 Sep', later)).toBe('harvested 20 Sep')
     expect(monthShown('2026-08-31', later)).toBe('August')
+  })
+
+  it('are always wrapped, so none stays behind on the design week', () => {
+    const months = 'Jul|Aug|Sep|Oct|July|August|September|October'
+
+    // A quoted sentence or file name with a day in it, and what comes before it.
+    const dated = new RegExp(
+      `(asShown\\(\\s*)?(['"\`])(?:(?!\\2)[^\\n])*(?:\\b\\d{1,2} (?:${months})\\b|[_ ]2026-\\d{2}-\\d{2}[._ ][A-Za-z])(?:(?!\\2)[^\\n])*\\2`,
+      'g',
+    )
+
+    const folder = join(process.cwd(), 'src/db/seed')
+
+    const left = readdirSync(folder)
+      .filter(
+        (name) =>
+          /^design.*\.ts$/.test(name) &&
+          !name.includes('.test.') &&
+          name !== 'design-dates.ts',
+      )
+      .flatMap((name) =>
+        [...readFileSync(join(folder, name), 'utf8').matchAll(dated)].flatMap(
+          (found) => (found[1] ? [] : [`${name}: ${found[0]}`]),
+        ),
+      )
+
+    expect(left).toEqual([])
   })
 })

@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm'
 import { withDesignClaims } from './claims'
 import { asShown } from './design-dates'
 import { DESIGN_SESSION_IDS } from './identities'
+import { storeSeedBytes } from './design-file-bytes'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -205,14 +206,8 @@ export async function seedDemoFileBytes(db: Db): Promise<void> {
 
     if (!bytes) continue
     const buffer = Buffer.from(bytes)
-    const checksum = createHash('sha256').update(buffer).digest('hex')
     const key = `${PROCESS}/${file.id}/${createHash('md5').update(`${file.id}:${file.display_name}`).digest('hex')}`
-    await db.execute(sql`
-      INSERT INTO internal.file_blobs (storage_key, byte_size, checksum)
-      VALUES (${key}, ${buffer.length}, ${checksum}) ON CONFLICT (storage_key) DO NOTHING`)
-    await db.execute(sql`
-      INSERT INTO internal.file_blob_chunks (storage_key, seq, data)
-      VALUES (${key}, 0, ${buffer}) ON CONFLICT DO NOTHING`)
+    const { checksum } = await storeSeedBytes(db, key, buffer)
     await withDesignClaims(
       db,
       GARETH,

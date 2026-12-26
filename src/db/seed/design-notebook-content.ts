@@ -8,6 +8,9 @@ export interface Readout {
   spread: number
   digits: number
   higherIsBetter?: boolean
+
+  /** The lowest result the assay can report; anything under it reads as "<0.05". */
+  limit?: number
 }
 
 export interface Topic {
@@ -104,6 +107,13 @@ function withUnit(value: string, unit: string): string {
 
 function fixed(value: number, digits: number): string {
   return value.toFixed(digits)
+}
+
+/** A result as the notebook writes it, with one under the assay's limit as "<0.05". */
+function reported(value: number, readout: Readout): string {
+  return readout.limit !== undefined && value < readout.limit
+    ? `<${fixed(readout.limit, readout.digits)}`
+    : fixed(value, readout.digits)
 }
 
 interface Cell {
@@ -216,7 +226,7 @@ export function buildNotebook(input: BuildInput): NotebookBlock[] {
       rows: cells.map((cell, c) => [
         cell.condition,
         ...cell.values.map((v, r) =>
-          c === pending ? '—' : fixed(v, readouts[r]?.digits ?? 1),
+          c === pending ? '—' : reported(v, readouts[r]),
         ),
       ]),
     },
@@ -247,7 +257,7 @@ export function buildNotebook(input: BuildInput): NotebookBlock[] {
   const secondValues = done.map((cell) => cell.values[1] ?? 0)
 
   const secondLine = second
-    ? ` ${second.name} stayed between ${fixed(Math.min(...secondValues), second.digits)} and ${withUnit(fixed(Math.max(...secondValues), second.digits), second.unit)}.`
+    ? ` ${second.name} stayed between ${reported(Math.min(...secondValues), second)} and ${withUnit(reported(Math.max(...secondValues), second), second.unit)}.`
     : ''
 
   const lead = finished ? '' : 'So far, '

@@ -13,6 +13,7 @@ import {
   FIXTURE_USER_ID,
   FIXTURE_WORKSPACE_ID,
 } from '#/db/seed/identities'
+import { expectDemoWorks } from './design-seed-works'
 import { migratorUrl, prepareTestDatabase, setActorJwt } from './helpers'
 
 const execute = promisify(execFile)
@@ -137,6 +138,7 @@ it('rejects unrelated identities, title citations and unmatched screen identifie
       threshold: { min: 0, max: 50 },
       quantity: { symbol: 'NTU' },
     })
+    await expectDemoWorks(actor, migrator)
     const milestones = await actor.query(
       'select * from api.study_tasks where project_id=$1 order by position',
       [details.rows[0].id],

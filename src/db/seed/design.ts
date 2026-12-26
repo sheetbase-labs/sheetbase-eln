@@ -23,6 +23,11 @@ import { seedDesignStorage } from './design-storage'
 import { seedDesignSafety } from './design-safety'
 import { seedDesignRegistries } from './design-registries'
 import { seedDesignCompounds } from './design-compounds'
+import {
+  seedDesignNotebookChart,
+  seedDesignLabSetup,
+  seedDesignRecentWork,
+} from './design-lab-setup'
 import { seedDesignPlates } from './design-plates'
 import {
   seedDesignCalendar,
@@ -1365,6 +1370,7 @@ export const designSteps: Array<SeedStep> = [
     run: async (db) => {
       await seedDesignProtocolLinks(db)
       await seedDesignExperimentContent(db)
+      await seedDesignNotebookChart(db)
     },
   },
   {
@@ -1505,6 +1511,10 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignPeopleAndAssistant(db),
   },
   {
+    name: 'design lab setup',
+    run: (db) => seedDesignLabSetup(db),
+  },
+  {
     name: 'design clock',
     run: (db) => seedDesignClock(db),
   },
@@ -1573,6 +1583,10 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design watchers',
     run: (db) => seedDesignWatchers(db),
+  },
+  {
+    name: 'design recent work',
+    run: (db) => seedDesignRecentWork(db),
   },
   {
     name: 'design outbox',
@@ -3489,7 +3503,7 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
     fields: DDPCR_FIELDS,
     updatedAt: new Date('2026-09-23T15:58:00+01:00'),
     createdAt: new Date('2026-09-23T15:20:00+01:00'),
-    snapshotLabels: [],
+    snapshotLabels: ['Import · QX600'],
     rows: () => ddpcrRows(16),
   },
   {
@@ -8793,8 +8807,8 @@ async function seedDesignClientPortal(
           body: 'The upstream process was locked after three consecutive runs met the titre and viability criteria.',
         },
         {
-          title: `Monthly progress, ${monthShown('2026-08-31')}`,
-          section: `${monthShown('2026-08-31')} highlights`,
+          title: `Monthly progress, ${monthShown('2026-08-20')}`,
+          section: `${monthShown('2026-08-20')} highlights`,
           body: 'Two experiments were approved this month and the transfection ratio report went to the client.',
         },
       ]

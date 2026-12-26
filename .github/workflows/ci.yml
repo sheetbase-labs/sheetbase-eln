@@ -630,6 +630,7 @@ jobs:
         tests/browser/journeys/lists-simplified.test.ts
         tests/browser/journeys/one-blue-per-screen.test.ts
         tests/browser/journeys/record-pages-simplified.test.ts
+        tests/browser/journeys/reports.test.ts
         tests/browser/journeys/move-record-workflow.test.ts
         tests/browser/journeys/workflow-sweep.test.ts
         tests/browser/journeys/board-view.test.ts

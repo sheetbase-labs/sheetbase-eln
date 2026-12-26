@@ -130,13 +130,11 @@ test('a report keeps its status in the header and sends itself for review from t
   await expect(
     page.getByRole('button', { name: 'Send for review' }),
   ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Generate document' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Download/ })).toBeVisible()
 
-  const details = page.getByRole('complementary', { name: 'Readiness' })
-  await expect(details.getByText('Status', { exact: true })).toHaveCount(0)
-  await expect(details.getByText('Project', { exact: true })).toHaveCount(0)
+  const side = page.getByRole('complementary', { name: 'Results and details' })
+  await side.getByRole('tab', { name: 'Details' }).click()
+  await expect(side.getByText('Status', { exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Send for review' }).click()
   await expect(page.getByText('In review').first()).toBeVisible()

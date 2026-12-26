@@ -20,11 +20,14 @@ import type { PdfFigure } from './chart-figure'
 import { reportFooter } from './report-document'
 import type { ReportDocument } from './report-document'
 import { columnShares } from './report-parts'
-import type { ReportPart, ReportRun, ReportTable } from './report-parts'
+import type {
+  ReportPart,
+  ReportPicture,
+  ReportRun,
+  ReportTable,
+} from './report-parts'
 
-export type DrawFigure = (
-  figure: PdfFigure,
-) => Promise<{ png: Uint8Array; width: number; height: number }>
+export type DrawFigure = (figure: PdfFigure) => Promise<ReportPicture>
 
 const GREY = '5D646F'
 const LINE = { style: BorderStyle.SINGLE, size: 4, color: 'D5D8DC' }
@@ -105,6 +108,25 @@ function wordTable(table: ReportTable): Table {
 const quiet = (text: string, bold = false) =>
   new TextRun({ text, bold, color: GREY, size: 18 })
 
+const IMAGE_WIDTH = 620
+const IMAGE_HEIGHT = 780
+
+const image = (picture: ReportPicture, name: string, width: number) =>
+  new Paragraph({
+    keepNext: true,
+    children: [
+      new ImageRun({
+        type: 'png',
+        data: picture.png,
+        transformation: {
+          width: Math.round(width),
+          height: Math.round((picture.height / picture.width) * width),
+        },
+        altText: { name, description: name, title: name },
+      }),
+    ],
+  })
+
 async function bodyPart(
   part: ReportPart,
   drawFigure: DrawFigure,
@@ -117,7 +139,7 @@ async function bodyPart(
       })
     case 'heading':
       return new Paragraph({
-        heading: HeadingLevel.HEADING_2,
+        heading: part.top ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2,
         children: runs(part.runs),
       })
     case 'item':
@@ -153,27 +175,23 @@ async function bodyPart(
         ],
       })
     case 'figure': {
-      const picture = await drawFigure(part.figure)
-      const width = 620
+      const { title } = part.figure
 
-      return new Paragraph({
-        keepNext: true,
-        children: [
-          new ImageRun({
-            type: 'png',
-            data: picture.png,
-            transformation: {
-              width,
-              height: Math.round((picture.height / picture.width) * width),
-            },
-            altText: {
-              name: part.figure.title || 'Figure',
-              description: part.figure.title,
-              title: part.figure.title,
-            },
-          }),
-        ],
-      })
+      return image(
+        await drawFigure(part.figure),
+        title || 'Figure',
+        IMAGE_WIDTH,
+      )
+    }
+
+    case 'picture': {
+      const { width, height } = part.picture
+
+      return image(
+        part.picture,
+        part.name || 'Picture',
+        Math.min(IMAGE_WIDTH, width, (IMAGE_HEIGHT / height) * width),
+      )
     }
 
     case 'table':
@@ -207,10 +225,14 @@ export async function renderReportDocx(
         ]
       : []),
     ...doc.sections.flatMap((section, index) => [
-      new Paragraph({
-        heading: HeadingLevel.HEADING_1,
-        children: [new TextRun(`${index + 1}. ${section.title}`)],
-      }),
+      ...(section.title
+        ? [
+            new Paragraph({
+              heading: HeadingLevel.HEADING_1,
+              children: [new TextRun(section.title)],
+            }),
+          ]
+        : []),
       ...(bodies[index] ?? []),
     ]),
   ]

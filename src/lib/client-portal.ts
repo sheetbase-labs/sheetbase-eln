@@ -79,6 +79,8 @@ export interface ClientPortalRecordDocument {
     title: string
     description: string | null
     payload: unknown
+    /** The block it holds, when it was written in the report. */
+    content?: unknown
   }>
 }
 

@@ -2,12 +2,19 @@ import { z } from 'zod'
 
 import { t } from '#/copy'
 import { fingerprint } from '#/lib/reports'
-import { blockParts, comparisonTable, richTextParts } from './report-parts'
-import type { ReportPart } from './report-parts'
+import {
+  blockParts,
+  comparisonTable,
+  richTextParts,
+  writtenParts,
+} from './report-parts'
+import type { ReportPart, ReportPicture } from './report-parts'
+import { isRichTextPayload } from '#/lib/blocks/rich-text-data'
 import { markdownToRichText } from '#/lib/blocks/rich-text-markdown'
 import type { PdfFigure } from './chart-figure'
 
 export interface ReportDocumentSection {
+  /** Empty for a block that has no heading of its own. */
   title: string
   parts: ReportPart[]
 }
@@ -50,6 +57,17 @@ const sectionSchema = z.object({
       comparison: z.json().optional(),
     })
     .catch({}),
+  content: z
+    .object({
+      type: z.string(),
+      payload: z.record(z.string(), z.json()),
+    })
+    // Text that can't be read prints as the section's own words instead.
+    .refine(
+      ({ type, payload }) => type !== 'rich_text' || isRichTextPayload(payload),
+    )
+    .nullish()
+    .catch(null),
 })
 
 const inputsSchema = z.object({
@@ -90,6 +108,17 @@ export function sheetKey(revisionId: string, blockId: string): string {
 interface ReportEvidence {
   figures?: ReadonlyMap<string, PdfFigure>
   sheets?: ReadonlyMap<string, unknown>
+  /** Picture files, by the id of the block that shows them. */
+  pictures?: ReadonlyMap<string, ReportPicture>
+}
+
+/** Every file block a report shows: its own, and those it quotes. */
+export function fileBlocks(inputs: Pick<ReportInputs, 'sections'>) {
+  return inputs.sections.flatMap(({ sectionId, content, frozenPayload }) =>
+    [content ? { ...content, id: sectionId } : frozenPayload.block].filter(
+      (block) => block?.type === 'file',
+    ),
+  )
 }
 
 /** Each section's words, tables and pictures, numbered as they appear. */
@@ -100,6 +129,14 @@ export function documentSections(
   const numbers = { table: 0, figure: 0 }
 
   return inputs.sections.map((section): ReportDocumentSection => {
+    if (section.content)
+      return {
+        title: '',
+        parts: writtenParts(section.content, {
+          picture: evidence.pictures?.get(section.sectionId),
+        }),
+      }
+
     const { block, comparison, analysisResult } = section.frozenPayload
     const { recordIdentifier, revisionVersion } = section.sourceRef
 
@@ -119,6 +156,7 @@ export function documentSections(
           sheet,
           analysisResult,
           figure: evidence.figures?.get(block.id ?? ''),
+          picture: evidence.pictures?.get(block.id ?? ''),
         }),
       )
     else if (comparison) parts.push(comparisonTable(comparison))

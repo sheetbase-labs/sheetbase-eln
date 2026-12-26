@@ -248,6 +248,90 @@ describe('report documents', () => {
     expect(width / height).toBeGreaterThan(2)
   })
 
+  it('prints what was written in the report as it reads on the page', async () => {
+    const written = reportInputs({
+      title: 'Written',
+      sections: [
+        section(
+          'Kept for search',
+          {},
+          {
+            sourceRevisionId: null,
+            sourceRef: {},
+            content: {
+              type: 'rich_text',
+              payload: {
+                doc: {
+                  type: 'doc',
+                  content: [
+                    {
+                      type: 'heading',
+                      attrs: { level: 2 },
+                      content: [{ type: 'text', text: 'Why we ran it' }],
+                    },
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'To choose a load.' }],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        ),
+        section(
+          '',
+          {},
+          {
+            sectionId: 'photo',
+            sourceRevisionId: null,
+            sourceRef: {},
+            content: {
+              type: 'file',
+              payload: { displayName: 'gel.png', caption: 'Gel, day 3' },
+            },
+          },
+        ),
+      ],
+    })
+
+    const picture = await figurePng(figure)
+
+    const made = reportDocument(written, info, {
+      pictures: new Map([['photo', picture]]),
+    })
+
+    expect(made.sections.map(({ title }) => title)).toEqual(['', ''])
+    expect(made.sections[0]?.parts[0]).toMatchObject({
+      kind: 'heading',
+      top: true,
+    })
+    expect(made.sections[1]?.parts.map(({ kind }) => kind)).toEqual([
+      'picture',
+      'note',
+    ])
+
+    const html = decode(await renderReport(made, 'html'))
+
+    expect(html).toContain('<h2>Why we ran it</h2>')
+    expect(html).toContain('src="data:image/png;base64,')
+    expect(html).not.toContain('Kept for search')
+
+    const { text } = await extractText(
+      new Uint8Array(await renderReport(made, 'pdf')),
+      { mergePages: true },
+    )
+
+    expect(text).toContain('Why we ran it')
+    expect(text).toContain('Gel, day 3')
+    expect(decode((await renderReport(made, 'docx')).slice(0, 2))).toBe('PK')
+
+    // A picture that can't be opened is named instead.
+    expect(reportDocument(written, info).sections[1]?.parts).toEqual([
+      { kind: 'note', text: 'gel.png. Gel, day 3' },
+    ])
+  })
+
   it('names files from the identifier', () => {
     expect(reportFileName('REP 0001/x', 2, 'docx')).toBe('REP-0001-x-v2.docx')
   })

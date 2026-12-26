@@ -11,7 +11,7 @@ const SCALE = 3
 let fontReady = false
 
 /** The server has no fonts of its own, so the app's font goes with the code. */
-function registerFont(): void {
+export function registerFont(): void {
   if (fontReady) return
 
   GlobalFonts.register(

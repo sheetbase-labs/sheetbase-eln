@@ -50,7 +50,7 @@ const pythonRuntime: RuntimeFixture = {
 }
 
 function Harness() {
-  const editor = usePipelineEditorModel('def-1', 'ws-1')
+  const editor = usePipelineEditorModel('def-1', 'ws-1', 'u-1')
   const Page = Route.options.component
 
   if (!Page) return null
@@ -101,6 +101,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
+  window.localStorage.clear()
   rpc.mockClear()
   pythonRuntime.current = { isLoading: false, data: undefined }
   vi.unstubAllGlobals()
@@ -135,20 +136,25 @@ function addStep(label: string) {
 }
 
 describe('Standard editor', () => {
-  it('shows the starts, inputs and output rows before any step is added', async () => {
+  it('shows the starts, data and result before any step is added', async () => {
     renderSteps()
-    await screen.findByRole('button', { name: 'Add step' })
-    expect(screen.getByText('Starts')).toBeTruthy()
-    expect(screen.getByText('Inputs')).toBeTruthy()
-    expect(screen.getByText('Output')).toBeTruthy()
+    const rail = await screen.findByRole('navigation', { name: 'Steps' })
+
+    expect(rail.textContent).toContain('Starts')
+    expect(rail.textContent).toContain('Choose a dataset')
+    expect(rail.textContent).toContain('Keep the result')
   })
 
   it('adds a no-code step that shows the SQL it writes, read-only', async () => {
     renderSteps()
     await screen.findByRole('button', { name: 'Add step' })
     addStep('Filter rows')
-    expect(await screen.findByText('Generated SQL')).toBeTruthy()
-    expect(screen.getAllByText('Edit as SQL…').length).toBeGreaterThan(0)
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Generated SQL' }),
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Edit as SQL…' }),
+    ).toBeTruthy()
   })
 
   it('asks before turning a form step into SQL', async () => {
@@ -156,8 +162,9 @@ describe('Standard editor', () => {
     await screen.findByRole('button', { name: 'Add step' })
     addStep('Calculate')
     fireEvent.click(
-      (await screen.findAllByRole('tab', { name: 'Edit as SQL…' }))[0],
+      await screen.findByRole('button', { name: 'Generated SQL' }),
     )
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit as SQL…' }))
     expect(
       await screen.findByText(/You can’t turn it back into a form/),
     ).toBeTruthy()
@@ -179,6 +186,27 @@ describe('Standard editor', () => {
       expect(
         screen.queryByRole('button', { name: /^More for step 1/ }),
       ).toBeNull(),
+    )
+  })
+
+  it('keeps an unfinished step through a reload until it is discarded', async () => {
+    renderSteps()
+    await screen.findByRole('button', { name: 'Add step' })
+    addStep('Ask a person')
+    fireEvent.change(await screen.findByLabelText('Question'), {
+      target: { value: 'Is this right?' },
+    })
+    cleanup()
+
+    renderSteps()
+    fireEvent.click(await screen.findByRole('button', { name: /^Step 1/ }))
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>('Question')).value,
+    ).toBe('Is this right?')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Step 1/ })).toBeNull(),
     )
   })
 })

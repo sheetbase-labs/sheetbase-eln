@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { formatDate } from '#/lib/format-date'
 
@@ -17,7 +17,6 @@ import {
   listPipelineReproductions,
   listPipelineRunOutputs,
   listPipelineRunPrompts,
-  listLatestScheduleRuns,
   listPipelineSchedules,
   listScheduleActivity,
   listScheduleRuns,
@@ -195,8 +194,6 @@ export const pipelineDataQueryKeys = {
     ['ui-port', 'pipelines', 'schedule-runs', id] as const,
   scheduleActivity: (id: string) =>
     ['ui-port', 'pipelines', 'schedule-activity', id] as const,
-  latestScheduleRuns: (ids: string) =>
-    ['ui-port', 'pipelines', 'latest-schedule-runs', ids] as const,
 }
 
 export function usePipelineRows(client: DataClient = notebookDataClient) {
@@ -234,6 +231,10 @@ const runInputsSchema = z.object({
           .nullish()
           .transform((value) => value ?? false),
         description: z
+          .string()
+          .nullish()
+          .transform((value) => value ?? undefined),
+        datasetId: z
           .string()
           .nullish()
           .transform((value) => value ?? undefined),
@@ -429,8 +430,24 @@ export interface DatasetVersionChoice {
   id: string
   label: string
 
+  datasetId: string
+  datasetName: string
+
   schemaId: string
   schemaName: string
+}
+
+/** Each dataset once, by its newest version, ready to pick from. */
+export function datasetsOf(
+  choices: readonly DatasetVersionChoice[],
+): DatasetVersionChoice[] {
+  const seen = new Map<string, DatasetVersionChoice>()
+
+  // Versions come newest first.
+  for (const choice of choices)
+    if (!seen.has(choice.datasetId)) seen.set(choice.datasetId, choice)
+
+  return [...seen.values()]
 }
 
 export function schemasOf(
@@ -502,6 +519,8 @@ export function useDatasetVersionChoices(
           return {
             id: v.id,
             label: `${name} — ${v.label} (${formatDate(v.created_at)})`,
+            datasetId: v.dataset_id,
+            datasetName: dataset?.name ?? 'Dataset',
             schemaId,
             schemaName: schemaNames.get(schemaId) ?? '',
             sort: name,
@@ -648,11 +667,11 @@ export async function fetchSchemaVersionFields(
   }))
 }
 
-export function useDatasetVersionFields(
+export function datasetVersionFieldsQuery(
   datasetVersionId: string,
   client: DataClient = notebookDataClient,
 ) {
-  return useQuery({
+  return queryOptions({
     queryKey: ['ui-port', 'pipelines', 'version-fields', datasetVersionId],
     queryFn: async (): Promise<SchemaFieldInfo[]> => {
       const versions = await client.list<{ schema_version_id: string }>(
@@ -994,20 +1013,6 @@ export function useSchedules(
   return useQuery({
     queryKey: pipelineDataQueryKeys.schedules(definitionId),
     queryFn: () => listPipelineSchedules(client, definitionId),
-  })
-}
-
-export function useLatestScheduleRuns(
-  scheduleIds: string[],
-  client: DataClient = notebookDataClient,
-) {
-  const key = scheduleIds.join(',')
-
-  return useQuery({
-    queryKey: pipelineDataQueryKeys.latestScheduleRuns(key),
-    queryFn: () => listLatestScheduleRuns(client, scheduleIds),
-    enabled: scheduleIds.length > 0,
-    staleTime: 15_000,
   })
 }
 

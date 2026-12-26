@@ -66,8 +66,20 @@ export function RunDialog({
   const choices = useDatasetVersionChoices(inputs.length > 0, client)
   const members = useWorkspaceMemberNames(client)
 
-  const [pinned, setPinned] = useState<Record<string, string>>(
+  const [picked, setPicked] = useState<Partial<Record<string, string>>>(
     initial?.inputVersions ?? {},
+  )
+
+  // An input starts on the newest version of the dataset it usually reads.
+  const pinned = Object.fromEntries(
+    inputs.map((input) => [
+      input.name,
+      picked[input.name] ??
+        choices.data?.find(
+          (choice) => input.datasetId && choice.datasetId === input.datasetId,
+        )?.id ??
+        '',
+    ]),
   )
 
   const [schemaFilter, setSchemaFilter] = useState<Record<string, string>>(() =>
@@ -156,7 +168,7 @@ export function RunDialog({
                 }
               >
                 <div className="flex flex-col gap-1.5">
-                  {schemas.length > 1 || filter ? (
+                  {!input.datasetId && (schemas.length > 1 || filter) ? (
                     <Select
                       size="sm"
                       aria-label={t('data.runDialog.ariaSchemaFor', {
@@ -185,7 +197,7 @@ export function RunDialog({
                     })}
                     value={pinned[input.name] ?? ''}
                     onChange={(id) =>
-                      setPinned((cur) => ({
+                      setPicked((cur) => ({
                         ...cur,
                         [input.name]: id,
                       }))

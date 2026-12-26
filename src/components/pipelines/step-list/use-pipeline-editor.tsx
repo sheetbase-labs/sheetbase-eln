@@ -10,12 +10,14 @@ import {
   pipelineDataQueryKeys,
   useDefinitionRuns,
   usePipelineDefinition,
+  usePipelineOutputTargets,
   usePipelineVersions,
   usePythonRuntime,
   useWorkspaceMemberNames,
 } from '#/components/pipelines/pipelines-data'
 import type { RunDetails } from '#/components/pipelines/run-dialog'
 import { notebookDataClient } from '#/lib/notebook-data'
+import { stableStringify } from '#/lib/notebook-submission'
 import {
   listPipelineRunLogs,
   listPipelineRunPrompts,
@@ -53,6 +55,8 @@ import type {
   pipelineJsonObjectSchema,
 } from '#/lib/pipelines/types'
 import type { PipelineDraftProposal } from '#/lib/ai-pipeline-draft'
+import { useKeptEdits } from './kept-edits'
+import { fetchLatestVersions } from './use-step-previews'
 
 export interface StepFacts {
   rows?: number
@@ -93,6 +97,25 @@ function withoutPin(config: PipelineConfig): PipelineConfig {
   return rest
 }
 
+/** The newest version of the dataset each input usually reads, by input. */
+async function usualVersions(
+  config: PipelineConfig,
+): Promise<Record<string, string>> {
+  const latest = await fetchLatestVersions(
+    config.inputs.flatMap((input) =>
+      input.datasetId ? [input.datasetId] : [],
+    ),
+  )
+
+  return Object.fromEntries(
+    config.inputs.flatMap((input) => {
+      const version = input.datasetId ? latest[input.datasetId] : undefined
+
+      return version ? [[input.name, version]] : []
+    }),
+  )
+}
+
 function usePipelineTrial({
   built,
   workspaceId,
@@ -114,18 +137,22 @@ function usePipelineTrial({
   } | null>(null)
 
   const tryDraft = useMutation({
-    mutationFn: (details: RunDetails) => {
+    mutationFn: async (details: RunDetails) => {
       if (!built) throw new Error(t('data.pipelineSteps.couldnTTryDraft'))
 
       return tryPipelineDraft({
         workspaceId,
         configuration: built,
-        inputVersions: details.inputVersions,
+        inputVersions: {
+          ...(await usualVersions(built)),
+          ...details.inputVersions,
+        },
         parameters: details.parameters,
       })
     },
-    onSuccess: (report) => {
+    onSuccess: (report, details) => {
       setTrialDialog(false)
+      setTrialDetails(details)
       setTrialResult({ report, ranWith: configKey })
       setTrialAt(new Date())
       invalidate()
@@ -144,10 +171,9 @@ function usePipelineTrial({
     if (!built) return
     const { inputs, parameters } = built
 
-    if (!inputs.length && !parameters.length) {
-      const empty = { inputVersions: {}, parameters: {} }
-      setTrialDetails(empty)
-      tryDraft.mutate(empty)
+    // Nothing to ask when every input has its usual dataset.
+    if (inputs.every((input) => input.datasetId) && !parameters.length) {
+      tryDraft.mutate({ inputVersions: {}, parameters: {} })
 
       return
     }
@@ -172,7 +198,7 @@ function usePipelineTrial({
   }
 }
 
-export type Selection = 'starts' | 'inputs' | 'output' | `step:${string}`
+export type Selection = 'inputs' | 'output' | 'settings' | `step:${string}`
 
 export interface SimpleDraft {
   dirty: boolean
@@ -183,6 +209,7 @@ export interface SimpleDraft {
 }
 
 function usePipelineConfigState({
+  pipelineId,
   stored,
   advanced,
   sourceKey,
@@ -193,6 +220,7 @@ function usePipelineConfigState({
   runtime,
   parameterSets,
 }: {
+  pipelineId: string
   stored: PipelineConfig | null
   advanced: boolean
   sourceKey: string
@@ -203,10 +231,18 @@ function usePipelineConfigState({
   runtime: ReturnType<typeof usePythonRuntime>
   parameterSets: ReturnType<typeof usePipelineParameterSets>
 }) {
-  const [working, setWorking] = useState<{
-    key: string
-    config: PipelineConfig
-  } | null>(null)
+  const kept = useKeptEdits(pipelineId, sourceKey)
+  const targets = usePipelineOutputTargets()
+
+  const datasets = useMemo(
+    () =>
+      Object.fromEntries(
+        (targets.data?.datasets ?? []).flatMap((d) =>
+          d.displayId ? [[d.displayId, d.id]] : [],
+        ),
+      ),
+    [targets.data],
+  )
 
   const pipelineNames = useMemo(
     () =>
@@ -224,6 +260,7 @@ function usePipelineConfigState({
             pipeline: pipelineNames[0] ?? '',
             version: source?.version,
             startRules: startRules.data,
+            datasets,
             versionNote: fileVersionNote(
               source,
               current?.lifecycle === 'published' ? current : undefined,
@@ -239,6 +276,7 @@ function usePipelineConfigState({
       source,
       current,
       startRules.data,
+      datasets,
     ],
   )
 
@@ -261,6 +299,7 @@ function usePipelineConfigState({
         ? checkVersionFile(fileText, {
             pipeline: pipelineNames,
             pythonRuntime: pin,
+            datasets,
             sets: parameterSets.data ? setsByKey(parameterSets.data) : {},
           })
         : null,
@@ -271,6 +310,7 @@ function usePipelineConfigState({
       definition.data,
       pipelineNames,
       pin,
+      datasets,
       parameterSets.data,
     ],
   )
@@ -284,17 +324,13 @@ function usePipelineConfigState({
       ? fileCheck.startRules
       : null
 
-  const config = advanced
-    ? fileConfig
-    : working?.key === sourceKey
-      ? working.config
-      : stored
+  const config = advanced ? fileConfig : (kept.edited ?? stored)
 
   const shown = stored !== null
 
   const setConfig = (update: (config: PipelineConfig) => PipelineConfig) => {
     if (!config || advanced) return
-    setWorking({ key: sourceKey, config: update(config) })
+    kept.keep(update(config))
   }
 
   const dirty = useMemo(
@@ -319,6 +355,7 @@ function usePipelineConfigState({
     config,
     shown,
     setConfig,
+    discard: kept.discard,
     dirty,
   }
 }
@@ -494,6 +531,7 @@ function usePipelineRunState({
 export function usePipelineEditorModel(
   pipelineId: string,
   workspaceId: string,
+  userId: string,
 ) {
   const queryClient = useQueryClient()
   const versions = usePipelineVersions(pipelineId)
@@ -526,8 +564,10 @@ export function usePipelineEditorModel(
     config,
     shown,
     setConfig,
+    discard,
     dirty,
   } = usePipelineConfigState({
+    pipelineId,
     stored,
     advanced,
     sourceKey,
@@ -575,6 +615,7 @@ export function usePipelineEditorModel(
       await writeDraft(built)
     },
     onSuccess: () => {
+      discard()
       toast(
         draft
           ? t('data.pipelineSteps.draftUpdated')
@@ -641,7 +682,8 @@ export function usePipelineEditorModel(
     return versionId
   }
 
-  const configKey = built ? JSON.stringify(configForWire(built)) : ''
+  // Postgres hands a saved draft's keys back in another order.
+  const configKey = built ? stableStringify(configForWire(built)) : ''
 
   const trial = usePipelineTrial({
     built,
@@ -722,6 +764,7 @@ export function usePipelineEditorModel(
   return {
     pipelineId,
     workspaceId,
+    userId,
     versions,
     definition,
     list,
@@ -743,6 +786,7 @@ export function usePipelineEditorModel(
     convertToAdvanced,
     shown,
     setConfig,
+    discard,
     dirty,
     selected,
     setSelected,

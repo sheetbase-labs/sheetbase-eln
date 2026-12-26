@@ -1,129 +1,126 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { InputsEditor } from './inputs-editor'
-import type { DatasetVersionChoice, SchemaFieldInfo } from './pipelines-data'
+import type { DatasetVersionChoice } from './pipelines-data'
 import type { PipelineInput } from '#/lib/pipelines/config'
 import { choose } from '../../../tests/unit/picker'
 
 afterEach(cleanup)
 
-function EditableInputs({ onInsert }: { onInsert: (text: string) => void }) {
-  const [inputs, setInputs] = useState<PipelineInput[]>([
-    { name: 'source', required: true },
-    { name: '', required: true },
-    { name: '', required: true },
-  ])
+const version = (
+  id: string,
+  dataset: { id: string; name: string },
+  label: string,
+): DatasetVersionChoice => ({
+  id,
+  label: `${dataset.name} — ${label}`,
+  datasetId: dataset.id,
+  datasetName: dataset.name,
+  schemaId: `schema-${dataset.id}`,
+  schemaName: dataset.name,
+})
 
-  return (
-    <InputsEditor
-      inputs={inputs}
-      onChange={(next) => setInputs([...next])}
-      onInsert={onInsert}
-    />
-  )
-}
+const readings = { id: 'ds-1', name: 'Plate readings, AMB-25' }
+const doses = { id: 'ds-2', name: 'Doses' }
 
-function renderInputs(onInsert: (text: string) => void) {
+function show(starting: PipelineInput[]) {
+  const onChange = vi.fn<(inputs: PipelineInput[]) => void>()
+
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity } },
   })
 
-  client.setQueryData(['ui-port', 'pipelines', 'dataset-version-choices'], [
-    {
-      id: 'version-a',
-      label: 'Readings v1',
-      schemaId: 'schema-a',
-      schemaName: 'Readings',
-    },
-  ] satisfies DatasetVersionChoice[])
-  client.setQueryData(['ui-port', 'pipelines', 'version-fields', 'version-a'], [
-    { key: 'dose', label: 'Dose', type: 'decimal', required: true },
-  ] satisfies SchemaFieldInfo[])
+  client.setQueryData(
+    ['ui-port', 'pipelines', 'dataset-version-choices'],
+    [
+      version('v-2', readings, 'v2'),
+      version('v-1', readings, 'v1'),
+      version('v-3', doses, 'v1'),
+    ],
+  )
 
-  return render(
+  function Editable() {
+    const [inputs, setInputs] = useState(starting)
+
+    return (
+      <InputsEditor
+        inputs={inputs}
+        onChange={(next) => {
+          onChange(next)
+          setInputs(next)
+        }}
+      />
+    )
+  }
+
+  render(
     <QueryClientProvider client={client}>
-      <EditableInputs onInsert={onInsert} />
+      <Editable />
     </QueryClientProvider>,
   )
+
+  return onChange
 }
 
-describe('InputsEditor row identity', () => {
-  it('keeps focus and the selected example through renames and sibling removal', async () => {
+describe('InputsEditor', () => {
+  it('names an input after the dataset that is chosen', async () => {
     const user = userEvent.setup()
-    const onInsert = vi.fn<(text: string) => void>()
-    renderInputs(onInsert)
-    const name = screen.getByLabelText<HTMLInputElement>('Input 3 name')
+    const onChange = show([{ name: '', required: true }])
 
-    const example = screen.getByLabelText('Input 3 example dataset')
+    await choose(user, 'Dataset for input 1', 'Plate readings, AMB-25')
 
-    await choose(user, 'Input 3 example dataset', 'Readings v1')
-    expect(
-      screen
-        .getByLabelText('Input 3 expected schema')
-        .getAttribute('data-value'),
-    ).toBe('schema-a')
-    name.focus()
-    fireEvent.change(name, { target: { value: 'readings' } })
-    expect(screen.getByLabelText('Input 3 name')).toBe(name)
-    expect(document.activeElement).toBe(name)
-    expect(example.getAttribute('data-value')).toBe('version-a')
-    fireEvent.change(screen.getByLabelText('Input 2 name'), {
-      target: { value: 'other' },
-    })
-    name.setSelectionRange(2, 5)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove input 1' }))
-
-    expect(screen.getByLabelText('Input 2 name')).toBe(name)
-    expect(document.activeElement).toBe(name)
-    expect(name.selectionStart).toBe(2)
-    expect(name.selectionEnd).toBe(5)
-    expect(screen.getByLabelText('Input 2 example dataset')).toBe(example)
-    expect(example.getAttribute('data-value')).toBe('version-a')
-    expect(
-      screen.getByLabelText<HTMLSelectElement>('Input 1 example dataset').value,
-    ).toBe('')
-    fireEvent.click(
-      within(
-        screen.getByRole('group', {
-          name: 'Columns of the example for readings',
-        }),
-      ).getByRole('button'),
-    )
-    expect(onInsert).toHaveBeenCalledWith('readings.dose')
+    expect(onChange).toHaveBeenLastCalledWith([
+      {
+        name: 'plate_readings',
+        required: true,
+        datasetId: 'ds-1',
+        schemaId: 'schema-ds-1',
+      },
+    ])
+    expect(screen.getByText('Called plate_readings in steps')).toBeTruthy()
   })
 
-  it('does not transfer a removed row example to an inserted sibling', async () => {
+  it('keeps a name that steps already read, and never repeats one', async () => {
     const user = userEvent.setup()
 
-    renderInputs(vi.fn())
-    const survivor = screen.getByLabelText('Input 2 name')
+    const onChange = show([
+      { name: 'doses', required: true },
+      { name: '', required: true },
+    ])
 
-    await choose(user, 'Input 1 example dataset', 'Readings v1')
+    await choose(user, 'Dataset for input 1', 'Plate readings, AMB-25')
+    expect(onChange.mock.lastCall?.[0][0]?.name).toBe('doses')
+
+    await choose(user, 'Dataset for input 2', 'Doses')
+    expect(onChange.mock.lastCall?.[0][1]?.name).toBe('doses_2')
+  })
+
+  it('keeps focus in a name through typing and the removal of a sibling', () => {
+    show([
+      { name: 'source', required: true },
+      { name: 'other', required: true },
+    ])
+    const name = screen.getByLabelText<HTMLInputElement>('Input 2 name')
+
+    name.focus()
+    fireEvent.change(name, { target: { value: 'readings' } })
+    expect(screen.getByLabelText('Input 2 name')).toBe(name)
     fireEvent.click(screen.getByRole('button', { name: 'Remove input 1' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Add input' }))
 
-    expect(screen.getByLabelText('Input 1 name')).toBe(survivor)
+    expect(screen.getByLabelText('Input 1 name')).toBe(name)
+    expect(document.activeElement).toBe(name)
+  })
 
-    for (const position of [1, 2, 3]) {
-      expect(
-        screen
-          .getByLabelText(`Input ${position} example dataset`)
-          .getAttribute('data-value'),
-      ).toBeNull()
-    }
-
-    expect(
-      screen.queryByRole('group', { name: /Columns of the example/ }),
-    ).toBeNull()
+  it('says what a name may hold once one is wrong, not before', () => {
+    show([{ name: 'readings', required: true }])
+    expect(screen.queryByText(/starting with a letter/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Input 1 name'), {
+      target: { value: 'Bad Name' },
+    })
+    expect(screen.getByText(/starting with a letter/)).toBeTruthy()
   })
 })

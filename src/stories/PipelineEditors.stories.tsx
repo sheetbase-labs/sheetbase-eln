@@ -113,9 +113,7 @@ export const Inputs: Story = {
       { name: 'Bad Name', required: false },
     ])
 
-    return (
-      <InputsEditor inputs={inputs} onChange={setInputs} onInsert={() => {}} />
-    )
+    return <InputsEditor inputs={inputs} onChange={setInputs} />
   },
 }
 
@@ -124,9 +122,7 @@ export const InputsEmpty: Story = {
   render: function Render() {
     const [inputs, setInputs] = useState<PipelineInput[]>([])
 
-    return (
-      <InputsEditor inputs={inputs} onChange={setInputs} onInsert={() => {}} />
-    )
+    return <InputsEditor inputs={inputs} onChange={setInputs} />
   },
 }
 

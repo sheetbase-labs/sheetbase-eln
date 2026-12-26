@@ -1,7 +1,4 @@
-import {
-  describeParameters,
-  describeSchedule,
-} from '#/lib/pipeline-schedule-form'
+import { describeSchedule } from '#/lib/pipeline-schedule-form'
 import type {
   PipelineScheduleKind,
   PipelineScheduleWire,
@@ -13,10 +10,4 @@ export function scheduleSpecLabel(
   datasetNames: Map<string, string>,
 ): string {
   return describeSchedule(kind, spec, datasetNames)
-}
-
-export function scheduleParametersLabel(
-  spec: PipelineScheduleWire['spec'],
-): string {
-  return describeParameters(spec)
 }

@@ -83,11 +83,7 @@ describe('OutputEditor', () => {
       fieldMapping: { average: 'mean' },
     })
     rerender({ value: { ...props.value, fieldMapping: { average: 'mean' } } })
-    expect(
-      screen.getByText(
-        'The columns of the last run (average) fit this dataset structure.',
-      ),
-    ).toBeTruthy()
+    expect(screen.getByText('The 1 result column fits')).toBeTruthy()
     fireEvent.click(
       screen.getByRole('button', { name: 'Clear column matching' }),
     )
@@ -105,7 +101,11 @@ describe('OutputEditor', () => {
     expect(props.onChange).toHaveBeenLastCalledWith({
       datasetName: 'New results',
     })
-    await choose(user, 'Dataset schema version', 'Choose a schema version')
+    await choose(
+      user,
+      /^Dataset schema version$|^Columns$/,
+      'Choose existing columns',
+    )
     expect(props.onChange).toHaveBeenLastCalledWith({
       schemaVersionId: '',
       fieldMapping: null,
@@ -137,7 +137,7 @@ describe('OutputEditor', () => {
 
     expect(
       screen.getByText(
-        'Run the pipeline once and its result columns are suggested here and checked against these fields.',
+        'The result’s columns are checked here once the steps give rows.',
       ),
     ).toBeTruthy()
     client.setQueryData(

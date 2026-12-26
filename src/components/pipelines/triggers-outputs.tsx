@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import { LoadingBlock } from '#/components/ui/page-skeleton'
-import { z } from 'zod'
-import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { t } from '#/copy'
@@ -10,21 +8,8 @@ import { Muted } from '#/components/ui/layout'
 import { Notice } from '#/components/ui/alert'
 import { toast } from '#/components/ui/sonner'
 import { Status } from '#/components/ui/status'
-import { notebookDataClient } from '#/lib/notebook-data'
-import { PIPELINE_ACTIONS } from '#/lib/pipelines/actions'
-import type { PipelineConfigView as PipelineConfig } from '#/lib/pipelines/config-view'
 import { webhookKey, webhookRequest } from './webhook-state'
-import {
-  Table,
-  TableBody,
-  TableBox,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '#/components/ui/table'
 import { Card } from '#/components/ui/card'
-import { SectionHeading } from '#/components/ui/section-heading'
 
 export function WebhookCard({ definitionId }: { definitionId: string }) {
   const queryClient = useQueryClient()
@@ -172,175 +157,6 @@ function WebhookCredentials({
           ? t('data.triggersOutputs.copyTokenNowShown')
           : t('data.triggersOutputs.requestsWithoutTokenWithout')}
       </Muted>
-    </div>
-  )
-}
-
-const KEEPS = [
-  { mode: 'none', title: t('data.triggersOutputs.keepNothing') },
-  { mode: 'append', title: t('data.triggersOutputs.saveStepResultSnapshot') },
-  { mode: 'create', title: t('data.triggersOutputs.saveStepResultNew') },
-] as const
-
-export function RunKeeps({
-  config,
-  pipelineId,
-}: {
-  config: Partial<PipelineConfig>
-  pipelineId: string
-}) {
-  const mode = config.output?.mode ?? 'none'
-  const kept = KEEPS.find((option) => option.mode === mode) ?? KEEPS[0]
-
-  return (
-    <Link
-      to="/pipelines/$pipelineId/steps"
-      params={{ pipelineId }}
-      className="w-fit text-body text-fg hover:text-link"
-    >
-      {kept.title}
-    </Link>
-  )
-}
-
-function actionLabel(operation: string): string {
-  const known = ACTION_LABEL.get(operation)
-
-  if (known) return known
-  const parts = operation.split('.')
-
-  if (parts[0] !== 'plugin' || parts.length < 3) return operation
-  const words = parts.slice(2).join(' ').replace(/-/g, ' ')
-
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-const ACTION_LABEL = new Map(
-  PIPELINE_ACTIONS.map((a) => [a.operation, a.label] as const),
-)
-
-export function ElnActions({ config }: { config: Partial<PipelineConfig> }) {
-  const actions = config.actions ?? []
-
-  return (
-    <div>
-      <SectionHeading as="h3" level="small" className="mb-1">
-        {t('data.triggersOutputs.elnActions')}
-      </SectionHeading>
-      {actions.length ? (
-        <TableBox>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('data.triggersOutputs.action')}</TableHead>
-                <TableHead>{t('data.triggersOutputs.where')}</TableHead>
-                <TableHead>{t('data.triggersOutputs.needsPerson')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {actions.map((action) => {
-                const target = action.arguments.p_record_id
-                const propose = action.mode === 'propose'
-
-                return (
-                  <TableRow key={action.name}>
-                    <TableCell>{actionLabel(action.operation)}</TableCell>
-                    <TableCell className="text-fg-muted">
-                      {action.forEach
-                        ? t('data.triggersOutputs.eachRow')
-                        : z.string().safeParse(target).success
-                          ? t('data.triggersOutputs.aRecord')
-                          : t('data.triggersOutputs.theRun')}
-                    </TableCell>
-                    <TableCell className="text-fg-muted">
-                      {propose
-                        ? t('data.triggersOutputs.yesAcceptsRejects')
-                        : t('data.triggersOutputs.no')}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </TableBox>
-      ) : (
-        <Muted>{t('data.triggersOutputs.versionTakesElnActions')}</Muted>
-      )}
-    </div>
-  )
-}
-
-interface DestinationWire {
-  id: string
-  key: string
-  description: string | null
-  status: string
-}
-
-export function RunNotifications({
-  config,
-}: {
-  config: Partial<PipelineConfig>
-}) {
-  const targets = config.notifications ?? []
-  const ids = targets.map((target) => target.subscriptionId)
-
-  const destinations = useQuery({
-    queryKey: ['ui-port', 'pipelines', 'notification-destinations', ids],
-    enabled: ids.length > 0,
-    queryFn: () =>
-      notebookDataClient.list<DestinationWire>(
-        'webhook_subscriptions',
-        `?id=in.(${ids.join(',')})&select=id,key,description,status`,
-      ),
-  })
-
-  const byId = new Map((destinations.data ?? []).map((d) => [d.id, d]))
-
-  return (
-    <div>
-      <SectionHeading as="h3" level="small" className="mb-1">
-        {t('data.triggersOutputs.notifications')}
-      </SectionHeading>
-      {targets.length ? (
-        <TableBox>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('data.triggersOutputs.message')}</TableHead>
-                <TableHead>{t('data.triggersOutputs.to')}</TableHead>
-                <TableHead>{t('data.triggersOutputs.when')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {targets.map((target) => {
-                const destination = byId.get(target.subscriptionId)
-
-                return (
-                  <TableRow key={target.subscriptionId}>
-                    <TableCell>
-                      {t('data.triggersOutputs.runSummary')}
-                    </TableCell>
-                    <TableCell className="text-fg-muted">
-                      {destination
-                        ? destination.description?.trim() || destination.key
-                        : t('data.triggersOutputs.aDestination')}
-                      {destination && destination.status !== 'active'
-                        ? ` (${destination.status})`
-                        : ''}
-                    </TableCell>
-                    <TableCell className="text-fg-muted">
-                      {t('data.triggersOutputs.succeeded')}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </TableBox>
-      ) : (
-        <Muted>{t('data.triggersOutputs.oneNotifiedWhenRun')}</Muted>
-      )}
     </div>
   )
 }

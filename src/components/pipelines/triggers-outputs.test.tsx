@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { renderPipeline as wrap } from './test-support'
 
-import { ElnActions, RunKeeps, WebhookCard } from './triggers-outputs'
+import { WebhookCard } from './triggers-outputs'
 
 afterEach(() => {
   cleanup()
@@ -67,56 +67,5 @@ describe('WebhookCard', () => {
       ).toBe(true),
     )
     expect(screen.queryByText('untrusted-token')).toBeNull()
-  })
-})
-
-describe('RunKeeps', () => {
-  it('names the version’s output mode', () => {
-    wrap(
-      <RunKeeps
-        pipelineId="p"
-        config={{ output: { mode: 'none', datasetLabel: 'x' } }}
-      />,
-    )
-
-    expect(screen.getByText('Keep nothing')).toBeTruthy()
-    expect(screen.queryByText(/new dataset/)).toBeNull()
-  })
-})
-
-describe('ElnActions', () => {
-  it('says when a person must accept an action', () => {
-    wrap(
-      <ElnActions
-        config={{
-          actions: [
-            {
-              name: 'a',
-              operation: 'insert_block',
-              mode: 'propose',
-              arguments: { p_record_id: 'r' },
-            },
-          ],
-        }}
-      />,
-    )
-    expect(screen.getByText('Yes, accepts or rejects')).toBeTruthy()
-  })
-  it('says when an action repeats for each row of an import', () => {
-    wrap(
-      <ElnActions
-        config={{
-          actions: [
-            {
-              name: 'prices',
-              operation: 'set_reagent_order_price',
-              forEach: { $ref: 'previous' },
-              arguments: { p_order_id: { $ref: 'row.order_id' } },
-            },
-          ],
-        }}
-      />,
-    )
-    expect(screen.getByText('Each row it receives')).toBeTruthy()
   })
 })

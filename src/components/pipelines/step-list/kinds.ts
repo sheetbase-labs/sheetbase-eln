@@ -2,7 +2,13 @@ import { codeStepTitle } from '#/lib/pipelines/step-title'
 import { t } from '#/copy'
 import type { IconName } from '#/components/icons'
 import { PIPELINE_ACTIONS } from '#/lib/pipelines/actions'
-import type { PipelineStep, PipelineStepKind } from '#/lib/pipelines/config'
+import type {
+  PipelineActionStep,
+  PipelineAskStep,
+  PipelineNotifyStep,
+  PipelineStep,
+  PipelineStepKind,
+} from '#/lib/pipelines/config'
 import { noCodeSummary } from '#/lib/pipelines/no-code/summary'
 import { isNoCodeKind } from '#/lib/pipelines/no-code/forms'
 import { formatLimit } from '#/lib/pipelines/remote/settings'
@@ -107,9 +113,9 @@ export const ADD_GROUPS: Array<{
 
 export function kindLabel(step: PipelineStep): string {
   if (step.kind === 'action')
-    return step.action.mode === 'execute'
-      ? t('data.stepList.kindActionDo')
-      : t('data.stepList.kindActionPropose')
+    return step.action.mode === 'propose'
+      ? t('data.stepList.kindActionPropose')
+      : t('data.stepList.kindAction')
 
   return KIND_META[step.kind].label
 }
@@ -193,4 +199,18 @@ export function stepSummary(
     default:
       return ''
   }
+}
+
+/** An argument as people read it: "p_due_at" is "Due at". */
+export function argumentLabel(name: string): string {
+  const words = name.replace(/^p_/, '').replaceAll('_', ' ')
+
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+export type EffectStep =
+  PipelineAskStep | PipelineActionStep | PipelineNotifyStep
+
+export function isEffectStep(step: PipelineStep): step is EffectStep {
+  return step.kind === 'ask' || step.kind === 'action' || step.kind === 'notify'
 }

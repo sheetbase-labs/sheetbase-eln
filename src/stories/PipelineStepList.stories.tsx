@@ -3,8 +3,11 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react'
 
 import { AddStepMenu } from '#/components/pipelines/step-list/add-step-menu'
 import { NoCodeFormFields } from '#/components/pipelines/step-list/no-code-form'
-import { StepRow } from '#/components/pipelines/step-list/step-row'
-import { Status } from '#/components/ui/status'
+import {
+  BoardRail,
+  BoardRailItem,
+  BoardStatus,
+} from '#/features/pipelines/board/board'
 import { NO_CODE_KINDS } from '#/lib/pipelines/no-code/forms'
 import type { NoCodeForm, NoCodeKind } from '#/lib/pipelines/no-code/forms'
 import { defaultForm } from '#/lib/pipelines/no-code/summary'
@@ -25,35 +28,56 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-export const Rows: Story = {
+export const Rail: Story = {
   render: () => (
-    <div className="overflow-hidden rounded-md border border-border bg-surface">
-      <StepRow
+    <BoardRail label="Steps">
+      <BoardRailItem
+        icon="database"
+        kind="Data"
+        summary="Plate readings"
+        count="96"
+        selected={false}
+        label="Data"
+        onSelect={() => {}}
+      />
+      <BoardRailItem
         icon="filter"
         kind="Filter rows"
         summary="Keep rows where od600 > 0.4"
-        rows="96 rows"
-        status={<Status tone="ok">Passed</Status>}
+        count="81"
+        selected
         label="Step 1"
+        onSelect={() => {}}
       />
-      <StepRow
+      <BoardRailItem
         icon="check"
         kind="Check ranges"
         summary="Turbidity ≤ 50 NTU"
-        rows="3 out"
-        rowsWarn
-        status={<Status tone="warn">Waiting</Status>}
+        count="3"
+        countWarn
+        selected={false}
         label="Step 2"
+        onSelect={() => {}}
       />
-      <StepRow
+      <BoardRailItem
+        icon="user"
+        kind="Ask a person"
+        summary="Asks Alex Morgan"
+        state={<BoardStatus tone="warn">Waiting</BoardStatus>}
+        selected={false}
+        label="Step 3"
+        onSelect={() => {}}
+      />
+      <BoardRailItem
         icon="table"
         kind="Calculate"
         summary="Calculate step_yield_pct"
-        problem="Every term needs a column or a number, and an operator."
-        label="Step 3"
-        expanded
+        bad
+        selected={false}
+        label="Step 4"
+        onSelect={() => {}}
       />
-    </div>
+    </BoardRail>
   ),
 }
 

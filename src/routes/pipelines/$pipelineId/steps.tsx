@@ -19,7 +19,6 @@ import {
 import { SimpleEditor } from '#/components/pipelines/simple/simple-editor'
 import { recipeOf } from '#/lib/pipelines/simple/compile'
 import { templateById } from '#/lib/pipelines/templates'
-import { SectionHeading } from '#/components/ui/section-heading'
 
 export const Route = createFileRoute('/pipelines/$pipelineId/steps')({
   beforeLoad: async ({ context: rootContext, location }) => {
@@ -85,6 +84,77 @@ function StandardSteps() {
   return <StepsEditor initiallyDescribing={editor.config.steps.length === 0} />
 }
 
+function draftState(editor: ReturnType<typeof usePipelineEditor>) {
+  const { current, draft, dirty } = editor
+
+  // Only while a change waits to be published: the header names the version.
+  const runs =
+    current?.lifecycle === 'published' && (draft || dirty)
+      ? t('data.stepList.runsKeepUsing', { version: current.version })
+      : null
+
+  return [editState(editor), runs].filter(Boolean).join(' · ')
+}
+
+function editState(editor: ReturnType<typeof usePipelineEditor>) {
+  if (editor.dirty)
+    return editor.errors.length
+      ? t('data.stepList.unsavedProblem', { problem: editor.errors[0].message })
+      : t('data.stepList.unsaved')
+
+  return editor.trialAt
+    ? t('data.stepList.triedAt', {
+        when: formatNotebookDateTime(editor.trialAt.toISOString(), {
+          zone: true,
+        }),
+      })
+    : null
+}
+
+function DraftBar({
+  describing,
+  onDescribe,
+}: {
+  describing: boolean
+  /** Left out where no AI is set up. */
+  onDescribe: (() => void) | undefined
+}) {
+  const editor = usePipelineEditor()
+
+  return (
+    <div className="flex min-h-10 flex-wrap items-center gap-2 border-b border-border px-4 py-1.5 text-label text-fg-muted sm:px-6">
+      <span className="min-w-0 flex-1">{draftState(editor)}</span>
+      {onDescribe ? (
+        <Button
+          variant="quiet"
+          size="sm"
+          icon="spark"
+          aria-expanded={describing}
+          onClick={onDescribe}
+        >
+          {t('data.pipelineAi.describeChange')}
+        </Button>
+      ) : null}
+      {/* Nothing to save until something has changed. */}
+      {editor.dirty ? (
+        <>
+          <Button variant="quiet" size="sm" onClick={editor.discard}>
+            {t('data.stepList.discard')}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!editor.canSave || editor.saveDraft.isPending}
+            onClick={() => editor.saveDraft.mutate()}
+          >
+            {t('data.stepList.saveDraft')}
+          </Button>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
 function StepsEditor({
   initiallyDescribing,
 }: {
@@ -99,43 +169,15 @@ function StepsEditor({
   if (!view) return null
 
   return (
-    <div className="pb-scope flex min-w-0 flex-1 flex-col gap-2 px-4 py-4 sm:px-6">
-      <div className="flex flex-wrap items-center gap-3 text-label text-fg-muted">
-        <SectionHeading level="group">
-          {t('data.stepList.heading')}
-        </SectionHeading>
-        <span className="min-w-0 flex-1 text-right max-sm:order-last max-sm:basis-full max-sm:text-left">
-          {editor.trialAt
-            ? t('data.stepList.triedAt', {
-                when: formatNotebookDateTime(editor.trialAt.toISOString(), {
-                  zone: true,
-                }),
-              })
-            : null}
-        </span>
-        {ai.live ? (
-          <Button
-            variant="quiet"
-            size="sm"
-            icon="spark"
-            aria-expanded={describing}
-            onClick={() => setDescribing((shown) => !shown)}
-          >
-            {t('data.pipelineAi.describeChange')}
-          </Button>
-        ) : null}
-        {/* Nothing to save until something has changed. */}
-        {editor.dirty ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!editor.canSave || editor.saveDraft.isPending}
-            onClick={() => editor.saveDraft.mutate()}
-          >
-            {t('data.stepList.saveDraft')}
-          </Button>
-        ) : null}
-      </div>
+    <div className="pb-scope flex min-h-0 min-w-0 flex-1 flex-col">
+      {editor.trialAt || ai.live || editor.dirty ? (
+        <DraftBar
+          describing={describing}
+          onDescribe={
+            ai.live ? () => setDescribing((shown) => !shown) : undefined
+          }
+        />
+      ) : null}
 
       {editor.pythonUnavailable ? (
         <Notice tone="bad" title={t('data.pipelineSteps.pythonAvailable')}>
@@ -143,18 +185,20 @@ function StepsEditor({
         </Notice>
       ) : null}
 
-      {describing ? (
-        <AiPipelineBox
-          current={{
-            description: view.description,
-            inputs: view.inputs,
-            parameters: view.parameters,
-            statement: view.transform.statement,
-            language: view.transform.language,
-            steps: view.steps ?? [],
-          }}
-          onApply={editor.applyAiDraft}
-        />
+      {describing && ai.live ? (
+        <div className="border-b border-border px-4 py-3 sm:px-6">
+          <AiPipelineBox
+            current={{
+              description: view.description,
+              inputs: view.inputs,
+              parameters: view.parameters,
+              statement: view.transform.statement,
+              language: view.transform.language,
+              steps: view.steps ?? [],
+            }}
+            onApply={editor.applyAiDraft}
+          />
+        </div>
       ) : null}
 
       <StepList />

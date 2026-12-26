@@ -6,6 +6,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import { MAX_STEPS } from '#/lib/pipelines/config'
@@ -15,9 +16,11 @@ import { ADD_GROUPS, KIND_META } from './kinds'
 export function AddStepMenu({
   count,
   onAdd,
+  onChooseFile,
 }: {
   count: number
   onAdd: (kind: PipelineStepKind) => void
+  onChooseFile?: () => void
 }) {
   return (
     <DropdownMenu>
@@ -56,9 +59,18 @@ export function AddStepMenu({
             ))}
           </DropdownMenuGroup>
         ))}
-        <p className="m-0 mt-1 border-t border-border-subtle px-2 pb-1 pt-1.5 text-caption leading-[15px] text-fg-muted">
-          {t('data.stepList.addMenuFoot')}
-        </p>
+        {onChooseFile ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="h-[27px]"
+              icon="upload"
+              onClick={onChooseFile}
+            >
+              {t('data.stepList.fromFile')}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -130,8 +130,8 @@ function initialDraft({
   if (schedule) return scheduleToDraft(schedule, inputNames, zone)
   const draft = emptyDraft(zone)
 
-  for (const name of inputNames) {
-    draft.inputs[name] = blankInput()
+  for (const { name, datasetId } of inputs) {
+    draft.inputs[name] = { ...blankInput(), datasetId: datasetId ?? '' }
   }
 
   for (const p of parameters) {

@@ -502,10 +502,12 @@ export function RunPromptPanel({
           </div>
 
           <p className="m-0 text-caption leading-[18px] text-fg-muted">
-            {rich('data.runPrompt.skippingLeavesReportedValues', {
-              step: <span className="mono">{prompt.step_id}</span>,
-              when: formatMoment(prompt.created_at),
-            })}{' '}
+            {prompt.created_at
+              ? rich('data.runPrompt.skippingLeavesReportedValues', {
+                  step: <span className="mono">{prompt.step_id}</span>,
+                  when: formatMoment(prompt.created_at),
+                })
+              : null}{' '}
             {prompt.expires_at
               ? t('data.runPrompt.ifNobodyAnswersRun', {
                   when: formatMoment(prompt.expires_at),

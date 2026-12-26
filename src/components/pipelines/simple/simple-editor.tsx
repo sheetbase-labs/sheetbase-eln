@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { z } from 'zod'
 
 import { Button } from '#/components/ui/button'
 import { Notice } from '#/components/ui/alert'
@@ -16,6 +15,7 @@ import {
 import { ConvertDialog } from '#/components/pipelines/convert-dialog'
 import { t } from '#/copy'
 import { words } from '#/lib/pipelines/simple/words'
+import { toJson } from '#/lib/json'
 import { notebookDataClient } from '#/lib/notebook-data'
 import { simpleConfig, recipeOf } from '#/lib/pipelines/simple/compile'
 import { recipeProblems } from '#/lib/pipelines/simple/recipe'
@@ -39,7 +39,8 @@ async function saveVersion(input: {
 }): Promise<string | undefined> {
   if (!input.built) throw new Error(e('finish'))
 
-  const configuration = z.json().parse(structuredClone(input.built))
+  // A choice left open is undefined, which is not JSON: `toJson` leaves it out.
+  const configuration = toJson(input.built)
 
   const saved = input.draft
     ? await notebookDataClient.rpc('update_pipeline_definition_version_draft', {

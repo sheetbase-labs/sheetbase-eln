@@ -205,7 +205,7 @@ function routes(ids) {
     list.push(
       `/pipelines/${ids.pipeline}`,
       `/pipelines/${ids.pipeline}/runs`,
-      `/pipelines/${ids.pipeline}/triggers`,
+      `/pipelines/${ids.pipeline}/starts`,
       `/pipelines/${ids.pipeline}/steps`,
     )
   if (ids.template)

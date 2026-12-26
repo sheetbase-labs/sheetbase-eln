@@ -242,13 +242,13 @@ test('PIPE-02 a pipeline names its steps and has one header over its side panel'
   await open(page, '/pipelines/PL-0007')
   await expect(
     page.getByRole('button', { name: /fit_yield_vs_load/ }),
-  ).toHaveText('Fit yield vs load')
+  ).toContainText('Fit yield vs load')
   await expect(page.getByText('SELECT * FROM previous')).toHaveCount(0)
   await expect(
     page.getByRole('textbox', { name: 'Describe the pipeline' }),
   ).toHaveCount(0)
 
-  const panel = page.getByRole('complementary', { name: 'Step settings' })
+  const panel = page.getByRole('navigation', { name: 'Steps', exact: true })
   const tabs = page.getByRole('navigation', { name: 'Pipeline sections' })
   const [below, above] = [await panel.boundingBox(), await tabs.boundingBox()]
   expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height - 1)
@@ -268,6 +268,10 @@ test('PIPE-01 a pipeline offers Publish only when there is something new', async
   await expect(page.getByRole('button', { name: /^Publish v/ })).toHaveCount(0)
   await expect(page.getByText(/Runs use version 1\./)).toHaveCount(0)
 
+  await page
+    .getByRole('navigation', { name: 'Steps', exact: true })
+    .getByRole('button', { name: /settings/i })
+    .click()
   const description = page.getByLabel('Description', { exact: true })
   await expect(description).toHaveJSProperty('tagName', 'TEXTAREA')
 

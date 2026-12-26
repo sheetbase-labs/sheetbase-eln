@@ -156,7 +156,9 @@ Rules:
 
 - **Parameters** are typed (`text`, `integer`, `decimal`, `boolean`, `date`,
   `timestamp`), referenced in the transform as `{{name}}` placeholders and
-  substituted as safe SQL literals. Required parameters have no default.
+  substituted as safe SQL literals. Required parameters have no default. A
+  start that leaves a parameter out (a schedule, an event, the API) runs with
+  its default.
 - **Inputs** name the temp tables the transform reads. Each input is pinned
   to an immutable Dataset Version at run start (not a live Dataset), so the
   run is reproducible.
@@ -183,6 +185,12 @@ Rules:
 A data step receives the preceding result as `previous`: a table in SQL, or
 `inputs["previous"]` in Python. Original input aliases remain available.
 `previous` is reserved for the preceding result. Zero Dataset inputs are valid.
+The first data step's `previous` is the first input, which is how a no-code step
+can come first. Columns keep their types from one step to the next, so a number
+stays a number, also when a step gives no rows.
+An input's rows carry `_sb_row_id` and `_sb_row_revision`, which actions use to
+find the row; they are left out of saved datasets, previews and the rows a person
+is asked about.
 
 A step can also be run by a plugin: `{ name, kind: "plugin",
 plugin: { operation, arguments } }`, where `operation` is a `pipeline-steps` item

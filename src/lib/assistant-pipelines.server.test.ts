@@ -288,6 +288,53 @@ describe('pipeline and plugin assistant cards', () => {
     expect(event).toMatchObject({ ok: false })
   })
 
+  it('starts only for one dataset’s files, and only with an event', async () => {
+    const readings = {
+      id: '66666666-6666-4666-8666-666666666666',
+      name: 'Daily readings',
+      display_id: 'DS-0298',
+    }
+
+    const datasets = fixtures([['datasets', [readings]]])
+
+    const event = await buildPipelinesProposal(
+      PIPELINE_SCHEDULE_ADD_TOOL,
+      {
+        ...base,
+        pipeline: 'Nightly QC',
+        onEvent: 'dataset.versioned',
+        dataset: 'DS-0298',
+      },
+      context(datasets),
+    )
+
+    expect(event.ok && event.proposal.action).toMatchObject({
+      kind: 'pipeline.schedule_add',
+      scheduleKind: 'event',
+      spec: { datasetId: readings.id },
+    })
+
+    expect(event.ok && event.proposal.changes).toContainEqual(
+      expect.objectContaining({ label: 'Only for' }),
+    )
+
+    const daily = await buildPipelinesProposal(
+      PIPELINE_SCHEDULE_ADD_TOOL,
+      {
+        ...base,
+        pipeline: 'Nightly QC',
+        dailyAt: '06:30',
+        dataset: 'DS-0298',
+      },
+      context(datasets),
+    )
+
+    expect(daily).toMatchObject({
+      ok: false,
+      message: 'A dataset only goes with onEvent.',
+    })
+  })
+
   it('pauses or deletes the one schedule, and asks which when there are several', async () => {
     const pause = await buildPipelinesProposal(
       PIPELINE_SCHEDULE_SWITCH_TOOL,

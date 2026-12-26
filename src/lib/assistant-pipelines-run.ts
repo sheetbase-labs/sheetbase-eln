@@ -102,7 +102,7 @@ export async function runPipelinesAction(
         p_enabled: true,
       })
 
-      return { openHref: `/pipelines/${action.definitionId}/triggers` }
+      return { openHref: `/pipelines/${action.definitionId}/starts` }
     case 'pipeline.schedule_switch':
       await client.rpc('update_pipeline_schedule', {
         p_workspace_id: action.workspaceId,
@@ -112,14 +112,14 @@ export async function runPipelinesAction(
         p_enabled: action.enabled,
       })
 
-      return { openHref: `/pipelines/${action.definitionId}/triggers` }
+      return { openHref: `/pipelines/${action.definitionId}/starts` }
     case 'pipeline.schedule_delete':
       await client.rpc('delete_pipeline_schedule', {
         p_workspace_id: action.workspaceId,
         p_schedule_id: action.scheduleId,
       })
 
-      return { openHref: `/pipelines/${action.definitionId}/triggers` }
+      return { openHref: `/pipelines/${action.definitionId}/starts` }
     case 'plugin.switch':
       await client.rpc(
         action.enabled ? 'enable_extension' : 'disable_extension',

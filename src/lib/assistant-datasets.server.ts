@@ -183,8 +183,8 @@ async function findTable(
   )
 }
 
-async function findDataset(
-  context: LabToolContext,
+export async function findDataset(
+  context: Pick<LabToolContext, 'client'>,
   text: string,
 ): Promise<Lookup<DatasetRow>> {
   const like = likeValue(text)
@@ -207,8 +207,10 @@ async function findDataset(
   )
 }
 
-const datasetLabel = (row: { name: string; display_id: string | null }) =>
-  row.display_id ? `${row.display_id} ${row.name}` : row.name
+export const datasetLabel = (row: {
+  name: string
+  display_id: string | null
+}) => (row.display_id ? `${row.display_id} ${row.name}` : row.name)
 
 async function versionsOf(
   context: LabToolContext,

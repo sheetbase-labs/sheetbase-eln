@@ -195,6 +195,14 @@ export const proposePipelineScheduleAddSchema = z.strictObject({
     .describe(
       'Run whenever this happens, by its event name, such as `dataset.versioned` or `pipeline.run.succeeded`.',
     ),
+  dataset: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      'With onEvent: only for this dataset, by name or number (DS-0298).',
+    ),
 })
 
 export const proposePipelineScheduleSwitchSchema = z.strictObject({

@@ -32,7 +32,7 @@ import type { RecordLinkLabels } from '#/lib/record-link-labels'
 import { flagKey } from '#/lib/dataset-flags'
 import type { DatasetValueFlag } from '#/lib/dataset-flags'
 import type { DatasetRowValues } from '#/lib/dataset-product'
-import { SEARCH_SETTLE_MS, useSettledValue } from '#/lib/settled-value'
+import { useListSearch } from '#/lib/use-list-search'
 import { cn } from '#/lib/utils'
 import { usePaneContext } from '#/components/workspace/workspace-navigation'
 import {
@@ -73,9 +73,8 @@ function Rows() {
     [updateSearch],
   )
 
-  const { value: query, setValue: searchRows } = useSettledValue(
+  const { value: query, setValue: searchRows } = useListSearch(
     search.q ?? '',
-    SEARCH_SETTLE_MS,
     settleSearch,
   )
 

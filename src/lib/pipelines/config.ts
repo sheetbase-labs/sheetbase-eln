@@ -8,6 +8,7 @@ import type { PythonContract } from './python'
 import { t } from '#/copy'
 import { parsePluginName } from '#/lib/extensions/points'
 import { NO_CODE_KINDS, isNoCodeKind } from './no-code/forms'
+import { PIPELINE_STEP_KINDS } from './step-kind-names'
 import type { NoCodeForms, NoCodeKind } from './no-code/forms'
 import { noCodeStepProblem } from './no-code/schema'
 import { lakeProblem, remoteJobProblem } from './remote/settings'
@@ -31,19 +32,6 @@ export const MAX_STEPS = 50
 export const MAX_MORE_OUTPUTS = 9
 
 export const MAX_STEP_NOTE_LENGTH = 500
-
-export const PIPELINE_STEP_KINDS = [
-  ...NO_CODE_KINDS,
-  'sql',
-  'python',
-  'plugin',
-  'lakehouse',
-  'remote_job',
-  'web_call',
-  'ask',
-  'action',
-  'notify',
-] as const
 
 export function stepRuns(
   kind: (typeof PIPELINE_STEP_KINDS)[number],

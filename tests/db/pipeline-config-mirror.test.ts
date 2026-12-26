@@ -2,12 +2,12 @@ import type { Client } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
-  PIPELINE_STEP_KINDS,
   stepRuns,
   validatePipelineConfig,
   validatePipelineRunRequest,
 } from '#/lib/pipelines/config'
 import type { PipelineConfig } from '#/lib/pipelines/config'
+import { PIPELINE_STEP_KINDS } from '#/lib/pipelines/step-kind-names'
 import { prepareTestDatabase } from './helpers'
 
 let migrator: Client
@@ -55,7 +55,7 @@ describe('step kinds', () => {
 
     expect(
       rows.map((row) => row.kind).filter((kind) => !known.has(kind)),
-      'internal.pipeline_step_kinds has kinds missing from PIPELINE_STEP_KINDS (src/lib/pipelines/config.ts)',
+      'internal.pipeline_step_kinds has kinds missing from PIPELINE_STEP_KINDS (src/lib/pipelines/step-kind-names.ts)',
     ).toEqual([])
   })
 })

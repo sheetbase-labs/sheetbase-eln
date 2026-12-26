@@ -146,6 +146,21 @@ const LAZY_GROUPS = [
     test: /\/src\/(components\/viz)|virtual:sheetbase-copy\/data\.analysisPanel/,
     priority: 27,
   },
+  {
+    // What writing on a page needs besides the editor itself. Once reports
+    // wrote on the page too, the bundler moved it into the shared chunk every
+    // first visit loads, and the whole editor with it (about 135 KB).
+    name: 'area-writing',
+    test: /\/src\/lib\/(collaboration\/(provider|room-hooks)|blocks\/rich-text-markdown|use-anchored-placement)\.ts$|\/node_modules\/.*y-protocols\//,
+    priority: 27,
+  },
+  {
+    // The catalogue of everything a pipeline step can do (250 KB of source)
+    // and the check of a pipeline against it. Only pipeline screens read it.
+    name: 'area-pipeline-config',
+    test: /\/src\/lib\/pipelines\/(config|actions|actions-core\.gen)\.ts$/,
+    priority: 27,
+  },
 ].map((g) => ({ ...g, includeDependenciesRecursively: false }))
 
 /**

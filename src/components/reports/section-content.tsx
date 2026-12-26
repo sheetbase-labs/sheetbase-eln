@@ -20,7 +20,8 @@ import {
   materialiseFrozenFacets,
 } from '#/lib/chart-data'
 import { analysisParts } from '#/lib/export/report-parts'
-import { frozenBlockOf, frozenSheetOf } from '#/lib/reports'
+import { frozenSheetOf } from '#/lib/report-sheet'
+import { frozenBlockOf } from '#/lib/reports'
 import type { ReportSection } from '#/lib/reports'
 import { COMPARISON_COLUMNS, reportComparison } from '#/lib/report-comparison'
 import {

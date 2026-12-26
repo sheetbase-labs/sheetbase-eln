@@ -110,6 +110,17 @@ describe('pressesFocusedControl', () => {
     el.tabIndex = 0
     document.body.append(el)
     el.focus()
+    // The test DOM guesses :focus-visible from earlier events, and now and then
+    // says no for the element that has focus. A browser says yes after a key.
+    const matches = el.matches.bind(el)
+
+    Object.defineProperty(el, 'matches', {
+      value: (selector: string) =>
+        selector === ':focus-visible'
+          ? document.activeElement === el
+          : matches(selector),
+    })
+
     const event = key(init)
     let answer = false
     el.addEventListener('keydown', () => {

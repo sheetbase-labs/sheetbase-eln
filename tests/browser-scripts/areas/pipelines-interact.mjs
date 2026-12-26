@@ -24,7 +24,7 @@ if (ids.pipeline) {
   for (const [tab, path] of [
     ['overview', `/pipelines/${ids.pipeline}`],
     ['runs', `/pipelines/${ids.pipeline}/runs`],
-    ['triggers', `/pipelines/${ids.pipeline}/triggers`],
+    ['starts', `/pipelines/${ids.pipeline}/starts`],
   ]) {
     await go(page, path)
     check(

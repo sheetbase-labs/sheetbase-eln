@@ -178,17 +178,13 @@ test('Pipelines: the top bar New offers templates, and a template carries into t
 
   await page.getByTestId('new-primary').click()
   const dialog = page.getByRole('dialog')
-  const start = dialog.getByLabel('Start from')
-  await expect(start).toHaveValue('')
+  await expect(dialog.getByRole('radio', { name: /^Blank/ })).toBeChecked()
 
-  await start.selectOption({ index: 1 })
+  await dialog.getByRole('radio', { name: /check ranges/ }).click()
   const name = await dialog.getByLabel(/^name/i).inputValue()
   expect(name.length).toBeGreaterThan(0)
   const unique = uniqueName(name)
   await dialog.getByLabel(/^name/i).fill(unique)
-  await dialog
-    .getByLabel(/^short name for the api/i)
-    .fill(`journey_${Date.now().toString(36)}`)
   await dialog.getByRole('button', { name: 'Create pipeline' }).click()
 
   await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}\/steps/)

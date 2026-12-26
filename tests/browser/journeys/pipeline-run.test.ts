@@ -5,11 +5,11 @@ import {
   open,
   pickRecord,
   signIn,
+  signInAsNewPerson,
   uniqueName,
   waitForHydration,
   withAdminDb,
 } from './helpers'
-import { signInAsDesignUser } from '../../visual/sign-in'
 
 // Whole pipelines in the real app: made, tried, published, run, and the rows
 // they were made for landing in a dataset. The fields are typed one key at a
@@ -23,15 +23,11 @@ test.beforeEach(async ({ page }) => {
 })
 
 const AMBR = 'DS-0298'
-const OTHER_OWNER = '00000000-0000-4000-8000-000000000001'
 
 async function newPipeline(page: Page, name: string): Promise<string> {
   await open(page, '/pipelines')
   await page.getByRole('button', { name: 'New pipeline' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog
-    .getByLabel(/^short name for the api/i)
-    .fill(`run_${Date.now().toString(36)}`)
   await dialog.getByLabel(/^name/i).fill(name)
   await dialog.getByRole('button', { name: 'Create pipeline' }).click()
   await expect(page).toHaveURL(/\/pipelines\/[0-9a-f-]{36}(\/steps)?$/)
@@ -159,7 +155,7 @@ async function approve(browser: Browser, pipeline: string) {
   const context = await browser.newContext()
   const page = await context.newPage()
 
-  await signInAsDesignUser(page, OTHER_OWNER)
+  await signInAsNewPerson(page, 'Pipeline approver')
   await page.goto(`/pipelines/${pipeline}/activity`)
   await page.getByRole('button', { name: 'Approve and publish…' }).click()
   await page
@@ -184,13 +180,17 @@ test('RUN-01 a no-code pipeline is made, tried, published and run, and its rows 
 
   const id = await newPipeline(page, name)
 
-  await page.getByRole('button', { name: 'Inputs' }).click()
-  await page.getByRole('button', { name: 'Add input' }).click()
-  await typeInto(page, 'Input 1 name', 'readings')
+  await pickRecord(
+    page,
+    page.getByRole('button', { name: 'Dataset for input 1' }),
+    new RegExp(AMBR),
+  )
+  await expect(page.getByText('84 rows').first()).toBeVisible()
 
   await addStep(page, /^Filter/)
+  await page.getByRole('button', { name: 'More settings' }).click()
   await typeInto(page, 'Name of step 1', 'high_density')
-  await typeInto(page, 'Column of condition 1', 'vcd')
+  await page.getByLabel('Column of condition 1').selectOption('vcd')
   await page.getByLabel('Operator of condition 1').selectOption('gte')
   await typeInto(page, 'Value of condition 1', '18.5')
 
@@ -202,22 +202,20 @@ test('RUN-01 a no-code pipeline is made, tried, published and run, and its rows 
     'select * from previous where vcd < 19.5 and day > 2',
   )
 
-  await page.getByRole('button', { name: 'Output', exact: true }).click()
-  await page.getByLabel('Output mode').selectOption('Save to a new dataset')
+  await page
+    .getByRole('navigation', { name: 'Steps', exact: true })
+    .getByRole('button', { name: /Keep the result/ })
+    .click()
+  await page.getByLabel('Output mode').selectOption('create')
   await typeInto(page, 'Dataset name', kept)
   await pickRecord(
     page,
-    page.getByLabel('Dataset schema version'),
+    page.getByLabel('Columns', { exact: true }),
     /Ambr 250 daily reading/,
   )
 
   // Try it: the rows show, and nothing is saved.
   await page.getByRole('button', { name: 'Try the draft' }).click()
-  const dialog = page.getByRole('dialog')
-  await pickRecord(page, dialog.getByLabel('Dataset version for readings'), {
-    id: ambr.version,
-  })
-  await dialog.getByRole('button', { name: 'Try draft' }).click()
   await expect(
     page.getByText(new RegExp(`${expected.length} rows`)).first(),
   ).toBeVisible({ timeout: 30_000 })
@@ -244,9 +242,6 @@ test('RUN-01 a no-code pipeline is made, tried, published and run, and its rows 
   await page.getByRole('button', { name: /^More for pipeline/ }).click()
   await page.getByRole('menuitem', { name: 'Run now' }).click()
   const run = page.getByRole('dialog')
-  await pickRecord(page, run.getByLabel('Dataset version for readings'), {
-    id: ambr.version,
-  })
   await run.getByRole('button', { name: 'Run', exact: true }).click()
   await expect
     .poll(async () => (await runsOf(id)).map((row) => row.status), {
@@ -325,8 +320,8 @@ test('RUN-02 a Simple recipe starts when a file is imported, flags what it shoul
   await page.getByRole('button', { name: 'New pipeline' }).click()
   const made = page.getByRole('dialog')
   await made
-    .getByLabel('Start from')
-    .selectOption('When an import arrives, check ranges')
+    .getByRole('radio', { name: /When an import arrives, check ranges/ })
+    .check()
   const name = uniqueName('Check titres')
   await made.getByLabel(/^name/i).fill(name)
   await made.getByRole('button', { name: 'Create pipeline' }).click()
@@ -355,7 +350,6 @@ test('RUN-02 a Simple recipe starts when a file is imported, flags what it shoul
     .selectOption('Gareth P.')
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByText('Draft saved')).toBeVisible()
-  await page.getByRole('button', { name: 'Start this way' }).click()
   await expect(page.getByText(/^Starts when a new snapshot of/)).toBeVisible()
 
   await page.getByRole('button', { name: 'Publish v1…' }).click()

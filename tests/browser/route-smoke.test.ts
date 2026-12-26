@@ -152,7 +152,6 @@ const DETAIL_ROUTES: { sql: string; paths: string[] }[] = [
       '/pipelines/{id}/activity',
       '/pipelines/{id}/starts',
       '/pipelines/{id}/steps',
-      '/pipelines/{id}/triggers',
     ],
   },
   {

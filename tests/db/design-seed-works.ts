@@ -114,6 +114,12 @@ const CONTRADICTIONS: ReadonlyArray<readonly [string, string]> = [
       where p.status = 'complete' and t.task_type = 'milestone' and t.status <> 'completed'`,
   ],
   [
+    'two snapshots of a dataset made at once, so neither is the latest',
+    `select d.display_id from api.dataset_versions v
+       join api.datasets d on d.id = v.dataset_id
+      group by d.id, d.display_id, v.created_at having count(*) > 1`,
+  ],
+  [
     'an email the load would send',
     `select id::text from internal.email_deliveries where status = 'pending'`,
   ],
@@ -147,6 +153,12 @@ const SHOWN: ReadonlyArray<readonly [string, string]> = [
   [
     'repeating work',
     `select 1 from api.recurring_schedules where status = 'active'`,
+  ],
+  [
+    'samples not put away',
+    `select 1 from api.records
+      where kind = 'sample' and status = 'available'
+        and coalesce(properties->>'storageLocation', '') = ''`,
   ],
   ['shared term lists', `select 1 from api.term_lists`],
 ]

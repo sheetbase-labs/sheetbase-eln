@@ -269,6 +269,45 @@ async function commentDates(db: Db): Promise<void> {
      where c.id = t.id or c.root_id = t.id`)
 }
 
+/** Takes rows out of a snapshot that were not recorded yet when it was made. */
+async function leaveOut(
+  db: Db,
+  snapshot: string,
+  rows: ReadonlyArray<{ row_id: string }>,
+): Promise<void> {
+  for (const table of [
+    'dataset_version_flags',
+    'dataset_cell_search',
+    'dataset_version_values',
+    'dataset_version_rows',
+  ])
+    await db.execute(sql`
+      delete from api.${sql.identifier(table)}
+       where dataset_version_id = ${snapshot}
+         and row_id = any(${`{${rows.map((row) => row.row_id).join(',')}}`}::uuid[])`)
+}
+
+/** The snapshot made on a day of the Ambr run holds the readings up to that day. */
+async function ambrDays(db: Db): Promise<void> {
+  const snapshots = await db.execute<{ id: string; day: number }>(sql`
+    select v.id, substring(v.label from '_day(\\d+)_')::int as day
+      from api.dataset_versions v join api.datasets d on d.id = v.dataset_id
+     where d.workspace_id = ${PROCESS} and d.display_id = 'DS-0298'
+       and v.label ~ '_day\\d+_'`)
+
+  for (const { id, day } of snapshots.rows) {
+    const later = await db.execute<{ row_id: string }>(sql`
+      select x.row_id
+        from api.dataset_version_values x
+        join api.dataset_versions v on v.id = x.dataset_version_id
+        join api.dataset_schema_version_fields f
+          on f.schema_version_id = v.schema_version_id and f.field_id = x.field_id and f.key = 'day'
+       where v.id = ${id} and x.integer_value > ${day}`)
+
+    await leaveOut(db, id, later.rows)
+  }
+}
+
 async function datedSnapshots(db: Db): Promise<void> {
   const snapshots = await db.execute<{ id: string }>(sql`
     select v.id from api.dataset_versions v
@@ -297,27 +336,24 @@ async function datedSnapshots(db: Db): Promise<void> {
              where r.dataset_version_id = ${id}) placed
            where place > ${rows}`)
 
-        for (const table of [
-          'dataset_version_flags',
-          'dataset_cell_search',
-          'dataset_version_values',
-          'dataset_version_rows',
-        ])
-          await db.execute(sql`
-            delete from api.${sql.identifier(table)}
-             where dataset_version_id = ${id}
-               and row_id = any(${`{${later.rows.map((row) => row.row_id).join(',')}}`}::uuid[])`)
+        await leaveOut(db, id, later.rows)
 
         await db.execute(sql`
           update api.dataset_versions set created_at = ${daysBefore(days, hours)}::timestamptz
            where id = ${id}`)
       }
 
+      await ambrDays(db)
+
+      // One a day up to the last, so the latest snapshot is never a tie.
       await db.execute(sql`
         update api.dataset_versions v
            set created_at = least(d.updated_at, ${DESIGN_CLOCK.toISOString()}::timestamptz)
-          from api.datasets d
-         where d.id = v.dataset_id and ${loaded('v.created_at')}`)
+                              - later.snapshots * interval '1 day'
+          from api.datasets d,
+               (select id, row_number() over (partition by dataset_id order by created_at desc, id) - 1 as snapshots
+                  from api.dataset_versions x where ${loaded('x.created_at')}) later
+         where d.id = v.dataset_id and later.id = v.id`)
     },
   )
 }

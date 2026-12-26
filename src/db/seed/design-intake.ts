@@ -223,16 +223,19 @@ export async function seedDesignIntake(db: Db) {
       })
       .returning({ id: schema.parserVersions.id })
 
-    const snapshot = await db
+    // The newest first, as many as there are imports to tie to one each.
+    const snapshots = await db
       .select({ id: schema.datasetVersions.id })
       .from(schema.datasetVersions)
       .where(eq(schema.datasetVersions.datasetId, intake.datasetId))
       .orderBy(desc(schema.datasetVersions.createdAt))
-      .limit(1)
-      .then((rows) => rows.at(0))
+      .limit(intake.imports.length)
 
     for (const [n, entry] of intake.imports.entries()) {
       const at = new Date(entry.at)
+
+      const snapshot =
+        snapshots.at(intake.imports.length - 1 - n) ?? snapshots.at(-1)
 
       const bytes = Buffer.from(
         `${intake.lines(at, entry.status === 'failed').join('\n')}\n`,

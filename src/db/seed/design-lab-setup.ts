@@ -487,7 +487,20 @@ export async function seedDesignRecentWork(db: Db): Promise<void> {
         'Aliquot for the repeat ELISA.',
         JSON.stringify({
           title: 'B-150 filtrate aliquot, repeat ELISA',
-          storageLocation: 'Fridge 2, shelf 1',
+          storageLocation: 'Cambridge lab / Lab 2 / Fridge F-2 / Shelf 3',
+        }),
+      ],
+    )
+
+    // Just logged at the bench, so it has nowhere to live yet.
+    await client.query(
+      `select api.create_record($1,'sample','Train B filtrate pool','available','{}',$2::jsonb)`,
+      [
+        AAV9,
+        JSON.stringify({
+          sampleType: 'Filtrate',
+          quantity: 40,
+          quantityUnit: 'mL',
         }),
       ],
     )

@@ -54,6 +54,14 @@ It lives in `src/db/seed/design.ts` as `designSteps`
 and runs only with `--design`. `DESIGN_CLOCK` is Friday 25 September 2026,
 09:40 Europe/London. It does not control every RPC's database clock.
 
+Two checks keep the design data usable. `tests/db/design-seed-coverage.test.ts`
+loads it, tries what a visitor would do first (approve, receive, use a sample,
+finish a stocktake, make a report), and looks for rows that contradict each
+other and newer areas with nothing to show. When you add an area to the app, add
+it to `SHOWN` in `tests/db/design-seed-works.ts`. Dates written in seeded text
+go through `asShown` in `src/db/seed/design-dates.ts`, so they move with the
+records; `design-dates.test.ts` fails on one that doesn't.
+
 **Scale data** (`pnpm db:seed --design --scale`) adds about 10,000 experiments
 and 50,000 samples, spread over a few years and the workspace's projects, so
 lists, tab counts and search can be tried at the size of a lab with years of

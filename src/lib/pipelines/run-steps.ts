@@ -57,6 +57,14 @@ const SAVING_FAILED: ReadonlySet<string> = new Set([
   'output_value_invalid',
 ])
 
+/** The run was refused before its first step. */
+const NEVER_STARTED: ReadonlySet<string> = new Set([
+  'input_not_found',
+  'input_too_large',
+  'invalid_configuration',
+  'invalid_run_request',
+])
+
 function declared(
   config: Partial<PipelineConfig>,
 ): Array<{ name: string; kind: string; atEnd: boolean }> {
@@ -102,10 +110,16 @@ export function runSteps(
     // A person stopped it, or nobody answered: it got as far as the question.
     const asked = !error && prompt ? named(prompt.step_id) : -1
 
+    const at = Math.max(fromDetail, fromMessage, asked)
+
     reached = SAVING_FAILED.has(run.error_code ?? '')
       ? steps.length
-      : Math.max(fromDetail, fromMessage, asked, 0)
-    state = run.status === 'failed' ? 'failed' : 'not_started'
+      : Math.max(at, 0)
+    state =
+      run.status === 'failed' &&
+      !(at < 0 && NEVER_STARTED.has(run.error_code ?? ''))
+        ? 'failed'
+        : 'not_started'
   } else if (run.status === 'running') {
     reached = 0
     state = 'running'

@@ -392,6 +392,130 @@ describe('OPS-007 generate_report (deterministic)', () => {
   })
 })
 
+describe('report builder: sections that hold a notebook block', () => {
+  const words = (text: string) => ({
+    type: 'rich_text',
+    payload: {
+      doc: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+      },
+    },
+  })
+
+  const addBlock = async (
+    client: Client,
+    reportId: string,
+    content: object,
+    position: number | null = null,
+  ): Promise<Record<string, any>> => {
+    const { rows } = await client.query(
+      `SELECT * FROM api.add_report_section($1, $2, '', 'words', p_content => $3::jsonb, p_position => $4)`,
+      [WS_A, reportId, JSON.stringify(content), position],
+    )
+    return rows[0]
+  }
+
+  it('adds a block with no heading, at a place, and moves the rest down', async () => {
+    const owner = await asAuthenticated(OWNER_A, WS_A)
+    const report = await createReport(owner, 'Block report')
+    const first = await addSection(owner, report.id, 'First')
+    const last = await addSection(owner, report.id, 'Last')
+    const block = await addBlock(owner, report.id, words('Between'), 1)
+    expect(block).toMatchObject({ content: words('Between'), version: 1 })
+    const { rows } = await owner.query(
+      `SELECT id FROM api.report_sections WHERE report_id=$1 ORDER BY position`,
+      [report.id],
+    )
+    expect(rows.map(({ id }) => id)).toEqual([first.id, block.id, last.id])
+    await expect(addSection(owner, report.id, ' ')).rejects.toMatchObject({
+      code: 'SB044',
+    })
+  })
+
+  it('refuses a save over someone else’s newer one', async () => {
+    const owner = await asAuthenticated(OWNER_A, WS_A)
+    const report = await createReport(owner, 'Versions report')
+    const block = await addBlock(owner, report.id, words('One'))
+    const save = (text: string, version: number) =>
+      owner.query(
+        `SELECT * FROM api.update_report_section($1, $2, p_content => $3::jsonb, p_expected_version => $4)`,
+        [WS_A, block.id, JSON.stringify(words(text)), version],
+      )
+    const { rows } = await save('Two', 1)
+    expect(rows[0]).toMatchObject({ content: words('Two'), version: 2 })
+    await expect(save('Three', 1)).rejects.toMatchObject({ code: 'SB001' })
+    // Moving a section changes nothing it says.
+    const other = await addBlock(owner, report.id, words('Other'))
+    await owner.query(`SELECT api.reorder_report_sections($1, $2, $3::jsonb)`, [
+      WS_A,
+      report.id,
+      JSON.stringify([other.id, block.id]),
+    ])
+    const { rows: moved } = await owner.query(
+      `SELECT version, position FROM api.report_sections WHERE id=$1`,
+      [block.id],
+    )
+    expect(moved[0]).toEqual({ version: 2, position: 1 })
+  })
+
+  it('takes new words for a text block and refuses them for another kind', async () => {
+    const owner = await asAuthenticated(OWNER_A, WS_A)
+    const report = await createReport(owner, 'Words report')
+    const text = await addBlock(owner, report.id, words('Old'))
+    const { rows } = await owner.query(
+      `SELECT * FROM api.update_report_section($1, $2, p_title => 'New', p_description => 'Newer words')`,
+      [WS_A, text.id],
+    )
+    expect(rows[0]).toMatchObject({
+      title: 'New',
+      description: 'Newer words',
+      content: null,
+    })
+    const list = await addBlock(owner, report.id, {
+      type: 'checklist',
+      payload: { items: [] },
+    })
+    await expect(
+      owner.query(
+        `SELECT * FROM api.update_report_section($1, $2, p_description => 'Words')`,
+        [WS_A, list.id],
+      ),
+    ).rejects.toMatchObject({ code: 'SB047' })
+  })
+
+  it('keeps lab-work blocks, and blocks beside a result, out', async () => {
+    const owner = await asAuthenticated(OWNER_A, WS_A)
+    const report = await createReport(owner, 'Kinds report')
+    await expect(
+      addBlock(owner, report.id, { type: 'procedure_step', payload: {} }),
+    ).rejects.toMatchObject({ code: '23514' })
+    const result = await addSection(
+      owner,
+      report.id,
+      'Result',
+      'revision_block',
+    )
+    await expect(
+      owner.query(
+        `SELECT * FROM api.update_report_section($1, $2, p_content => $3::jsonb)`,
+        [WS_A, result.id, JSON.stringify(words('No'))],
+      ),
+    ).rejects.toMatchObject({ code: '23514' })
+  })
+
+  it('keeps the block in what a download is made from', async () => {
+    const owner = await asAuthenticated(OWNER_A, WS_A)
+    const report = await createReport(owner, 'Kept report')
+    await addBlock(owner, report.id, words('Kept'))
+    const { rows } = await owner.query(
+      `SELECT generation_inputs FROM api.generate_report($1, $2, 'html')`,
+      [WS_A, report.id],
+    )
+    expect(rows[0].generation_inputs.sections[0].content).toEqual(words('Kept'))
+  })
+})
+
 describe('report builder: remove a section, safe generated HTML', () => {
   it('removes a section and closes the gap in positions', async () => {
     const owner = await asAuthenticated(OWNER_A, WS_A)

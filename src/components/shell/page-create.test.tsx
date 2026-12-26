@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   PageCreateProvider,
+  RepeatedActions,
+  useAutoOpenDialog,
   useHasPageCreate,
   useRunPageCreate,
   usePageCreate,
@@ -123,5 +125,38 @@ describe('page create', () => {
     )
 
     expect(screen.getByTestId('has').textContent).toBe('false')
+  })
+
+  it('opens one form from a link when a menu repeats the page’s actions', () => {
+    const onAutoOpened = vi.fn()
+
+    function Form() {
+      const [open, setOpen] = useAutoOpenDialog('shipment', true, onAutoOpened)
+
+      return open ? (
+        <button type="button" onClick={() => setOpen(false)}>
+          Close form
+        </button>
+      ) : null
+    }
+
+    render(
+      <PageCreateProvider>
+        <output data-testid="out" />
+        <TopBar kind="shipment" />
+        <Form />
+        <RepeatedActions>
+          <Form />
+        </RepeatedActions>
+      </PageCreateProvider>,
+    )
+    expect(onAutoOpened).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Close form' }))
+    expect(screen.queryByRole('button', { name: 'Close form' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'New' }))
+    expect(screen.getAllByRole('button', { name: 'Close form' })).toHaveLength(
+      1,
+    )
   })
 })

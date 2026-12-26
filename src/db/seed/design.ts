@@ -4329,7 +4329,7 @@ const DESIGN_PROJECT_DETAILS: ReadonlyArray<DesignProjectDetail> = [
     modality: 'AAV',
     stage: 'Analytical development',
     lead: DESIGN_USER_IDS.mei,
-    status: 'complete',
+    status: 'in_review',
     experiments: 6,
   },
   {
@@ -6048,7 +6048,8 @@ const DESIGN_MILESTONES: readonly DesignMilestone[] = [
     after: null,
     conditions: [
       ['Titre comparison reviewed', true, null],
-      ['EXP-0138 approved', false, 'EXP-0138'],
+      ['EXP-0138 approved', true, 'EXP-0138'],
+      ['Chosen ratio written into PRT-018', false, null],
     ],
   },
   {
@@ -6059,11 +6060,11 @@ const DESIGN_MILESTONES: readonly DesignMilestone[] = [
     owner: 'mei',
     ownerName: 'Mei L.',
     progress: 100,
-    experiment: 'EXP-0129',
+    experiment: 'EXP-0091',
     clientVisible: false,
     after: null,
     conditions: [
-      ['EXP-0129 approved', true, 'EXP-0129'],
+      ['EXP-0091 approved', true, 'EXP-0091'],
       ['Feasibility summary signed', true, null],
     ],
   },

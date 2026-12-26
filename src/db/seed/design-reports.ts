@@ -240,7 +240,7 @@ async function draftFromExperiments(
     [
       PROCESS,
       report.id,
-      'Harvest at 72 h. Titre was highest there and fell by 96 h, while viability dropped steadily as the cells grew denser.',
+      'Harvest at 72 h. Titre was highest there and lower at both 48 h and 96 h. Viability was lowest in the densest cultures, so a later harvest gains nothing.',
     ],
   )
 

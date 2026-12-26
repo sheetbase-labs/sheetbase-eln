@@ -195,6 +195,60 @@ describe('planning and reporting over the API', () => {
     expect(events.rows[0].payload.output_checksum).toBeTruthy()
   })
 
+  it('starts a report from a submitted experiment and compares it', async () => {
+    const record = await admin.query(
+      `INSERT INTO api.records (workspace_id, kind, identifier, title, created_by_user_id)
+       VALUES ($1, 'experiment', 'EXP-API-1', 'Load and flux', $2) RETURNING id::text`,
+      [WS, OWNER],
+    )
+    const recordId = String(record.rows[0].id)
+    await admin.query(
+      `INSERT INTO api.revisions (record_id, workspace_id, structure_version, metadata_version, metadata_snapshot, block_snapshot, reason, created_by_user_id)
+       VALUES ($1, $2, 1, 1, '{}', $3, 'submit', $4)`,
+      [
+        recordId,
+        WS,
+        JSON.stringify([
+          {
+            id: 'metric',
+            type: 'metric',
+            order: 0,
+            payload: { label: 'Best flux', value: '39.1', unit: 'LMH' },
+          },
+        ]),
+        OWNER,
+      ],
+    )
+
+    const report = await act('draft_report', {
+      p_workspace_id: WS,
+      p_title: 'Loads',
+      p_record_ids: [recordId],
+    })
+    expect(report.title).toBe('Loads')
+    const drafted = await read(
+      'report_sections',
+      `?report_id=eq.${report.id}&order=position.asc`,
+    )
+    expect(drafted.map((section) => section.title)).toContain('Best flux')
+
+    const section = await act('add_report_section', {
+      p_workspace_id: WS,
+      p_report_id: report.id,
+      p_title: 'Compared',
+      p_section_type: 'table',
+      p_source_type: 'comparison',
+    })
+    const compared = await act('compare_report_records', {
+      p_workspace_id: WS,
+      p_section_id: section.id,
+      p_record_ids: [recordId],
+    })
+    expect(compared.frozen_payload).toMatchObject({
+      comparison: { rows: [{ identifier: 'EXP-API-1', value: '39.1' }] },
+    })
+  })
+
   it('designs and archives a plate', async () => {
     const design = await act('create_plate_design', {
       p_workspace_id: WS,

@@ -47,6 +47,8 @@ const REFUSED_WHEN_LOCKED = [
   'create_plate_worklist',
   // The conclusion.
   'set_experiment_decision',
+  // The report is what it writes to; the experiments compared are only read.
+  'compare_report_records',
 ]
 
 /** Allowed on a locked record on purpose: none of them changes what was signed. */

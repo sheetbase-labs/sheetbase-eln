@@ -1892,6 +1892,46 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'draft_report',
+    rpc: 'draft_report',
+    label: 'Start a report from experiments',
+    description:
+      'Starts a report that already holds the submitted tables, charts and conclusions of 1 to 50 experiments. More than one also gets a table that compares them. Returns the report. Sends `report.created`.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+      {
+        name: 'p_title',
+        type: 'text',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_record_ids',
+        type: 'uuid[]',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_project_id',
+        type: 'uuid',
+        required: false,
+        nullable: false,
+      },
+      {
+        name: 'p_subtitle',
+        type: 'text',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
     operation: 'update_report_definition',
     rpc: 'update_report_definition',
     label: 'Change a report',
@@ -1948,7 +1988,7 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     rpc: 'add_report_section',
     label: 'Add a section to a report',
     description:
-      'Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default). Returns the section.',
+      'Adds a section to the end of a report. `p_section_type` is `text` by default; `p_source_type` says where the content comes from (`free_text` by default, `comparison` for a table filled by `compare_report_records`). Returns the section.',
     arguments: [
       {
         name: 'p_workspace_id',
@@ -2018,6 +2058,40 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
       {
         name: 'p_source_ref',
         type: 'jsonb',
+        required: false,
+        nullable: false,
+      },
+    ],
+  },
+  {
+    operation: 'compare_report_records',
+    rpc: 'compare_report_records',
+    label: 'Compare experiments in a report section',
+    description:
+      'Fills a section with one row for each experiment: what was measured, the result, the outcome and the conclusion, from its latest submitted version. Run it again to bring the table up to date. `p_revision_ids` pins exact versions, in the same order. Returns the section.',
+    arguments: [
+      {
+        name: 'p_workspace_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+        server: 'workspace',
+      },
+      {
+        name: 'p_section_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_record_ids',
+        type: 'uuid[]',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_revision_ids',
+        type: 'uuid[]',
         required: false,
         nullable: false,
       },

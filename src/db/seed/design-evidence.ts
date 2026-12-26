@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
+import { asShown } from './design-dates'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -68,7 +69,7 @@ const FILES: FileSpec[] = [
   },
   {
     identifier: 'FILE-0003',
-    name: 'TB-02_turbidity_2026-09-24.csv',
+    name: asShown('TB-02_turbidity_2026-09-24.csv'),
     mediaType: 'text/csv',
     byteSize: 3_072,
     uploadedAt: '2026-09-24T14:59:00Z',
@@ -95,7 +96,9 @@ const FILES: FileSpec[] = [
       'SMP-2246,12.7,1,2026-09-24T15:52',
       'SMP-2247,24.3,1,2026-09-24T15:55',
       'SMP-2248,61.5,1,2026-09-24T15:58',
-    ].join('\n'),
+    ]
+      .map((line) => asShown(line))
+      .join('\n'),
   },
   {
     identifier: 'FILE-0004',

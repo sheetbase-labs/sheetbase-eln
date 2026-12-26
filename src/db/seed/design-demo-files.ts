@@ -4,6 +4,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
+import { asShown } from './design-dates'
 import { DESIGN_SESSION_IDS } from './identities'
 import type { SeedStep } from './run'
 
@@ -164,7 +165,7 @@ const CONTENT = {
     textPdf('Certificate of analysis: plasmid lot L-77310', [
       'Product: pAAV-GOI transfer plasmid',
       'Lot: L-77310',
-      'Supplier release date: 2026-08-14',
+      asShown('Supplier release date: 2026-08-14'),
       '',
       'Concentration: 1.02 mg/mL (A260)',
       'A260/A280: 1.89',

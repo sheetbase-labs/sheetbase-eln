@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 
+import { monthShown } from './design-dates'
 import { PEOPLE, PROCESS, daysBefore, inTransaction } from './design-operations'
 import type { SeedStep } from './run'
 
@@ -151,14 +152,14 @@ const REPORTS: readonly ReportSeed[] = [
     ],
   },
   {
-    title: 'Monthly progress, September',
+    title: `Monthly progress, ${monthShown('2026-09-23')}`,
     project: P.aav9,
     daysAgo: 2,
     status: 'approved',
     formats: ['html'],
     sections: [
       {
-        title: 'September highlights',
+        title: `${monthShown('2026-09-23')} highlights`,
         text: 'The 2 L downstream summary was approved, lot 2 of the Factor IX vector entered release testing, and the capsid ELISA method transfer received its antibodies.',
       },
       {
@@ -194,7 +195,7 @@ const REPORTS: readonly ReportSeed[] = [
       },
       {
         title: 'Instruments',
-        text: 'The plate reader and the Ambr 250 stayed in qualification. The SEC-MALS column is out for repacking until November.',
+        text: 'The plate reader and the Ambr 250 stayed in qualification. The SEC-MALS column is out for repacking for another two months.',
       },
     ],
   },

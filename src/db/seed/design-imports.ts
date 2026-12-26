@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { sql } from 'drizzle-orm'
 
 import { withDesignClaims } from './claims'
+import { asShown } from './design-dates'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -29,13 +30,15 @@ export const IMPORT_FILES = {
   },
   failed: {
     id: '00000000-0000-4000-8000-000000000732',
-    name: 'TB02_turbidity_2026-09-25.csv',
+    name: asShown('TB02_turbidity_2026-09-25.csv'),
     text: [
       'Sample,NTU,Dil,Timestamp',
       'SMP-2250,12.4,1,2026-09-25T09:02:11',
       'SMP-2251,13.1,1,2026-09-25T09:02:41',
       'SMP-2252,12.8,1,2026-09-25T09:03:10',
-    ].join('\n'),
+    ]
+      .map((line) => asShown(line))
+      .join('\n'),
   },
 } as const
 

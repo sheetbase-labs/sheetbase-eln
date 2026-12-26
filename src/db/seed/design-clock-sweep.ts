@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
 
+import { designShiftDays } from './design-dates'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -8,11 +9,8 @@ type Db = Parameters<SeedStep['run']>[0]
 const SCHEDULE_COLUMN =
   '(due|expir|until|scheduled|next|end|valid|retention|effective|start|review|remind|deadline|window|trial|snooze|purge|delete_after)'
 
-export function designShiftDays(clock: Date, now: Date = new Date()): number {
-  const days = Math.floor((now.getTime() - clock.getTime()) / 86_400_000)
-
-  return Math.max(0, days)
-}
+// Things that already happened, though their names match the pattern above.
+const EVENT_COLUMN = '(start|end|review|validat|expir|remind|suspend)ed_at$'
 
 export async function seedDesignClockSweep(
   db: Db,
@@ -101,7 +99,9 @@ async function sweepTables(db: Db, at: string, shift: number): Promise<void> {
       LOOP
         SELECT string_agg(
                  CASE
-                   WHEN c.col ~ ${sql.raw(`'${SCHEDULE_COLUMN}'`)} OR c.typ = 'date'
+                   WHEN c.typ = 'date'
+                     OR (c.col ~ ${sql.raw(`'${SCHEDULE_COLUMN}'`)}
+                         AND c.col !~ ${sql.raw(`'${EVENT_COLUMN}'`)})
                      THEN format('%1$I = %1$I + %2$L::interval', c.col, shift)
                    ELSE format('%1$I = CASE WHEN %1$I <= %2$L::timestamptz THEN %1$I + %3$L::interval ELSE %1$I END', c.col, event_cutoff, shift)
                  END, ', ')
@@ -146,6 +146,13 @@ async function sweepTables(db: Db, at: string, shift: number): Promise<void> {
              custom_fields = pg_temp.shift_json_dates(custom_fields, ${sql.raw(`${shift}`)})
        WHERE locked_at IS NULL;
       ALTER TABLE api.records ENABLE TRIGGER USER;
+
+      -- A link keeps its own dates too: when a booking ends, when a lot was used.
+      ALTER TABLE api.record_links DISABLE TRIGGER USER;
+      UPDATE api.record_links
+         SET link_metadata = pg_temp.shift_json_dates(link_metadata, ${sql.raw(`${shift}`)})
+       WHERE link_metadata::text ~ '"[0-9]{4}-[0-9]{2}-[0-9]{2}';
+      ALTER TABLE api.record_links ENABLE TRIGGER USER;
 
       -- Created cannot follow updated.
       FOR r IN

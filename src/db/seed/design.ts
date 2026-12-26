@@ -8,7 +8,9 @@ import { parseProviderProfiles } from '#/lib/ai-providers/profiles'
 import { configFromView } from '#/lib/pipelines/config-view'
 import type { PipelineViewStep } from '#/lib/pipelines/config-view'
 import type { SeedStep } from './run'
+import { emptyDesignOutbox, seedDesignEventDates } from './design-event-dates'
 import { seedDesignExperimentEvidence } from './design-evidence'
+import { DESIGN_CLOCK, asShown, monthShown } from './design-dates'
 import { seedDesignClockSweep } from './design-clock-sweep'
 import {
   seedDesignDatasetModels,
@@ -73,7 +75,7 @@ import {
 } from './identities'
 import { seedUrl } from './url'
 
-export const DESIGN_CLOCK = new Date('2026-09-25T09:40:00+01:00')
+export { DESIGN_CLOCK }
 
 /**
  * The fixture sessions must still be signed in whenever the seed runs. They once
@@ -1455,10 +1457,6 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignReagentOrders(db),
   },
   {
-    name: 'design stocktakes',
-    run: (db) => seedDesignStocktakes(db),
-  },
-  {
     name: 'design saved searches',
     run: (db) => seedDesignSavedSearches(db),
   },
@@ -1477,10 +1475,6 @@ export const designSteps: Array<SeedStep> = [
   {
     name: 'design sample workflows',
     run: (db) => seedDesignSampleWorkflows(db),
-  },
-  {
-    name: 'design watchers',
-    run: (db) => seedDesignWatchers(db),
   },
   {
     name: 'design qc control charts',
@@ -1527,6 +1521,14 @@ export const designSteps: Array<SeedStep> = [
     run: (db) => seedDesignSamplePositions(db),
   },
   {
+    name: 'design stocktakes',
+    run: (db) => seedDesignStocktakes(db),
+  },
+  {
+    name: 'design event dates',
+    run: (db) => seedDesignEventDates(db),
+  },
+  {
     name: 'design identifier counters',
     run: async (db) => {
       await db.execute(sql`
@@ -1567,6 +1569,14 @@ export const designSteps: Array<SeedStep> = [
       process.env.SHEETBASE_NOW
         ? Promise.resolve()
         : seedDesignClockSweep(db, DESIGN_CLOCK),
+  },
+  {
+    name: 'design watchers',
+    run: (db) => seedDesignWatchers(db),
+  },
+  {
+    name: 'design outbox',
+    run: (db) => emptyDesignOutbox(db),
   },
 ]
 
@@ -3368,8 +3378,8 @@ const DESIGN_DATASETS: ReadonlyArray<DesignDataset> = [
       'Import · PR-01 plate 0 (controls)',
       'Gareth P. · saved by hand',
       'Import · PR-01 plates 1–3',
-      'Import · TB-02_turbidity_2026-09-24.csv',
-      'Import · TB-02_turbidity_2026-09-25.csv',
+      asShown('Import · TB-02_turbidity_2026-09-24.csv'),
+      asShown('Import · TB-02_turbidity_2026-09-25.csv'),
       'Import · PR-01 plate 4',
       'Import · PR-01 plate 5',
       'Pipeline PL-0011 run #88 · plate 4 export',
@@ -5622,7 +5632,7 @@ async function seedDesignResults(
 
     if (hasDecision.rows[0]?.decision == null) {
       await client.query(
-        `select api.set_experiment_decision($1,'supported','Titre met the release criterion across all three trains.')`,
+        `select api.set_experiment_decision($1,'inconclusive','2:1 gave the highest titre, but the gap to 3:1 is within the scatter between replicates.')`,
         [experiment.id],
       )
     }
@@ -5861,7 +5871,7 @@ async function seedDesignSampleLineage(
     {
       source: '00000000-0000-4000-8000-0000000003d3',
       target: harvestId,
-      relation: 'This sample · harvested 20 Sep',
+      relation: asShown('This sample · harvested 20 Sep'),
       origin: 'withdraw_sample',
     },
   ]
@@ -8719,6 +8729,10 @@ async function seedDesignClock(
   }
 }
 
+const PORTAL_MESSAGE = asShown(
+  'Transfection ratio report is approved and attached. Clarification results expected 29 Sep.',
+)
+
 async function seedDesignClientPortal(
   db: Parameters<SeedStep['run']>[0],
 ): Promise<void> {
@@ -8771,7 +8785,7 @@ async function seedDesignClientPortal(
         {
           title: 'Transfection ratio report',
           section: 'Genome titre by PEI:DNA ratio',
-          body: 'Four PEI:DNA ratios were compared at 1 L scale. The 3:1 ratio gave the highest genome titre with no loss in cell viability at harvest.',
+          body: 'Three PEI:DNA ratios were compared. 2:1 gave the highest genome titre, 7.1 × 10¹¹ vg/mL, but the gap to 3:1 is within the scatter between replicates, so the comparison is being repeated before a ratio is chosen.',
         },
         {
           title: 'Upstream process lock summary',
@@ -8779,8 +8793,8 @@ async function seedDesignClientPortal(
           body: 'The upstream process was locked after three consecutive runs met the titre and viability criteria.',
         },
         {
-          title: 'Monthly progress, August',
-          section: 'August highlights',
+          title: `Monthly progress, ${monthShown('2026-08-31')}`,
+          section: `${monthShown('2026-08-31')} highlights`,
           body: 'Two experiments were approved this month and the transfection ratio report went to the client.',
         },
       ]
@@ -8938,7 +8952,7 @@ async function seedDesignClientPortal(
       const messages = [
         {
           projectId,
-          body: 'Transfection ratio report is approved and attached. Clarification results expected 29 Sep.',
+          body: PORTAL_MESSAGE,
         },
       ]
 
@@ -8987,5 +9001,5 @@ async function seedDesignClientPortal(
     update api.client_portal_messages
        set created_at = ${new Date('2026-09-25T09:40:00+01:00')}
      where client_id = ${clientRow.id}
-       and body = ${'Transfection ratio report is approved and attached. Clarification results expected 29 Sep.'}`)
+       and body = ${PORTAL_MESSAGE}`)
 }

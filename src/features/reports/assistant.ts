@@ -14,6 +14,8 @@ export const assistant = defineAssistant<
   },
   cardWords: {
     'report.create': 'features.reports.cards.create',
+    'report.draft': 'features.reports.cards.create',
+    'report.section_compare': 'features.reports.cards.compare',
     'report.update': 'features.reports.cards.edit',
     'report.section_add': 'features.reports.cards.addSection',
     'report.section_update': 'features.reports.cards.edit',

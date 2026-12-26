@@ -19,6 +19,7 @@ import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
   REPORTS_PROPOSE_TOOL_NAMES,
   REPORT_CREATE_TOOL,
+  REPORT_DRAFT_TOOL,
   REPORT_SCHEDULE_ACTIVE_TOOL,
   REPORT_SCHEDULE_DELETE_TOOL,
   REPORT_SCHEDULE_SAVE_TOOL,
@@ -26,17 +27,20 @@ import {
   REPORT_SECTIONS_REORDER_TOOL,
   REPORT_SECTION_ADD_TOOL,
   REPORT_SECTION_BIND_TOOL,
+  REPORT_SECTION_COMPARE_TOOL,
   REPORT_SECTION_REMOVE_TOOL,
   REPORT_SECTION_UPDATE_TOOL,
   REPORT_UPDATE_TOOL,
   WEEKDAYS,
   proposeReportCreateSchema,
+  proposeReportDraftSchema,
   proposeReportScheduleActiveSchema,
   proposeReportScheduleDeleteSchema,
   proposeReportScheduleSaveSchema,
   proposeReportScheduleSendSchema,
   proposeReportSectionAddSchema,
   proposeReportSectionBindSchema,
+  proposeReportSectionCompareSchema,
   proposeReportSectionRemoveSchema,
   proposeReportSectionUpdateSchema,
   proposeReportSectionsReorderSchema,
@@ -58,6 +62,11 @@ export function reportsProposalDefs(): ProviderToolDef[] {
       proposeReportCreateSchema,
     ),
     toolDef(
+      REPORT_DRAFT_TOOL,
+      `Propose starting a report that already holds the submitted tables, charts and conclusions of the experiments named, with a table comparing them when there are several. Prefer this over an empty report when the person says what it is about. ${NOTE}`,
+      proposeReportDraftSchema,
+    ),
+    toolDef(
       REPORT_UPDATE_TOOL,
       `Propose changing a report's title, subtitle or status (draft, in review, archived). Approving or publishing is done by a person in the app, never proposed. ${NOTE}`,
       proposeReportUpdateSchema,
@@ -76,6 +85,11 @@ export function reportsProposalDefs(): ProviderToolDef[] {
       REPORT_SECTION_BIND_TOOL,
       `Propose filling a report section from the submitted version of an experiment or record (a chart, table or text block), so the report always shows that exact data. ${NOTE}`,
       proposeReportSectionBindSchema,
+    ),
+    toolDef(
+      REPORT_SECTION_COMPARE_TOOL,
+      `Propose a table in a report with one row for each experiment: what was measured, the result, the outcome and the conclusion. Also brings an existing comparison up to date. ${NOTE}`,
+      proposeReportSectionCompareSchema,
     ),
     toolDef(
       REPORT_SECTION_REMOVE_TOOL,
@@ -146,6 +160,7 @@ interface SectionRow {
   title: string
   position: number
   section_type: string
+  source_type: string
   description: string | null
 }
 
@@ -157,7 +172,7 @@ const findSection = (
   find<SectionRow>(client, wanted, {
     table: 'report_sections',
     match: ['title'],
-    select: 'id,title,position,section_type,description',
+    select: 'id,title,position,section_type,source_type,description',
     what: 'report section',
     extra: `&report_id=eq.${encodeURIComponent(reportId)}`,
     order: 'position.asc',
@@ -206,6 +221,53 @@ interface RevisionRow {
 const blockWords = (block: { type?: string; payload?: unknown }): string =>
   `${block.type ?? ''} ${JSON.stringify(block.payload ?? '')}`.toLowerCase()
 
+/** The experiments named, once each has a submitted version to show. */
+async function findSubmitted(
+  client: DataClient,
+  wanted: readonly string[],
+): Promise<Lookup<{ id: string; label: string }[]>> {
+  const found = await Promise.all(
+    wanted.map((name) =>
+      findRecordOf(client, name, 'experiment', ['experiment']),
+    ),
+  )
+
+  const missing = found.find((lookup) => !lookup.ok)
+
+  if (missing) return missing
+
+  const records = new Map(
+    found.flatMap((lookup) =>
+      lookup.ok ? [[lookup.value.id, lookup.value] as const] : [],
+    ),
+  )
+
+  const revisions = await client.list<{ record_id: string }>(
+    'revisions',
+    `?record_id=in.(${[...records.keys()].join(',')})&select=record_id`,
+  )
+
+  const submitted = new Set(revisions.map((revision) => revision.record_id))
+
+  const waiting = [...records.values()].filter(
+    (record) => !submitted.has(record.id),
+  )
+
+  if (waiting.length > 0)
+    return {
+      ok: false,
+      message: `A report can only show submitted results, and these have not been submitted: ${waiting.map((record) => record.identifier).join(', ')}.`,
+    }
+
+  return {
+    ok: true,
+    value: [...records.values()].map((record) => ({
+      id: record.id,
+      label: `${record.identifier} ${record.title}`,
+    })),
+  }
+}
+
 export async function buildReportsProposal(
   name: ReportsProposeToolName,
 
@@ -248,6 +310,96 @@ export async function buildReportsProposal(
         subtitle: input.subtitle ?? null,
         projectId: project?.ok ? project.value.id : null,
       })
+    }
+
+    case REPORT_DRAFT_TOOL: {
+      const parsed = proposeReportDraftSchema.safeParse(args)
+
+      if (!parsed.success) return fail(invalid(parsed.error))
+      const input = parsed.data
+
+      const project = input.project
+        ? await findProject(client, input.project)
+        : null
+
+      if (project && !project.ok) return fail(project.message)
+      const experiments = await findSubmitted(client, input.experiments)
+
+      if (!experiments.ok) return fail(experiments.message)
+
+      return card(
+        name,
+        input,
+        'New report',
+        '/reports',
+        [
+          { label: 'Report', before: null, after: input.report.trim() },
+          ...(input.subtitle
+            ? [{ label: 'Subtitle', before: null, after: input.subtitle }]
+            : []),
+          ...(project?.ok
+            ? [{ label: 'Project', before: null, after: project.value.title }]
+            : []),
+          {
+            label: 'Results from',
+            before: null,
+            after: experiments.value.map(({ label }) => label).join(', '),
+          },
+        ],
+        {
+          kind: 'report.draft',
+          workspaceId,
+          title: input.report.trim(),
+          subtitle: input.subtitle ?? null,
+          projectId: project?.ok ? project.value.id : null,
+          recordIds: experiments.value.map(({ id }) => id),
+        },
+      )
+    }
+
+    case REPORT_SECTION_COMPARE_TOOL: {
+      const parsed = proposeReportSectionCompareSchema.safeParse(args)
+
+      if (!parsed.success) return fail(invalid(parsed.error))
+      const input = parsed.data
+      const found = await findReport(client, input.report)
+
+      if (!found.ok) return fail(found.message)
+
+      const section = input.section
+        ? await findSection(client, found.value.id, input.section)
+        : null
+
+      if (section && !section.ok) return fail(section.message)
+
+      if (section?.ok && section.value.source_type !== 'comparison')
+        return fail(
+          `${section.value.title} already shows something else. Leave the section out to add a comparison of its own.`,
+        )
+      const experiments = await findSubmitted(client, input.experiments)
+
+      if (!experiments.ok) return fail(experiments.message)
+
+      return card(
+        name,
+        input,
+        reportLabel(found.value),
+        reportLink(found.value),
+        [
+          {
+            label: section?.ok ? section.value.title : 'Adds a table comparing',
+            before: null,
+            after: experiments.value.map(({ label }) => label).join(', '),
+          },
+        ],
+        {
+          kind: 'report.section_compare',
+          workspaceId,
+          reportId: found.value.id,
+          sectionId: section?.ok ? section.value.id : null,
+          recordIds: experiments.value.map(({ id }) => id),
+        },
+      )
     }
 
     case REPORT_UPDATE_TOOL: {
@@ -553,7 +705,7 @@ export async function buildReportsProposal(
 
       const rows = await client.list<SectionRow>(
         'report_sections',
-        `?report_id=eq.${encodeURIComponent(found.value.id)}&select=id,title,position,section_type,description&order=position.asc`,
+        `?report_id=eq.${encodeURIComponent(found.value.id)}&select=id,title,position,section_type,source_type,description&order=position.asc`,
       )
 
       const ids: string[] = []

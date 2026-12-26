@@ -7,10 +7,12 @@ import { createDataClient } from '#/lib/data-client'
 
 import {
   REPORTS_PROPOSE_TOOL_NAMES,
+  REPORT_DRAFT_TOOL,
   REPORT_SCHEDULE_ACTIVE_TOOL,
   REPORT_SCHEDULE_SAVE_TOOL,
   REPORT_SECTIONS_REORDER_TOOL,
   REPORT_SECTION_BIND_TOOL,
+  REPORT_SECTION_COMPARE_TOOL,
   REPORT_UPDATE_TOOL,
 } from './cards'
 import { runReportsAction } from './cards-run'
@@ -188,6 +190,79 @@ describe('the report cards', () => {
         revisionVersion: 2,
       },
     })
+  })
+
+  const experiment = {
+    id: 'e1',
+    identifier: 'EXP-0012',
+    title: 'Loads',
+    kind: 'experiment',
+    metadata_version: 1,
+  }
+
+  it('drafts a report from the experiments named', async () => {
+    const result = await buildReportsProposal(
+      REPORT_DRAFT_TOOL,
+      { ...base, report: 'Loads compared', experiments: ['EXP-0012'] },
+      context({ records: [experiment], revisions: [{ record_id: 'e1' }] }),
+    )
+
+    if (!result.ok) throw new Error(result.message)
+    expect(result.proposal.action).toEqual({
+      kind: 'report.draft',
+      workspaceId: 'ws',
+      title: 'Loads compared',
+      subtitle: null,
+      projectId: null,
+      recordIds: ['e1'],
+    })
+  })
+
+  it('says which experiments have nothing submitted to show', async () => {
+    const result = await buildReportsProposal(
+      REPORT_DRAFT_TOOL,
+      { ...base, report: 'Loads compared', experiments: ['EXP-0012'] },
+      context({ records: [experiment], revisions: [] }),
+    )
+
+    expect(result).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('EXP-0012'),
+    })
+  })
+
+  it('adds a comparison, and never writes over another kind of section', async () => {
+    const tables = {
+      report_definitions: [report],
+      report_sections: [{ ...sections[0], source_type: 'free_text' }],
+      records: [experiment],
+      revisions: [{ record_id: 'e1' }],
+    }
+
+    const args = { ...base, report: 'RPT-0007', experiments: ['EXP-0012'] }
+
+    const added = await buildReportsProposal(
+      REPORT_SECTION_COMPARE_TOOL,
+      args,
+      context(tables),
+    )
+
+    if (!added.ok) throw new Error(added.message)
+    expect(added.proposal.action).toEqual({
+      kind: 'report.section_compare',
+      workspaceId: 'ws',
+      reportId: 'r1',
+      sectionId: null,
+      recordIds: ['e1'],
+    })
+
+    const refused = await buildReportsProposal(
+      REPORT_SECTION_COMPARE_TOOL,
+      { ...args, section: 'Method' },
+      context(tables),
+    )
+
+    expect(refused.ok).toBe(false)
   })
 
   it('schedules a report for named people in the person’s time zone', async () => {

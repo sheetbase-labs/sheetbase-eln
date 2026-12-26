@@ -16,6 +16,11 @@ export const copy = {
       applying: 'Attaching…',
       applied: 'Evidence attached',
     },
+    compare: {
+      apply: 'Compare them',
+      applying: 'Comparing…',
+      applied: 'Comparison in the report',
+    },
     removeSection: {
       apply: 'Remove section',
       applying: 'Removing…',

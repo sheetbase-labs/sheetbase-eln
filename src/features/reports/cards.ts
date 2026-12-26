@@ -1,10 +1,12 @@
 import { z } from 'zod'
 
 export const REPORT_CREATE_TOOL = 'sheetbase.report.create'
+export const REPORT_DRAFT_TOOL = 'sheetbase.report.draft'
 export const REPORT_UPDATE_TOOL = 'sheetbase.report.update'
 export const REPORT_SECTION_ADD_TOOL = 'sheetbase.report.section_add'
 export const REPORT_SECTION_UPDATE_TOOL = 'sheetbase.report.section_update'
 export const REPORT_SECTION_BIND_TOOL = 'sheetbase.report.section_bind'
+export const REPORT_SECTION_COMPARE_TOOL = 'sheetbase.report.section_compare'
 export const REPORT_SECTION_REMOVE_TOOL = 'sheetbase.report.section_remove'
 export const REPORT_SECTIONS_REORDER_TOOL = 'sheetbase.report.sections_reorder'
 export const REPORT_SCHEDULE_SAVE_TOOL = 'sheetbase.report.schedule_save'
@@ -14,10 +16,12 @@ export const REPORT_SCHEDULE_DELETE_TOOL = 'sheetbase.report.schedule_delete'
 
 export const REPORTS_PROPOSE_TOOL_NAMES: readonly string[] = [
   REPORT_CREATE_TOOL,
+  REPORT_DRAFT_TOOL,
   REPORT_UPDATE_TOOL,
   REPORT_SECTION_ADD_TOOL,
   REPORT_SECTION_UPDATE_TOOL,
   REPORT_SECTION_BIND_TOOL,
+  REPORT_SECTION_COMPARE_TOOL,
   REPORT_SECTION_REMOVE_TOOL,
   REPORT_SECTIONS_REORDER_TOOL,
   REPORT_SCHEDULE_SAVE_TOOL,
@@ -28,10 +32,12 @@ export const REPORTS_PROPOSE_TOOL_NAMES: readonly string[] = [
 
 export type ReportsProposeToolName =
   | typeof REPORT_CREATE_TOOL
+  | typeof REPORT_DRAFT_TOOL
   | typeof REPORT_UPDATE_TOOL
   | typeof REPORT_SECTION_ADD_TOOL
   | typeof REPORT_SECTION_UPDATE_TOOL
   | typeof REPORT_SECTION_BIND_TOOL
+  | typeof REPORT_SECTION_COMPARE_TOOL
   | typeof REPORT_SECTION_REMOVE_TOOL
   | typeof REPORT_SECTIONS_REORDER_TOOL
   | typeof REPORT_SCHEDULE_SAVE_TOOL
@@ -93,6 +99,32 @@ export const proposeReportCreateSchema = z.strictObject({
     .max(200)
     .optional()
     .describe('The project it is in, by name, key or ID, if they said.'),
+})
+
+const experimentRefs = z
+  .array(z.string().min(1).max(200))
+  .min(1)
+  .max(50)
+  .describe('The experiments, by ID or title. Each must have been submitted.')
+
+export const proposeReportDraftSchema = z.strictObject({
+  ...proposeReportCreateSchema.shape,
+  experiments: experimentRefs,
+})
+
+export const proposeReportSectionCompareSchema = z.strictObject({
+  title,
+  summary,
+  report: reportRef,
+  section: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      'An existing comparison section to change, by words from its title. Leave it out to add a new one.',
+    ),
+  experiments: experimentRefs,
 })
 
 export const proposeReportUpdateSchema = z.strictObject({
@@ -277,6 +309,22 @@ export type ReportsAction =
       projectId: string | null
     }
   | {
+      kind: 'report.draft'
+      workspaceId: string
+      title: string
+      subtitle: string | null
+      projectId: string | null
+      recordIds: string[]
+    }
+  | {
+      kind: 'report.section_compare'
+      workspaceId: string
+      reportId: string
+      /** Null adds a section for the comparison. */
+      sectionId: string | null
+      recordIds: string[]
+    }
+  | {
       kind: 'report.update'
       workspaceId: string
       id: string
@@ -349,6 +397,8 @@ export type ReportsAction =
 
 const REPORTS_ACTIONS = new Set([
   'report.create',
+  'report.draft',
+  'report.section_compare',
   'report.update',
   'report.section_add',
   'report.section_update',

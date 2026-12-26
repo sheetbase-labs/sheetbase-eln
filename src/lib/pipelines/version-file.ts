@@ -74,6 +74,9 @@ export interface VersionFileMeta {
   versionNote?: string
 
   startRules?: StartRules
+
+  /** Datasets the file may name, such as DS-0298, to their ids. */
+  datasets?: Names
 }
 
 export interface VersionFileTarget {
@@ -82,6 +85,9 @@ export interface VersionFileTarget {
   pythonRuntime?: string
 
   sets?: Record<string, PipelineParameter[]>
+
+  /** Datasets the file may name, such as DS-0298, to their ids. */
+  datasets?: Names
 }
 
 export const TOP_KEYS = [
@@ -128,6 +134,7 @@ const INPUT_KEYS = {
   required: 'required',
   description: 'description',
   schema: 'schemaId',
+  dataset: 'datasetId',
 }
 
 export const OUTPUT_KEYS = {
@@ -141,6 +148,7 @@ export const OUTPUT_KEYS = {
 }
 
 const ASK_KEYS = {
+  question: 'question',
   fields: 'fields',
   asked_user_ids: 'askedUserIds',
   skip_steps: 'skipSteps',
@@ -638,6 +646,8 @@ function readStep(
     } else if (read) {
       step[kind] = read
 
+      if (kind === 'ask') read.fields ??= []
+
       if (kind === 'ask' && Array.isArray(read.skipSteps)) {
         const idSet = new Set(ids)
 
@@ -718,6 +728,52 @@ function readStarts(
     )
 
   return undefined
+}
+
+const datasetPlaces = (config: Record<string, YamlValue>) =>
+  [config.inputs, [config.output], config.moreOutputs]
+    .flatMap((list) => (Array.isArray(list) ? list : []))
+    .filter(isObject)
+
+const datasetNumber = z.string()
+
+/** Puts the ids of datasets the file calls by their number in their place. */
+function nameDatasets(config: Record<string, YamlValue>, datasets: Names) {
+  for (const place of datasetPlaces(config)) {
+    const named = datasetNumber.safeParse(place.datasetId)
+    const id = named.success ? datasets[named.data] : undefined
+
+    if (id) place.datasetId = id
+  }
+}
+
+/** The datasets a file calls by number or name, to look up before reading it. */
+export function datasetsNamedIn(text: string): string[] {
+  const value: YamlValue = parseDocument(text).toJS() ?? null
+
+  if (!isObject(value)) return []
+
+  const named = [
+    ...(isObject(value.inputs)
+      ? Object.values(value.inputs).map((i) => isObject(i) && i.dataset)
+      : []),
+    ...[
+      value.output,
+      ...(Array.isArray(value.outputs) ? value.outputs : []),
+    ].map((o) => isObject(o) && o.dataset_id),
+  ]
+
+  return [
+    ...new Set(
+      named.flatMap((entry) => {
+        const name = z.string().min(1).safeParse(entry)
+
+        return name.success && !z.guid().safeParse(entry).success
+          ? [name.data]
+          : []
+      }),
+    ),
+  ]
 }
 
 function readNamed(
@@ -1047,6 +1103,7 @@ export function checkVersionFile(
   const startRules = readStarts(value, report)
 
   readOutputs(value, config, report)
+  nameDatasets(config, target.datasets ?? {})
   readIncludes(value, config, report, target.sets ?? {})
 
   if (!Array.isArray(value.steps)) {
@@ -1320,7 +1377,17 @@ export function versionFileText(
 
   if (own.length) body.parameters = writeNamed(own, PARAMETER_KEYS)
 
-  if (config.inputs.length) body.inputs = writeNamed(config.inputs, INPUT_KEYS)
+  // A dataset is written by its number where that is known.
+  const numbers = invert(meta.datasets ?? {})
+
+  const numbered = <T extends { datasetId?: string }>(place: T): T => {
+    const number = place.datasetId ? numbers[place.datasetId] : undefined
+
+    return number ? { ...place, datasetId: number } : place
+  }
+
+  if (config.inputs.length)
+    body.inputs = writeNamed(config.inputs.map(numbered), INPUT_KEYS)
 
   const starts = meta.startRules ? writeStarts(meta.startRules) : null
 
@@ -1330,9 +1397,9 @@ export function versionFileText(
 
   if (config.moreOutputs?.length)
     body.outputs = [config.output, ...config.moreOutputs].map((output) =>
-      writeKeys(output, OUTPUT_KEYS),
+      writeKeys(numbered(output), OUTPUT_KEYS),
     )
-  else body.output = writeKeys(config.output, OUTPUT_KEYS)
+  else body.output = writeKeys(numbered(config.output), OUTPUT_KEYS)
 
   const doc = new Document(body)
 

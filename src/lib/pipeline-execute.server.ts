@@ -4,9 +4,12 @@ import { parseWellPosition } from '#/lib/well-person'
 import { z } from 'zod'
 import { proposedColumns } from '#/lib/pipelines/proposal-columns'
 import {
+  PREVIEW_MAX_COLUMNS,
+  PREVIEW_MAX_ROWS,
   buildResultPreview,
   readResultPreview,
 } from '#/lib/pipelines/result-preview'
+import type { ResultPreview } from '#/lib/pipelines/result-preview'
 import { describeGateBlock } from '#/lib/data-contracts/gate'
 import type { ContractGateReport } from '#/lib/data-contracts/types'
 import {
@@ -564,7 +567,14 @@ export async function tryPipelineDraft(
   const fail = (
     errorCode: PipelineErrorCode,
     errorMessage: string,
-  ): PipelineTrialReport => ({ ok: false, errorCode, errorMessage, logs })
+    step?: string,
+  ): PipelineTrialReport => ({
+    ok: false,
+    errorCode,
+    errorMessage,
+    logs,
+    step,
+  })
 
   try {
     await conn.begin()
@@ -607,6 +617,7 @@ export async function tryPipelineDraft(
     await log(conn, run, 'info', 'inputs', 'Inputs read.', {
       inputs: materialized.map((m) => ({ name: m.name, rows: m.rowCount })),
     })
+    logs.push(...(await sampleInputs(conn, materialized)))
 
     const web = newWebCallSession('trial', [], {
       deps: deps.webCalls,
@@ -626,7 +637,13 @@ export async function tryPipelineDraft(
       ),
     )
 
-    if (outcome.kind === 'error') return fail(outcome.code, outcome.message)
+    if (outcome.kind === 'error')
+      return fail(
+        outcome.code,
+        outcome.message,
+        // The steps before it have logged their rows; this is the next one.
+        nextDataStep(config, logs),
+      )
 
     if (outcome.kind === 'cancelled')
       return fail('run_cancelled', 'The trial was cancelled.')
@@ -653,6 +670,75 @@ export async function tryPipelineDraft(
     await conn.rollback().catch(() => {})
     await conn.end().catch(() => {})
   }
+}
+
+/** The first rows of each input, logged like a step's so an editor can show them. */
+async function sampleInputs(
+  conn: ExecConnection,
+  inputs: MaterializedInput[],
+): Promise<TrialLogEntry[]> {
+  const entries: TrialLogEntry[] = []
+
+  for (const input of inputs) {
+    const { rows } = await conn.query<{ row: SqlResultRow }>(
+      `SELECT to_jsonb(t) - '_sb_row_id' - '_sb_row_revision' AS row FROM pg_temp.${quoteIdentifier(input.name)} t ORDER BY "_sb_row_id" LIMIT ${PREVIEW_MAX_ROWS}`,
+    )
+
+    const { rows: columns } = await conn.query<{ name: string }>(
+      `SELECT attname AS name FROM pg_attribute
+        WHERE attrelid = to_regclass($1) AND attnum > 0 AND NOT attisdropped
+          AND attname NOT IN ('_sb_row_id', '_sb_row_revision')
+        ORDER BY attnum`,
+      [`pg_temp.${quoteIdentifier(input.name)}`],
+    )
+
+    // jsonb sorts its keys, so the table's own column order is put back.
+    const names = columns.map((column) => column.name)
+
+    const sample = buildResultPreview(
+      rows.map(({ row }) =>
+        Object.fromEntries(names.map((name) => [name, row[name]])),
+      ),
+    )
+
+    entries.push({
+      level: 'info',
+      stage: 'input',
+      message: `Input ${input.name} read.`,
+      detail: {
+        name: input.name,
+        rowCount: input.rowCount,
+        columns: names,
+        sample: {
+          ...sample,
+          columns: names.slice(0, PREVIEW_MAX_COLUMNS),
+          rowCount: input.rowCount,
+          truncated:
+            input.rowCount > rows.length || names.length > PREVIEW_MAX_COLUMNS,
+        },
+      },
+    })
+  }
+
+  return entries
+}
+
+function nextDataStep(
+  config: PipelineConfig,
+  logs: TrialLogEntry[],
+): string | undefined {
+  const done = new Set(
+    logs.flatMap((e) => (e.stage === 'step' ? [e.detail?.name] : [])),
+  )
+
+  const lastDone = config.steps.reduce(
+    (last, step, index) => (done.has(step.name) ? index : last),
+    -1,
+  )
+
+  return pipelineDataSteps(config).find(
+    (step) => config.steps.indexOf(step) > lastDone && !done.has(step.name),
+  )?.name
 }
 
 export interface PipelineReproduceInput {
@@ -1249,6 +1335,7 @@ async function finishExecution(
 
       if (!written.ok) {
         await conn.query('ROLLBACK TO SAVEPOINT sb_pipeline_work')
+        await reopenWaitingRun(conn, run.id)
         await failRun(conn, run, written.code, written.message)
 
         return { ok: false, code: written.code, message: written.message }
@@ -1273,6 +1360,7 @@ async function finishExecution(
 
   if (!output.ok) {
     await conn.query('ROLLBACK TO SAVEPOINT sb_pipeline_work')
+    await reopenWaitingRun(conn, run.id)
     await failRun(conn, run, output.code, output.message)
 
     return { ok: false, code: output.code, message: output.message }
@@ -1512,7 +1600,7 @@ async function pauseRun(
       run.id,
       outcome.step.name,
       JSON.stringify({
-        title: `Confirm ${outcome.step.name}`,
+        title: confirm.question?.trim() || `Check step ${outcome.step.name}`,
         fields: confirm.fields,
         proposal: {
           step: outcome.step.name,
@@ -3360,6 +3448,7 @@ async function executeSteps(
         kind: step.kind,
         rowCount: previous.length,
         columns: Object.keys(previous.at(0) ?? {}).slice(0, 100),
+        sample: run.trial ? buildResultPreview(previous) : undefined,
       },
     )
   }
@@ -4312,6 +4401,7 @@ const trialStepDetailSchema = z.object({
   name: z.string().optional(),
   rowCount: z.number().optional(),
   columns: z.array(z.string()).optional(),
+  sample: z.custom<ResultPreview>().optional(),
 })
 
 async function log(

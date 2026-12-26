@@ -220,7 +220,14 @@ export interface PipelineTrialLogEntry {
   stage: string
   message: string
 
-  detail?: { name?: string; rowCount?: number; columns?: string[] }
+  detail?: {
+    name?: string
+    rowCount?: number
+    columns?: string[]
+
+    /** The first rows after this step, so an editor can show them. */
+    sample?: ResultPreview
+  }
 }
 
 export type PipelineTrialWire =
@@ -238,6 +245,9 @@ export type PipelineTrialWire =
       ok: false
       errorCode: string
       errorMessage: string
+
+      /** The step that failed, when one did. */
+      step?: string
       logs: PipelineTrialLogEntry[]
     }
 
@@ -310,6 +320,7 @@ const trialLogSchema = z.object({
       name: z.string().optional(),
       rowCount: z.number().optional(),
       columns: z.array(z.string()).optional(),
+      sample: previewSchema.optional(),
     })
     .optional(),
 }) satisfies z.ZodType<PipelineTrialLogEntry>
@@ -329,6 +340,7 @@ export const pipelineTrialSchema = z.discriminatedUnion('ok', [
     ok: z.literal(false),
     errorCode: z.string(),
     errorMessage: z.string(),
+    step: z.string().optional(),
     logs: z.array(trialLogSchema),
   }),
 ]) satisfies z.ZodType<PipelineTrialWire>

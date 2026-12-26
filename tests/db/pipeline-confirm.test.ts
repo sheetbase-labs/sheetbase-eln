@@ -663,6 +663,63 @@ describe('PIPE-02.2 confirm steps', () => {
     expect(outputs.rows).toHaveLength(0)
   })
 
+  it('reads the newest version of the dataset an input names when a run gives none', async () => {
+    const owner = await ownerActor()
+    const versionId = await publishVersion(owner, 'usual_dataset', {
+      ...confirmConfig('reask'),
+      inputs: [
+        { name: 'measurements', required: true, datasetId: inputDatasetId },
+      ],
+    })
+    const newest = await migrator.query<{ id: string }>(
+      `select id from api.dataset_versions where dataset_id = $1
+        order by created_at desc, id desc limit 1`,
+      [inputDatasetId],
+    )
+
+    const { rows } = await owner.query<{
+      input_versions: Record<string, string>
+    }>(`select * from api.run_pipeline_version($1::uuid, $2::jsonb)`, [
+      versionId,
+      JSON.stringify({ factor: 3 }),
+    ])
+
+    expect(rows[0]!.input_versions).toEqual({
+      measurements: newest.rows[0]!.id,
+    })
+  })
+
+  it('says what went wrong when the rows cannot be saved after an answer', async () => {
+    const config = confirmConfig('reask')
+    const steps = config.steps as Array<Record<string, unknown>>
+    const versionId = await publishVersion(await ownerActor(), 'misfit', {
+      ...config,
+      steps: [
+        steps[0],
+        steps[1],
+        {
+          ...steps[2],
+          statement: 'SELECT batch, value, 1 AS extra FROM measurements',
+        },
+      ],
+    })
+    const runId = await runToWaiting(versionId, 15)
+    const report = await answer(runId, {
+      decision: 'confirm',
+      values: { unit: 'g/L' },
+    })
+
+    expect(report.errorCode).toBe('output_column_mapping')
+    const run = await migrator.query<{ status: string; error_message: string }>(
+      `select status, error_message from api.pipeline_runs where id = $1`,
+      [runId],
+    )
+    expect(run.rows[0]).toMatchObject({
+      status: 'failed',
+      error_message: expect.stringContaining('"extra"'),
+    })
+  })
+
   it('refuses an answer from someone who was not asked', async () => {
     const runId = await runToWaiting(reaskVersionId, 14)
     const { deps, close } = await makeExecDeps(MEMBER)

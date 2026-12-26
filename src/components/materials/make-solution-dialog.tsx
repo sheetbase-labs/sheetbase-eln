@@ -1,5 +1,5 @@
 import { SearchableSelect } from '#/components/record-picker/searchable-select'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button } from '#/components/ui/button'
@@ -33,17 +33,7 @@ import type {
 } from '#/lib/solution-prep'
 import { t } from '#/copy'
 import { SectionHeading } from '#/components/ui/section-heading'
-
-function useDebounced<T>(value: T, delay: number): T {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay)
-
-    return () => clearTimeout(timer)
-  }, [value, delay])
-
-  return settled
-}
+import { useDebouncedValue } from '#/lib/use-debounced-value'
 
 interface Ingredient {
   lot: Reagent
@@ -452,7 +442,7 @@ function IngredientSearch({
 }) {
   const [text, setText] = useState('')
   const [focused, setFocused] = useState(false)
-  const query = useDebounced(text.trim(), 200)
+  const query = useDebouncedValue(text.trim(), 200)
 
   const results = useQuery({
     queryKey: solutionQueryKeys.candidates(query),

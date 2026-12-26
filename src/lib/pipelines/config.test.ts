@@ -459,7 +459,7 @@ describe('Plugin steps in the chain', () => {
       ask: { fields: [], askedUserIds: [] },
     }
     expect(validatePipelineConfig(config).map((e) => e.field)).toContain(
-      'steps[1].ask.fields',
+      'steps[1].ask.askedUserIds',
     )
   })
   it('refuses a reference it cannot read and a contract', () => {
@@ -554,15 +554,27 @@ describe('Ask steps', () => {
     expect(validatePipelineConfig(askConfig())).toEqual([])
   })
 
-  it('rejects an ask step without a form or asked people', () => {
+  it('needs people to ask, and a question no longer than a sentence or two', () => {
     const errors = validatePipelineConfig(
-      askConfig({ fields: [], askedUserIds: [] }),
-    )
+      askConfig({
+        fields: [],
+        askedUserIds: [],
+        question: 'a'.repeat(301),
+      }),
+    ).map((e) => e.field)
 
-    expect(errors.some((e) => e.field === 'steps[1].ask.fields')).toBe(true)
-    expect(errors.some((e) => e.field === 'steps[1].ask.askedUserIds')).toBe(
-      true,
-    )
+    expect(errors).toEqual([
+      'steps[1].ask.question',
+      'steps[1].ask.askedUserIds',
+    ])
+  })
+
+  it('accepts a plain question with nothing to fill in', () => {
+    expect(
+      validatePipelineConfig(
+        askConfig({ ...ask, fields: [], question: 'Is this right?' }),
+      ),
+    ).toEqual([])
   })
 
   it('rejects an unknown no-answer outcome and an out-of-range expiry', () => {
@@ -663,6 +675,38 @@ describe('Action steps', () => {
     const fields = validatePipelineConfig(config).map((e) => e.field)
     expect(fields).toContain('steps[2].action')
     expect(fields).toContain('steps')
+  })
+
+  it('refuses an action or notification that reads a step by name', () => {
+    const effects = (path: string) =>
+      validatePipelineConfig({
+        ...validConfig(),
+        steps: [
+          sqlStep('analysis', SQL),
+          {
+            name: 'plan',
+            kind: 'action',
+            action: {
+              operation: 'create_study_task',
+              arguments: { p_title: { $ref: path }, p_task_type: 'task' },
+            },
+          },
+          {
+            name: 'tell',
+            kind: 'notify',
+            notify: {
+              subscriptionId: '11111111-1111-4111-8111-111111111111',
+              payload: { rows: { $ref: path } },
+            },
+          },
+        ],
+      }).filter((error) => error.message.includes('steps.'))
+
+    expect(effects('steps.analysis').map((error) => error.field)).toEqual([
+      'steps[1].action',
+      'steps[2].notify.payload',
+    ])
+    expect(effects('previous')).toEqual([])
   })
 })
 

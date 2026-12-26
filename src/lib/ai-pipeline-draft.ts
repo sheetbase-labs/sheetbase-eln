@@ -79,6 +79,7 @@ const answerSchema = z.object({
       z.object({
         name: z.string(),
         schema: z.string().nullish(),
+        dataset: z.string().nullish(),
         description: z.string().nullish(),
       }),
     )
@@ -152,7 +153,7 @@ export function pipelineDraftInstruction(
     'Dataset schemas you may read from or write to (key | name | columns):',
     ...context.schemas.slice(0, MAX_SCHEMAS).map(describeSchema),
     context.schemas.length === 0 ? '(none yet)' : '',
-    'Existing datasets an output could add to (key | name | schema key):',
+    'Existing datasets an input could read or an output could add to (key | name | schema key):',
     ...context.datasets.slice(0, MAX_DATASETS).map((dataset, index) => {
       const schemaIndex = context.schemas.findIndex(
         (s) => s.versionId === dataset.schemaVersionId,
@@ -165,7 +166,7 @@ export function pipelineDraftInstruction(
     context.datasets.length === 0 ? '(none yet)' : '',
     ...describeCurrent(current),
     '',
-    'Reply with JSON only: {"summary":"<one sentence>","inputs":[{"name":"<lower_snake_case>","schema":"<schema key or empty>","description":"<short>"}],"parameters":[{"name":"<lower_snake_case>","type":"text|integer|decimal|boolean|date|timestamp","default":<value or omit>,"description":"<short>"}],"steps":[{"name":"<lower_snake_case>","sql":"<one SELECT statement>"}],"output":{"mode":"none|create|append","schema":"<schema key, for create>","dataset":"<dataset key, for append>","datasetName":"<name, for create>","label":"<version label>"}}.',
+    'Reply with JSON only: {"summary":"<one sentence>","inputs":[{"name":"<lower_snake_case>","schema":"<schema key or empty>","dataset":"<dataset key when the description names one>","description":"<short>"}],"parameters":[{"name":"<lower_snake_case>","type":"text|integer|decimal|boolean|date|timestamp","default":<value or omit>,"description":"<short>"}],"steps":[{"name":"<lower_snake_case>","sql":"<one SELECT statement>"}],"output":{"mode":"none|create|append","schema":"<schema key, for create>","dataset":"<dataset key, for append>","datasetName":"<name, for create>","label":"<version label>"}}.',
     'Rules: SQL only, PostgreSQL, one SELECT per step, no semicolons. The first step reads inputs by their name (select ... from <input name>); every later step reads the one before it as previous. Refer to a parameter as {{name}} (double curly braces). Only use column names listed for a schema and give each input the schema whose columns it needs. Use mode "none" unless the description says to keep or add the result somewhere. When you cannot match a name to the lists above, leave it out instead of guessing.',
   ]
     .filter((line, index, all) => line !== '' || all[index - 1] !== '')
@@ -243,6 +244,8 @@ export function parsePipelineDraftAnswer(
     context.datasets.slice(0, MAX_DATASETS).map((d, i) => [datasetKey(i), d]),
   )
 
+  const schemaByVersion = new Map(context.schemas.map((s) => [s.versionId, s]))
+
   const takenNames = new Set<string>()
   const inputs: PipelineInput[] = []
 
@@ -255,13 +258,22 @@ export function parsePipelineDraftAnswer(
     }
 
     takenNames.add(name)
-    const schema = raw.schema ? schemaByKey.get(raw.schema) : undefined
+    const dataset = raw.dataset ? datasetByKey.get(raw.dataset) : undefined
+
+    const schema = dataset
+      ? schemaByVersion.get(dataset.schemaVersionId)
+      : raw.schema
+        ? schemaByKey.get(raw.schema)
+        : undefined
+
     const input: PipelineInput = { name, required: true }
     const description = cleanText(raw.description, 300)
 
     if (description) input.description = description
 
     if (schema) input.schemaId = schema.definitionId
+
+    if (dataset) input.datasetId = dataset.id
     inputs.push(input)
   }
 

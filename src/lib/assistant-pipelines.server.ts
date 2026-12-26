@@ -35,6 +35,7 @@ import type {
   PipelinesAction,
   PipelinesProposeToolName,
 } from './assistant-pipelines'
+import { datasetLabel, findDataset } from './assistant-datasets.server'
 import { invalid, likeValue, toolDef } from './assistant-lab-tools.server'
 import type { LabToolContext } from './assistant-lab-tools.server'
 import { pick } from './assistant-upkeep.server'
@@ -63,7 +64,7 @@ export function pipelinesProposalDefs(): ProviderToolDef[] {
   return [
     toolDef(
       PIPELINE_RUN_TOOL,
-      `Propose running a pipeline on its newest published version, with the dataset each input reads (its newest version) and any settings they gave. List the pipelines area first for the name. ${NOTE}`,
+      `Propose running a pipeline on its newest published version, with the dataset each input reads (its newest version; an input that has a usual dataset can be left out) and any settings they gave. List the pipelines area first for the name. ${NOTE}`,
       proposePipelineRunSchema,
     ),
     toolDef(
@@ -108,7 +109,7 @@ export function pipelinesProposalDefs(): ProviderToolDef[] {
     ),
     toolDef(
       PIPELINE_SCHEDULE_ADD_TOOL,
-      `Propose making a pipeline run by itself: every so many minutes, daily at a time, on a cron, or whenever an event happens. Give exactly one of everyMinutes, dailyAt, cron and onEvent. ${NOTE}`,
+      `Propose making a pipeline run by itself: every so many minutes, daily at a time, on a cron, or whenever an event happens. Give exactly one of everyMinutes, dailyAt, cron and onEvent, and with onEvent the dataset it should watch if they named one. ${NOTE}`,
       proposePipelineScheduleAddSchema,
     ),
     toolDef(
@@ -148,7 +149,7 @@ interface VersionRow {
   version: number
   lifecycle: string
   configuration: {
-    inputs?: { name: string; required?: boolean }[]
+    inputs?: { name: string; required?: boolean; datasetId?: string }[]
   } | null
 }
 
@@ -373,7 +374,7 @@ export async function buildPipelinesProposal(
         )
 
       const missing = declared.filter(
-        (d) => d.required !== false && !(d.name in given),
+        (d) => d.required !== false && !d.datasetId && !(d.name in given),
       )
 
       if (missing.length > 0)
@@ -387,22 +388,7 @@ export async function buildPipelinesProposal(
       ]
 
       for (const [inputName, datasetName] of Object.entries(given)) {
-        const like = likeValue(datasetName)
-
-        const datasets = await context.client.list<{
-          id: string
-          name: string
-        }>('datasets', `?name=ilike.${like}&select=id,name&limit=6`)
-
-        const lower = datasetName.trim().toLowerCase()
-
-        const dataset = pick(
-          datasets,
-          datasetName,
-          'dataset',
-          (row) => row.name,
-          (row) => row.name.toLowerCase() === lower,
-        )
+        const dataset = await findDataset(context, datasetName)
 
         if (!dataset.ok) return fail(dataset.message)
 
@@ -808,6 +794,22 @@ export async function buildPipelinesProposal(
         spec = { eventType }
       }
 
+      const changes: ProposalChange[] = []
+
+      if (input.dataset !== undefined) {
+        if (scheduleKind !== 'event')
+          return fail('A dataset only goes with onEvent.')
+        const dataset = await findDataset(context, input.dataset)
+
+        if (!dataset.ok) return fail(dataset.message)
+        spec = { ...spec, datasetId: dataset.value.id }
+        changes.push({
+          label: 'Only for',
+          before: null,
+          after: datasetLabel(dataset.value),
+        })
+      }
+
       const problem = validateScheduleSpec(scheduleKind, spec)
 
       if (problem) return fail(problem.message)
@@ -820,13 +822,14 @@ export async function buildPipelinesProposal(
         name,
         input,
         `${pipeline.name} · Triggers`,
-        `${pipelineLink(pipeline.id)}/triggers`,
+        `${pipelineLink(pipeline.id)}/starts`,
         [
           {
             label: 'Runs',
             before: null,
             after: describeSchedule({ kind: scheduleKind, spec }),
           },
+          ...changes,
         ],
         {
           kind: 'pipeline.schedule_add',
@@ -862,7 +865,7 @@ export async function buildPipelinesProposal(
 
       if (!schedule.ok) return fail(schedule.message)
       const target = `${pipeline.name} · Triggers`
-      const link = `${pipelineLink(pipeline.id)}/triggers`
+      const link = `${pipelineLink(pipeline.id)}/starts`
 
       if (!switching)
         return card(

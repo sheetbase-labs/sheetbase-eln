@@ -137,16 +137,47 @@ const pipelineSteps = z
     'Further steps after the first, SQL or plugin. Each reads the step before as `previous`.',
   )
 
+const pipelineDataset = z.string().min(1).max(200)
+
+const pipelineFile = z
+  .string()
+  .min(1)
+  .max(100_000)
+  .describe(
+    [
+      'Instead of statement, steps, inputs and parameters: the whole pipeline as YAML, for steps SQL cannot do (asking a person, acting in the ELN, notifying, no-code steps) or a result that is kept. Mistakes come back with their line.',
+      'Example:',
+      'inputs:',
+      '  readings: { dataset: DS-0298 }',
+      'steps:',
+      '  - id: low',
+      '    filter: { match: all, conditions: [{ column: viability, op: lt, value: "90" }] }',
+      '  - id: check',
+      '    ask: { question: "Follow these up?", asked_user_ids: [<user id>] }',
+      '  - id: plan',
+      '    action: { operation: create_study_task, for_each: { $ref: previous }, arguments: { p_title: { $ref: row.vessel }, p_task_type: task } }',
+      '  - id: tell',
+      '    notify: { subscription_id: <channel id> }',
+      'output: { mode: none }',
+      'Other steps: join, calculate, check_ranges, flag, sql, python, plugin, lakehouse, remote_job, web_call. Output mode is none, append (dataset_id) or create (dataset_name, schema_version_id).',
+    ].join('\n'),
+  )
+
 const pipelineInputs = z
   .array(
     z.strictObject({
       name: pipelineName.describe('The table name the SQL uses.'),
       description: z.string().max(400).optional(),
       required: z.boolean().optional(),
+      dataset: pipelineDataset
+        .optional()
+        .describe(
+          'The dataset it reads, by name or number (DS-0298). A run then reads its newest version without being asked.',
+        ),
     }),
   )
   .max(MAX_INPUTS)
-  .describe('Dataset versions the pipeline reads, by the table name SQL uses.')
+  .describe('What the pipeline reads, by the table name SQL uses.')
 
 const pipelineParameters = z
   .array(
@@ -161,19 +192,27 @@ const pipelineParameters = z
   .max(MAX_PARAMETERS)
   .describe('Values chosen when the pipeline is run.')
 
-export const proposePipelineDraftSchema = z.strictObject({
-  ...shared,
-  key: z
-    .string()
-    .regex(/^[a-z][a-z0-9_]{0,59}$/)
-    .describe('Short id: lowercase letters, digits, underscores.'),
-  name: z.string().min(1).max(200).describe('The name people see.'),
-  description: z.string().max(2000).optional(),
-  inputs: pipelineInputs.optional(),
-  parameters: pipelineParameters.optional(),
-  statement: pipelineStatement,
-  steps: pipelineSteps.optional(),
-})
+export const proposePipelineDraftSchema = z
+  .strictObject({
+    ...shared,
+    key: z
+      .string()
+      .regex(/^[a-z][a-z0-9_]{0,59}$/)
+      .describe('Short id: lowercase letters, digits, underscores.'),
+    name: z.string().min(1).max(200).describe('The name people see.'),
+    description: z.string().max(2000).optional(),
+    inputs: pipelineInputs.optional(),
+    parameters: pipelineParameters.optional(),
+    statement: pipelineStatement.optional(),
+    steps: pipelineSteps.optional(),
+    file: pipelineFile.optional(),
+  })
+  .refine(
+    (value) => value.statement !== undefined || value.file !== undefined,
+    {
+      message: 'Give a statement or a file.',
+    },
+  )
 
 export const proposePipelineStepsSchema = z
   .strictObject({
@@ -189,13 +228,15 @@ export const proposePipelineStepsSchema = z
       ),
     inputs: pipelineInputs.optional(),
     parameters: pipelineParameters.optional(),
+    file: pipelineFile.optional(),
   })
   .refine(
     (value) =>
       value.statement !== undefined ||
       value.steps !== undefined ||
       value.inputs !== undefined ||
-      value.parameters !== undefined,
+      value.parameters !== undefined ||
+      value.file !== undefined,
     { message: 'Give something to change.' },
   )
 
@@ -223,12 +264,12 @@ export const PROPOSAL_TOOLS = {
   'sheetbase.pipeline_definition.draft': {
     schema: proposePipelineDraftSchema,
     description:
-      'Propose a new pipeline with a first draft: its name, inputs, parameters and SQL steps. Never published; a person reviews and publishes it. The person sees a card with Apply and Dismiss; nothing changes until they apply.',
+      'Propose a new pipeline with a first draft: its name, the datasets it reads, its settings and its steps of any kind. Never published; a person reviews and publishes it. The person sees a card with Apply and Dismiss; nothing changes until they apply.',
   },
   'sheetbase.pipeline_definition.update_draft': {
     schema: proposePipelineStepsSchema,
     description:
-      'Propose changes to the steps, inputs or parameters of an existing pipeline’s draft. Read the current pipeline first (canonical read of pipeline_definitions and pipeline_definition_versions). Never published. The person sees a card with Apply and Dismiss; nothing changes until they apply.',
+      'Propose changes to the steps, inputs, parameters or output of an existing pipeline’s draft. Read the current pipeline first (canonical read of pipeline_definitions and pipeline_definition_versions). Never published. The person sees a card with Apply and Dismiss; nothing changes until they apply.',
   },
 } as const
 

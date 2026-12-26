@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 import { toJsonObject } from '#/lib/json'
 import { PAYLOAD_SCHEMA_VERSION, validateBlock } from './blocks'
 import { plainTextToRichText } from './blocks/plain-text'
@@ -10,6 +11,7 @@ import { toBlock } from './notebook-data'
 import type { BlockWire } from './notebook-data'
 import { sheetInstanceFromWire } from './sheet-instance-data'
 import { sheetInstanceStateSchema } from './sheet-instance'
+import { findDataset } from './assistant-datasets.server'
 import { PROPOSAL_TOOLS, isProposalTool } from './assistant-proposals'
 import type {
   AssistantProposal,
@@ -29,12 +31,22 @@ import type {
   PipelineInput,
   PipelineParameter,
 } from './pipelines/config'
-import { configFromView, configView } from './pipelines/config-view'
+import {
+  configFromView,
+  configView,
+  viewSupported,
+} from './pipelines/config-view'
 import type {
   PipelineConfigView as PipelineConfig,
   PipelineViewStep as PipelineStep,
 } from './pipelines/config-view'
+import { readStoredConfig } from './pipelines/step-list'
 import { pipelineJsonValueSchema } from './pipelines/types'
+import {
+  checkVersionFile,
+  datasetsNamedIn,
+  versionFileText,
+} from './pipelines/version-file'
 
 export type ProposalOutcome =
   { ok: true; proposal: AssistantProposal } | { ok: false; message: string }
@@ -75,6 +87,139 @@ type PipelineArgs = Partial<
     'description' | 'statement' | 'steps' | 'inputs' | 'parameters'
   >
 >
+
+type Read<T> = { ok: true; value: T } | { ok: false; message: string }
+
+/** The ids of the datasets a pipeline names, by what it calls them. */
+async function datasetIds(
+  client: DataClient,
+  names: readonly string[],
+): Promise<Read<Record<string, string>>> {
+  const ids: Record<string, string> = {}
+
+  const found = await Promise.all(
+    names.map((name) => findDataset({ client }, name)),
+  )
+
+  for (const [index, dataset] of found.entries()) {
+    if (!dataset.ok) return dataset
+    ids[names[index]] = dataset.value.id
+  }
+
+  return { ok: true, value: ids }
+}
+
+/** Puts dataset ids where the arguments name a dataset. */
+async function withDatasets<T extends PipelineArgs>(
+  client: DataClient,
+  args: T,
+): Promise<Read<T>> {
+  const named = (args.inputs ?? []).flatMap((input) =>
+    input.dataset ? [input.dataset] : [],
+  )
+
+  const ids = await datasetIds(client, named)
+
+  if (!ids.ok) return ids
+
+  return {
+    ok: true,
+    value: {
+      ...args,
+      inputs: args.inputs?.map((input) =>
+        input.dataset ? { ...input, dataset: ids.value[input.dataset] } : input,
+      ),
+    },
+  }
+}
+
+/** A whole pipeline given as a file, in the mode it already has. */
+async function configFromFile(
+  client: DataClient,
+  file: string,
+  current: StoredVersionConfig | null,
+): Promise<Read<StoredVersionConfig>> {
+  const datasets = await datasetIds(client, datasetsNamedIn(file))
+
+  if (!datasets.ok) return datasets
+
+  const { config, problems } = checkVersionFile(file, {
+    datasets: datasets.value,
+    pythonRuntime: current?.pythonRuntime,
+  })
+
+  if (!config)
+    return {
+      ok: false,
+      message: `That pipeline is not valid: ${problems
+        .map((problem) => `line ${problem.line}: ${problem.message}`)
+        .join('; ')}`,
+    }
+
+  return {
+    ok: true,
+    value: {
+      ...config,
+      mode: current?.mode === 'advanced' ? 'advanced' : 'standard',
+    },
+  }
+}
+
+/** What each part of a pipeline says, for a card that shows what changes. */
+function configParts(config: StoredVersionConfig): Array<[string, string]> {
+  const file = versionFileText(config, { pipeline: '-' })
+
+  const written = z
+    .object({
+      inputs: z.json().optional(),
+      parameters: z.json().optional(),
+      output: z.json().optional(),
+      outputs: z.json().optional(),
+      steps: z
+        .array(z.object({ id: z.string() }).catchall(z.json()))
+        .default([]),
+    })
+    .parse(parseYaml(file))
+
+  const text = (value: z.core.util.JSONType) =>
+    stringifyYaml(value, { lineWidth: 0 }).trim()
+
+  return [
+    ...(written.inputs ? [['Inputs', text(written.inputs)] as const] : []),
+    ...(written.parameters
+      ? [['Parameters', text(written.parameters)] as const]
+      : []),
+    ...written.steps.map(
+      ({ id, ...step }) => [`Step · ${id}`, text(step)] as const,
+    ),
+    ['Result', text(written.output ?? written.outputs ?? {})] as const,
+  ].map(([label, value]) => [label, value])
+}
+
+function partChanges(
+  before: StoredVersionConfig | null,
+  after: StoredVersionConfig,
+): ProposalChange[] {
+  const was = new Map(before ? configParts(before) : [])
+  const now = new Map(configParts(after))
+
+  return [
+    ...[...now].flatMap(([label, text]) =>
+      was.get(label) === text
+        ? []
+        : [
+            {
+              label,
+              before: show(was.get(label)),
+              after: show(text) ?? '(empty)',
+            },
+          ],
+    ),
+    ...[...was].flatMap(([label, text]) =>
+      now.has(label) ? [] : [{ label, before: show(text), after: '(removed)' }],
+    ),
+  ]
+}
 
 type StoredPipelineConfig = Omit<StoredVersionConfig, 'parameters' | 'inputs'> &
   Partial<Pick<StoredVersionConfig, 'parameters' | 'inputs'>>
@@ -122,6 +267,8 @@ function applyPipelineArgs(
       }
 
       if (input.description) entry.description = input.description
+
+      if (input.dataset) entry.datasetId = input.dataset
 
       return entry
     })
@@ -264,6 +411,68 @@ function configProblem(config: PipelineConfig): string | null {
         .map((error) => `${error.field} ${error.message}`)
         .join('; ')}`
     : null
+}
+
+/** The version a card saves, and what it changes, from either way of saying it. */
+async function draftFrom(
+  client: DataClient,
+  args: PipelineArgs & { file?: string },
+  stored: z.core.util.JSONType | null,
+): Promise<
+  Read<{ configuration: StoredVersionConfig; changes: ProposalChange[] }>
+> {
+  const current = stored === null ? null : readStoredConfig(stored)
+
+  if (current?.mode === 'simple')
+    return {
+      ok: false,
+      message:
+        'This is a Simple pipeline, one sentence with no steps to change. Offer to convert it to Standard first.',
+    }
+
+  if (args.file !== undefined) {
+    const read = await configFromFile(client, args.file, current)
+
+    if (!read.ok) return read
+
+    const configuration = {
+      ...read.value,
+      description: args.description ?? read.value.description,
+    }
+
+    return {
+      ok: true,
+      value: { configuration, changes: partChanges(current, configuration) },
+    }
+  }
+
+  // The short form only knows SQL and plugin steps, and would drop the rest.
+  if (
+    current &&
+    (!viewSupported(current) || current.steps.some((step) => 'form' in step))
+  )
+    return {
+      ok: false,
+      message: `This pipeline has steps the short form would lose. Send all of it as \`file\`, starting from:\n${versionFileText(current, { pipeline: '-' })}`,
+    }
+
+  const named = await withDatasets(client, args)
+
+  if (!named.ok) return named
+  const before = stored === null ? null : storedPipelineConfig(stored)
+
+  const view = applyPipelineArgs(before ?? blankPipelineConfig(), named.value)
+  const problem = configProblem(view)
+
+  if (problem) return { ok: false, message: problem }
+
+  return {
+    ok: true,
+    value: {
+      configuration: configFromView(view),
+      changes: pipelineChanges(before, view),
+    },
+  }
 }
 
 type ProposalArguments<T extends ProposalToolName> = z.infer<
@@ -519,10 +728,10 @@ export async function buildAssistantProposal(
     case 'sheetbase.pipeline_definition.draft': {
       const spec = toolArguments(name, args)
 
-      const configuration = applyPipelineArgs(blankPipelineConfig(), spec)
-      const problem = configProblem(configuration)
+      const built = await draftFrom(client, spec, null)
 
-      if (problem) return { ok: false, message: problem }
+      if (!built.ok) return built
+      const { configuration, changes } = built.value
 
       return {
         ok: true,
@@ -534,7 +743,7 @@ export async function buildAssistantProposal(
           deepLink: null,
           changes: [
             { label: 'Pipeline', before: null, after: spec.name },
-            ...pipelineChanges(null, configuration),
+            ...changes,
           ],
           operation: {
             kind: 'pipeline_definition.create',
@@ -546,7 +755,7 @@ export async function buildAssistantProposal(
           followUp: {
             kind: 'pipeline_definition.create_version',
             workspaceId,
-            configuration: configFromView(configuration),
+            configuration,
           },
         },
       }
@@ -572,17 +781,14 @@ export async function buildAssistantProposal(
       const draft = versions.find((version) => version.lifecycle === 'draft')
       const latest = draft ?? versions.find((v) => v.lifecycle === 'published')
 
-      const current = latest ? storedPipelineConfig(latest.configuration) : null
-
-      const configuration = applyPipelineArgs(
-        current ?? blankPipelineConfig(),
+      const built = await draftFrom(
+        client,
         spec,
+        latest ? latest.configuration : null,
       )
 
-      const problem = configProblem(configuration)
-
-      if (problem) return { ok: false, message: problem }
-      const changes = pipelineChanges(current, configuration)
+      if (!built.ok) return built
+      const { configuration, changes } = built.value
 
       if (changes.length === 0) {
         return { ok: false, message: 'That would not change anything.' }
@@ -603,14 +809,14 @@ export async function buildAssistantProposal(
                 workspaceId,
                 versionId: draft.id,
                 expectedRevision: Number(draft.revision),
-                configuration: configFromView(configuration),
+                configuration,
               }
             : {
                 kind: 'pipeline_definition.create_version',
                 workspaceId,
                 definitionId: definition.id,
                 expectedDefinitionRevision: Number(definition.revision),
-                configuration: configFromView(configuration),
+                configuration,
               },
         },
       }

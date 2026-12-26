@@ -177,6 +177,7 @@ describe('buildAssistantProposal', () => {
 })
 
 const PIPELINE = '44444444-4444-4444-8444-444444444444'
+const DATASET = '66666666-6666-4666-8666-666666666666'
 const DRAFT = '55555555-5555-4555-8555-555555555555'
 
 function pipelineClient(
@@ -208,6 +209,13 @@ function pipelineClient(
 
     if (url.pathname === '/api/db/pipeline_definition_versions')
       return Response.json(versions)
+
+    if (url.pathname === '/api/db/datasets')
+      return Response.json(
+        url.searchParams.get('or')?.includes('DS-0298')
+          ? [{ id: DATASET, name: 'Daily readings', display_id: 'DS-0298' }]
+          : [],
+      )
 
     return Response.json([])
   })
@@ -600,5 +608,104 @@ describe('pipeline proposals', () => {
       ok: false,
       message: 'That would not change anything.',
     })
+  })
+
+  it('sets up steps SQL cannot do from a file, with datasets by number', async () => {
+    const file = [
+      'inputs:',
+      '  readings: { dataset: DS-0298 }',
+      'steps:',
+      '  - id: low',
+      '    filter: { match: all, conditions: [{ column: viability, op: lt, value: "90" }] }',
+      '  - id: check',
+      `    ask: { question: "Follow these up?", asked_user_ids: [${RECORD}] }`,
+      '  - id: plan',
+      '    action: { operation: create_study_task, for_each: { $ref: previous }, arguments: { p_title: { $ref: row.vessel }, p_task_type: task } }',
+      'output: { mode: none }',
+    ].join('\n')
+
+    const built = await buildAssistantProposal(
+      pipelineClient([]),
+      WORKSPACE,
+      'sheetbase.pipeline_definition.draft',
+      { title: 'x', summary: 'y', key: 'low', name: 'Low viability', file },
+    )
+
+    expect(built).toMatchObject({ ok: true })
+    const proposal = built.ok ? built.proposal : null
+    expect(proposal?.followUp).toMatchObject({
+      configuration: {
+        mode: 'standard',
+        inputs: [{ name: 'readings', datasetId: DATASET }],
+        steps: [
+          { kind: 'filter', name: 'low' },
+          { kind: 'ask', ask: { question: 'Follow these up?' } },
+          { kind: 'action' },
+        ],
+      },
+    })
+    expect(proposal?.changes.map((change) => change.label)).toEqual([
+      'Pipeline',
+      'Inputs',
+      'Step · low',
+      'Step · check',
+      'Step · plan',
+      'Result',
+    ])
+
+    const wrong = await buildAssistantProposal(
+      pipelineClient([]),
+      WORKSPACE,
+      'sheetbase.pipeline_definition.draft',
+      {
+        title: 'x',
+        summary: 'y',
+        key: 'low',
+        name: 'Low viability',
+        file: file.replace('DS-0298', 'DS-9999'),
+      },
+    )
+
+    expect(wrong).toEqual({
+      ok: false,
+      message: 'No dataset matches "DS-9999".',
+    })
+  })
+
+  it('hands back the whole pipeline rather than lose a no-code step', async () => {
+    const built = await buildAssistantProposal(
+      pipelineClient([
+        {
+          id: DRAFT,
+          lifecycle: 'draft',
+          revision: 1,
+          configuration: {
+            ...baseConfig,
+            steps: [
+              {
+                name: 'low',
+                kind: 'filter',
+                form: {
+                  match: 'all',
+                  conditions: [{ column: 'viability', op: 'lt', value: '90' }],
+                },
+                statement: 'SELECT * FROM previous WHERE "viability" < 90',
+              },
+            ],
+          },
+        },
+      ]),
+      WORKSPACE,
+      'sheetbase.pipeline_definition.update_draft',
+      {
+        title: 'x',
+        summary: 'y',
+        pipelineId: PIPELINE,
+        statement: 'select 1 as n',
+      },
+    )
+
+    expect(built).toMatchObject({ ok: false })
+    expect(!built.ok && built.message).toContain('filter:')
   })
 })

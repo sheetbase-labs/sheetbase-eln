@@ -1,17 +1,11 @@
+import { RegistryGrid } from '#/components/inventory/registry-grid'
+import type { RegistryColumn } from '#/components/inventory/registry-grid'
 import { RecordProperties } from '#/components/record-page/record-side-panel'
 import { Checkbox } from '#/components/ui/checkbox'
 import { Input } from '#/components/ui/input'
 import { ObjectLink } from '#/components/ui/object-link'
 import { Status } from '#/components/ui/status'
-import {
-  Table,
-  TableBody,
-  TableBox,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '#/components/ui/table'
+import { TableBox } from '#/components/ui/table'
 import { t } from '#/copy'
 import { formatDate } from '#/lib/format-date'
 import { notebookDataClient, recordKindLabel } from '#/lib/notebook-data'
@@ -71,67 +65,103 @@ function ReceivedStatus({ item }: { item: ShipmentItem }) {
   )
 }
 
-function ShipmentItemRow({
-  item,
-  receiving,
-  arrived,
-  note,
-  onArrived,
-  onNote,
-}: {
-  item: ShipmentItem
-  receiving: boolean
-  arrived: boolean
-  note: string
+type ManifestRow = ShipmentItem & {
+  arrivedNow: boolean
+  noteNow: string
   onArrived: (arrived: boolean) => void
   onNote: (note: string) => void
-}) {
-  return (
-    <TableRow>
-      <TableCell>
-        <span className="flex items-baseline gap-2">
-          {item.identifier && item.record_id ? (
-            <ObjectLink
-              kind={linkKind(item.kind)}
-              id={item.record_id}
-              identifier={item.identifier}
-            />
-          ) : item.identifier ? (
-            <span className="mono text-fg-muted">{item.identifier}</span>
-          ) : null}
-          <span className="truncate">{item.title}</span>
-        </span>
-      </TableCell>
-      <TableCell className="text-fg-muted">
-        {item.kind ? recordKindLabel(item.kind) : ''}
-      </TableCell>
-      <TableCell>
-        {item.quantity != null
-          ? `${Number(item.quantity)} ${item.unit ?? ''}`.trim()
-          : ''}
-      </TableCell>
-      <TableCell className="text-fg-muted">{item.note ?? ''}</TableCell>
-      <TableCell>
-        {receiving ? (
-          <span className="flex items-center gap-2">
-            <Checkbox
-              aria-label={t('shipments.detail.arrived')}
-              checked={arrived}
-              onCheckedChange={(checked) => onArrived(checked === true)}
-            />
-            <Input
-              aria-label={t('shipments.detail.columns.note')}
-              value={note}
-              onChange={(e) => onNote(e.target.value)}
-            />
-          </span>
-        ) : (
-          <ReceivedStatus item={item} />
-        )}
-      </TableCell>
-    </TableRow>
+}
+
+function ItemId({ item }: { item: ShipmentItem }) {
+  if (!item.identifier) return null
+
+  return item.record_id ? (
+    <ObjectLink
+      kind={linkKind(item.kind)}
+      id={item.record_id}
+      identifier={item.identifier}
+    />
+  ) : (
+    <span className="mono text-fg-muted">{item.identifier}</span>
   )
 }
+
+const amountOf = (item: ShipmentItem) =>
+  item.quantity == null
+    ? ''
+    : `${Number(item.quantity)} ${item.unit ?? ''}`.trim()
+
+const itemColumns: RegistryColumn<ManifestRow>[] = [
+  {
+    id: 'identifier',
+    header: t('shipments.columns.number'),
+    accessorFn: (item) => item.identifier ?? '',
+    size: 90,
+    cell: ({ row }) => <ItemId item={row.original} />,
+  },
+  {
+    id: 'item',
+    header: t('shipments.detail.columns.item'),
+    accessorFn: (item) => item.title,
+    meta: { grow: true },
+  },
+  {
+    id: 'kind',
+    header: t('shipments.detail.columns.kind'),
+    accessorFn: (item) => (item.kind ? recordKindLabel(item.kind) : ''),
+    size: 100,
+  },
+  {
+    id: 'amount',
+    header: t('shipments.detail.columns.amount'),
+    accessorFn: amountOf,
+    size: 80,
+  },
+  {
+    id: 'note',
+    header: t('shipments.detail.columns.note'),
+    accessorFn: (item) => item.note ?? '',
+    size: 160,
+  },
+]
+
+// The columns never change while someone types, so the note keeps its focus:
+// what each row holds and does travels in the row.
+const readColumns: RegistryColumn<ManifestRow>[] = [
+  ...itemColumns,
+  {
+    id: 'arrived',
+    header: t('shipments.detail.columns.arrived'),
+    accessorFn: (item) => item.received,
+    size: 130,
+    meta: { phone: 'status' },
+    cell: ({ row }) => <ReceivedStatus item={row.original} />,
+  },
+]
+
+const receiveColumns: RegistryColumn<ManifestRow>[] = [
+  ...itemColumns,
+  {
+    id: 'arrived',
+    header: t('shipments.detail.columns.arrived'),
+    accessorFn: (item) => item.arrivedNow,
+    size: 180,
+    cell: ({ row: { original } }) => (
+      <span className="flex items-center gap-2">
+        <Checkbox
+          aria-label={t('shipments.detail.arrived')}
+          checked={original.arrivedNow}
+          onCheckedChange={(checked) => original.onArrived(checked === true)}
+        />
+        <Input
+          aria-label={t('shipments.detail.columns.note')}
+          value={original.noteNow}
+          onChange={(e) => original.onNote(e.target.value)}
+        />
+      </span>
+    ),
+  },
+]
 
 export function ShipmentManifest({
   items,
@@ -155,34 +185,24 @@ export function ShipmentManifest({
 
   return (
     <TableBox>
-      <Table aria-label={t('shipments.detail.manifest')}>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t('shipments.detail.columns.item')}</TableHead>
-            <TableHead>{t('shipments.detail.columns.kind')}</TableHead>
-            <TableHead>{t('shipments.detail.columns.amount')}</TableHead>
-            <TableHead>{t('shipments.detail.columns.note')}</TableHead>
-            <TableHead>{t('shipments.detail.columns.arrived')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody
-          loading={loading}
-          empty={t('shipments.form.emptyManifest')}
-          colSpan={5}
-        >
-          {items.map((item) => (
-            <ShipmentItemRow
-              key={item.id}
-              item={item}
-              receiving={receiving}
-              arrived={arrived[item.id] ?? true}
-              note={lineNotes[item.id] ?? ''}
-              onArrived={(next) => onArrived(item.id, next)}
-              onNote={(next) => onNote(item.id, next)}
-            />
-          ))}
-        </TableBody>
-      </Table>
+      <RegistryGrid
+        label={t('shipments.detail.manifest')}
+        rows={items.map((item) => ({
+          ...item,
+          arrivedNow: arrived[item.id] ?? true,
+          noteNow: lineNotes[item.id] ?? '',
+          onArrived: (next: boolean) => onArrived(item.id, next),
+          onNote: (next: string) => onNote(item.id, next),
+        }))}
+        columns={receiving ? receiveColumns : readColumns}
+        getRowId={(item) => item.id}
+        isLoading={loading}
+        selectable={false}
+        sortable={false}
+        stableWidths
+        keepColumns={['arrived']}
+        empty={t('shipments.form.emptyManifest')}
+      />
     </TableBox>
   )
 }

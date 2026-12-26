@@ -70,7 +70,7 @@ The format is named `sheetbase-setup` and versioned with an integer,
 | `recordTypes`  | `key`, `name`, `prefix`, `description`, `parent`, `registry`, `fields`, `rules`, `links`. A built-in kind that has extra fields is `{ "key", "builtIn": true, "fields" }`. |
 | `workflows`    | `key` (a record kind, or `_default` for the workspace default), `statuses`, `needsReview`, `needsSignature`, `reasonWhenBackwards`, `requiredFields`, `movedBy`.           |
 | `templates`    | `key`, `name`, `description`, `configuration`. A sheet placement names its layout: `"layout": "<sheetLayouts key>"`.                                                       |
-| `pipelines`    | `key`, `name`, `description`, `configuration`. The people to ask and the notification subscription of a step are left out.                                                 |
+| `pipelines`    | `key`, `name`, `description`, `configuration`. The people to ask, the notification subscription of a step and the dataset an input usually reads are left out.             |
 
 A record type's field is `name`, `label`, `type` (`text`, `integer`, `decimal`,
 `boolean`, `date`, `timestamp`, `category` or `reference`), `required`,

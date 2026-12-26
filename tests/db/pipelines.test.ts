@@ -2181,7 +2181,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     expect(rows[0].input_versions.measurements).toBe(fromA.versionId)
   })
 
-  it('recovers a crashed event occurrence via a sweep, retrying evt:<event_id>', async () => {
+  it('recovers a crashed event occurrence via a sweep, retrying the same event occurrence', async () => {
     const owner = await actor(OWNER, WS)
 
     const schedule = await rpc(owner, 'create_pipeline_schedule', {
@@ -2233,7 +2233,7 @@ describe('Pipeline schedules and event triggers (AUTO-02)', () => {
     )
 
     expect(evt).toHaveLength(1)
-    const occurrenceId = `evt:${evt[0].id}`
+    const occurrenceId = `evt:${evt[0].id}:${schedule.id}`
 
     const conn = new PgClient({ connectionString: superuserTestUrl() })
     await conn.connect()

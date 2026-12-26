@@ -51,6 +51,13 @@ export function ReportActions({
   const ownWorkflow = useOwnReportWorkflow()
   const empty = report.sections.length === 0
 
+  // One button is the page's main one: the next step, then the download.
+  const nextStep =
+    canEdit &&
+    report.lockedAt === null &&
+    !ownWorkflow &&
+    (report.status === 'draft' || report.status === 'in_review')
+
   return (
     <>
       {canEdit && report.lockedAt === null && !ownWorkflow
@@ -58,12 +65,22 @@ export function ReportActions({
           nextStatuses(report.status as ReportStatus).map((next) => (
             <Button
               key={next}
+              variant={next === 'draft' ? 'secondary' : 'primary'}
               // A phone's row has no room for it, so the menu has it there.
               className={next === 'draft' ? 'max-md:hidden' : undefined}
               disabled={changing}
               onClick={() => onChangeStatus(next)}
             >
-              {statusAction[next]}
+              {next === 'in_review' ? (
+                <>
+                  <span className="max-md:hidden">{statusAction[next]}</span>
+                  <span className="md:hidden">
+                    {t('common.actions.submit')}
+                  </span>
+                </>
+              ) : (
+                statusAction[next]
+              )}
             </Button>
           ))
         : null}
@@ -71,7 +88,7 @@ export function ReportActions({
         pending={downloads.pending}
         onDownload={downloads.download}
         trigger={{
-          variant: 'primary',
+          variant: nextStep ? 'secondary' : 'primary',
           disabled: empty || !downloads.available,
           title: empty
             ? t('projects.reports.download.empty')

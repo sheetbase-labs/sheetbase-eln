@@ -15,21 +15,24 @@ import { InspectorSection } from '#/components/ui/layout'
 import { Skeleton } from '#/components/ui/skeleton'
 import { formatDate } from '#/lib/format-date'
 import { notebookDataClient } from '#/lib/notebook-data'
+import type { NotebookRecord } from '#/lib/notebook-data'
 import { fetchSavedReport, fingerprint, reportKeys } from '#/lib/reports'
 import type { ReportGeneration } from '#/lib/reports'
 import { useUserNames } from '#/lib/user-names'
 import { t } from '#/copy'
 
 import { DownloadMenu } from './download-menu'
-import { ReportEditor } from './report-editor'
+import { ReportDocument } from './report-document'
 import { downloadSavedCopy } from './use-report-download'
 
 const FIRST_SHOWN = 3
 
 /** The copies people downloaded, each kept as it was. */
 export function SavedCopies({
+  record,
   copies,
 }: {
+  record: NotebookRecord
   copies: readonly ReportGeneration[]
 }) {
   const [open, setOpen] = useState<ReportGeneration | null>(null)
@@ -66,15 +69,21 @@ export function SavedCopies({
           {t('projects.reports.copies.showAll', { n: copies.length })}
         </Button>
       ) : null}
-      <SavedCopyDialog copy={open} onClose={() => setOpen(null)} />
+      <SavedCopyDialog
+        record={record}
+        copy={open}
+        onClose={() => setOpen(null)}
+      />
     </InspectorSection>
   )
 }
 
 function SavedCopyDialog({
+  record,
   copy,
   onClose,
 }: {
+  record: NotebookRecord
   copy: ReportGeneration | null
   onClose: () => void
 }) {
@@ -102,7 +111,11 @@ function SavedCopyDialog({
             <Notice tone="bad" title={t('projects.reports.copies.failed')} />
           ) : null}
           {content.data ? (
-            <ReportEditor report={content.data} editing={null} />
+            <ReportDocument
+              record={{ ...record, title: content.data.title }}
+              sections={content.data.sections}
+              editing={null}
+            />
           ) : null}
         </DialogBody>
         <DialogFooter>

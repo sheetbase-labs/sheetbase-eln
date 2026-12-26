@@ -30,9 +30,12 @@ export function DownloadMenu({
         disabled={pending || trigger?.disabled}
         render={<Button icon="download" {...trigger} />}
       >
-        {pending
-          ? t('projects.reports.download.preparing')
-          : t('projects.reports.download.action')}
+        {/* A phone's button row has room for the icon only. */}
+        <span className="max-md:sr-only">
+          {pending
+            ? t('projects.reports.download.preparing')
+            : t('projects.reports.download.action')}
+        </span>
         <Icon name="chevronDown" size={10} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

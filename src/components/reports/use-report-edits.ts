@@ -1,8 +1,13 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import type { SaveResult } from '#/components/notebook/block-editor'
 import { toast } from '#/components/ui/sonner'
+import { validateBlock } from '#/lib/blocks'
+import { DataClientError } from '#/lib/data-client'
 import { notebookDataClient } from '#/lib/notebook-data'
+import type { NotebookBlock } from '#/lib/notebook-data'
+import { contentOf } from '#/lib/report-blocks'
 import { evidenceChoice, resultKey } from '#/lib/report-evidence'
 import type { EvidenceItem, EvidenceRecord } from '#/lib/report-evidence'
 import {
@@ -11,25 +16,42 @@ import {
   addTextSection,
   bindEvidence,
   compareRecords,
+  fetchReport,
   isPermissionDenied,
   placeId,
   removeSection,
+  renameSection,
   reorderSections,
   reportKeys,
-  restoreSection,
   updateReport,
-  updateSection,
 } from '#/lib/reports'
-import type { EvidenceChoice, ReportDetail, ReportSection } from '#/lib/reports'
+import {
+  addBlockSection,
+  restoreSection,
+  saveBlockSection,
+} from '#/lib/report-writing'
+import type {
+  EvidenceChoice,
+  ReportDetail,
+  ReportSection,
+  SectionContentBlock,
+} from '#/lib/reports'
 import { t } from '#/copy'
 
 export interface ReportEdits {
   retitle: (change: { title?: string; subtitle?: string }) => void
+  /** Gives a result another heading. */
   rename: (sectionId: string, title: string) => void
-  write: (sectionId: string, body: string) => Promise<void>
-  move: (sectionId: string, index: number) => void
-  remove: (section: ReportSection) => void
-  addText: (index: number) => void
+  write: (
+    sectionId: string,
+    payload: NotebookBlock['payload'],
+  ) => Promise<SaveResult<NotebookBlock['payload']>>
+  /** Puts a block in at a place and says which section it became. */
+  insert: (content: SectionContentBlock, index: number) => Promise<string>
+  /** Puts a section in as it was, or a second copy of one. */
+  restore: (section: ReportSection, index: number) => Promise<string>
+  move: (sectionId: string, index: number) => Promise<void>
+  remove: (sectionId: string) => Promise<void>
   addResult: (record: EvidenceRecord, item: EvidenceItem) => void
   /** Makes a comparison at a place, or changes what one compares. */
   compare: (
@@ -45,19 +67,18 @@ export interface ReportEdits {
   /** Where the next result goes; null for the end of the report. */
   insertAt: number | null
   setInsertAt: (index: number | null) => void
-  /** The section that was just added, so its title is ready to type over. */
-  newSectionId: string | null
   /** Results on their way into the report, so they can't be added twice. */
   addingResults: readonly string[]
 }
 
+type Show = (report: ReportDetail) => ReportDetail
+
 interface Change<Saved> {
   /** What the page shows straight away, before the save is back. */
-  show?: (report: ReportDetail) => ReportDetail
+  show?: Show
   save: () => Promise<Saved>
-  failed: string
-  /** Its own field says that it failed. */
-  quiet?: boolean
+  /** What the page shows once it is saved. */
+  saved?: (saved: Saved) => Show
 }
 
 /** Edits and downloads of one report run in turn, never past each other. */
@@ -65,259 +86,309 @@ export const reportScope = (recordId: string | undefined) => ({
   id: `report-${recordId ?? ''}`,
 })
 
-const patchSection =
-  (id: string, change: Partial<ReportSection>) =>
-  (report: ReportDetail): ReportDetail => ({
-    ...report,
-    sections: report.sections.map((section) =>
-      section.id === id ? { ...section, ...change } : section,
-    ),
+const withSections =
+  (change: (sections: ReportSection[]) => ReportSection[]): Show =>
+  (report) => ({ ...report, sections: change(report.sections) })
+
+/** Puts in what the server holds now for a section. */
+const showSection = (saved: ReportSection): Show =>
+  withSections((sections) =>
+    sections.map((section) => (section.id === saved.id ? saved : section)),
+  )
+
+const showNewSection = (saved: ReportSection): Show =>
+  withSections((sections) => {
+    const rest = sections.filter((section) => section.id !== saved.id)
+
+    return [
+      ...rest.slice(0, saved.position),
+      saved,
+      ...rest.slice(saved.position),
+    ]
   })
 
-function inOrder(report: ReportDetail, ids: readonly string[]): ReportDetail {
-  return {
-    ...report,
-    sections: ids.flatMap(
-      (id) => report.sections.find((section) => section.id === id) ?? [],
-    ),
-  }
-}
+const inOrder = (ids: readonly string[]): Show =>
+  withSections((sections) =>
+    ids.flatMap((id) => sections.find((section) => section.id === id) ?? []),
+  )
 
 /** Every change a person makes on the report page, shown at once and saved. */
 export function useReportEdits(
-  report: ReportDetail | null | undefined,
+  report: ReportDetail,
   workspaceId: string,
 ): ReportEdits {
   const queryClient = useQueryClient()
-  const queryKey = reportKeys.detail(report?.recordId ?? '')
+  const queryKey = reportKeys.detail(report.recordId)
   const [insertAt, setInsertAt] = useState<number | null>(null)
-  const [newSectionId, setNewSectionId] = useState<string | null>(null)
   const [addingResults, setAddingResults] = useState<string[]>([])
+  const waiting = useRef(0)
+  const where = { workspaceId, definitionId: report.definitionId }
 
-  const where = {
-    workspaceId,
-    definitionId: report?.definitionId ?? '',
-  }
+  const latest = () =>
+    queryClient.getQueryData<ReportDetail | null>(queryKey) ?? report
 
-  const change = useMutation({
+  const show = (apply: Show) =>
+    queryClient.setQueryData<ReportDetail | null>(queryKey, (current) =>
+      current ? apply(current) : current,
+    )
+
+  const runner = useMutation({
     // One after the other, so a quick second move starts from the first.
-    scope: reportScope(report?.recordId),
-    mutationFn: async (input: Change<ReportSection | string | void>) => {
-      await input.save()
-    },
-    onMutate: async (input) => {
-      if (!input.show) return
-      const { show } = input
-
-      await queryClient.cancelQueries({ queryKey })
-      queryClient.setQueryData<ReportDetail | null>(queryKey, (current) =>
-        current ? show(current) : current,
-      )
-    },
-    onError: (error: Error, input) => {
-      if (input.quiet) return
-      toast.error(
-        isPermissionDenied(error)
-          ? t('projects.reports.builder.changeDenied')
-          : input.failed,
-      )
-    },
-    // The next change waits for this one to be read back.
-    onSettled: () => {
+    scope: reportScope(report.recordId),
+    mutationFn: async (run: () => Promise<void>) => run(),
+    onSettled: (_data, error) => {
+      waiting.current -= 1
       void queryClient.invalidateQueries({ queryKey: reportKeys.list })
 
-      return queryClient.invalidateQueries({ queryKey })
+      // What the page shows came back with each save; a refusal starts again.
+      if (error && waiting.current === 0)
+        void queryClient.invalidateQueries({ queryKey })
     },
   })
 
-  /** A new section starts at the end; this puts it where it was asked for. */
-  const place = async (id: string, index: number | null) => {
-    const ids =
-      queryClient
-        .getQueryData<ReportDetail | null>(queryKey)
-        ?.sections.map((section) => section.id) ?? []
+  /** Shows a change at once, saves it in turn and shows what was saved. */
+  async function change<Saved>(input: Change<Saved>): Promise<Saved> {
+    waiting.current += 1
+    await queryClient.cancelQueries({ queryKey })
 
-    if (index === null || index >= ids.length) return
-    await reorderSections(notebookDataClient, {
-      ...where,
-      sectionIds: placeId(ids, id, index),
+    if (input.show) show(input.show)
+
+    const saved: Saved[] = []
+
+    await runner.mutateAsync(async () => {
+      const value = await input.save()
+
+      if (input.saved) show(input.saved(value))
+      saved.push(value)
     })
+
+    return saved[0]
   }
 
-  const add = (
-    make: () => Promise<{ id: string }>,
-    index: number | null,
-    options: { rename?: boolean; onSettled?: () => void } = {},
-  ) =>
-    change.mutate(
-      {
-        save: async () => {
-          const { id } = await make()
+  /** For a change made outside the document, which has no place to say so. */
+  const orSay = (work: Promise<unknown>, failed: string) =>
+    work.catch((error: Error) => {
+      toast.error(
+        isPermissionDenied(error)
+          ? t('projects.reports.builder.changeDenied')
+          : failed,
+      )
+    })
 
-          await place(id, index)
+  const add = (make: () => Promise<ReportSection>) =>
+    change({ save: make, saved: showNewSection })
 
-          if (options.rename) setNewSectionId(id)
-        },
-        failed: t('projects.reports.section.addFailed'),
-      },
-      { onSettled: options.onSettled },
-    )
+  async function write(
+    sectionId: string,
+    payload: NotebookBlock['payload'],
+  ): Promise<SaveResult<NotebookBlock['payload']>> {
+    const find = () =>
+      latest().sections.find((section) => section.id === sectionId)
+
+    const type = contentOf(find())?.type
+
+    if (!type) return { ok: true }
+
+    const valid = validateBlock({ type, payload })
+
+    if (!valid.ok)
+      return {
+        ok: false,
+        kind: 'validation',
+        message: valid.errors.map((error) => error.message).join('; '),
+      }
+
+    try {
+      await change({
+        save: () =>
+          saveBlockSection(notebookDataClient, {
+            workspaceId,
+            sectionId,
+            content: { type, payload },
+            // Read when its turn comes, after the saves before it.
+            expectedVersion: find()?.version ?? 1,
+          }),
+        saved: showSection,
+      })
+
+      return { ok: true }
+    } catch (error) {
+      if (error instanceof DataClientError && error.code === 'stale_version') {
+        const fresh = await queryClient.fetchQuery({
+          queryKey,
+          queryFn: () => fetchReport(notebookDataClient, report.recordId),
+          staleTime: 0,
+        })
+
+        return {
+          ok: false,
+          kind: 'conflict',
+          message: t('projects.reports.section.conflict'),
+          serverValue:
+            contentOf(fresh?.sections.find(({ id }) => id === sectionId))
+              ?.payload ?? payload,
+        }
+      }
+
+      const refused =
+        error instanceof DataClientError &&
+        (error.code === 'validation_error' || error.status === 400)
+
+      return {
+        ok: false,
+        kind: refused ? 'validation' : 'transient',
+        message:
+          error instanceof Error && !isPermissionDenied(error)
+            ? error.message
+            : t('projects.reports.builder.changeDenied'),
+      }
+    }
+  }
 
   return {
     insertAt,
     setInsertAt,
-    newSectionId,
+    addingResults,
+    write,
     retitle: (next) =>
-      change.mutate({
-        show: (current) => ({ ...current, ...next }),
-        save: () => updateReport(notebookDataClient, { ...where, ...next }),
-        failed: t('projects.reports.section.saveFailed'),
-      }),
+      void orSay(
+        change({
+          show: (current) => ({ ...current, ...next }),
+          save: () => updateReport(notebookDataClient, { ...where, ...next }),
+        }),
+        t('projects.reports.section.saveFailed'),
+      ),
     rename: (sectionId, title) =>
-      change.mutate({
-        show: patchSection(sectionId, { title }),
-        save: () =>
-          updateSection(notebookDataClient, { workspaceId, sectionId, title }),
-        failed: t('projects.reports.section.saveFailed'),
-      }),
-    write: async (sectionId, body) => {
-      await change.mutateAsync({
-        show: patchSection(sectionId, { description: body }),
-        save: () =>
-          updateSection(notebookDataClient, { workspaceId, sectionId, body }),
-        failed: t('projects.reports.section.saveFailed'),
-        quiet: true,
-      })
-    },
-    move: (sectionId, index) => {
+      void orSay(
+        change({
+          show: withSections((sections) =>
+            sections.map((section) =>
+              section.id === sectionId ? { ...section, title } : section,
+            ),
+          ),
+          save: () =>
+            renameSection(notebookDataClient, {
+              workspaceId,
+              sectionId,
+              title,
+            }),
+          saved: showSection,
+        }),
+        t('projects.reports.section.saveFailed'),
+      ),
+    insert: async (content, index) =>
+      (
+        await add(() =>
+          addBlockSection(notebookDataClient, {
+            ...where,
+            content,
+            position: index,
+          }),
+        )
+      ).id,
+    restore: async (section, index) =>
+      (
+        await add(() =>
+          restoreSection(notebookDataClient, {
+            ...where,
+            section,
+            position: index,
+          }),
+        )
+      ).id,
+    move: async (sectionId, index) => {
       const ids = placeId(
-        (report?.sections ?? []).map((section) => section.id),
+        latest().sections.map((section) => section.id),
         sectionId,
         index,
       )
 
-      change.mutate({
-        show: (current) => inOrder(current, ids),
+      await change({
+        show: inOrder(ids),
         save: () =>
           reorderSections(notebookDataClient, { ...where, sectionIds: ids }),
-        failed: t('projects.reports.section.moveFailed'),
       })
     },
-    remove: (section) => {
-      const index = report?.sections.findIndex(({ id }) => id === section.id)
-
-      change.mutate(
-        {
-          show: (current) => ({
-            ...current,
-            sections: current.sections.filter(({ id }) => id !== section.id),
-          }),
-          save: () =>
-            removeSection(notebookDataClient, {
-              workspaceId,
-              sectionId: section.id,
-            }),
-          failed: t('projects.reports.section.removeFailed'),
-        },
-        {
-          onSuccess: () =>
-            toast(t('projects.reports.section.removed'), {
-              action: {
-                label: t('common.actions.undo'),
-                onClick: () =>
-                  add(
-                    () =>
-                      restoreSection(notebookDataClient, { ...where, section }),
-                    index ?? null,
-                  ),
-              },
-            }),
-        },
-      )
+    remove: async (sectionId) => {
+      await change({
+        show: withSections((sections) =>
+          sections.filter((section) => section.id !== sectionId),
+        ),
+        save: () =>
+          removeSection(notebookDataClient, { workspaceId, sectionId }),
+      })
     },
-    addText: (index) =>
-      add(
-        () =>
-          addTextSection(notebookDataClient, {
-            ...where,
-            title: t('projects.reports.section.newTitle'),
-          }),
-        index,
-        { rename: true },
-      ),
     addWritten: (section, index) =>
-      add(
-        () =>
+      void orSay(
+        add(() =>
           addTextSection(notebookDataClient, {
             ...where,
             title: section.title,
             body: section.text,
+            position: index,
           }),
-        index,
+        ),
+        t('projects.reports.section.addFailed'),
       ),
-    addingResults,
     addResult: (record, item) => {
       const key = resultKey(record.id, item.blockId)
 
       setAddingResults((ids) => [...ids, key])
-      add(
-        () =>
+      void orSay(
+        add(() =>
           addEvidenceSection(notebookDataClient, {
             ...where,
             title: item.label.slice(0, 300),
             evidence: evidenceChoice(record, item),
+            position: insertAt,
           }),
-        insertAt,
-        {
-          onSettled: () =>
-            setAddingResults((ids) => ids.filter((id) => id !== key)),
-        },
-      )
+        ),
+        t('projects.reports.section.addFailed'),
+      ).finally(() => setAddingResults((ids) => ids.filter((id) => id !== key)))
 
       // The next one goes after this one, not before it.
       if (insertAt !== null) setInsertAt(insertAt + 1)
     },
-    compare: (section, recordIds, index) => {
-      if (section)
-        change.mutate({
-          save: () =>
-            compareRecords(notebookDataClient, {
-              workspaceId,
-              sectionId: section.id,
-              recordIds,
-            }),
-          failed: t('projects.reports.compare.failed'),
-        })
-      else
-        add(
-          () =>
-            addComparisonSection(notebookDataClient, {
-              ...where,
-              title: t('projects.reports.compare.sectionTitle'),
-              recordIds,
-            }),
-          index,
-        )
-    },
+    compare: (section, recordIds, index) =>
+      void orSay(
+        section
+          ? change({
+              save: () =>
+                compareRecords(notebookDataClient, {
+                  workspaceId,
+                  sectionId: section.id,
+                  recordIds,
+                }),
+              saved: showSection,
+            })
+          : add(() =>
+              addComparisonSection(notebookDataClient, {
+                ...where,
+                title: t('projects.reports.compare.sectionTitle'),
+                recordIds,
+                position: index,
+              }),
+            ),
+        t('projects.reports.compare.failed'),
+      ),
     update: (section, evidence) =>
-      change.mutate(
-        {
+      void orSay(
+        change({
           save: () =>
             bindEvidence(notebookDataClient, {
               workspaceId,
               sectionId: section.id,
               evidence,
             }),
-          failed: t('projects.reports.section.saveFailed'),
-        },
-        {
-          onSuccess: () =>
-            toast(
-              t('projects.reports.section.updated', {
-                version: evidence.revisionVersion,
-              }),
-            ),
-        },
+          saved: showSection,
+        }).then(() =>
+          toast(
+            t('projects.reports.section.updated', {
+              version: evidence.revisionVersion,
+            }),
+          ),
+        ),
+        t('projects.reports.section.saveFailed'),
       ),
   }
 }

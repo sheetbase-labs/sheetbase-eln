@@ -24,17 +24,10 @@ import { frozenSheetOf } from '#/lib/report-sheet'
 import { frozenBlockOf } from '#/lib/reports'
 import type { ReportSection } from '#/lib/reports'
 import { COMPARISON_COLUMNS, reportComparison } from '#/lib/report-comparison'
-import {
-  CONCLUSION_VERDICT_LABELS,
-  conclusionVerdictOf,
-} from '#/lib/conclusion-block'
-import { formatFrozenCell } from '#/lib/frozen-sheet-grid'
+import { CONCLUSION_VERDICT_LABELS } from '#/lib/conclusion-block'
 import type { FrozenSheetGrid } from '#/lib/frozen-sheet-grid'
 import type { NotebookBlock } from '#/lib/notebook-data'
 import { t } from '#/copy'
-import { z } from 'zod'
-
-const words = z.string().trim().catch('')
 
 const VERDICT_TONE = {
   supported: 'ok',
@@ -158,42 +151,6 @@ function AnalysisNumbers({
   )
 }
 
-function MetricLine({ block }: { block: NotebookBlock }) {
-  const { label, value, unit, provenance } = block.payload
-
-  return (
-    <p className="m-0 text-prose">
-      {words.parse(label)}{' '}
-      <strong className="font-semibold">
-        {formatFrozenCell(value)} {words.parse(unit)}
-      </strong>
-      {words.parse(provenance) ? (
-        <span className="text-fg-muted"> ({words.parse(provenance)})</span>
-      ) : null}
-    </p>
-  )
-}
-
-function ConclusionText({ block }: { block: NotebookBlock }) {
-  const verdict = words.parse(block.payload.verdict)
-    ? conclusionVerdictOf(block.payload.verdict)
-    : null
-
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="m-0 text-prose">{words.parse(block.payload.text)}</p>
-      <p className="m-0 flex flex-wrap items-center gap-x-2 text-label text-fg-muted">
-        {verdict ? (
-          <Status tone={VERDICT_TONE[verdict]}>
-            {CONCLUSION_VERDICT_LABELS[verdict]}
-          </Status>
-        ) : null}
-        {words.parse(block.payload.basis)}
-      </p>
-    </div>
-  )
-}
-
 /** One row for each experiment: what was measured and what it showed. */
 export function ComparisonTable({
   label,
@@ -296,10 +253,6 @@ export function SectionContent({ section }: { section: ReportSection }) {
       ) : (
         <BlockPreview block={block} frozen />
       )
-    case 'metric':
-      return <MetricLine block={block} />
-    case 'conclusion':
-      return <ConclusionText block={block} />
     default:
       return <BlockPreview block={block} frozen />
   }

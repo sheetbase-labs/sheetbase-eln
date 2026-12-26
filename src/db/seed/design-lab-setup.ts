@@ -429,14 +429,6 @@ const READING_RULES = [
   { kind: 'required', field: 'plate', mode: 'block' },
   { kind: 'required', field: 'well', mode: 'block' },
   { kind: 'range', field: 'capsid_titre', min: 0, max: 20, mode: 'warn' },
-  {
-    kind: 'range',
-    field: 'turbidity',
-    min: 0,
-    max: 50,
-    mode: 'warn',
-    note: 'Dilute and read again above 50 NTU.',
-  },
 ] as const
 
 /**

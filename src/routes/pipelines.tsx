@@ -855,7 +855,7 @@ function PipelinesList() {
               onRowSelectionChange={onRowSelectionChange}
               onRowClick={openPipeline}
               isLoading={query.isPending}
-              keepColumns={[...arrange.grid.keepColumns, ...KEEP_COLUMNS]}
+              keepColumns={[...KEEP_COLUMNS, ...arrange.grid.keepColumns]}
             />
           ) : null}
           <MobileList

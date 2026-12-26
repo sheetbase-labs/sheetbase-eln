@@ -42,6 +42,9 @@ import { NewShipmentDialog } from './shipment-dialogs'
 import { isLate, shipmentStatusLabel, shipmentText } from './shipments-shared'
 import { toneOf } from '#/lib/status-tone'
 
+/** On a narrow screen the date outlasts who carries it. */
+const KEEP = ['expected']
+
 const tabSchema = z.enum(['open', 'received', 'all'])
 
 type Tab = z.infer<typeof tabSchema>
@@ -234,6 +237,7 @@ function ShipmentResults({
         <RegistryGrid
           label={t('shipments.tableLabel')}
           {...grid}
+          keepColumns={KEEP}
           phoneRows
           columns={columns}
           getRowId={(shipment) => shipment.id}

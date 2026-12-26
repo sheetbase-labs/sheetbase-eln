@@ -312,7 +312,13 @@ function serialize(input: PythonTransformInput): string {
   let body: string
 
   try {
-    body = JSON.stringify(input, (_key, value: z.core.util.JSONType) => {
+    // A setting the step leaves out (a contract, its packages) isn't sent;
+    // inside the inputs and parameters, a missing value is still refused.
+    const sent = Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== undefined),
+    )
+
+    body = JSON.stringify(sent, (_key, value: z.core.util.JSONType) => {
       serializationNodeSchema.parse(value)
 
       return value

@@ -3,13 +3,10 @@ allowBuilds:
   lightningcss: true
   unrs-resolver: true
 minimumReleaseAgeExclude:
-  - '@sheetbase-labs/sheetbase-advanced-search@0.12.3'
-  - '@sheetbase-labs/sheetbase-explorer@0.12.3'
-  - '@sheetbase-labs/sheetbase-shared@0.12.3'
-  - '@sheetbase-labs/sheetbase-table@0.12.3'
-  - '@sheetbase-labs/sheetbase-table@0.12.6'
-  - '@sheetbase-labs/sheetbase-table@0.12.7'
-  - '@sheetbase-labs/sheetbase-shared@0.12.7'
+  - '@sheetbase-labs/sheetbase-advanced-search@0.14.0'
+  - '@sheetbase-labs/sheetbase-explorer@0.14.0'
+  - '@sheetbase-labs/sheetbase-shared@0.14.0'
+  - '@sheetbase-labs/sheetbase-table@0.14.0'
   - '@oxlint/binding-android-arm-eabi@1.93.0'
   - '@oxlint/binding-android-arm64@1.93.0'
   - '@oxlint/binding-darwin-arm64@1.93.0'

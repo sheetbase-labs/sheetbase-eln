@@ -266,7 +266,7 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
 
   const renderCell = useMemo(
     () =>
-      ({ point, display }: CellRenderContext) => {
+      ({ point, display, defaultContent }: CellRenderContext) => {
         const column = layout.columns.at(point.column)
         const columnId = column?.id ?? ''
         const before = cellBefore?.(point.row, columnId)
@@ -297,7 +297,7 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
               className="sheet-cell-marked-value"
               data-number={column?.type === 'number' || undefined}
             >
-              {value ?? display}
+              {value ?? defaultContent}
             </span>
             <WriteMark mark={mark} />
           </span>

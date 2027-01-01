@@ -323,6 +323,19 @@ describe('Sheet header chrome (EXP-04.2)', () => {
     expect(retry).toHaveBeenCalledOnce()
   })
 
+  it('keeps the checkbox of a cell whose save failed', () => {
+    liveGrid({
+      columns: [
+        { id: 'passed', label: 'Passed', source: 'local', type: 'checkbox' },
+      ],
+      rows: [{ id: 'row-1', cells: [true] }],
+      cellMark: () => ({ state: 'failed', retry: vi.fn() }),
+    })
+
+    expect(screen.getByRole('checkbox', { name: 'Passed' })).toBeTruthy()
+    expect(screen.queryByText('true')).toBeNull()
+  })
+
   it('rebuilds the group row from the displayed column order', () => {
     const { result } = renderHook(() =>
       useGridLayout(

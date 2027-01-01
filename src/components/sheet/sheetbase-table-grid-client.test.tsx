@@ -491,6 +491,23 @@ describe('Sheet comment selection membership', () => {
 })
 
 describe('Sheet comment markers', () => {
+  it('reports where a person who starts from the keyboard is, once', () => {
+    const onSelectionChange =
+      vi.fn<NonNullable<SheetbaseGridProps['onSelectionChange']>>()
+
+    liveGrid({ onSelectionChange })
+    expect(onSelectionChange).not.toHaveBeenCalled()
+
+    const grid = screen.getByRole('grid')
+    fireEvent.keyDown(grid, { key: 'Shift' })
+    expect(onSelectionChange).toHaveBeenCalledWith(
+      expect.objectContaining({ rowIndex: 5, columnId: 'record' }),
+    )
+    const reports = onSelectionChange.mock.calls.length
+    fireEvent.keyDown(grid, { key: 'Shift' })
+    expect(onSelectionChange).toHaveBeenCalledTimes(reports)
+  })
+
   it('retains all notes arriving after mount without remounting the engine', async () => {
     const { rerender, onReady } = liveGrid()
     const engine = screen.getByRole('grid')

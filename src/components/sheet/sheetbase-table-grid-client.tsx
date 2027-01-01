@@ -1,5 +1,8 @@
 import { Spreadsheet } from '@sheetbase-labs/sheetbase-table'
-import type { SpreadsheetHandle } from '@sheetbase-labs/sheetbase-table'
+import type {
+  SpreadsheetHandle,
+  SpreadsheetSelection,
+} from '@sheetbase-labs/sheetbase-table'
 import {
   memo,
   useCallback,
@@ -332,6 +335,23 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
 
   const theme = useResolvedTheme()
 
+  // The grid reports its selection only when it changes, so the one it opened
+  // with is kept for a person who starts from the keyboard.
+  const selectionRef = useRef<SpreadsheetSelection | null>(null)
+
+  const reportSelection = () => {
+    if (touchedKeyRef.current !== mountKey || !selectionRef.current) return
+    props.onSelectionChange?.(
+      gridSelection(selectionRef.current, layout, handleRef.current, query),
+    )
+  }
+
+  const startFromKeyboard = () => {
+    if (touchedKeyRef.current === mountKey) return
+    markTouched()
+    reportSelection()
+  }
+
   return (
     <div
       className="contents"
@@ -339,7 +359,7 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
       data-grid-idle={touched ? undefined : ''}
       onPointerDownCapture={markTouched}
       onMouseDownCapture={markTouched}
-      onKeyDownCapture={markTouched}
+      onKeyDownCapture={startFromKeyboard}
     >
       <style>{columnLook}</style>
       {touched ? null : <style>{IDLE_GRID_CSS}</style>}
@@ -393,10 +413,8 @@ function SheetbaseTableGridClientBase(props: SheetbaseGridProps) {
           props.onFiltersChange?.(captureGridFilters(next, props))
         }
         onSelectionChange={(selection) => {
-          if (touchedKeyRef.current !== mountKey) return
-          props.onSelectionChange?.(
-            gridSelection(selection, layout, handleRef.current, query),
-          )
+          selectionRef.current = selection
+          reportSelection()
         }}
         onColumnWidthsChange={(next) => {
           const previous = widthsRef.current

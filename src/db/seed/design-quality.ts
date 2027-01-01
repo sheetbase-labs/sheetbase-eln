@@ -8,6 +8,7 @@ import {
   required,
   recordIds,
 } from './design-operations'
+import { seededReportId } from './design-dates'
 import type { SeedStep } from './run'
 
 type Db = Parameters<SeedStep['run']>[0]
@@ -227,7 +228,7 @@ export async function seedDesignQuality(db: Db): Promise<void> {
     await db.execute(sql`alter table api.records enable trigger set_updated_at`)
   }
 
-  const reports = await recordIds(db, ['RPT-2026-0001', 'RPT-2026-0002'])
+  const reports = await recordIds(db, [seededReportId(1), seededReportId(2)])
 
   await inTransaction(db, PEOPLE.gareth, async (client) => {
     await client.query(

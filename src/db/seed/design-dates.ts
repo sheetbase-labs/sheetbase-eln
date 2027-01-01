@@ -17,6 +17,11 @@ const MONTHS = [
   'Dec',
 ]
 
+/** The database numbers reports by the year they are made in, which is the year the seed runs. */
+export function seededReportId(number: number, now: Date = new Date()): string {
+  return `RPT-${now.getUTCFullYear()}-${String(number).padStart(4, '0')}`
+}
+
 export function designShiftDays(clock: Date, now: Date = new Date()): number {
   const days = Math.floor((now.getTime() - clock.getTime()) / DAY)
 

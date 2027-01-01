@@ -6,6 +6,7 @@ import { Client } from 'pg'
 import type { QueryResultRow } from 'pg'
 
 import * as schema from '../schema'
+import { seededReportId } from './design-dates'
 import { seedUrl } from './url'
 import {
   seedNotebookSheetGrid,
@@ -2505,7 +2506,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
               title: 'Virus Stability Study Report',
               subtitle:
                 'Comprehensive stability analysis of LVV-CAR-T vector at 4 °C',
-              docId: 'RPT-2026-0001',
+              docId: seededReportId(1),
               status: 'in_review',
               projectId: DEMO_VIRUS_STABILITY_PROJECT_ID,
               customFields: {
@@ -2559,7 +2560,7 @@ export function buildDemoSteps(scope: DemoTarget): Array<SeedStep> {
               title: 'QC Trend Analysis — Q3 2026',
               subtitle:
                 'Cross-project quality control metrics and exception review',
-              docId: 'RPT-2026-0002',
+              docId: seededReportId(2),
               status: 'draft',
               projectId: DEMO_VIRUS_STABILITY_PROJECT_ID,
               customFields: {

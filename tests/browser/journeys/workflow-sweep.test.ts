@@ -10,6 +10,7 @@ import {
   uniqueName,
   withAdminDb,
 } from './helpers'
+import { seededReportId } from '../../../src/db/seed/design-dates'
 
 test.setTimeout(240_000)
 
@@ -199,7 +200,8 @@ test('a report reads in the lab’s own words and no built-in buttons', async ({
 
   const report = await withAdminDb(async (db) => {
     const { rows } = await db.query<{ id: string; status: string }>(
-      `SELECT id, status FROM api.records WHERE identifier = 'RPT-2026-0004'`,
+      `SELECT id, status FROM api.records WHERE identifier = $1`,
+      [seededReportId(4)],
     )
 
     return rows[0]

@@ -9,6 +9,7 @@ import {
   waitForHydration,
   withAdminDb,
 } from './helpers'
+import { seededReportId } from '../../../src/db/seed/design-dates'
 
 test.setTimeout(180_000)
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -123,7 +124,7 @@ test('a report keeps its status in the header and sends itself for review from t
   page,
 }) => {
   await signIn(page)
-  const id = await recordIdOf('RPT-2026-0004')
+  const id = await recordIdOf(seededReportId(4))
   await open(page, `/reports/${id}`)
 
   await expect(page.getByText('Draft').first()).toBeVisible()

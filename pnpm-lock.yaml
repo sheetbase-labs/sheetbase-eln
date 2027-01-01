@@ -90,17 +90,17 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0
       '@sheetbase-labs/sheetbase-advanced-search':
-        specifier: 0.12.3
-        version: 0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+        specifier: 0.14.0
+        version: 0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@sheetbase-labs/sheetbase-explorer':
-        specifier: 0.12.3
-        version: 0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.7))(react@19.2.7)(solid-js@1.9.17)
+        specifier: 0.14.0
+        version: 0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.7))(react@19.2.7)(solid-js@1.9.17)
       '@sheetbase-labs/sheetbase-shared':
-        specifier: 0.12.3
-        version: 0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+        specifier: 0.14.0
+        version: 0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@sheetbase-labs/sheetbase-table':
-        specifier: 0.12.7
-        version: 0.12.7(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+        specifier: 0.14.0
+        version: 0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@t3-oss/env-core':
         specifier: ^0.13.11
         version: 0.13.11(typescript@6.0.3)(zod@4.6.7)
@@ -3200,48 +3200,35 @@ packages:
     engines: {node: '>=16'}
 
 
-  '@sheetbase-labs/sheetbase-advanced-search@0.12.3':
-    resolution: {integrity: sha512-ZNQIMI12vRoDtj8Sw8tsuaRICaTktKaFxvgmkuzebeeHtkCSLX9tgz4KBEPXzr8b1mLUwM4Ur12Kml68iZk+Gg==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-advanced-search/0.12.3/a8a664a1f6d54c81e5e55036d4ce95ea7cd6becf}
+  '@sheetbase-labs/sheetbase-advanced-search@0.14.0':
+    resolution: {integrity: sha512-OEwSe7z4YsAa4EPEduapA/Me9iu+TFf4un1JdsbnhmtffmXDCUQ+WRFfS7bAJme9LT0J8PaDY5vNoWVq4n17rg==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-advanced-search/0.14.0/83557b564c0230bd7fae7ad3c399fa4ed99dc5fa}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
 
-  '@sheetbase-labs/sheetbase-explorer@0.12.3':
-    resolution: {integrity: sha512-h1hVOBh9Gf9Lk202t0+Xh1SvO4YQYhjPTCHwuEi4QFFc+LNZnoYNxq/zy0KCr6R6cEZQHBFLBtTiy7K81btAFQ==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-explorer/0.12.3/65325e70ffca328b32b2d3ae86ea9ee200ae15af}
+  '@sheetbase-labs/sheetbase-explorer@0.14.0':
+    resolution: {integrity: sha512-4vWmDEuJorgm/ItJVdrJzVTvCe7BxBISqT/4Ko9t0ckf8sa1zYYhdqtmZXiT7lTtfpPLQ6CQFPOIqcEEV+ZRPA==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-explorer/0.14.0/413a66e878dcf0e9d5bd00bc8899c0336353bcce}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
 
-  '@sheetbase-labs/sheetbase-shared@0.12.3':
-    resolution: {integrity: sha512-5sc+nUM9sgAZe1FNnvl4Oo8OZCXTFMt4vWvsWO3hSoYiV7sVZgA+flW2SEy8yep7eU6idi1ab6hTmdhJKoV6JA==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-shared/0.12.3/a3c7a97f7e68338f65310bef365e61e2f6dd33a3}
+  '@sheetbase-labs/sheetbase-shared@0.14.0':
+    resolution: {integrity: sha512-5zlqZa7YR7mQGEs71eyr/lXloFoNwTRX2f4W7Q0/webvt8eXCMLTE8YmuMcwn0jkOUn/qKyzV+ISX9Mqv0N1TQ==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-shared/0.14.0/021b5f48f967ebc661ae87f5b727afa5d499f758}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
 
 
-  '@sheetbase-labs/sheetbase-shared@0.12.7':
-    resolution: {integrity: sha512-sfFuTG4bz2TC6ymD8Sqf0OQslxU6dJUs1pJfGYlS+fFLkSjaP6R8wTqCuGeRjtUmfEK0dftAZDnNG1R4bnV+rg==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-shared/0.12.7/a7dcc823910b63ea46dca015ffb9fd052b6eb42c}
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
 
-
-  '@sheetbase-labs/sheetbase-table@0.12.3':
-    resolution: {integrity: sha512-U+aOs8LvxLVtEE6tACKKZkoTyOavPQ48m/3mJwMoOnnPoYusn7Y4JW5tYyjEQgo1o92m2vDhEtFgqw4It+oomQ==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-table/0.12.3/837649b20fb3e7a86269727ec756b6fd4cc3d3ca}
+  '@sheetbase-labs/sheetbase-table@0.14.0':
+    resolution: {integrity: sha512-vJ/5l35WgXC5frm/giyhZsey2k5KrAUrdOnVE6hSuZz1rxtEonD+1Hm2Lwyn9v4s9EhJZxMJAGR8LGJbmf/JDg==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-table/0.14.0/e8a9846038395ece43d5d32d9ffc5ef13659a322}
     peerDependencies:
       '@tanstack/react-virtual': ^3.14.10
       react: '>=18'
       react-dom: '>=18'
 
-
-  '@sheetbase-labs/sheetbase-table@0.12.7':
-    resolution: {integrity: sha512-LeLDakaqXkOIRitMZ43hgft2vnlEw0jBgKXa9/LL11t1rJS7apkX2nFLvkqCX53X5MjTdVPjvv/9yAGtkRr0/w==, tarball: https://npm.pkg.github.com/download/@sheetbase-labs/sheetbase-table/0.12.7/fb7251899a4f450b08375287a71fab245c513ca8}
-    peerDependencies:
-      '@tanstack/react-virtual': ^3.14.10
-      react: '>=18'
-      react-dom: '>=18'
 
 
   '@simplewebauthn/browser@13.3.0':
@@ -11123,20 +11110,20 @@ snapshots:
   '@shaderfrog/glsl-parser@7.0.1': {}
 
 
-  '@sheetbase-labs/sheetbase-advanced-search@0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+  '@sheetbase-labs/sheetbase-advanced-search@0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
-      '@sheetbase-labs/sheetbase-shared': 0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@sheetbase-labs/sheetbase-table': 0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@sheetbase-labs/sheetbase-shared': 0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@sheetbase-labs/sheetbase-table': 0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
     transitivePeerDependencies:
       - '@tanstack/react-virtual'
 
 
-  '@sheetbase-labs/sheetbase-explorer@0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.7))(react@19.2.7)(solid-js@1.9.17)':
+  '@sheetbase-labs/sheetbase-explorer@0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.7))(react@19.2.7)(solid-js@1.9.17)':
     dependencies:
-      '@sheetbase-labs/sheetbase-shared': 0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@sheetbase-labs/sheetbase-table': 0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@sheetbase-labs/sheetbase-shared': 0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@sheetbase-labs/sheetbase-table': 0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@tanstack/charts': 0.18.0(react-dom@19.2.7(react@19.2.7))(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.7))(react@19.2.7)(solid-js@1.9.17)
       alasql: 4.22.0(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.7))
       d3-scale: 4.0.3
@@ -11161,34 +11148,21 @@ snapshots:
       - vue
 
 
-  '@sheetbase-labs/sheetbase-shared@0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+  '@sheetbase-labs/sheetbase-shared@0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
 
 
-  '@sheetbase-labs/sheetbase-shared@0.12.7(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
-    dependencies:
-      react: 19.2.7
-      react-dom: 19.2.7(react@19.2.7)
 
-
-  '@sheetbase-labs/sheetbase-table@0.12.3(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+  '@sheetbase-labs/sheetbase-table@0.14.0(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
-      '@sheetbase-labs/sheetbase-shared': 0.12.3(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@sheetbase-labs/sheetbase-shared': 0.14.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@tanstack/react-virtual': 3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       rbush: 4.0.1
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
 
-
-  '@sheetbase-labs/sheetbase-table@0.12.7(@tanstack/react-virtual@3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
-    dependencies:
-      '@sheetbase-labs/sheetbase-shared': 0.12.7(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@tanstack/react-virtual': 3.14.13(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      rbush: 4.0.1
-      react: 19.2.7
-      react-dom: 19.2.7(react@19.2.7)
 
 
   '@simplewebauthn/browser@13.3.0': {}

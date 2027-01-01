@@ -244,6 +244,9 @@ say "Load the lab's data (the design workspace seed)"
 # The sessions are throwaway test data, so run the older seed with them
 # expiring 90 days from now. A release that no longer has the line is left as it is.
 sed -i 's/new Date(DESIGN_CLOCK.getTime() + 90 \* 86_400_000)/new Date(Date.now() + 90 * 86_400_000)/' "$OLD_DIR/src/db/seed/design.ts"
+# Older releases also look for their demo reports under 2026, while the database
+# numbers reports by the current year, so the seed fails from January 2027.
+sed -i "s/RPT-2026-/RPT-$(date -u +%Y)-/g" "$OLD_DIR/src/db/seed/design-quality.ts" "$OLD_DIR/src/db/seed/design.ts"
 (
   set -a
   . "$REHEARSAL_DIR/.env.production"

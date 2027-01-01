@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { asShown, monthShown } from './design-dates'
+import { asShown, monthShown, seededReportId } from './design-dates'
 
 const later = new Date('2026-12-26T12:00:00Z')
 
@@ -51,5 +51,16 @@ describe('dates written inside demo text', () => {
       )
 
     expect(left).toEqual([])
+  })
+})
+
+describe('report numbers in the demo data', () => {
+  it('follow the year the seed runs in, as the database numbers them', () => {
+    expect(seededReportId(2, new Date('2026-12-31T23:59:59Z'))).toBe(
+      'RPT-2026-0002',
+    )
+    expect(seededReportId(2, new Date('2027-01-01T00:00:00Z'))).toBe(
+      'RPT-2027-0002',
+    )
   })
 })

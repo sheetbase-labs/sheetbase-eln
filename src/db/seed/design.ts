@@ -10,7 +10,12 @@ import type { PipelineViewStep } from '#/lib/pipelines/config-view'
 import type { SeedStep } from './run'
 import { emptyDesignOutbox, seedDesignEventDates } from './design-event-dates'
 import { seedDesignExperimentEvidence } from './design-evidence'
-import { DESIGN_CLOCK, asShown, monthShown } from './design-dates'
+import {
+  DESIGN_CLOCK,
+  asShown,
+  monthShown,
+  seededReportId,
+} from './design-dates'
 import { seedDesignClockSweep } from './design-clock-sweep'
 import {
   seedDesignDatasetModels,
@@ -8995,9 +9000,9 @@ async function seedDesignClientPortal(
   )
 
   const sharedAtByIdentifier: Array<[string, Date]> = [
-    ['RPT-2026-0001', new Date('2026-09-25T09:40:00+01:00')],
-    ['RPT-2026-0002', new Date('2026-09-20T10:00:00+01:00')],
-    ['RPT-2026-0003', new Date('2026-09-02T09:00:00+01:00')],
+    [seededReportId(1), new Date('2026-09-25T09:40:00+01:00')],
+    [seededReportId(2), new Date('2026-09-20T10:00:00+01:00')],
+    [seededReportId(3), new Date('2026-09-02T09:00:00+01:00')],
     ['EXP-0138', new Date('2026-09-20T09:00:00+01:00')],
     ['EXP-0133', new Date('2026-09-20T09:00:00+01:00')],
   ]

@@ -214,6 +214,11 @@ export function ExperimentLifecycleActions({
     !isCustomStatus('experiment', e.status) && e.status === 'in_progress'
 
   const locked = Boolean(e.locked_at)
+
+  const inReview = statusIsIn('experiment', e.status, 'in_review', [
+    'in_review',
+  ])
+
   const { primary, secondary } = nextStep
 
   const submitAfterStart = () =>
@@ -263,6 +268,7 @@ export function ExperimentLifecycleActions({
         isActive={isActive}
         isDraft={isDraft}
         locked={locked}
+        canArchive={!locked && !inReview}
         favourite={{
           isFavourite: favourite.isFavourite,
           pending: favourite.pending,
@@ -815,6 +821,7 @@ function LifecycleMenu({
   isActive,
   isDraft,
   locked,
+  canArchive,
   favourite,
   membership,
   seriesHead,
@@ -830,6 +837,7 @@ function LifecycleMenu({
   isActive: boolean
   isDraft: boolean
   locked: boolean
+  canArchive: boolean
   favourite: {
     isFavourite: boolean
     pending: boolean
@@ -908,6 +916,7 @@ function LifecycleMenu({
           author={author}
           isDraft={isDraft}
           locked={locked}
+          canArchive={canArchive}
           membership={membership}
           seriesHead={seriesHead}
           makeSeries={makeSeries}
@@ -925,6 +934,7 @@ function LifecycleManageItems({
   author,
   isDraft,
   locked,
+  canArchive,
   membership,
   seriesHead,
   makeSeries,
@@ -936,6 +946,7 @@ function LifecycleManageItems({
   author: boolean
   isDraft: boolean
   locked: boolean
+  canArchive: boolean
   membership: { inSeries: boolean }
   seriesHead: { isHead: boolean }
   makeSeries: { pending: boolean; start: () => void }
@@ -990,14 +1001,14 @@ function LifecycleManageItems({
               {t('projects.lifecycle.moveItem')}
             </DropdownMenuItem>
           ) : null}
-          {locked ? null : (
+          {canArchive ? (
             <DropdownMenuItem
               icon="archive"
               onClick={() => onDialog('archive')}
             >
               {t('projects.lifecycle.archive')}
             </DropdownMenuItem>
-          )}
+          ) : null}
           {isDraft ? (
             <DropdownMenuItem danger onClick={() => onDialog('delete')}>
               {t('projects.lifecycle.deleteDraft')}

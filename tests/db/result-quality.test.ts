@@ -382,17 +382,32 @@ describe('retention rules', () => {
   it('list records past their keep time and archive them, leaving held ones alone', async () => {
     const old = await record('incident', 'Old incident', { severity: 'minor' })
     const heldOld = await record('incident', 'Old held incident', {})
+    const reviewed = await record('incident', 'Old incident in review', {})
     const recent = await record('incident', 'Recent incident', {})
     await migrator.query(
       `alter table api.records disable trigger set_updated_at`,
     )
     await migrator.query(
       `update api.records set updated_at = now() - interval '30 months'
-        where id in ($1,$2)`,
-      [old.id, heldOld.id],
+        where id in ($1,$2,$3)`,
+      [old.id, heldOld.id, reviewed.id],
     )
     await migrator.query(
       `alter table api.records enable trigger set_updated_at`,
+    )
+    await migrator.query(
+      `with revision as (
+         insert into api.revisions (record_id, workspace_id, structure_version, metadata_version,
+           metadata_snapshot, block_snapshot, canonical_snapshot, integrity_algorithm, reason, created_by_user_id)
+         select id, workspace_id, 1, 1, '{}', '[]', '{"formatVersion":1,"blocks":[],"links":[],"scientificTables":[],"formulas":[],"files":[],"record":{}}', 'sha256', 'validate', created_by_user_id
+           from api.records where id = $1
+         returning id, record_id, workspace_id, created_by_user_id)
+       insert into api.review_submissions (workspace_id, record_id, revision_id, workflow_definition_key,
+         workflow_definition_version, assigned_reviewer_user_ids, submitted_by_user_id, submitted_session_id,
+         submitted_role, submitted_at, idempotency_key)
+       select workspace_id, record_id, id, 'default-scientific-review', 1, array[created_by_user_id],
+         created_by_user_id, 's', 'owner', now(), 'retention-1' from revision`,
+      [reviewed.id],
     )
     await owner.query(
       `select * from api.create_legal_hold('Hold old',null,null,null,$1)`,
@@ -411,12 +426,13 @@ describe('retention rules', () => {
     expect(archived).toBe(1)
     const { rows } = await migrator.query(
       `select title, archived_at is not null as archived from api.records
-        where id in ($1,$2,$3) order by title`,
-      [old.id, heldOld.id, recent.id],
+        where id in ($1,$2,$3,$4) order by title`,
+      [old.id, heldOld.id, reviewed.id, recent.id],
     )
     expect(rows).toEqual([
       { title: 'Old held incident', archived: false },
       { title: 'Old incident', archived: true },
+      { title: 'Old incident in review', archived: false },
       { title: 'Recent incident', archived: false },
     ])
     expect(

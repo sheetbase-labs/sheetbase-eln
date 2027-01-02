@@ -102,6 +102,8 @@ export function describeBulkError(cause: unknown): string {
         return t('library.bulk.errors.archived')
       case 'SB011':
         return t('library.bulk.errors.locked')
+      case 'SB157':
+        return t('library.bulk.errors.inReview')
       case 'SB109':
         return t('library.bulk.errors.draftOnly')
       case '42501':

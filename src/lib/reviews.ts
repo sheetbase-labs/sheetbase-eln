@@ -379,3 +379,18 @@ export function paginateReviews(
 
   return items.slice(start, start + pageSize)
 }
+
+/** Which of these records are out for review now. */
+export async function idsInReview(
+  client: Pick<DataClient, 'list'>,
+  recordIds: readonly string[],
+): Promise<Set<string>> {
+  if (recordIds.length === 0) return new Set()
+
+  const open = await client.list<{ record_id: string }>(
+    'review_submissions',
+    `?record_id=in.(${recordIds.join(',')})&state=eq.submitted&select=record_id`,
+  )
+
+  return new Set(open.map((row) => row.record_id))
+}

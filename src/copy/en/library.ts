@@ -3820,6 +3820,7 @@ export const library = {
       notArchived: 'It is not archived.',
       alreadyThere: 'It is already there.',
       locked: 'It is signed and locked.',
+      inReview: 'It is in review. Withdraw it first.',
       draftOnly: 'Only a draft can move.',
       noAccess: 'You do not have access to change it.',
     },

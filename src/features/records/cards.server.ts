@@ -7,6 +7,7 @@ import type { Lookup } from '#/lib/assistant-upkeep.server'
 import type { ProposalChange } from '#/lib/assistant-proposals'
 import type { DataClient } from '#/lib/data-client'
 import { fetchModelFields } from '#/lib/model-fields'
+import { idsInReview } from '#/lib/reviews'
 
 import type { FeatureProposalOutcome, ToolArguments } from '../define.server'
 import {
@@ -60,7 +61,7 @@ export function recordsProposalDefs(): ProviderToolDef[] {
     ),
     toolDef(
       RECORD_ARCHIVE_TOOL,
-      `Propose archiving a record, which hides it from everyday lists. Nothing is deleted and it can be restored. A signed record can't be archived. ${NOTE}`,
+      `Propose archiving a record, which hides it from everyday lists. Nothing is deleted and it can be restored. A record that is signed or in review can't be archived. ${NOTE}`,
       proposeRecordStateSchema,
     ),
     toolDef(
@@ -510,6 +511,12 @@ export async function buildRecordsProposal(
 
       if (archiving && record.locked_at) {
         return fail(`${record.identifier} is signed, so it can't be archived.`)
+      }
+
+      if (archiving && (await idsInReview(client, [record.id])).size > 0) {
+        return fail(
+          `${record.identifier} is in review, so it can't be archived until it is withdrawn or the review ends.`,
+        )
       }
 
       return {

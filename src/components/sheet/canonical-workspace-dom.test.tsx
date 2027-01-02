@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { parseSheetInstanceState } from '#/lib/sheet-instance'
@@ -9,6 +15,7 @@ import type {
 import { dropSharedReads } from '#/lib/data-client'
 import { pipelineJsonObjectSchema } from '#/lib/pipelines/types'
 import { AdHocSheetWorkspace } from './ad-hoc-sheet-workspace'
+import { CanonicalSheetWorkspace } from './canonical-sheet-workspace'
 import { renderSheetRoute } from './sheet-test-router'
 
 const transport = vi.hoisted(() => {
@@ -202,5 +209,158 @@ describe('Canonical workspace with the real grid and HTTP DataClient', () => {
     ).not.toContain('Edit rejected: invalid_value in Count')
     expect(cell.textContent).toContain('100')
     expect(writes).toHaveLength(0)
+  })
+})
+
+const SECOND_FIELD = '10000000-0000-4000-8000-000000000006'
+
+const addressedCells = z.array(
+  z.object({ rowKey: z.string(), fieldId: z.string(), value: z.number() }),
+)
+
+/** A sheet service that answers saves and calculation reads only when told to. */
+function slowSheetService() {
+  const first = numericInstance()
+  const [field] = first.state.localFields
+  first.state.localFields.push({
+    ...field,
+    fieldId: SECOND_FIELD,
+    key: 'dose',
+    label: 'Dose',
+  })
+
+  let stored = first
+  const saves: Array<() => void> = []
+  const calculations: Array<() => void> = []
+
+  const held = (queue: Array<() => void>, answer: () => Response) =>
+    new Promise<Response>((resolve) => {
+      queue.push(() => resolve(answer()))
+    })
+
+  transport.mockImplementation(async (input, init) => {
+    const url = input instanceof Request ? input.url : input.toString()
+
+    if (url.includes('/rpc/mutate_sheet_instance_local_state')) {
+      const body = pipelineJsonObjectSchema.parse(
+        JSON.parse(z.string().parse(init?.body)),
+      )
+
+      writes.push(body)
+
+      return held(saves, () => {
+        const localValues = structuredClone(stored.state.localValues)
+
+        for (const cell of addressedCells.parse(body.p_cells))
+          localValues[cell.rowKey] = {
+            ...localValues[cell.rowKey],
+            [cell.fieldId]: cell.value,
+          }
+
+        stored = {
+          ...stored,
+          revision: stored.revision + 1,
+          state: { ...stored.state, localValues },
+        }
+
+        return Response.json(wire(stored))
+      })
+    }
+
+    if (url.includes('/rpc/read_sheet_instance_calculation_results'))
+      return held(calculations, () =>
+        Response.json({
+          instanceId: stored.id,
+          revision: stored.revision,
+          results: [],
+        }),
+      )
+
+    return Response.json(url.includes('/sheet_instances') ? [wire(stored)] : [])
+  })
+
+  const answer = async (queue: Array<() => void>) => {
+    await waitFor(() => expect(queue).not.toHaveLength(0))
+    await act(async () => {
+      for (const send of queue.splice(0)) send()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+  }
+
+  return {
+    instance: first,
+    stored: () => stored.state.localValues,
+    answerSaves: () => answer(saves),
+    answerCalculations: () => answer(calculations),
+  }
+}
+
+function typeInCell(row: number, column: number, digit: string) {
+  const grid = screen.getByRole('grid')
+
+  const cell = grid.querySelector(
+    `[role="gridcell"][aria-rowindex="${row}"][aria-colindex="${column}"]`,
+  )
+
+  if (!cell) throw new Error(`Missing cell ${row}:${column}`)
+  fireEvent.pointerDown(cell, { button: 0 })
+  fireEvent.keyDown(grid, { key: digit })
+  fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'Enter' })
+}
+
+const shownCell = (row: number, column: number) =>
+  screen
+    .getByRole('grid')
+    .querySelector(
+      `[role="gridcell"][aria-rowindex="${row}"][aria-colindex="${column}"]`,
+    )?.textContent
+
+describe('Values typed while earlier ones are still being saved', () => {
+  async function openSlowSheet() {
+    const service = slowSheetService()
+    await renderSheetRoute(
+      <CanonicalSheetWorkspace
+        instanceId={service.instance.id}
+        projectId={service.instance.projectId}
+      />,
+    )
+    await screen.findByRole('grid')
+    await waitFor(() => expect(shownCell(1, 1)).toContain('100'))
+
+    return service
+  }
+
+  it('keeps an unsaved new row in place when calculations redraw the sheet', async () => {
+    const service = await openSlowSheet()
+    typeInCell(2, 1, '2')
+    await service.answerCalculations()
+    expect(shownCell(2, 1)).toContain('2')
+
+    typeInCell(3, 1, '3')
+    expect(shownCell(2, 1)).toContain('2')
+    expect(shownCell(3, 1)).toContain('3')
+
+    await service.answerSaves()
+    await service.answerCalculations()
+    await service.answerSaves()
+
+    expect(
+      Object.values(service.stored()).map((values) => values[FIELD]),
+    ).toEqual([100, 2, 3])
+    expect(shownCell(2, 1)).toContain('2')
+    expect(shownCell(3, 1)).toContain('3')
+  })
+
+  it('puts two values typed across an unsaved new row in that one row', async () => {
+    const service = await openSlowSheet()
+    typeInCell(2, 1, '2')
+    typeInCell(2, 2, '5')
+    await service.answerSaves()
+    await service.answerSaves()
+
+    expect(Object.values(service.stored())).toEqual([
+      { [FIELD]: 100 },
+      { [FIELD]: 2, [SECOND_FIELD]: 5 },
+    ])
   })
 })

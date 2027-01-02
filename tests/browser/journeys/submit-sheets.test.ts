@@ -3,6 +3,7 @@ import { expect, test } from 'playwright/test'
 import {
   createExperiment,
   createProject,
+  open,
   signIn,
   uniqueName,
   waitForHydration,
@@ -118,4 +119,18 @@ test('REV-05 submitting a notebook with a sheet checks the sheet saves itself, n
       }),
     )
     .toMatch(/^[a-z_]+\|true\|[1-9]/)
+
+  // The sheet's own page holds still too while the review is open.
+  const sheetId = await withAdminDb(async (client) => {
+    const { rows } = await client.query<{ id: string }>(
+      'select id from api.sheet_instances where notebook_record_id = $1',
+      [recordId],
+    )
+
+    return rows[0].id
+  })
+
+  await open(page, `/sheets/${sheetId}`)
+  await expect(page.getByText('Read-only', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^New run/)).toHaveCount(0)
 })

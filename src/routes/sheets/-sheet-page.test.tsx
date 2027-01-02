@@ -32,6 +32,9 @@ type WorkspaceProps = React.ComponentProps<typeof CanonicalSheetWorkspace>
 let mockSearchState: SheetPageSearch = {}
 let workspaceProps: WorkspaceProps | null = null
 let instance: SheetInstance | null = null
+let workspaceRole = 'owner'
+let canEditProject = true
+let reviewState: string | null = null
 
 function WorkspaceStub(props: WorkspaceProps) {
   workspaceProps = props
@@ -64,6 +67,73 @@ const SHEET_ID = '0e010000-0000-4000-8000-000000000201'
 const PROJECT_ID = '0e010000-0000-4000-8000-000000000202'
 const URL_PROJECT_ID = '0e010000-0000-4000-8000-000000000203'
 const WORKSPACE_ID = '0e010000-0000-4000-8000-000000000204'
+
+const RECORD_ID = '0e010000-0000-4000-8000-000000000205'
+const REVISION_ID = '0e010000-0000-4000-8000-000000000206'
+
+const recordWire = {
+  id: RECORD_ID,
+  workspace_id: WORKSPACE_ID,
+  project_id: PROJECT_ID,
+  folder_id: null,
+  kind: 'experiment',
+  identifier: 'EXP-09',
+  title: 'Viability after thaw',
+  status: 'in_progress',
+  tags: [],
+  structure_version: 1,
+  metadata_version: 1,
+  created_at: '2026-09-01T00:00:00.000Z',
+  updated_at: '2026-09-02T00:00:00.000Z',
+  archived_at: null,
+  deleted_at: null,
+  created_by_user_id: 'gareth',
+  updated_by_user_id: null,
+  properties: {},
+  locked_at: null,
+  locked_by_revision_id: null,
+}
+
+function notebookRows(resource: string): unknown[] {
+  if (resource === 'projects') return [projectWire]
+
+  if (resource === 'records') return [recordWire]
+
+  if (resource === 'review_submissions' && reviewState)
+    return [
+      {
+        id: 'sub',
+        record_id: RECORD_ID,
+        revision_id: REVISION_ID,
+        state: reviewState,
+      },
+    ]
+
+  return []
+}
+
+function myPermissions() {
+  return [
+    {
+      project_id: PROJECT_ID,
+      access_level: canEditProject ? 'editor' : 'viewer',
+      can_view: true,
+      can_edit: canEditProject,
+      can_review: false,
+      can_manage: false,
+      client_portal: false,
+    },
+    {
+      project_id: URL_PROJECT_ID,
+      access_level: 'editor',
+      can_view: true,
+      can_edit: true,
+      can_review: false,
+      can_manage: false,
+      client_portal: false,
+    },
+  ]
+}
 
 const projectWire = {
   id: PROJECT_ID,
@@ -99,9 +169,11 @@ function fakeClients() {
   }
 
   const notebook: DataClient = {
-    list: async <T,>(resource: string) =>
-      asRows<T>(resource === 'projects' ? [projectWire] : []),
-    rpc: async <T,>() => asValue<T>(() => null),
+    list: async <T,>(resource: string) => asRows<T>(notebookRows(resource)),
+    rpc: async <T,>(name: string) =>
+      asValue<T>(() =>
+        name === 'my_project_permissions' ? myPermissions() : null,
+      ),
     count: async () => 0,
     insert: async <T,>() => asValue<T>(() => null),
     patch: async <T,>() => asRows<T>([]),
@@ -134,7 +206,7 @@ function renderRoute() {
     beforeLoad: () => ({
       context: {
         user: { id: 'gareth', name: 'Gareth' },
-        workspace: { id: 'ws', role: 'owner' },
+        workspace: { id: 'ws', role: workspaceRole },
       },
     }),
   })
@@ -162,6 +234,9 @@ afterEach(cleanup)
 beforeEach(() => {
   workspaceProps = null
   mockSearchState = {}
+  workspaceRole = 'owner'
+  canEditProject = true
+  reviewState = null
   instance = {
     id: SHEET_ID,
     workspaceId: WORKSPACE_ID,
@@ -191,7 +266,7 @@ describe('sheet deep link (NAV-02)', () => {
     await waitFor(() => expect(workspaceProps?.projectId).toBe(PROJECT_ID))
     expect(workspaceProps?.instanceId).toBe(SHEET_ID)
 
-    expect(workspaceProps?.readOnly).toBeUndefined()
+    expect(workspaceProps?.readOnly).toBe(false)
   })
 
   it('still uses the URL’s project when the instance carries none', async () => {
@@ -201,7 +276,56 @@ describe('sheet deep link (NAV-02)', () => {
     renderRoute()
 
     await waitFor(() => expect(workspaceProps?.projectId).toBe(URL_PROJECT_ID))
-    expect(workspaceProps?.readOnly).toBeUndefined()
+    expect(workspaceProps?.readOnly).toBe(false)
+  })
+})
+
+describe('who a sheet offers editing to', () => {
+  beforeEach(() => {
+    instance = { ...instance!, notebookRecordId: RECORD_ID }
+  })
+
+  it('lets a person who can edit the project edit the sheet', async () => {
+    renderRoute()
+
+    await waitFor(() => expect(workspaceProps?.readOnly).toBe(false))
+  })
+
+  it('is read-only for a person who can only read the project, whatever their role', async () => {
+    canEditProject = false
+    renderRoute()
+
+    await screen.findByTestId('sheet-workspace')
+    await screen.findByText('Viability after thaw')
+    await waitFor(() => expect(workspaceProps?.readOnly).toBe(true))
+  })
+
+  it('is read-only for a sheet of its own in a project the person can only read', async () => {
+    instance = { ...instance!, notebookRecordId: null }
+    canEditProject = false
+    renderRoute()
+
+    await waitFor(() => expect(workspaceProps?.readOnly).toBe(true))
+  })
+
+  it('is read-only for a workspace viewer', async () => {
+    workspaceRole = 'viewer'
+    renderRoute()
+
+    await screen.findByText('Viability after thaw')
+    await waitFor(() => expect(workspaceProps?.readOnly).toBe(true))
+  })
+
+  it('is read-only while its experiment waits for review, and editable once it is sent back', async () => {
+    reviewState = 'submitted'
+    renderRoute()
+    await screen.findByText('Viability after thaw')
+    await waitFor(() => expect(workspaceProps?.readOnly).toBe(true))
+    cleanup()
+
+    reviewState = 'changes_requested'
+    renderRoute()
+    await waitFor(() => expect(workspaceProps?.readOnly).toBe(false))
   })
 })
 

@@ -242,5 +242,62 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
   await expect(
     reader.getByRole('button', { name: 'Chart', exact: true }),
   ).toHaveCount(0)
+
+  // 5. The same sheet on its own page: read only for the viewer, by pointer,
+  // menu and keyboard, and still editable for the founder.
+  const sheetId = await withAdminDb(async (db) => {
+    const { rows } = await db.query<{ id: string }>(
+      'select id from api.sheet_instances where notebook_record_id = $1',
+      [experimentId],
+    )
+
+    return rows[0].id
+  })
+
+  const storedSheet = () =>
+    withAdminDb(async (db) => {
+      const { rows } = await db.query<{ state: string; revision: string }>(
+        'select state::text, revision::text from api.sheet_instances where id = $1',
+        [sheetId],
+      )
+
+      return rows[0]
+    })
+
+  const untouched = await storedSheet()
+  const writes: string[] = []
+  reader.on('request', (request) => {
+    if (/rpc\/(mutate|update)_sheet/.test(request.url()))
+      writes.push(request.url())
+  })
+
+  await open(reader, `/sheets/${sheetId}`)
+  await expect(reader.getByText('Read-only', { exact: true })).toBeVisible()
+  await expect(reader.getByText(/^New run/)).toHaveCount(0)
+  await reader.getByRole('button', { name: 'More sheet tools' }).click()
+  await expect(reader.getByRole('menuitem').first()).toBeVisible()
+  for (const tool of [/^Add row/, 'New column…', 'Paste data…'])
+    await expect(reader.getByRole('menuitem', { name: tool })).toHaveCount(0)
+  await reader.keyboard.press('Escape')
+
+  const cell = reader.getByRole('gridcell').first()
+  const shown = await cell.innerText()
+  await cell.click()
+  // Digits only: where nothing is typed in, letters are the app's shortcuts.
+  await reader.keyboard.type('42')
+  await reader.keyboard.press('Enter')
+  await cell.click()
+  await reader.keyboard.press('Delete')
+  await expect(cell).toHaveText(shown)
+  expect(writes).toEqual([])
+  expect(await storedSheet()).toEqual(untouched)
   await context.close()
+
+  await open(page, `/sheets/${sheetId}`)
+  await expect(page.getByText(/^New run/)).toBeVisible()
+  await expect(page.getByText('Read-only', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'More sheet tools' }).click()
+  await expect(
+    page.getByRole('menuitem', { name: 'New column…' }),
+  ).toBeVisible()
 })

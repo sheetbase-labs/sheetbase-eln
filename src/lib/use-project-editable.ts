@@ -5,6 +5,7 @@ import {
   notebookDataClient,
   notebookQueryKeys,
 } from './notebook-data'
+import type { DataClient } from './data-client'
 import { fetchMyProjectPermissions } from './workspace-access'
 
 // Whether the person may change things in this project: they can edit it and
@@ -14,17 +15,18 @@ import { fetchMyProjectPermissions } from './workspace-access'
 // loads. Records outside a project follow the role alone.
 export function useProjectEditable(
   projectId: string | null | undefined,
+  client: DataClient = notebookDataClient,
 ): boolean {
   const permissions = useQuery({
     queryKey: ['workspace', 'my-project-permissions-map'],
-    queryFn: () => fetchMyProjectPermissions(notebookDataClient),
+    queryFn: () => fetchMyProjectPermissions(client),
     staleTime: 60_000,
     enabled: Boolean(projectId),
   })
 
   const project = useQuery({
     queryKey: notebookQueryKeys.project(projectId ?? 'none'),
-    queryFn: () => fetchProject(notebookDataClient, projectId ?? ''),
+    queryFn: () => fetchProject(client, projectId ?? ''),
     enabled: Boolean(projectId),
   })
 

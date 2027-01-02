@@ -30,8 +30,10 @@ export function ComposedSheetRoute({
 
   useRecentViewTracking('sheet', sheetId, clients?.notebook)
 
+  const canWrite = hasCapability(context.workspace?.role, 'record.create')
+
   const { instance, instanceQuery, instanceProjectId, trail, readOnly } =
-    useSheetPageModel({ sheetId, projectIdParam, clients })
+    useSheetPageModel({ sheetId, projectIdParam, canWrite, clients })
 
   const collaborationEnabled = useCollaborationEnabled()
 
@@ -61,7 +63,7 @@ export function ComposedSheetRoute({
         trail={trail}
         instance={instance}
         sheetId={sheetId}
-        canFile={hasCapability(context.workspace?.role, 'record.create')}
+        canFile={canWrite}
       />
       <div className="px-4 empty:hidden">
         <ColumnPromotionsPanel

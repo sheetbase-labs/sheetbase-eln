@@ -1,5 +1,5 @@
 import { expect, test } from 'playwright/test'
-import type { Page } from 'playwright/test'
+import type { Locator, Page } from 'playwright/test'
 
 import {
   createCertifiedSigner,
@@ -176,12 +176,21 @@ async function restore(page: Page, id: string) {
   ).toHaveCount(0)
 }
 
+/**
+ * The boxes open once the usual reviewer is known, who is then ticked already.
+ * Waiting for that first keeps the click from unticking them.
+ */
+async function tick(reviewer: Locator) {
+  await expect(reviewer).toBeEnabled({ timeout: 30_000 })
+  await reviewer.check()
+}
+
 async function submitTo(page: Page, id: string, reviewer: string) {
   await page
     .getByRole('button', { name: 'Submit for review', exact: true })
     .click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('checkbox', { name: new RegExp(reviewer) }).check()
+  await tick(dialog.getByRole('checkbox', { name: new RegExp(reviewer) }))
   const send = dialog.getByRole('button', { name: 'Submit', exact: true })
   await expect(send).toBeEnabled({ timeout: 30_000 })
   await send.click()
@@ -263,7 +272,7 @@ test('ARCH-01 an archived draft still shows its sheet, chart and fit, and restor
     .getByRole('button', { name: 'Submit for review', exact: true })
     .click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('checkbox').first().check()
+  await tick(dialog.getByRole('checkbox').first())
   const send = dialog.getByRole('button', { name: 'Submit', exact: true })
   await expect(send).toBeEnabled({ timeout: 30_000 })
   await send.click()

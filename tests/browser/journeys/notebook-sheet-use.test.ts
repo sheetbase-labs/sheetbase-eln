@@ -289,6 +289,28 @@ test('NB-USE-01 charting is on the sheet, the use panel is plain, the side panel
   await cell.click()
   await reader.keyboard.press('Delete')
   await expect(cell).toHaveText(shown)
+
+  // They can still sort and rearrange it for themselves; nothing is saved.
+  const columnMenu = async (entry: string) => {
+    await reader
+      .getByRole('columnheader', { name: /Titre/ })
+      .click({ button: 'right' })
+    await reader.getByRole('menu').getByRole('button', { name: entry }).click()
+  }
+
+  const titres = async () =>
+    (await reader.getByRole('gridcell').allInnerTexts()).join('|')
+
+  const unsorted = await titres()
+  await columnMenu('↓ Desc')
+  await expect.poll(titres).not.toBe(unsorted)
+  const sorted = await titres()
+  await columnMenu('Move left')
+  await expect(reader.getByRole('columnheader').first()).toContainText('Titre')
+  await expect.poll(titres).not.toBe(sorted)
+  await reader.reload()
+  await expect(reader.getByText('Read-only', { exact: true })).toBeVisible()
+  await expect.poll(titres).toBe(unsorted)
   expect(writes).toEqual([])
   expect(await storedSheet()).toEqual(untouched)
   await context.close()

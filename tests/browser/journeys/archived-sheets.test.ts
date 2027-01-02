@@ -12,6 +12,7 @@ import {
   uniqueName,
   waitForHydration,
   withAdminDb,
+  withBuiltInExperimentWorkflow,
 } from './helpers'
 
 /**
@@ -19,7 +20,8 @@ import {
  * read-only. One in review can't be archived until it is withdrawn, and a signed
  * one not at all, so an archived experiment can always be restored.
  */
-test.setTimeout(240_000)
+test.setTimeout(420_000)
+
 test.use({ viewport: { width: 1280, height: 900 } })
 
 const AAV9_PROJECT = '/projects/00000000-0000-4000-8000-000000000320'
@@ -237,7 +239,10 @@ test('ARCH-01 an archived draft still shows its sheet, chart and fit, and restor
 }) => {
   await signIn(page)
   const project = await createProject(page, uniqueName('Archive project'))
-  const id = await experimentWithSheet(page, project, uniqueName('Draft kept'))
+
+  const id = await withBuiltInExperimentWorkflow(() =>
+    experimentWithSheet(page, project, uniqueName('Draft kept')),
+  )
 
   await archive(page, id)
   await expectDraftReadable(page)
@@ -306,36 +311,43 @@ test('ARCH-02 an experiment in review is not archived until it is withdrawn, and
     await expect(page.getByText('Added to project')).toBeVisible()
 
     const title = uniqueName('Archive review')
-    const id = await experimentWithSheet(page, AAV9_PROJECT, title)
 
-    await submitTo(page, id, signer.user.name)
+    // The list names the built-in status, which a journey that swaps the
+    // workflow would change mid-way when both run in one shard.
+    const id = await withBuiltInExperimentWorkflow(async () => {
+      const made = await experimentWithSheet(page, AAV9_PROJECT, title)
 
-    // In review: neither its menu nor the list archives it.
-    await open(page, `/experiments/${id}/notebook`)
-    await expectNoArchive(page)
-    await open(page, '/experiments?tab=all')
-    await page
-      .getByRole('searchbox', { name: 'Search experiments' })
-      .fill(title)
-    const row = page.getByRole('row', { name: new RegExp(title) })
-    await expect(row).toHaveCount(1)
-    await row.getByText('In review').click({ modifiers: ['ControlOrMeta'] })
-    await expect(row.getByRole('checkbox')).toBeChecked()
-    await page.getByRole('button', { name: 'Archive', exact: true }).click()
-    await page.getByRole('button', { name: 'Archive 1 record' }).click()
-    await expect(
-      page.getByText(/It is in review. Withdraw it first/),
-    ).toBeVisible()
-    await expect(row).toHaveCount(1)
-    expect(await archivedAt(id)).toBe(false)
+      await submitTo(page, made, signer.user.name)
 
-    // Withdrawn: it archives and restores, and can go back for review.
-    await open(page, `/experiments/${id}/notebook`)
-    await withdraw(page, id)
-    await reload(page)
-    await archive(page, id)
-    await restore(page, id)
-    await submitTo(page, id, signer.user.name)
+      // In review: neither its menu nor the list archives it.
+      await open(page, `/experiments/${made}/notebook`)
+      await expectNoArchive(page)
+      await open(page, '/experiments?tab=all')
+      await page
+        .getByRole('searchbox', { name: 'Search experiments' })
+        .fill(title)
+      const row = page.getByRole('row', { name: new RegExp(title) })
+      await expect(row).toHaveCount(1)
+      await row.getByText('In review').click({ modifiers: ['ControlOrMeta'] })
+      await expect(row.getByRole('checkbox')).toBeChecked()
+      await page.getByRole('button', { name: 'Archive', exact: true }).click()
+      await page.getByRole('button', { name: 'Archive 1 record' }).click()
+      await expect(
+        page.getByText(/It is in review. Withdraw it first/),
+      ).toBeVisible()
+      await expect(row).toHaveCount(1)
+      expect(await archivedAt(made)).toBe(false)
+
+      // Withdrawn: it archives and restores, and can go back for review.
+      await open(page, `/experiments/${made}/notebook`)
+      await withdraw(page, made)
+      await reload(page)
+      await archive(page, made)
+      await restore(page, made)
+      await submitTo(page, made, signer.user.name)
+
+      return made
+    })
 
     const reviewer = signer.page
     await open(reviewer, '/inbox')

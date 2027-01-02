@@ -85,6 +85,7 @@ import {
   AddAliasMenuItem,
 } from '#/components/record-page/record-aliases'
 import { FollowMenuItem } from '#/components/record-page/record-page'
+import { useCanArchive } from '#/lib/use-can-archive'
 import { isCustomStatus, statusIsIn } from '#/lib/workflow-words'
 import { cn } from '#/lib/utils'
 import { t } from '#/copy'
@@ -215,9 +216,12 @@ export function ExperimentLifecycleActions({
 
   const locked = Boolean(e.locked_at)
 
-  const inReview = statusIsIn('experiment', e.status, 'in_review', [
-    'in_review',
-  ])
+  const canArchive = useCanArchive({
+    recordId: e.id,
+    kind: 'experiment',
+    status: e.status,
+    closed: locked || archived,
+  })
 
   const { primary, secondary } = nextStep
 
@@ -268,7 +272,7 @@ export function ExperimentLifecycleActions({
         isActive={isActive}
         isDraft={isDraft}
         locked={locked}
-        canArchive={!locked && !inReview}
+        canArchive={canArchive}
         favourite={{
           isFavourite: favourite.isFavourite,
           pending: favourite.pending,

@@ -39,6 +39,7 @@ import type {
   PipelineScheduleWire,
 } from '#/lib/pipelines/types'
 import { listByIds } from '#/lib/chunk-ids'
+import { registerLiveKeys } from '#/lib/live-keys'
 import { runNumbers } from '#/lib/pipelines/run-steps'
 import { toneOf } from '#/lib/status-tone'
 
@@ -198,6 +199,27 @@ export const pipelineDataQueryKeys = {
   scheduleActivity: (id: string) =>
     ['ui-port', 'pipelines', 'schedule-activity', id] as const,
 }
+
+/** What one run's page reads besides the run itself. */
+export const runPartKeys = (runId: string) => [
+  pipelineDataQueryKeys.runLogs(runId),
+  pipelineDataQueryKeys.runPrompts(runId),
+  pipelineDataQueryKeys.runOutputs(runId),
+  pipelineDataQueryKeys.runDeliveries(runId),
+  ['ui-port', 'pipelines', 'run-remote-jobs', runId] as const,
+]
+
+// A run ends on the server. The page that started it waits for that itself;
+// every other open page (reloaded, a schedule's run, a colleague's) hears here.
+registerLiveKeys(['pipeline_run'], (event) => [
+  pipelineDataQueryKeys.list,
+  ['ui-port', 'pipelines', 'definition-runs'],
+  ['ui-port', 'pipelines', 'run-numbers'],
+  ['ui-port', 'pipelines', 'schedule-runs'],
+  ['ui-port', 'pipelines', 'schedule-activity'],
+  pipelineDataQueryKeys.run(event.entityUuid),
+  ...runPartKeys(event.entityUuid),
+])
 
 export function usePipelineRows(client: DataClient = notebookDataClient) {
   return useQuery({
@@ -817,6 +839,18 @@ export function useRunNumbers(
   })
 }
 
+const OPEN_RUN_POLL_MS = 2_000
+const WAITING_RUN_POLL_MS = 15_000
+
+/** How soon to look at a run again while it can still change by itself. */
+export function runPollInterval(
+  status: PipelineRunStatus | undefined,
+): number | false {
+  if (status === 'running') return OPEN_RUN_POLL_MS
+
+  return status === 'waiting' ? WAITING_RUN_POLL_MS : false
+}
+
 export function usePipelineRun(
   runId: string,
   client: DataClient = notebookDataClient,
@@ -830,6 +864,8 @@ export function usePipelineRun(
           `?select=id,workspace_id,definition_version_id,trigger_kind,status,attempt,retry_of_run_id,trigger_occurrence_id,schedule_id,input_digest,parameters,input_versions,result,error_code,error_message,started_at,finished_at,actor_user_id,actor_credential_id,created_at&id=eq.${encodeURIComponent(runId)}`,
         )
         .then((rows) => rows[0]),
+    // Live events can be held up or cut off, so an open run is also looked at.
+    refetchInterval: (query) => runPollInterval(query.state.data?.status),
   })
 }
 

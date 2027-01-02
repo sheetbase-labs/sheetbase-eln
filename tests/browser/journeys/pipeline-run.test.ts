@@ -467,3 +467,69 @@ test('RUN-09 a result names the experiment its rows point at', async ({
   await expect(result.getByRole('link', { name: /^EXP-\d+$/ })).toHaveCount(3)
   await expect(result).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-/)
 })
+
+test('RUN-10 pages that did not start a run still show when it ends', async ({
+  page,
+}) => {
+  // A run nobody here started. It is queued for later, so both pages read it
+  // as running before the work begins.
+  const { run, pipeline } = await withAdminDb(async (db) => {
+    await db.query('begin')
+    const { rows } = await db.query<{ run: string; pipeline: string }>(
+      `with last as (
+         select r.*, v.definition_id from api.pipeline_runs r
+           join api.pipeline_definition_versions v on v.id = r.definition_version_id
+           join api.pipeline_definitions d on d.id = v.definition_id
+          where d.display_id = 'PL-0009' and r.status = 'succeeded'
+          order by r.started_at desc limit 1
+       ), started as (
+         insert into api.pipeline_runs
+           (workspace_id, definition_version_id, trigger_kind, status,
+            parameters, input_versions, actor_user_id, started_at)
+         select workspace_id, definition_version_id, trigger_kind, 'running',
+                parameters, input_versions, actor_user_id, now() from last
+         returning id
+       )
+       select started.id as run, last.definition_id as pipeline
+         from started, last`,
+    )
+    await db.query(
+      `update internal.pipeline_run_jobs
+          set available_at = now() + interval '1 hour' where run_id = $1`,
+      [rows[0]!.run],
+    )
+    await db.query('commit')
+
+    return rows[0]!
+  })
+
+  // The list hears by live events alone; the run's own page has lost them.
+  await open(page, '/pipelines')
+  const row = page.getByRole('row', { name: /PL-0009/ })
+  await expect(row).toContainText('Running')
+
+  const cutOff = await page.context().newPage()
+  await cutOff.route('**/api/events*', (route) => route.abort())
+  await open(cutOff, `/pipelines/${pipeline}/runs/${run}`)
+  await expect(cutOff.getByRole('button', { name: 'Cancel run' })).toBeVisible()
+
+  await withAdminDb((db) =>
+    db.query(
+      `update internal.pipeline_run_jobs set available_at = now()
+        where run_id = $1`,
+      [run],
+    ),
+  )
+  await expect
+    .poll(async () => (await runsOf(pipeline))[0]?.status, { timeout: 30_000 })
+    .toBe('succeeded')
+
+  await expect(row).toContainText('Succeeded')
+  await expect(
+    cutOff
+      .getByRole('region', { name: 'Result' })
+      .getByText(/\d+ rows/)
+      .first(),
+  ).toBeVisible()
+  await expect(cutOff.getByRole('button', { name: 'Cancel run' })).toBeHidden()
+})

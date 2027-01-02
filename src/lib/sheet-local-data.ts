@@ -39,7 +39,11 @@ const addressedRow = z.discriminatedUnion('kind', [
 
     compositionOffset: z.number().int().min(0).max(10_000),
   }),
-  z.strictObject({ kind: z.literal('local'), rowKey: uuid }),
+  z.strictObject({
+    kind: z.literal('local'),
+    rowKey: uuid,
+    remove: z.literal(true).optional(),
+  }),
 ])
 
 const cell = z.strictObject({

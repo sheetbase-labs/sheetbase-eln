@@ -750,7 +750,10 @@ function useCanonicalWorkspaceSession({
         fieldId: string
         value: SheetbaseGridCellValue
       }>,
-      extra?: { fieldChanges?: LocalFieldChange[] },
+      extra?: {
+        fieldChanges?: LocalFieldChange[]
+        rows?: Parameters<typeof mutateSheetLocalState>[0]['rows']
+      },
     ): Promise<boolean> => {
       const offline = offlineEditsRef.current
 
@@ -758,7 +761,7 @@ function useCanonicalWorkspaceSession({
 
       if (navigator.onLine) return false
 
-      if (extra?.fieldChanges?.length) {
+      if (extra?.fieldChanges?.length || cells.length === 0) {
         throw new Error(t('notebook.offlineEdits.needsConnection'))
       }
 
@@ -862,7 +865,8 @@ function useCanonicalWorkspaceSession({
         if (
           error instanceof TypeError &&
           offlineEditsRef.current.canQueue &&
-          !extra?.fieldChanges?.length
+          !extra?.fieldChanges?.length &&
+          cells.length > 0
         ) {
           const sheet = {
             instanceId: current.id,
@@ -1171,24 +1175,25 @@ function useCanonicalWorkspaceSession({
     }
   }
 
-  async function deleteLocalRowAt(rowIndex: number) {
-    const rowKey = matrix.rowKeys[rowIndex]
-
-    if (!rowKey || matrix.rowKinds[rowIndex] !== 'local') return
-    const current = instanceRef.current
-    const nextValues = { ...current.state.localValues }
-    delete nextValues[rowKey]
+  async function removeLocalRows(rowKeys: readonly string[]) {
+    // One save takes at most 200 rows. Saves queue, so these land in turn.
+    const batches = Array.from(
+      { length: Math.ceil(rowKeys.length / 200) },
+      (_, index) => rowKeys.slice(index * 200, (index + 1) * 200),
+    )
 
     try {
-      const next = await updateSheetInstance(
-        current.id,
-        current.revision,
-        { ...current.state, localValues: nextValues },
-        sheetInstanceDataClient,
+      await Promise.all(
+        batches.map((batch) =>
+          persistLocalCells([], {
+            rows: batch.map((rowKey) => ({
+              kind: 'local' as const,
+              rowKey,
+              remove: true as const,
+            })),
+          }),
+        ),
       )
-
-      instanceRef.current = next
-      queryClient.setQueryData(['sheet-instance', instance.id], next)
     } catch (error) {
       setWriteStatus(
         (error instanceof Error ? error.message : null) ??
@@ -1197,8 +1202,38 @@ function useCanonicalWorkspaceSession({
     }
   }
 
-  async function deleteSelectedRow() {
-    await deleteLocalRowAt(selected.row)
+  function askToDeleteRows(rowKeys: readonly string[]) {
+    const local = new Set(
+      matrix.rowKeys.filter((_, index) => matrix.rowKinds[index] === 'local'),
+    )
+
+    if (rowKeys.length === 0) return
+
+    if (rowKeys.some((rowKey) => !local.has(rowKey))) {
+      setWriteStatus(t('notebook.canonicalSheetWorkspace.onlyLocalRowsDelete'))
+
+      return
+    }
+
+    const count = rowKeys.length
+    setPendingDestructive({
+      title: t('notebook.canonicalSheetWorkspace.title', { count }),
+      description: t('notebook.canonicalSheetWorkspace.description'),
+      confirmLabel: t('notebook.canonicalSheetWorkspace.confirmLabel', {
+        count,
+      }),
+      run: () => {
+        void removeLocalRows(rowKeys)
+      },
+    })
+  }
+
+  function askToDeleteSelectedRows() {
+    const rowKey = matrix.rowKeys[selected.row]
+    const chosen = selectionRef.current?.rowIds ?? []
+
+    if (!rowKey) return
+    askToDeleteRows(chosen.includes(rowKey) ? chosen : [rowKey])
   }
 
   async function deleteSelectedColumn() {
@@ -1562,30 +1597,36 @@ function useCanonicalWorkspaceSession({
 
   const addRowRef = useRef(addRow)
   const addColumnRef = useRef(addColumn)
-  const deleteRowRef = useRef(deleteSelectedRow)
+  const deleteRowRef = useRef(askToDeleteSelectedRows)
   const deleteColumnRef = useRef(deleteSelectedColumn)
-  const deleteLocalRowAtRef = useRef(deleteLocalRowAt)
+  const askToDeleteRowsRef = useRef(askToDeleteRows)
+  // The grid hands over a split selection one run of rows at a time.
+  const rowsToDelete = useRef<string[]>([])
   useLayoutEffect(() => {
     addRowRef.current = addRow
     addColumnRef.current = addColumn
-    deleteRowRef.current = deleteSelectedRow
+    deleteRowRef.current = askToDeleteSelectedRows
     deleteColumnRef.current = deleteSelectedColumn
-    deleteLocalRowAtRef.current = deleteLocalRowAt
+    askToDeleteRowsRef.current = askToDeleteRows
   })
 
   const handleBeforeRowsRemove = useCallback(
-    (rowIndex: number) => {
-      if (!canWrite) return false
-
-      return matrixRef.current.rowKinds[rowIndex] === 'local'
-        ? undefined
-        : false
-    },
+    () => (canWrite ? undefined : false),
     [canWrite],
   )
 
-  const handleRowsRemoved = useCallback((rowIndex: number) => {
-    void deleteLocalRowAtRef.current(rowIndex)
+  const handleRowsRemoved = useCallback((rowIndex: number, amount: number) => {
+    if (rowsToDelete.current.length === 0) {
+      queueMicrotask(() => {
+        const rowKeys = rowsToDelete.current
+        rowsToDelete.current = []
+        askToDeleteRowsRef.current(rowKeys)
+      })
+    }
+
+    rowsToDelete.current.push(
+      ...matrixRef.current.rowKeys.slice(rowIndex, rowIndex + amount),
+    )
   }, [])
 
   const handleRowsInserted = useCallback(
@@ -2339,15 +2380,7 @@ function useCanonicalWorkspaceSession({
         label: t('notebook.canonicalSheetWorkspace.deleteLocalRowLabel'),
         disabled: () => !canWrite,
 
-        onSelect: () =>
-          setPendingDestructive({
-            title: t('notebook.canonicalSheetWorkspace.title'),
-            description: t('notebook.canonicalSheetWorkspace.description'),
-            confirmLabel: t('notebook.canonicalSheetWorkspace.confirmLabel'),
-            run: () => {
-              void deleteRowRef.current()
-            },
-          }),
+        onSelect: () => deleteRowRef.current(),
       },
       {
         id: 'delete-column',

@@ -2433,6 +2433,7 @@ export const notebook = {
     newColumnTypeAriaLabel: 'New column type',
     text: 'Text',
     number: 'Number',
+    yesOrNo: 'Yes or no',
     time: 'Time',
     duration: 'Duration',
     well: 'Well position',
@@ -2771,6 +2772,7 @@ export const notebook = {
     types: {
       text: 'Text',
       decimal: 'Number',
+      boolean: 'Yes or no',
       time: 'Time',
       duration: 'Duration',
       well: 'Well position',

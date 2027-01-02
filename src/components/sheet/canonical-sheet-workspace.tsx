@@ -218,6 +218,7 @@ const client = createDataClient()
 const LOCAL_COLUMN_TYPES = [
   'text',
   'decimal',
+  'boolean',
   'time',
   'duration',
   'well',
@@ -3347,6 +3348,9 @@ function CanonicalWorkspaceAuthoring() {
             </option>
             <option value="decimal">
               {t('notebook.canonicalSheetWorkspace.number')}
+            </option>
+            <option value="boolean">
+              {t('notebook.canonicalSheetWorkspace.yesOrNo')}
             </option>
             <option value="time">
               {t('notebook.canonicalSheetWorkspace.time')}

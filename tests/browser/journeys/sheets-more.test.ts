@@ -174,3 +174,57 @@ test('DATA-12 a sheet with no reference column is told why it cannot become a de
     'add a column to a dataset',
   )
 })
+
+test('DATA-24 a yes or no column is added from the form, ticked, and keeps its value', async ({
+  page,
+}) => {
+  const { sheet } = await sheetFromPaste(page)
+  await waitForHydration(page)
+  await page.getByRole('button', { name: 'More sheet tools' }).click()
+  await page.getByRole('menuitem', { name: 'New column…' }).click()
+  await page.getByLabel('New column', { exact: true }).fill('Passed')
+  await page
+    .getByLabel('New column type', { exact: true })
+    .selectOption({ label: 'Yes or no' })
+  await page.getByRole('button', { name: 'Add column', exact: true }).click()
+
+  const boxes = page.getByRole('checkbox', { name: /^Passed/ })
+  await expect(boxes).toHaveCount(3)
+
+  const stored = () =>
+    withAdminDb(async (db) => {
+      const { rows } = await db.query<{
+        state: {
+          localFields: { label: string; fieldId: string; logicalType: string }[]
+          localValues: Record<string, Record<string, string | boolean | null>>
+        }
+      }>('select state from api.sheet_instances where id = $1', [
+        sheet.split('/').pop(),
+      ])
+
+      const { localFields, localValues } = rows[0].state
+      const field = localFields.find((item) => item.label === 'Passed')
+
+      return {
+        type: field?.logicalType,
+        values: Object.values(localValues)
+          .map((row) => row[field?.fieldId ?? ''])
+          .filter((value) => value !== undefined && value !== null),
+      }
+    })
+
+  await boxes.first().click()
+  await expect(boxes.first()).toBeChecked()
+  await expect.poll(stored).toEqual({ type: 'boolean', values: [true] })
+  await page.reload()
+  await expect(boxes.first()).toBeChecked()
+  await expect(boxes.nth(1)).not.toBeChecked()
+
+  await waitForHydration(page)
+  await boxes.first().click()
+  await expect(boxes.first()).not.toBeChecked()
+  await expect.poll(stored).toEqual({ type: 'boolean', values: [false] })
+  await page.reload()
+  await expect(boxes.first()).toHaveAccessibleName('Passed')
+  await expect(boxes.first()).not.toBeChecked()
+})

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { cellAddressKey } from '#/lib/sheet-cell-history'
+import type { SheetbaseGridCellValue } from './sheetbase-grid'
 
 export type CellWriteState = 'saving' | 'failed'
 
@@ -10,6 +11,8 @@ export interface TrackedCellWrite {
   columnId: string
   before: string
   after: string
+  // What was typed, as the sheet stores it.
+  value: SheetbaseGridCellValue
   at: Date
   state: CellWriteState
   retry: () => void
@@ -22,6 +25,7 @@ interface TrackedCell {
   columnId: string
   before: string
   after: string
+  value: SheetbaseGridCellValue
 }
 
 export function useCellWriteMarks() {
@@ -118,17 +122,18 @@ export function useCellWriteMarks() {
     [writes],
   )
 
-  // The refused writes. The same list until one fails, is retried or is
-  // replaced, so a screen drawing them is not redrawn as other saves come and go.
-  const failedList = pending.filter((write) => write.state === 'failed')
-  const failedSignature = failedList.map((w) => `${w.key}=${w.after}`).join()
-  const [failed, setFailed] = useState(failedList)
-  const [seen, setSeen] = useState(failedSignature)
+  // A removed row takes its refused writes with it.
+  const forgetRows = useCallback((rowKeys: readonly string[]) => {
+    const gone = new Set(rowKeys)
 
-  if (seen !== failedSignature) {
-    setSeen(failedSignature)
-    setFailed(failedList)
-  }
+    setWrites((current) => {
+      const next = new Map(
+        [...current].filter(([, write]) => !gone.has(write.rowKey)),
+      )
 
-  return { track, writeFor, pending, failed }
+      return next.size === current.size ? current : next
+    })
+  }, [])
+
+  return { track, writeFor, pending, forgetRows }
 }

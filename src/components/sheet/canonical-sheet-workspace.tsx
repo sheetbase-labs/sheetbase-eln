@@ -28,6 +28,10 @@ import { useGridScrollbarHeight } from './use-grid-scrollbar-height'
 import { useHeaderRename } from './use-header-rename'
 import { useSelectableCells } from './use-selectable-cells'
 import { useCellWriteMarks } from './sheet-write-marks'
+import {
+  useMatrixWithUnsavedCells,
+  useUntilDrawn,
+} from './canonical-workspace-unsaved'
 import { gridStoredText } from './grid-client-values'
 import { SheetbaseTableGrid } from '#/components/sheet/sheetbase-grid'
 import { usePluginGridCellDisplays } from '#/components/extensions/table-hooks'
@@ -546,7 +550,7 @@ function useCanonicalWorkspaceSession({
     offlineEditsRef.current = offlineEdits
   }, [offlineEdits])
 
-  const canonicalMatrix = useMemo(
+  const storedMatrix = useMemo(
     () =>
       overlayOfflineSheetEdits(
         canonicalSheetGridMatrix({
@@ -558,6 +562,20 @@ function useCanonicalWorkspaceSession({
         offlineEdits.edits,
       ),
     [instance, composedSnapshot, calculations.data, offlineEdits.edits],
+  )
+
+  // Rows the database or this device's offline queue already holds.
+  const storedMatrixRef = useRef(storedMatrix)
+  useLayoutEffect(() => {
+    storedMatrixRef.current = storedMatrix
+  }, [storedMatrix])
+
+  const writeMarks = useCellWriteMarks()
+  const trackWrite = writeMarks.track
+
+  const canonicalMatrix = useMatrixWithUnsavedCells(
+    storedMatrix,
+    writeMarks.pending,
   )
 
   const presentation = instance.state.presentation
@@ -709,18 +727,13 @@ function useCanonicalWorkspaceSession({
     gridHandle?.selectCell(rowIndex, columnIndex)
   }
 
-  // Cell saves still waiting their turn. While more are queued, an answer is
-  // not drawn into the sheet: it would show the sheet as it was before the
-  // later edits, and the cell being typed in could land on the wrong row. The
-  // last answer holds every edit, and it is the one drawn.
-  const writesQueued = useRef(0)
+  const untilDrawn = useUntilDrawn(instance)
 
   const localMutate = useMutation({
     mutationKey: ['sheet-save', instance.id],
     mutationFn: (input: Parameters<typeof mutateSheetLocalState>[0]) =>
       mutateSheetLocalState(input, client),
     onSuccess: (next) => {
-      if (writesQueued.current > 1) return
       queryClient.setQueryData(['sheet-instance', instance.id], next)
     },
   })
@@ -766,7 +779,7 @@ function useCanonicalWorkspaceSession({
         revision: instanceRef.current.revision,
       }
 
-      const known = new Set(matrixRef.current.rowKeys)
+      const known = new Set(storedMatrixRef.current.rowKeys)
       const fresh = new Map<string, Record<string, OfflineJsonValue>>()
 
       const existing: Array<{
@@ -869,7 +882,7 @@ function useCanonicalWorkspaceSession({
             revision: current.revision,
           }
 
-          const known = new Set(matrixRef.current.rowKeys)
+          const known = new Set(storedMatrixRef.current.rowKeys)
           const existing = cells.filter((cell) => known.has(cell.rowKey))
 
           await Promise.all(
@@ -923,14 +936,7 @@ function useCanonicalWorkspaceSession({
       extra?: Parameters<typeof persistLocalCellsNow>[1],
     ): Promise<SheetInstance> => {
       const write = () => persistLocalCellsNow(cells, extra)
-      writesQueued.current += 1
-
-      const run = (localWrites.current?.then(write, write) ?? write()).finally(
-        () => {
-          writesQueued.current -= 1
-        },
-      )
-
+      const run = localWrites.current?.then(write, write) ?? write()
       localWrites.current = run.catch(() => undefined)
 
       return run
@@ -1171,7 +1177,20 @@ function useCanonicalWorkspaceSession({
     }
   }
 
-  async function removeLocalRows(rowKeys: readonly string[]) {
+  async function removeLocalRows(chosen: readonly string[]) {
+    // A new row the server refused is only on this screen.
+    const refused = new Set(
+      writeMarks.pending
+        .filter((write) => write.state === 'failed')
+        .map((write) => write.rowKey),
+    )
+
+    const stored = new Set(storedMatrixRef.current.rowKeys)
+
+    const rowKeys = chosen.filter(
+      (rowKey) => stored.has(rowKey) || !refused.has(rowKey),
+    )
+
     // One save takes at most 200 rows. Saves queue, so these land in turn.
     const batches = Array.from(
       { length: Math.ceil(rowKeys.length / 200) },
@@ -1190,6 +1209,7 @@ function useCanonicalWorkspaceSession({
           }),
         ),
       )
+      writeMarks.forgetRows(chosen)
     } catch (error) {
       setWriteStatus(
         (error instanceof Error ? error.message : null) ??
@@ -1671,47 +1691,14 @@ function useCanonicalWorkspaceSession({
 
   const cellDisplays = usePluginGridCellDisplays(columnKeys)
 
-  const writeMarks = useCellWriteMarks()
-  const trackWrite = writeMarks.track
-
-  // A cell the server refused keeps what was typed, marked as not saved, until
-  // the person retries or changes it. This is only what the grid draws: the
-  // value is not in the sheet's data, so no calculation, chart or export sees
-  // it. A refused new row is drawn after the saved rows.
-  const { shownKeys, sheetRows } = useMemo(() => {
-    const keys = [...matrix.rowKeys]
-    const place = new Map(keys.map((key, index) => [key, index]))
-    const columnAt = new Map(matrix.columns.map((c, index) => [c.id, index]))
-
-    const rows = matrix.rowKeys.map((_rowKey, index) => [
-      ...(matrix.data[index] ?? []),
-    ])
-
-    for (const write of [...writeMarks.failed].reverse()) {
-      const column = columnAt.get(write.columnId) ?? -1
-
-      if (column < 0) continue
-
-      let at = place.get(write.rowKey) ?? -1
-
-      if (at < 0) {
-        keys.push(write.rowKey)
-        rows.push(matrix.columns.map(() => null))
-        at = keys.length - 1
-        place.set(write.rowKey, at)
-      }
-
-      rows[at][column] = write.after
-    }
-
-    return {
-      shownKeys: keys,
-      sheetRows: keys.map((rowKey, index) => ({
+  const sheetRows = useMemo(
+    () =>
+      matrix.rowKeys.map((rowKey, index) => ({
         id: rowKey,
-        cells: rows[index],
+        cells: matrix.data[index] ?? [],
       })),
-    }
-  }, [matrix, writeMarks.failed])
+    [matrix],
+  )
 
   const sheetChanges = useSheetChanges({
     instanceId: instance.id,
@@ -1729,18 +1716,18 @@ function useCanonicalWorkspaceSession({
     if (!showChanges) return undefined
 
     return (rowIndex: number, columnId: string) => {
-      const write = writeFor(shownKeys[rowIndex], columnId)
+      const write = writeFor(matrix.rowKeys[rowIndex], columnId)
 
       if (write)
         return write.before === write.after ? undefined : write.before || '—'
 
       return recordedBefore?.(rowIndex, columnId)
     }
-  }, [showChanges, recordedBefore, writeFor, shownKeys])
+  }, [showChanges, recordedBefore, writeFor, matrix.rowKeys])
 
   const cellMark = useMemo(
     () => (rowIndex: number, columnId: string) => {
-      const write = writeFor(shownKeys[rowIndex], columnId)
+      const write = writeFor(matrix.rowKeys[rowIndex], columnId)
 
       // A refused save is always marked; the other marks are for the changes view.
       if (write?.state === 'failed')
@@ -1758,7 +1745,7 @@ function useCanonicalWorkspaceSession({
         ? undefined
         : { state: 'saved' as const }
     },
-    [showChanges, cellBefore, writeFor, shownKeys],
+    [showChanges, cellBefore, writeFor, matrix.rowKeys],
   )
 
   /**
@@ -1876,6 +1863,7 @@ function useCanonicalWorkspaceSession({
         columnId: cell.fieldId,
         before: '',
         after: String(cell.value ?? ''),
+        value: cell.value,
       }))
 
       void trackWrite(tracked, () =>
@@ -1890,7 +1878,7 @@ function useCanonicalWorkspaceSession({
           rows: rows
             .filter((row) => row.isNew)
             .map((row) => ({ kind: 'local' as const, rowKey: row.rowKey })),
-        }),
+        }).then(untilDrawn),
       )
         .then(() =>
           setWriteStatus(
@@ -1909,7 +1897,7 @@ function useCanonicalWorkspaceSession({
 
       return true
     },
-    [canWrite, persistLocalCells, trackWrite],
+    [canWrite, persistLocalCells, trackWrite, untilDrawn],
   )
 
   const gridClipboardHooks = useMemo(
@@ -1996,6 +1984,7 @@ function useCanonicalWorkspaceSession({
         columnId: string
         before: string
         after: string
+        value: SheetbaseGridCellValue
       }> = []
 
       const pending: Record<string, Record<string, SheetbaseGridCellValue>> = {}
@@ -2046,6 +2035,7 @@ function useCanonicalWorkspaceSession({
               gridColumnsById.get(column.id),
             ),
             after: cellDisplayText(change.next, gridColumnsById.get(column.id)),
+            value,
           })
         }
       }
@@ -2071,7 +2061,7 @@ function useCanonicalWorkspaceSession({
         void trackWrite(tracked, () =>
           persistLocalCells(localCells, {
             rows: newRows.length > 0 ? newRows : undefined,
-          }),
+          }).then(untilDrawn),
         ).catch((error) => {
           setWriteStatus(
             (error instanceof Error ? error.message : null) ??
@@ -2083,7 +2073,7 @@ function useCanonicalWorkspaceSession({
         })
       }
     },
-    [canWrite, persistLocalCells, trackWrite, sheetColumns],
+    [canWrite, persistLocalCells, trackWrite, untilDrawn, sheetColumns],
   )
 
   const selectionKeyRef = useRef<string | null>(null)

@@ -12,7 +12,13 @@ import { SheetChangeList } from './sheet-changes-panel'
 import type { SheetChangeRow } from './sheet-changes-panel'
 import { useCellWriteMarks } from './sheet-write-marks'
 
-const cell = { rowKey: 'row-9', columnId: 'load', before: '150', after: '146' }
+const cell = {
+  rowKey: 'row-9',
+  columnId: 'load',
+  before: '150',
+  after: '146',
+  value: 146,
+}
 
 afterEach(cleanup)
 

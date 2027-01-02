@@ -379,6 +379,29 @@ test('CURVE-02 a notebook with a fitted curve is submitted, read and approved', 
     await expect(
       page.getByText('y = 212.684·x / (0.0641213 + x)').first(),
     ).toBeVisible()
+
+    // A signed experiment can't be archived, so its menu doesn't offer it.
+    await page.getByRole('button', { name: 'More experiment actions' }).click()
+    await expect(
+      page.getByRole('menuitem', { name: 'Save as template' }),
+    ).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Archive' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    // Archiving it from the list leaves it where it is and says why.
+    await open(page, '/experiments?tab=all')
+    await page
+      .getByRole('searchbox', { name: 'Search experiments' })
+      .fill(title)
+    const row = page.getByRole('row', { name: new RegExp(title) })
+
+    await expect(row).toHaveCount(1)
+    await row.getByText('Approved').click({ modifiers: ['ControlOrMeta'] })
+    await expect(row.getByRole('checkbox')).toBeChecked()
+    await page.getByRole('button', { name: 'Archive', exact: true }).click()
+    await page.getByRole('button', { name: 'Archive 1 record' }).click()
+    await expect(page.getByText(/It is signed and locked/)).toBeVisible()
+    await expect(row).toHaveCount(1)
   } finally {
     await signer.close()
   }

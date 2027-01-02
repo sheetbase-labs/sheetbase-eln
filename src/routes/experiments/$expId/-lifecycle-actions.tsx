@@ -990,9 +990,14 @@ function LifecycleManageItems({
               {t('projects.lifecycle.moveItem')}
             </DropdownMenuItem>
           ) : null}
-          <DropdownMenuItem icon="archive" onClick={() => onDialog('archive')}>
-            {t('projects.lifecycle.archive')}
-          </DropdownMenuItem>
+          {locked ? null : (
+            <DropdownMenuItem
+              icon="archive"
+              onClick={() => onDialog('archive')}
+            >
+              {t('projects.lifecycle.archive')}
+            </DropdownMenuItem>
+          )}
           {isDraft ? (
             <DropdownMenuItem danger onClick={() => onDialog('delete')}>
               {t('projects.lifecycle.deleteDraft')}

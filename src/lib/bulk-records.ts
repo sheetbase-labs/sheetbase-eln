@@ -162,6 +162,9 @@ export async function runBulk<Result>(
 const alreadyArchived = (target: BulkTarget) =>
   target.archived ? t('library.bulk.errors.alreadyArchived') : null
 
+const isLocked = (target: BulkTarget) =>
+  target.locked ? t('library.bulk.errors.locked') : null
+
 const isArchived = (target: BulkTarget) =>
   target.archived ? t('library.bulk.errors.archived') : null
 
@@ -183,7 +186,7 @@ export function bulkArchive(
             p_record_id: target.id,
             p_expected_metadata_version: target.metadataVersion,
           }),
-    alreadyArchived,
+    (target) => alreadyArchived(target) ?? isLocked(target),
   )
 }
 
@@ -280,11 +283,7 @@ export function bulkSetField(
         [fieldName]: value,
       }),
     (target) =>
-      target.archived
-        ? t('library.bulk.errors.archived')
-        : target.locked
-          ? t('library.bulk.errors.locked')
-          : null,
+      target.archived ? t('library.bulk.errors.archived') : isLocked(target),
   )
 }
 

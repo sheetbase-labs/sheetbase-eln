@@ -914,7 +914,8 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
   },
   archive_record: {
     summary: 'Archive a record',
-    description: 'Soft-archive. Concurrency: `p_expected_metadata_version`.',
+    description:
+      'Soft-archive. A signed record is refused with `SB011`. Concurrency: `p_expected_metadata_version`.',
     required: ['p_record_id', 'p_expected_metadata_version'],
     properties: {
       p_record_id: uuid('Record UUID.'),

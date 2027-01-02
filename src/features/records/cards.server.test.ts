@@ -171,6 +171,31 @@ describe('the record cards', () => {
     })
   })
 
+  it('offers no card to archive a signed record', async () => {
+    const result = await buildRecordsProposal(
+      RECORD_ARCHIVE_TOOL,
+      { ...base, record: 'EXP-1' },
+      context({
+        records: [
+          {
+            id: 'r1',
+            identifier: 'EXP-1',
+            title: 'Titre',
+            kind: 'experiment',
+            metadata_version: 4,
+            archived_at: null,
+            locked_at: '2026-12-01T00:00:00Z',
+          },
+        ],
+      }),
+    )
+
+    expect(result).toEqual({
+      ok: false,
+      message: "EXP-1 is signed, so it can't be archived.",
+    })
+  })
+
   it('registers a lot of an existing material', async () => {
     const result = await buildRecordsProposal(
       MATERIAL_ADD_LOT_TOOL,

@@ -163,6 +163,26 @@ describe('bulk actions', () => {
     expect(outcome.failed.map((f) => f.identifier)).toEqual(['EXP-9'])
   })
 
+  it('leaves a signed record alone when archiving, and says why', async () => {
+    const rpc = vi.fn().mockResolvedValue({})
+
+    const outcome = await bulkArchive(client(rpc), [
+      target({ id: 'e', kind: 'experiment', identifier: 'EXP-1' }),
+      target({
+        id: 'l',
+        kind: 'experiment',
+        identifier: 'EXP-2',
+        locked: true,
+      }),
+    ])
+
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(outcome.done).toEqual(['EXP-1'])
+    expect(outcome.failed).toEqual([
+      { id: 'l', identifier: 'EXP-2', message: 'It is signed and locked.' },
+    ])
+  })
+
   it('does not move a record to the project it is already in', async () => {
     const rpc = vi.fn().mockResolvedValue({})
     const outcome = await bulkMoveToProject(client(rpc), [target()], 'p1')

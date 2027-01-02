@@ -203,6 +203,16 @@ describe('a locked experiment keeps its reviewer, aliases and sheets', () => {
     ).toBe('allowed')
   })
 
+  it('refuses archiving, saying it is locked and not that it is missing', async () => {
+    const sql = `SELECT api.archive_record($1,$2)`
+
+    expect(await lockedMessage(sql, [LOCKED, 1])).toBe('SB011')
+    expect(
+      await lockedMessage(sql, ['9a000000-0000-4000-8000-0000000000ff', 1]),
+    ).toBe('42501')
+    expect(await lockedMessage(sql, [OPEN, 1])).toBe('allowed')
+  })
+
   it('refuses a sheet made for it', async () => {
     const sql = `SELECT api.create_sheet_instance($1,'n',NULL,NULL,$2,$3,$4::jsonb)`
 

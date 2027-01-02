@@ -256,4 +256,79 @@ describe('sheet cell history', () => {
       ]),
     )
   })
+
+  it('adds, changes and deletes rows with the calls agents use', async () => {
+    const owner = await actor(OWNER)
+    const sheet = async () =>
+      (
+        await migrator.query<{ revision: string; rows: object }>(
+          `select revision, state->'localValues' as rows from api.sheet_instances where id=$1`,
+          [instanceId],
+        )
+      ).rows[0]!
+    const save = (client: Client, revision: string, cells: unknown) =>
+      client.query(`select api.save_sheet_rows($1,$2,$3::jsonb)`, [
+        instanceId,
+        revision,
+        JSON.stringify(cells),
+      ])
+    const remove = (
+      client: Client,
+      revision: string,
+      keys: string[],
+      token: string | null = null,
+    ) =>
+      client.query(`select api.delete_sheet_rows($1,$2,$3::uuid[],$4)`, [
+        instanceId,
+        revision,
+        keys,
+        token,
+      ])
+
+    const cells = [
+      { rowKey: ROW, fieldId: FIELD, value: '10' },
+      { rowKey: SECOND_ROW, fieldId: FIELD, value: '20' },
+    ]
+    await save(owner, (await sheet()).revision, cells)
+    await save(owner, (await sheet()).revision, [
+      { rowKey: ROW, fieldId: FIELD, value: '11' },
+    ])
+    expect((await sheet()).rows).toEqual({
+      [ROW]: { [FIELD]: '11' },
+      [SECOND_ROW]: { [FIELD]: '20' },
+    })
+
+    const { revision } = await sheet()
+    await expect(remove(await actor(NOBODY), revision, [ROW])).rejects.toThrow()
+    await expect(save(await actor(NOBODY), revision, cells)).rejects.toThrow()
+    await expect(remove(owner, revision, [])).rejects.toThrow('at least one')
+    await expect(save(owner, revision, [])).rejects.toThrow('at least one')
+
+    const token = crypto.randomUUID()
+    await remove(owner, revision, [ROW, SECOND_ROW], token)
+    await remove(owner, revision, [ROW, SECOND_ROW], token)
+    expect((await sheet()).rows).toEqual({})
+
+    const [latest] = await history(owner, 1)
+    expect(latest).toMatchObject({ after: null })
+
+    // One event for the delete, which webhooks send as sheet.updated.
+    const { rows: events } = await migrator.query<{ operation: string }>(
+      `select operation from api.change_events
+        where entity_type='sheet_instance' and entity_uuid=$1
+        order by sequence desc limit 1`,
+      [instanceId],
+    )
+    expect(events).toEqual([{ operation: 'update' }])
+  })
+
+  it('lets an agent ask to delete sheet rows, and asks a person by default', async () => {
+    const owner = await actor(OWNER)
+    const { rows } = await owner.query<{ level: string }>(
+      `select api.resolve_agent_action_level($1,'delete_sheet_rows') as level`,
+      [WS],
+    )
+
+    expect(rows[0]!.level).toBe('ask')
+  })
 })

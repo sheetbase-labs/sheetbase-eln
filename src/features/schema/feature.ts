@@ -50,5 +50,6 @@ export const feature = defineFeature({
     area: 'Models, sheets and templates',
     match: /model|sheet|template/,
   },
+  agentMayDelete: ['delete_sheet_rows'],
   assistantReadTools: SCHEMA_READ_TOOL_NAMES,
 })

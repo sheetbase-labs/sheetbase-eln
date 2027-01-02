@@ -9842,6 +9842,72 @@ export const PIPELINE_ACTIONS_CORE: PipelineActionDefinition[] = [
     ],
   },
   {
+    operation: 'save_sheet_rows',
+    rpc: 'save_sheet_rows',
+    label: 'Add or change rows in a sheet',
+    description:
+      'Writes values into the rows typed into a sheet. A `rowKey` the sheet does not have yet adds a row. At most 200 rows and 1000 cells in one call. Rows that come from a dataset are changed in the dataset. Returns the sheet.',
+    arguments: [
+      {
+        name: 'p_instance_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_expected_revision',
+        type: 'bigint',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_cells',
+        type: 'jsonb',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_retry_token',
+        type: 'uuid',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
+    operation: 'delete_sheet_rows',
+    rpc: 'delete_sheet_rows',
+    label: 'Delete rows from a sheet',
+    description:
+      'Deletes rows typed into a sheet, with their values. At most 200 rows in one call. `sheet_cell_history` keeps the values they held. Rows that come from a dataset cannot be deleted here. Returns the sheet.',
+    arguments: [
+      {
+        name: 'p_instance_id',
+        type: 'uuid',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_expected_revision',
+        type: 'bigint',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_row_keys',
+        type: 'uuid[]',
+        required: true,
+        nullable: false,
+      },
+      {
+        name: 'p_retry_token',
+        type: 'uuid',
+        required: false,
+        nullable: true,
+      },
+    ],
+  },
+  {
     operation: 'insert_sheet_block',
     rpc: 'insert_sheet_block',
     label: 'Add a measurement table to a notebook',

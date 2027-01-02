@@ -60,6 +60,11 @@ const EXPECTED_REVISION = note(
   'The `revision` you last read. A stale one is refused with `SB001`.',
 )
 
+const RETRY_TOKEN = note(
+  input('p_retry_token', 'uuid', false, true),
+  'A UUID for this attempt; sending the same call again with it returns the first result.',
+)
+
 const SHEET_CONFIGURATION = note(
   input('p_configuration', 'json'),
   'The sheet layout as JSON: `{ columns, parameters, calculations, … }`, the same shape `sheet_definition_versions.configuration` holds.',
@@ -1196,6 +1201,46 @@ export const SCHEMA_OPERATIONS = defineOperations([
     inputs: [INSTANCE_ID, EXPECTED_REVISION, input('p_name', 'text')],
     result: 'row:sheet_instances',
     assistant: { tool: 'sheetbase.sheet.rename' },
+    pipeline: {},
+  },
+  {
+    name: 'save_sheet_rows',
+    label: 'Add or change rows in a sheet',
+    summary: 'Add or change rows typed into a sheet',
+    description:
+      'Writes values into the rows typed into a sheet. A `rowKey` the sheet does not have yet adds a row. At most 200 rows and 1000 cells in one call. Rows that come from a dataset are changed in the dataset. Returns the sheet.',
+    kind: 'write',
+    scope: 'sheets:write',
+    inputs: [
+      INSTANCE_ID,
+      EXPECTED_REVISION,
+      note(
+        input('p_cells', 'json'),
+        'JSON array of `{ rowKey, fieldId, value }`. `rowKey` is the row’s UUID from `query_sheet_instance_rows`, or a new UUID for a new row. `fieldId` is the column’s id.',
+      ),
+      RETRY_TOKEN,
+    ],
+    result: 'row:sheet_instances',
+    pipeline: {},
+  },
+  {
+    name: 'delete_sheet_rows',
+    label: 'Delete rows from a sheet',
+    summary: 'Delete rows typed into a sheet',
+    description:
+      'Deletes rows typed into a sheet, with their values. At most 200 rows in one call. `sheet_cell_history` keeps the values they held. Rows that come from a dataset cannot be deleted here. Returns the sheet.',
+    kind: 'write',
+    scope: 'sheets:write',
+    inputs: [
+      INSTANCE_ID,
+      EXPECTED_REVISION,
+      note(
+        input('p_row_keys', 'uuid[]'),
+        'The `rowKey` of each row, from `query_sheet_instance_rows`.',
+      ),
+      RETRY_TOKEN,
+    ],
+    result: 'row:sheet_instances',
     pipeline: {},
   },
   {

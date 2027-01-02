@@ -173,6 +173,51 @@ describe('MCP lab actions', () => {
     )
   })
 
+  it('asks a person before it deletes sheet rows, and needs sheets:write', async () => {
+    const rpc = guarded('pending')
+
+    const request = {
+      action: 'delete_sheet_rows',
+      arguments: {
+        p_instance_id: ORDER_ID,
+        p_expected_revision: 4,
+        p_row_keys: [ORDER_ID],
+      },
+    }
+
+    const refused = await call(request, ctx({ client: client(rpc) }))
+    expect(refused.content[0].text).toContain('sheets:write')
+
+    const waiting = await call(
+      request,
+      ctx({ client: client(rpc), scopes: ['sheets:write'] }),
+    )
+
+    expect(waiting.content[0].text).toContain('waiting for a person')
+    expect(rpc).toHaveBeenCalledWith(
+      'request_agent_action',
+      expect.objectContaining({ p_action_key: 'delete_sheet_rows' }),
+    )
+    expect(rpc).not.toHaveBeenCalledWith('delete_sheet_rows', expect.anything())
+  })
+
+  it('saves sheet rows when the workspace lets agents', async () => {
+    const rpc = guarded('approved')
+
+    const args = {
+      p_instance_id: ORDER_ID,
+      p_expected_revision: 4,
+      p_cells: [{ rowKey: ORDER_ID, fieldId: ORDER_ID, value: 'B2' }],
+    }
+
+    await call(
+      { action: 'save_sheet_rows', arguments: args },
+      ctx({ client: client(rpc), scopes: ['sheets:write'] }),
+    )
+
+    expect(rpc).toHaveBeenCalledWith('save_sheet_rows', args)
+  })
+
   it('never returns or stores a webhook signing secret', async () => {
     const rpc = guarded('approved', {
       subscription: { id: ORDER_ID },

@@ -137,7 +137,7 @@ function ChangeGutter({
         count: entry.changes.length,
         label: entry.label,
       })}
-      className="absolute inset-y-1 -left-3 w-[3px] rounded-full bg-review outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="absolute inset-y-1 -left-1.5 w-[3px] rounded-full bg-review outline-none focus-visible:ring-2 focus-visible:ring-ring"
     />
   )
 }
@@ -901,7 +901,7 @@ function renderDocumentBlocks({
             : entry.label
         }
         className={cn(
-          'group/block relative flex min-w-0 flex-col rounded-md py-3 outline-none',
+          'group/block relative flex min-w-0 flex-col rounded-md py-3 outline-none first:pt-0',
           highlightedLocation === entry.id && 'ring-2 ring-ring/40',
         )}
       >
@@ -917,12 +917,12 @@ function renderDocumentBlocks({
         ) : null}
         {/* One quiet gutter button, there when the block is hovered or has
             focus, so the page carries no icon per block. */}
-        <div className="absolute -left-10 top-3 flex flex-col items-center gap-1 max-lg:hidden">
+        <div className="absolute -left-6 top-3 flex w-[18px] justify-center group-first/block:top-0 max-lg:hidden">
           {onCommentTarget ? (
             <Button
               variant="quiet"
               size="sm"
-              className="opacity-0 transition-opacity focus-visible:opacity-100 group-hover/block:opacity-100"
+              className="w-[18px] px-0 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/block:opacity-100"
               aria-label={t('projects.documentReview.commentOn', {
                 label: entry.label,
               })}

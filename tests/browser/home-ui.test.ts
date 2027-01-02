@@ -296,6 +296,12 @@ test('A Home review row opens the submitted revision beside the list', async ({
   await expect(review).toBeVisible({ timeout: 20000 })
   await expect(rows.first()).toHaveAttribute('aria-current', 'true')
 
+  // The document starts under its own title, with no wide margin beside it.
+  const title = await review.getByRole('heading', { level: 1 }).boundingBox()
+  const firstBlock = page.locator('[data-doc-block]').first()
+  await expect(firstBlock).toBeVisible({ timeout: 20000 })
+  expect((await firstBlock.boundingBox())!.x).toBeCloseTo(title!.x, 0)
+
   await rows.nth(1).click()
   await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true')
   const identifier = (await rows.nth(1).innerText()).match(/[A-Z]+-\d+/)?.[0]

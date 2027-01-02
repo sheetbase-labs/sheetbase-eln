@@ -684,7 +684,7 @@ function ReviewWorkspaceBody({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex flex-col gap-3 px-4 pt-3 md:px-6">
+      <div className="flex flex-col gap-3 px-4 pt-3 empty:hidden md:px-6">
         {submission &&
         !(submission.state === 'submitted' && permission?.canReview) ? (
           <ReviewNextStepPanel step={nextStep} />
@@ -731,7 +731,7 @@ function ReviewWorkspaceBody({
         ) : null}
       </div>
 
-      <div className="flex min-w-0 flex-1 gap-8 px-4 py-4 md:px-6 lg:pl-14 max-lg:flex-col">
+      <div className="flex min-w-0 flex-1 gap-8 px-4 py-4 md:px-6 max-lg:flex-col">
         <div className="min-w-0 flex-1">
           <ReviewDocument
             beforeEnvelope={beforeEnvelope}
@@ -1653,10 +1653,7 @@ function ReviewDocument({
   }
 
   return (
-    <section
-      aria-label={t('projects.revisionPage.diffPanel.label')}
-      className="mx-auto w-full max-w-[780px]"
-    >
+    <section aria-label={t('projects.revisionPage.diffPanel.label')}>
       <RevisionDocumentReview
         after={afterEnvelope}
         before={beforeEnvelope}

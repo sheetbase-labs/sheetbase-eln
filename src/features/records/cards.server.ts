@@ -60,7 +60,7 @@ export function recordsProposalDefs(): ProviderToolDef[] {
     ),
     toolDef(
       RECORD_ARCHIVE_TOOL,
-      `Propose archiving a record, which hides it from everyday lists. Nothing is deleted and it can be restored. ${NOTE}`,
+      `Propose archiving a record, which hides it from everyday lists. Nothing is deleted and it can be restored. A signed record can't be archived. ${NOTE}`,
       proposeRecordStateSchema,
     ),
     toolDef(
@@ -261,6 +261,7 @@ interface FoundRecord {
   kind: string
   metadata_version: number
   archived_at: string | null
+  locked_at: string | null
 }
 
 async function findRecord(
@@ -272,7 +273,7 @@ async function findRecord(
 
   const rows = await client.list<FoundRecord>(
     'records',
-    `?deleted_at=is.null${extra}&or=(identifier.ilike.${like},title.ilike.${like})&select=id,identifier,title,kind,metadata_version,archived_at&order=identifier_sort.asc&limit=6`,
+    `?deleted_at=is.null${extra}&or=(identifier.ilike.${like},title.ilike.${like})&select=id,identifier,title,kind,metadata_version,archived_at,locked_at&order=identifier_sort.asc&limit=6`,
   )
 
   const lower = wanted.trim().toLowerCase()
@@ -505,6 +506,10 @@ export async function buildRecordsProposal(
         return fail(
           `${record.identifier} is a sample: use the sample archive tool, which also frees its storage position.`,
         )
+      }
+
+      if (archiving && record.locked_at) {
+        return fail(`${record.identifier} is signed, so it can't be archived.`)
       }
 
       return {

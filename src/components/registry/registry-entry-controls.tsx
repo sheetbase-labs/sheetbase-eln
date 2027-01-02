@@ -115,7 +115,7 @@ export function useRegistryEntryControls({
   return {
     more: (
       <>
-        {canWrite && !retired ? (
+        {canWrite && !retired && !record.lockedAt ? (
           <DropdownMenuItem icon="archive" onClick={() => setConfirming(true)}>
             {t('registry.entry.retire')}
           </DropdownMenuItem>

@@ -144,6 +144,7 @@ const recordRow = z.object({
   identifier: z.string(),
   kind: z.string(),
   metadata_version: z.number(),
+  locked_at: z.string().nullable(),
 })
 
 async function buildStart(
@@ -172,22 +173,36 @@ async function buildStart(
 
   const wanted = [...new Set(input.records.map((id) => id.trim()))]
 
-  const rows = z
+  const matched = z
     .array(recordRow)
     .parse(
       await context.client.list<unknown>(
         'records',
-        `?identifier=in.(${wanted.map((id) => `"${id.replaceAll('"', '')}"`).join(',')})&deleted_at=is.null&select=id,identifier,kind,metadata_version`,
+        `?identifier=in.(${wanted.map((id) => `"${id.replaceAll('"', '')}"`).join(',')})&deleted_at=is.null&select=id,identifier,kind,metadata_version,locked_at`,
       ),
     )
 
-  const found = new Set(rows.map((row) => row.identifier))
+  const found = new Set(matched.map((row) => row.identifier))
   const missing = wanted.filter((id) => !found.has(id))
+
+  if (matched.length === 0) {
+    return {
+      ok: false,
+      message: 'None of those IDs match a record you can see.',
+    }
+  }
+
+  // A signed record can't be archived, so the card leaves it out and says so.
+  const isLeftOut = (row: z.infer<typeof recordRow>) =>
+    input.kind === 'archive' && Boolean(row.locked_at)
+
+  const signed = matched.filter(isLeftOut)
+  const rows = matched.filter((row) => !isLeftOut(row))
 
   if (rows.length === 0) {
     return {
       ok: false,
-      message: 'None of those IDs match a record you can see.',
+      message: "Those records are signed, so they can't be archived.",
     }
   }
 
@@ -214,6 +229,18 @@ async function buildStart(
           before: null,
           after: `${kindWord(input.kind)} ${rows.length} record(s) in the background, one at a time, checking each as a single change is checked`,
         },
+        ...(signed.length > 0
+          ? [
+              {
+                label: 'Signed, left as is',
+                before: null,
+                after: signed
+                  .slice(0, 10)
+                  .map((row) => row.identifier)
+                  .join(', '),
+              },
+            ]
+          : []),
         ...(missing.length > 0
           ? [
               {

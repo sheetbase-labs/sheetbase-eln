@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -62,6 +63,7 @@ import {
   draftVersion,
   pipelineDataQueryKeys,
   readDeliveryIds,
+  runPartKeys,
   useDatasetNames,
   useRunInputs,
   runDuration,
@@ -88,6 +90,23 @@ function parameterLabel(value: PipelineRunWire['parameters'][string]): string {
     .safeParse(value)
 
   return primitive.success ? String(primitive.data) : JSON.stringify(value)
+}
+
+/** When the run moves on, its log, results and questions have too. */
+function useRunPartsFollow(runId: string, status: string | undefined) {
+  const queryClient = useQueryClient()
+  const seen = useRef({ runId, status })
+
+  useEffect(() => {
+    const before = seen.current
+    seen.current = { runId, status }
+
+    if (before.runId !== runId || !before.status || before.status === status)
+      return
+
+    for (const queryKey of runPartKeys(runId))
+      void queryClient.invalidateQueries({ queryKey })
+  }, [queryClient, runId, status])
 }
 
 function useRunRecord() {
@@ -142,6 +161,7 @@ function useRunRecord() {
   )
 
   const r = run.data
+  useRunPartsFollow(runId, r?.status)
 
   const currentPublished = (versions.data ?? []).find(
     (v) => v.lifecycle === 'published',

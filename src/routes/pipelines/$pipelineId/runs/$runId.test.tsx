@@ -260,6 +260,35 @@ afterEach(() => {
   state.runError = false
 })
 
+describe('a run that is still going', () => {
+  it('shows its end, and what it logged, without being told', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+
+    try {
+      state.run = run({ status: 'running' })
+      renderRun()
+      expect(screen.getByText('Running')).toBeTruthy()
+
+      state.run = run({
+        status: 'succeeded',
+        finished_at: '2026-10-10T09:10:01.000Z',
+      })
+      await vi.advanceTimersByTimeAsync(2_100)
+
+      expect(await screen.findByText('Succeeded')).toBeTruthy()
+      await waitFor(() =>
+        expect(
+          transport.mock.calls.some(([input]) =>
+            z.string().parse(input).includes('pipeline_run_logs'),
+          ),
+        ).toBe(true),
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('a waiting run', () => {
   it('is readable as waiting and renders the prompt with its typed controls', () => {
     state.run = run({ status: 'waiting' })

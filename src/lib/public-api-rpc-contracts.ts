@@ -397,6 +397,12 @@ const addressedRow: JsonSchema = {
       {
         kind: { type: 'string', const: 'local' },
         rowKey: UUID,
+        remove: {
+          type: 'boolean',
+          const: true,
+          description:
+            'Removes the row and its values from the sheet. Leave it out to add the row or write to it.',
+        },
       },
       ['kind', 'rowKey'],
     ),
@@ -1440,7 +1446,7 @@ export const RPC_CONTRACTS: RpcContractCatalogue = {
   mutate_sheet_instance_local_state: {
     summary: 'Mutate local Sheet cells/fields/rows',
     description:
-      'Concurrency: `p_expected_revision`. `p_retry_token` is a UUID used to retry the same mutation. `p_field_changes` max 32, `p_rows` max 200, `p_cells` max 1000.',
+      'Concurrency: `p_expected_revision`. `p_retry_token` is a UUID used to retry the same mutation. `p_field_changes` max 32, `p_rows` max 200, `p_cells` max 1000. A local row with `remove: true` is taken out of the sheet.',
     required: [
       'p_instance_id',
       'p_expected_revision',

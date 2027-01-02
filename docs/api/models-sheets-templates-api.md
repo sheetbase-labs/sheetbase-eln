@@ -183,7 +183,10 @@ The same calls work for a token, the assistant, MCP or a pipeline:
 2. `mutate_sheet_instance_local_state` adds a row (`{ "kind": "local", "rowKey":
 "<new uuid>" }`) and writes cells. A cell's `fieldId` is the id of a
    `declared` column of the pinned definition (or of a local field the
-   instance added). A calculated column cannot be written.
+   instance added). A calculated column cannot be written. To delete a row, send
+   `{ "kind": "local", "rowKey": "<row uuid>", "remove": true }`, up to 200 in
+   one call and with no cells for those rows. `sheet_cell_history` keeps the
+   values it held. Rows that come from a dataset cannot be removed this way.
 3. Calculated columns are filled by the app's calculation service
    (`POST /api/sheet-calculations`, run whenever the sheet is opened for
    editing), 200 rows to a window, from the definition's calculations. The

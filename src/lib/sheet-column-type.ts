@@ -9,6 +9,7 @@ export type SheetLocalField = SheetInstance['state']['localFields'][number]
 export const SETTABLE_COLUMN_TYPES = [
   'text',
   'decimal',
+  'boolean',
   'time',
   'duration',
   'well',

@@ -48,6 +48,20 @@ describe('sheet column type and unit', () => {
     })
   })
 
+  it('makes an empty column yes or no, and not one whose text the sheet would refuse', () => {
+    const change = { field: text, type: 'boolean' as const, unit: '' }
+
+    expect(planColumnChange({ ...change, values: [null, ''] })).toMatchObject({
+      ok: true,
+      field: { logicalType: 'boolean', quantity: null },
+    })
+    expect(planColumnChange({ ...change, values: ['Yes'] })).toMatchObject({
+      ok: false,
+      examples: ['Yes'],
+    })
+    expect(columnTypeChoices({ logicalType: 'boolean' })).toEqual(['boolean'])
+  })
+
   it('names the values that are not numbers instead of changing the column', () => {
     expect(
       planColumnChange({

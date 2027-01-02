@@ -187,6 +187,8 @@ The same calls work for a token, the assistant, MCP or a pipeline:
    `{ "kind": "local", "rowKey": "<row uuid>", "remove": true }`, up to 200 in
    one call and with no cells for those rows. `sheet_cell_history` keeps the
    values it held. Rows that come from a dataset cannot be removed this way.
+   `save_sheet_rows` and `delete_sheet_rows` do the same in a simpler form. MCP
+   runs both through `sheetbase.lab.act`, and a pipeline has both as steps.
 3. Calculated columns are filled by the app's calculation service
    (`POST /api/sheet-calculations`, run whenever the sheet is opened for
    editing), 200 rows to a window, from the definition's calculations. The
@@ -1066,6 +1068,36 @@ Scope: `sheets:write`. Returns `row:sheet_instances`.
 | `p_instance_id`       | uuid   | yes      | The sheet (`sheet_instances.id`).                                  |
 | `p_expected_revision` | bigint | yes      | The `revision` you last read. A stale one is refused with `SB001`. |
 | `p_name`              | text   | yes      |                                                                    |
+
+### `save_sheet_rows`
+
+Add or change rows typed into a sheet
+
+Writes values into the rows typed into a sheet. A `rowKey` the sheet does not have yet adds a row. At most 200 rows and 1000 cells in one call. Rows that come from a dataset are changed in the dataset. Returns the sheet.
+
+Scope: `sheets:write`. Returns `row:sheet_instances`.
+
+| Parameter             | Type   | Required | Notes                                                                                                                                                               |
+| --------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `p_instance_id`       | uuid   | yes      | The sheet (`sheet_instances.id`).                                                                                                                                   |
+| `p_expected_revision` | bigint | yes      | The `revision` you last read. A stale one is refused with `SB001`.                                                                                                  |
+| `p_cells`             | json   | yes      | JSON array of `{ rowKey, fieldId, value }`. `rowKey` is the row’s UUID from `query_sheet_instance_rows`, or a new UUID for a new row. `fieldId` is the column’s id. |
+| `p_retry_token`       | uuid   | no       | A UUID for this attempt; sending the same call again with it returns the first result.                                                                              |
+
+### `delete_sheet_rows`
+
+Delete rows typed into a sheet
+
+Deletes rows typed into a sheet, with their values. At most 200 rows in one call. `sheet_cell_history` keeps the values they held. Rows that come from a dataset cannot be deleted here. Returns the sheet.
+
+Scope: `sheets:write`. Returns `row:sheet_instances`.
+
+| Parameter             | Type   | Required | Notes                                                                                  |
+| --------------------- | ------ | -------- | -------------------------------------------------------------------------------------- |
+| `p_instance_id`       | uuid   | yes      | The sheet (`sheet_instances.id`).                                                      |
+| `p_expected_revision` | bigint | yes      | The `revision` you last read. A stale one is refused with `SB001`.                     |
+| `p_row_keys`          | uuid[] | yes      | The `rowKey` of each row, from `query_sheet_instance_rows`.                            |
+| `p_retry_token`       | uuid   | no       | A UUID for this attempt; sending the same call again with it returns the first result. |
 
 ### `insert_sheet_block`
 

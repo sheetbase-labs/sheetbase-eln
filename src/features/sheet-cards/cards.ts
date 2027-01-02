@@ -10,7 +10,11 @@ export const SHEET_CARDS = [
   },
   {
     tool: 'sheetbase.sheet.edit_data',
-    covers: ['mutate_sheet_instance_local_state'],
+    covers: [
+      'mutate_sheet_instance_local_state',
+      'save_sheet_rows',
+      'delete_sheet_rows',
+    ],
     words: ['Save changes', 'Saving…', 'Saved'],
     does: 'change a sheet’s columns and rows',
   },

@@ -10,6 +10,7 @@ const OTHER_WS = '00000000-0000-4000-8000-00000000c711'
 const PROJECT = '00000000-0000-4000-8000-00000000c712'
 const FIELD = '00000000-0000-4000-8000-00000000c713'
 const ROW = '00000000-0000-4000-8000-00000000c714'
+const SECOND_ROW = '00000000-0000-4000-8000-00000000c715'
 const OWNER = 'history-owner'
 const NOBODY = 'history-nobody'
 const OUTSIDER = 'history-outsider'
@@ -101,6 +102,36 @@ async function setCell(value: string) {
   )
 }
 
+async function change(
+  client: Client,
+  rows: unknown[],
+  cells: unknown[] = [],
+  token: string = crypto.randomUUID(),
+  revision?: string,
+) {
+  const current = await migrator.query<{ revision: string }>(
+    'select revision from api.sheet_instances where id=$1',
+    [instanceId],
+  )
+
+  return (
+    await client.query<{
+      result: { revision: number; state: { localValues: object } }
+    }>(
+      `select to_jsonb(api.mutate_sheet_instance_local_state($1,$2,$3,'[]'::jsonb,$4::jsonb,$5::jsonb)) as result`,
+      [
+        instanceId,
+        revision ?? current.rows[0]!.revision,
+        token,
+        JSON.stringify(rows),
+        JSON.stringify(cells),
+      ],
+    )
+  ).rows[0]!.result
+}
+
+const remove = (rowKey: string) => ({ kind: 'local', rowKey, remove: true })
+
 async function history(client: Client, limit?: number) {
   return (
     await client.query<{ history: Array<Record<string, unknown>> }>(
@@ -160,5 +191,69 @@ describe('sheet cell history', () => {
   it('returns nothing to people who cannot open the sheet', async () => {
     expect(await history(await actor(NOBODY))).toEqual([])
     expect(await history(await actor(OUTSIDER, OTHER_WS))).toEqual([])
+  })
+
+  it('refuses a delete it cannot do, and changes nothing', async () => {
+    const owner = await actor(OWNER)
+
+    await expect(change(owner, [remove(SECOND_ROW)])).rejects.toThrow(
+      'not in this sheet',
+    )
+    await expect(
+      change(
+        owner,
+        [remove(ROW)],
+        [{ rowKey: ROW, fieldId: FIELD, value: '1' }],
+      ),
+    ).rejects.toThrow('removed row cannot take a value')
+    await expect(
+      change(owner, [{ kind: 'local', rowKey: ROW, remove: false }]),
+    ).rejects.toThrow()
+    await expect(
+      change(owner, [{ kind: 'composed', rowKey: ROW, remove: true }]),
+    ).rejects.toThrow()
+    await expect(change(await actor(NOBODY), [remove(ROW)])).rejects.toThrow()
+
+    const [latest] = await history(owner, 1)
+    expect(latest).toMatchObject({ after: '148' })
+  })
+
+  it('deletes several rows at once, and keeps what they held in the history', async () => {
+    const owner = await actor(OWNER)
+    await change(
+      owner,
+      [{ kind: 'local', rowKey: SECOND_ROW }],
+      [{ rowKey: SECOND_ROW, fieldId: FIELD, value: '152' }],
+    )
+    const { rows } = await migrator.query<{ revision: string }>(
+      'select revision from api.sheet_instances where id=$1',
+      [instanceId],
+    )
+    const token = crypto.randomUUID()
+    const send = () =>
+      change(
+        owner,
+        [remove(ROW), remove(SECOND_ROW)],
+        [],
+        token,
+        rows[0]!.revision,
+      )
+    const removed = await send()
+
+    expect(removed.state.localValues).toEqual({})
+    // The same save sent twice, as after a lost reply, is one delete.
+    expect(await send()).toEqual(removed)
+
+    const [first, second] = await history(owner, 2)
+    expect([first, second]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rowKey: ROW, before: '148', after: null }),
+        expect.objectContaining({
+          rowKey: SECOND_ROW,
+          before: '152',
+          after: null,
+        }),
+      ]),
+    )
   })
 })

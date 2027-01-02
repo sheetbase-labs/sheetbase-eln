@@ -135,6 +135,44 @@ describe('the sheet cards', () => {
     })
   })
 
+  it('deletes rows found by a value, and asks when the value is not in just one', async () => {
+    const result = await ask1(
+      'sheetbase.sheet.edit_data',
+      {
+        sheet: 'SHT-0001',
+        deleteRows: [
+          { column: 'Mass', equals: 4 },
+          { column: 'Volume', equals: '3' },
+        ],
+      },
+      { sheet_instances: [sheet] },
+    )
+
+    expect(result.action?.args).toMatchObject({
+      p_cells: [],
+      p_rows: [
+        {
+          kind: 'local',
+          rowKey: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+          remove: true,
+        },
+        {
+          kind: 'local',
+          rowKey: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+          remove: true,
+        },
+      ],
+    })
+
+    const missing = await ask1(
+      'sheetbase.sheet.edit_data',
+      { sheet: 'SHT-0001', deleteRows: [{ column: 'Mass', equals: 100 }] },
+      { sheet_instances: [sheet] },
+    )
+
+    expect(missing.action).toBeUndefined()
+  })
+
   it('adds columns and rows by heading, and takes a column out of use', async () => {
     const result = await ask1(
       'sheetbase.sheet.edit_data',

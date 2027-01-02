@@ -217,6 +217,41 @@ const sheetCreate = rpcCard({
   },
 })
 
+const rowByValue = z.strictObject({
+  column: z.string().min(1).max(120).describe('A column to find the row by.'),
+  equals: z
+    .union([z.string(), z.number()])
+    .describe('The value in that column.'),
+})
+
+function findRowKey(
+  state: Awaited<ReturnType<typeof readSheet>>['state'],
+  sheet: string,
+  row: z.infer<typeof rowByValue>,
+) {
+  const by = fieldNamed(state, row.column)
+
+  if (!by) return fail(`${sheet} has no column “${row.column}”.`)
+
+  const matches = Object.entries(state.localValues)
+    .filter(([, values]) =>
+      same(cellText(values[by.fieldId]), cellText(row.equals)),
+    )
+    .map(([rowKey]) => rowKey)
+
+  const rowKey = matches.at(0)
+
+  if (rowKey === undefined || matches.length > 1) {
+    return fail(
+      matches.length === 0
+        ? `No row has “${row.equals}” in ${by.label}.`
+        : `${matches.length} rows have “${row.equals}” in ${by.label}. Name a value that is only in one.`,
+    )
+  }
+
+  return { ok: true as const, value: rowKey }
+}
+
 const editDataSchema = cardSchema({
   sheet: sheetName,
   addColumns: z
@@ -236,13 +271,18 @@ const editDataSchema = cardSchema({
     .describe(
       'New rows to add, each by column heading: { "Sample": "S-0142", "Mass": 4.2 }. A column that is new in this card can be used too.',
     ),
+  deleteRows: z
+    .array(rowByValue)
+    .max(200)
+    .optional()
+    .describe('Rows to delete, each found by a value in one of its columns.'),
 })
 
 const sheetEditData = rpcCard({
   tool: 'sheetbase.sheet.edit_data',
   covers: covers('sheetbase.sheet.edit_data'),
   description:
-    'Propose changing the data typed into a sheet: add columns, take columns out of use, and add rows of values (by column heading). For a sheet whose columns come from a dataset, use the dataset tools.',
+    'Propose changing the data typed into a sheet: add columns, take columns out of use, add rows of values (by column heading), and delete rows. For a sheet whose columns come from a dataset, use the dataset tools.',
   schema: editDataSchema,
   async build(input, { client }) {
     const found = await findSheet(client, input.sheet)
@@ -290,9 +330,23 @@ const sheetEditData = rpcCard({
       }
     }
 
-    if (added.length === 0 && retiring.length === 0 && rowKeys.length === 0) {
+    const removing = new Set<string>()
+
+    for (const row of input.deleteRows ?? []) {
+      const match = findRowKey(state, sheetLabel(found.value), row)
+
+      if (!match.ok) return match
+      removing.add(match.value)
+    }
+
+    if (
+      added.length === 0 &&
+      retiring.length === 0 &&
+      rowKeys.length === 0 &&
+      removing.size === 0
+    ) {
       return fail(
-        'Nothing to change: name columns to add or remove, or rows to add.',
+        'Nothing to change: name columns to add or remove, or rows to add or delete.',
       )
     }
 
@@ -315,6 +369,17 @@ const sheetEditData = rpcCard({
     if (rowKeys.length > 0)
       changes.push(changed('Rows added', null, String(rowKeys.length)))
 
+    if (removing.size > 0)
+      changes.push(
+        changed(
+          'Rows deleted',
+          (input.deleteRows ?? [])
+            .map((row) => `${row.column} ${row.equals}`)
+            .join(', '),
+          'Deleted',
+        ),
+      )
+
     return ok({
       target: sheetLabel(found.value),
       deepLink: sheetHref(found.value.id),
@@ -328,7 +393,14 @@ const sheetEditData = rpcCard({
           ...added.map((field) => ({ operation: 'add', field: toJson(field) })),
           ...retiring.map((fieldId) => ({ operation: 'retire', fieldId })),
         ],
-        p_rows: rowKeys.map((rowKey) => ({ kind: 'local', rowKey })),
+        p_rows: [
+          ...rowKeys.map((rowKey) => ({ kind: 'local', rowKey })),
+          ...[...removing].map((rowKey) => ({
+            kind: 'local',
+            rowKey,
+            remove: true,
+          })),
+        ],
         p_cells: cells,
       },
     })
@@ -511,17 +583,7 @@ const commentSchema = cardSchema({
     .max(120)
     .optional()
     .describe('The column it is about, by heading.'),
-  row: z
-    .strictObject({
-      column: z
-        .string()
-        .min(1)
-        .max(120)
-        .describe('A column to find the row by.'),
-      equals: z
-        .union([z.string(), z.number()])
-        .describe('The value in that column.'),
-    })
+  row: rowByValue
     .optional()
     .describe('The row it is about, found by a value in one of its columns.'),
 })
@@ -551,28 +613,10 @@ const sheetComment = rpcCard({
     let rowKeys: string[]
 
     if (input.row) {
-      const by = fieldNamed(state, input.row.column)
+      const match = findRowKey(state, sheetLabel(found.value), input.row)
 
-      if (!by)
-        return fail(
-          `${sheetLabel(found.value)} has no column “${input.row.column}”.`,
-        )
-
-      const matches = Object.entries(state.localValues)
-        .filter(([, values]) =>
-          same(cellText(values[by.fieldId]), cellText(input.row?.equals)),
-        )
-        .map(([rowKey]) => rowKey)
-
-      if (matches.length !== 1) {
-        return fail(
-          matches.length === 0
-            ? `No row has “${input.row.equals}” in ${by.label}.`
-            : `${matches.length} rows have “${input.row.equals}” in ${by.label}. Name a value that is only in one.`,
-        )
-      }
-
-      rowKeys = matches
+      if (!match.ok) return match
+      rowKeys = [match.value]
     } else {
       rowKeys = Object.keys(state.localValues).slice(0, 500)
 

@@ -13,6 +13,7 @@ import { noCapabilities } from './lib/capabilities'
 import { ROOT_CONTEXT_QUERY_KEY } from './lib/root-context-cache'
 import { enableReadBatching } from './lib/read-batch'
 import { adoptEarlyReads } from './lib/early-reads'
+import { createScrollMemory } from './lib/scroll-memory'
 import { installWarmStart, warmStart } from './lib/route-warm-start'
 
 export function getRouter() {
@@ -33,10 +34,12 @@ export function getRouter() {
     labLogo: null,
   }
 
+  const scrollMemory = createScrollMemory()
+
   const router = createTanStackRouter({
     routeTree,
     context,
-    scrollRestoration: true,
+    scrollRestoration: scrollMemory.restores,
 
     defaultNotFoundComponent: NotFound,
     defaultErrorComponent: PaneRouteError,
@@ -44,6 +47,8 @@ export function getRouter() {
 
     defaultPreloadStaleTime: 30_000,
   })
+
+  router.subscribe('onRendered', scrollMemory.rendered)
 
   setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient })
 

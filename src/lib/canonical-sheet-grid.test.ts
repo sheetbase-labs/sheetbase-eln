@@ -273,6 +273,22 @@ describe('parseSheetCellInput', () => {
     expect(parseSheetCellInput(integer, '')).toBeNull()
   })
 
+  it('reads yes and no however they are typed, and leaves anything else to be refused', () => {
+    const flag = {
+      ...instance().state.localFields[0],
+      logicalType: 'boolean' as const,
+    }
+
+    for (const yes of ['Yes', 'y', 'TRUE', ' yes ', 1, '1', true])
+      expect(parseSheetCellInput(flag, yes)).toBe(true)
+
+    for (const no of ['No', 'n', 'False', 0, '0', false])
+      expect(parseSheetCellInput(flag, no)).toBe(false)
+
+    expect(parseSheetCellInput(flag, 'maybe')).toBe('maybe')
+    expect(validateCanonicalCell(flag, 'maybe')).not.toBeNull()
+  })
+
   it('reads typed durations, and stored seconds from the grid as seconds', () => {
     const duration = {
       ...instance().state.localFields[0],

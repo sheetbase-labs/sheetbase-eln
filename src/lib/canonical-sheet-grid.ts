@@ -162,6 +162,10 @@ function canonicalCategoryOption(
   )
 }
 
+// What people type or paste from Excel for a yes or no value.
+const YES = new Set(['true', 'yes', 'y', '1'])
+const NO = new Set(['false', 'no', 'n', '0'])
+
 export function parseSheetStoredCell<Input>(
   field: FieldDefinition | null,
   stored: Input,
@@ -190,11 +194,11 @@ export function parseSheetCellInput<Input>(
 
     if (boolean.success) return boolean.data
 
-    if (raw === 'true' || raw === 'TRUE' || raw === 1 || raw === '1')
-      return true
+    const typed = String(raw).trim().toLowerCase()
 
-    if (raw === 'false' || raw === 'FALSE' || raw === 0 || raw === '0')
-      return false
+    if (YES.has(typed)) return true
+
+    if (NO.has(typed)) return false
 
     return raw
   }

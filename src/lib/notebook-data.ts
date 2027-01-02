@@ -606,18 +606,6 @@ export function fetchRevisionsForRecord(client: DataClient, recordId: string) {
   )
 }
 
-export function fetchLatestRevisionForRecord(
-  client: DataClient,
-  recordId: string,
-) {
-  return client
-    .list<RevisionWire>(
-      'revisions',
-      `?record_id=eq.${encodeURIComponent(recordId)}&order=created_at.desc,id.desc&limit=1`,
-    )
-    .then((rows) => (rows.length > 0 ? rows[0] : null))
-}
-
 export type RevisionSheetEvidenceWire = {
   block_id: string
   instance_id: string

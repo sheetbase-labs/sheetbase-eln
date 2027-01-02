@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   RouterProvider,
@@ -250,7 +251,7 @@ function NotebookSurfaces({ queryClient }: { queryClient: QueryClient }) {
   )
 }
 
-function renderSurfaces() {
+function seededQueryClient() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
@@ -261,8 +262,12 @@ function renderSurfaces() {
     count: 0,
   })
 
+  return queryClient
+}
+
+function renderRoot(queryClient: QueryClient, surface: ReactNode) {
   const root = createRootRoute({
-    component: () => <NotebookSurfaces queryClient={queryClient} />,
+    component: () => surface,
   })
 
   const router = createRouter({
@@ -278,6 +283,98 @@ function renderSurfaces() {
     </QueryClientProvider>,
   )
 }
+
+function renderSurfaces() {
+  const queryClient = seededQueryClient()
+
+  return renderRoot(queryClient, <NotebookSurfaces queryClient={queryClient} />)
+}
+
+describe('NotebookCanvas, archived', () => {
+  const archived = { ...record, archivedAt: '2026-07-19T12:00:00.000Z' }
+
+  /** Answers the revision's stored sheet and nothing else. */
+  const revisionClient: DataClient = {
+    ...fakeClient,
+    list: async <T,>(resource: string): Promise<T[]> => {
+      if (resource !== 'revision_sheet_evidence') return []
+
+      const row = {
+        block_id: 'b1',
+        instance_id: INSTANCE,
+        instance_revision: 1,
+        source_definition_version_id: null,
+        instance_state: {},
+        dataset_versions: [],
+        composed_grid: {
+          columns: [{ id: FIELD_LOAD, label: 'Load' }],
+          rowKeys: [ROW_1],
+          rows: [['7.25']],
+        },
+      }
+
+      // SAFETY: the one row this double answers is the wire shape the page reads.
+      return [row] as T[]
+    },
+  }
+
+  function renderArchived(
+    shown: NotebookRecord,
+    submittedRevisionId: string | undefined,
+    client: DataClient,
+  ) {
+    const queryClient = seededQueryClient()
+
+    return renderRoot(
+      queryClient,
+      <NotebookCanvas
+        record={shown}
+        blocks={[sheetBlock]}
+        isLoading={false}
+        error={null}
+        onRetry={() => {}}
+        client={client}
+        queryClient={queryClient}
+        submittedRevisionId={submittedRevisionId}
+      />,
+    )
+  }
+
+  it('shows a draft its own sheet, read-only', async () => {
+    renderArchived(archived, undefined, revisionClient)
+    await waitFor(() => expect(gridRender).toHaveBeenCalled())
+    expect(gridRender.mock.lastCall?.[0]).toMatchObject({
+      spareRows: 0,
+      columns: [{ readOnly: true }, { readOnly: true }],
+    })
+    expect(
+      screen.queryByText(/Frozen sheet evidence is unavailable/),
+    ).toBeNull()
+  })
+
+  it('shows the frozen sheet while a submitted version covers it', async () => {
+    renderArchived(archived, 'revision-a', revisionClient)
+    expect(await screen.findByText('7.25')).toBeTruthy()
+    expect(gridRender).not.toHaveBeenCalled()
+  })
+
+  it('never falls back to the live sheet when frozen values are missing', async () => {
+    renderArchived(archived, 'revision-a', fakeClient)
+    expect(
+      await screen.findByText(/Frozen sheet evidence is unavailable/),
+    ).toBeTruthy()
+    cleanup()
+    renderArchived(
+      { ...archived, lockedAt: '2026-07-19', lockedByRevisionId: 'revision-a' },
+      undefined,
+      fakeClient,
+    )
+    expect(
+      await screen.findByText(/Frozen sheet evidence is unavailable/),
+    ).toBeTruthy()
+    expect(gridRender).not.toHaveBeenCalled()
+  })
+})
 
 describe('NotebookInspector — selected Sheet cell (EXP-04.4)', () => {
   it('describes the cell the grid selected while Comments and History keep their panels', async () => {

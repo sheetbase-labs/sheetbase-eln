@@ -165,7 +165,6 @@ import {
   fetchBlocksForRecord,
   fetchChangeEventsForRecord,
   fetchFoldersForProject,
-  fetchLatestRevisionForRecord,
   fetchLinksForRecord,
   fetchProject,
   fetchRecord,
@@ -754,6 +753,10 @@ function notebookReadyPage(
   } = model
 
   const isArchived = record.archivedAt !== null
+
+  // An archived notebook shows frozen values while a review covers it and its
+  // draft otherwise, so nothing is drawn until the review state is known.
+  const reviewDecidesValues = isArchived && !record.lockedAt
   const review = reviewQuery.data ?? null
   const reviewActivity = notebookReviewActivity(review)
 
@@ -1246,9 +1249,22 @@ function notebookReadyPage(
                       record={record}
                       blocks={canvasBlocks}
                       partId={shownPartNow?.id ?? null}
-                      isLoading={blocksQuery.isLoading || partsView.isLoading}
-                      error={blocksQuery.error}
-                      onRetry={() => blocksQuery.refetch()}
+                      isLoading={
+                        blocksQuery.isLoading ||
+                        partsView.isLoading ||
+                        (reviewDecidesValues && reviewQuery.isLoading)
+                      }
+                      error={
+                        blocksQuery.error ??
+                        (reviewDecidesValues && !reviewQuery.data
+                          ? reviewQuery.error
+                          : null)
+                      }
+                      onRetry={() => {
+                        void blocksQuery.refetch()
+
+                        if (reviewDecidesValues) void reviewQuery.refetch()
+                      }}
                       client={notebookDataClient}
                       queryClient={queryClient}
                       collaborationWorkspaceId={context.workspace?.id}
@@ -2601,6 +2617,18 @@ export function LockedBanner({
   )
 }
 
+/**
+ * Archiving freezes nothing itself. A signed, approved or submitted notebook
+ * shows what its revision froze; an archived draft has no such revision, so it
+ * shows the draft it was, read-only.
+ */
+function showsFrozenValues(
+  record: NotebookRecord,
+  submittedRevisionId: string | undefined,
+): boolean {
+  return Boolean(record.lockedAt || (record.archivedAt && submittedRevisionId))
+}
+
 export function NotebookCanvas({
   record,
   blocks,
@@ -2685,10 +2713,15 @@ export function NotebookCanvas({
   ) {
     if (blocks.length === 0) return <EmptyNotebook record={record} />
 
-    if ((record.archivedAt || record.lockedAt) && client && queryClient) {
+    if (
+      client &&
+      queryClient &&
+      showsFrozenValues(record, submittedRevisionId)
+    ) {
       return (
         <LockedNotebook
           record={record}
+          revisionId={record.lockedByRevisionId ?? submittedRevisionId}
           blocks={blocks}
           client={client}
           collaborationWorkspaceId={collaborationWorkspaceId}
@@ -3669,6 +3702,7 @@ function HistoricalNotebookCanvas({
 
 function LockedNotebook({
   record,
+  revisionId,
   blocks,
   client,
   collaborationWorkspaceId,
@@ -3676,6 +3710,8 @@ function LockedNotebook({
   onCellSelectionChange,
 }: {
   record: NotebookRecord
+  /** The signed or submitted version whose frozen values are shown. */
+  revisionId: string | undefined
   blocks: NotebookBlockDomain[]
   client: DataClient
 
@@ -3686,14 +3722,10 @@ function LockedNotebook({
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
 }) {
   const revision = useQuery({
-    queryKey: ['revision-sheet-evidence', record.id, record.lockedByRevisionId],
-    queryFn: () =>
-      record.lockedByRevisionId
-        ? fetchRevision(client, record.lockedByRevisionId)
-        : fetchLatestRevisionForRecord(client, record.id),
+    queryKey: ['revision-sheet-evidence', record.id, revisionId],
+    enabled: Boolean(revisionId),
+    queryFn: () => fetchRevision(client, revisionId!),
   })
-
-  const revisionId = revision.data?.id ?? record.lockedByRevisionId
 
   const storedEvidence = useQuery({
     queryKey: ['revision-sheet-evidence-rows', revisionId],
@@ -3707,7 +3739,7 @@ function LockedNotebook({
         revision.data ? toCanonicalEnvelope(revision.data) : null,
       )
 
-  const recorded = useRecordedAnalyses(revisionId ?? undefined)
+  const recorded = useRecordedAnalyses(revisionId)
 
   return (
     <RecordedAnalysesContext.Provider value={recorded}>

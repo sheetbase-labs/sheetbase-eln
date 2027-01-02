@@ -2396,10 +2396,12 @@ export const notebook = {
     insertRowLabel: 'Insert row',
     insertColumnLabel: 'Insert column',
     deleteLocalRowLabel: 'Delete local row',
-    title: 'Delete this local row?',
+    title: { one: 'Delete {count} row?', other: 'Delete {count} rows?' },
     description:
-      'The row and the values this sheet holds in it are removed. This can’t be undone.',
-    confirmLabel: 'Delete row',
+      'The values this sheet holds there are removed too. This can’t be undone.',
+    confirmLabel: { one: 'Delete {count} row', other: 'Delete {count} rows' },
+    onlyLocalRowsDelete:
+      'Rows that come from a dataset can’t be deleted here. Delete them in the dataset.',
     retireLocalColumnLabel: 'Retire local column',
     retireThisLocalColumnTitle: 'Retire this local column?',
     theSheetStopsOfferingDescription:

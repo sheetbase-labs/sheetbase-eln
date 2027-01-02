@@ -13,7 +13,11 @@ const record = (identifier: string, lockedAt: string | null) => ({
   locked_at: lockedAt,
 })
 
-const propose = (kind: string, records: ReturnType<typeof record>[]) =>
+const propose = (
+  kind: string,
+  records: ReturnType<typeof record>[],
+  inReview: string[] = [],
+) =>
   buildBackgroundTaskProposal(
     BACKGROUND_TASK_START_TOOL,
     {
@@ -24,7 +28,16 @@ const propose = (kind: string, records: ReturnType<typeof record>[]) =>
       location: 'Freezer 1',
     },
     {
-      client: createDataClient(async () => Response.json(records)),
+      client: createDataClient(async (input) =>
+        Response.json(
+          (input instanceof Request
+            ? input.url
+            : new URL(input, 'http://x').href
+          ).includes('review_submissions')
+            ? inReview.map((identifier) => ({ record_id: `id-${identifier}` }))
+            : records,
+        ),
+      ),
       workspaceId: 'ws',
       userId: 'me',
       timeZone: 'Europe/London',
@@ -54,6 +67,27 @@ describe('the background change card', () => {
     expect(await propose('archive', [signed])).toEqual({
       ok: false,
       message: "Those records are signed, so they can't be archived.",
+    })
+  })
+
+  it('leaves records in review out of an archive and names them', async () => {
+    const result = await propose(
+      'archive',
+      [open, record('EXP-3', null)],
+      ['EXP-3'],
+    )
+
+    if (!result.ok) throw new Error(result.message)
+    expect(result.proposal.target).toBe('1 experiment')
+    expect(result.proposal.changes).toContainEqual({
+      label: 'In review, left as is',
+      before: null,
+      after: 'EXP-3',
+    })
+    expect(await propose('archive', [open], ['EXP-1'])).toEqual({
+      ok: false,
+      message:
+        "Those records are in review, so they can't be archived until they are withdrawn or the review ends.",
     })
   })
 

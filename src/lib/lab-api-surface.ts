@@ -2185,7 +2185,7 @@ const LAB_RPCS_HAND_WRITTEN: LabRpcIndex = {
   archive_record: {
     summary: 'Archive a record',
     description:
-      'Soft-archives a record (an experiment, sample, material or any record type). `p_expected_metadata_version` is the current `records.metadata_version`. A signed record is refused with `SB011`. Returns the record.',
+      'Soft-archives a record (an experiment, sample, material or any record type). `p_expected_metadata_version` is the current `records.metadata_version`. A signed record is refused with `SB011`, and one in review with `SB157` until it is withdrawn or the review ends. Returns the record.',
     scope: 'projects:write',
     params: [
       ['p_record_id', 'uuid', 1],

@@ -213,6 +213,35 @@ describe('a locked experiment keeps its reviewer, aliases and sheets', () => {
     expect(await lockedMessage(sql, [OPEN, 1])).toBe('allowed')
   })
 
+  it('refuses archiving a record in review until the review is over', async () => {
+    const sql = `SELECT api.archive_record($1,$2)`
+    const direct = `UPDATE api.records SET archived_at = now() WHERE id = $1`
+
+    const revision = await migrator.query<{ id: string }>(
+      `INSERT INTO api.revisions (record_id, workspace_id, structure_version, metadata_version,
+          metadata_snapshot, block_snapshot, canonical_snapshot, integrity_algorithm, reason, created_by_user_id)
+       VALUES ($1, $2, 1, 1, '{}', '[]', '{"formatVersion":1,"blocks":[],"links":[],"scientificTables":[],"formulas":[],"files":[],"record":{}}', 'sha256', 'validate', $3) RETURNING id`,
+      [OPEN, WS, OWNER],
+    )
+
+    const submission = await migrator.query<{ id: string }>(
+      `INSERT INTO api.review_submissions (workspace_id, record_id, revision_id, workflow_definition_key,
+          workflow_definition_version, assigned_reviewer_user_ids, submitted_by_user_id, submitted_session_id,
+          submitted_role, submitted_at, idempotency_key)
+       VALUES ($1,$2,$3,'default-scientific-review',1,ARRAY[$4],$4,'s','owner',now(),'hold-1') RETURNING id`,
+      [WS, OPEN, revision.rows[0]?.id, OWNER],
+    )
+
+    expect(await lockedMessage(sql, [OPEN, 1])).toBe('SB157')
+    expect(await lockedMessage(direct, [OPEN])).toBe('SB157')
+
+    await migrator.query(
+      `UPDATE api.review_submissions SET state = 'withdrawn' WHERE id = $1`,
+      [submission.rows[0]?.id],
+    )
+    expect(await lockedMessage(sql, [OPEN, 1])).toBe('allowed')
+  })
+
   it('refuses a sheet made for it', async () => {
     const sql = `SELECT api.create_sheet_instance($1,'n',NULL,NULL,$2,$3,$4::jsonb)`
 

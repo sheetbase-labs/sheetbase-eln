@@ -183,6 +183,24 @@ describe('bulk actions', () => {
     ])
   })
 
+  it('says a record in review has to be withdrawn before it is archived', async () => {
+    const rpc = vi
+      .fn()
+      .mockRejectedValue(new DataClientError('SB157', 'in review', 400))
+
+    const outcome = await bulkArchive(client(rpc), [
+      target({ id: 'e', kind: 'experiment', identifier: 'EXP-1' }),
+    ])
+
+    expect(outcome.failed).toEqual([
+      {
+        id: 'e',
+        identifier: 'EXP-1',
+        message: 'It is in review. Withdraw it first.',
+      },
+    ])
+  })
+
   it('does not move a record to the project it is already in', async () => {
     const rpc = vi.fn().mockResolvedValue({})
     const outcome = await bulkMoveToProject(client(rpc), [target()], 'p1')

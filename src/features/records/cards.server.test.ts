@@ -196,6 +196,33 @@ describe('the record cards', () => {
     })
   })
 
+  it('offers no card to archive a record in review', async () => {
+    const result = await buildRecordsProposal(
+      RECORD_ARCHIVE_TOOL,
+      { ...base, record: 'EXP-1' },
+      context({
+        records: [
+          {
+            id: 'r1',
+            identifier: 'EXP-1',
+            title: 'Titre',
+            kind: 'experiment',
+            metadata_version: 4,
+            archived_at: null,
+            locked_at: null,
+          },
+        ],
+        review_submissions: [{ record_id: 'r1' }],
+      }),
+    )
+
+    expect(result).toEqual({
+      ok: false,
+      message:
+        "EXP-1 is in review, so it can't be archived until it is withdrawn or the review ends.",
+    })
+  })
+
   it('registers a lot of an existing material', async () => {
     const result = await buildRecordsProposal(
       MATERIAL_ADD_LOT_TOOL,

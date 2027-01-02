@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { ProviderToolDef } from '#/lib/ai-providers/types'
 import { invalid, toolDef } from '#/lib/assistant-lab-tools.server'
 import type { LabToolContext } from '#/lib/assistant-lab-tools.server'
+import { idsInReview } from '#/lib/reviews'
 
 import { proposeStartSchema, proposeTaskSchema, readTaskSchema } from './cards'
 import type { BackgroundTaskAction } from './cards'
@@ -147,6 +148,22 @@ const recordRow = z.object({
   locked_at: z.string().nullable(),
 })
 
+/** The line that names what a card leaves out, or nothing. */
+function leftOut(label: string, rows: readonly { identifier: string }[]) {
+  if (rows.length === 0) return []
+
+  return [
+    {
+      label,
+      before: null,
+      after: rows
+        .slice(0, 10)
+        .map((row) => row.identifier)
+        .join(', '),
+    },
+  ]
+}
+
 async function buildStart(
   args: ToolArguments,
   context: LabToolContext,
@@ -192,17 +209,36 @@ async function buildStart(
     }
   }
 
-  // A signed record can't be archived, so the card leaves it out and says so.
-  const isLeftOut = (row: z.infer<typeof recordRow>) =>
-    input.kind === 'archive' && Boolean(row.locked_at)
+  // A record that is signed or in review can't be archived, so the card leaves
+  // it out and says so.
+  const archiving = input.kind === 'archive'
 
-  const signed = matched.filter(isLeftOut)
-  const rows = matched.filter((row) => !isLeftOut(row))
+  const reviewed = archiving
+    ? await idsInReview(
+        context.client,
+        matched.map((row) => row.id),
+      )
+    : new Set<string>()
+
+  const signed = matched.filter((row) => archiving && row.locked_at)
+
+  const inReview = matched.filter(
+    (row) => !row.locked_at && reviewed.has(row.id),
+  )
+
+  const rows = matched.filter(
+    (row) => !archiving || (!row.locked_at && !reviewed.has(row.id)),
+  )
 
   if (rows.length === 0) {
     return {
       ok: false,
-      message: "Those records are signed, so they can't be archived.",
+      message:
+        inReview.length === 0
+          ? "Those records are signed, so they can't be archived."
+          : signed.length === 0
+            ? "Those records are in review, so they can't be archived until they are withdrawn or the review ends."
+            : "Those records are signed or in review, so they can't be archived.",
     }
   }
 
@@ -229,18 +265,8 @@ async function buildStart(
           before: null,
           after: `${kindWord(input.kind)} ${rows.length} record(s) in the background, one at a time, checking each as a single change is checked`,
         },
-        ...(signed.length > 0
-          ? [
-              {
-                label: 'Signed, left as is',
-                before: null,
-                after: signed
-                  .slice(0, 10)
-                  .map((row) => row.identifier)
-                  .join(', '),
-              },
-            ]
-          : []),
+        ...leftOut('Signed, left as is', signed),
+        ...leftOut('In review, left as is', inReview),
         ...(missing.length > 0
           ? [
               {

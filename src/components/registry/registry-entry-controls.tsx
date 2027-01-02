@@ -16,6 +16,7 @@ import {
   toRecord,
 } from '#/lib/notebook-data'
 import type { NotebookRecord, RecordWire } from '#/lib/notebook-data'
+import { statusIsIn } from '#/lib/workflow-words'
 
 import { RegistryRetireDialog } from './registry-lineage'
 
@@ -92,6 +93,10 @@ export function useRegistryEntryControls({
   const [confirming, setConfirming] = useState(false)
   const retired = Boolean(record.archivedAt)
 
+  const inReview = statusIsIn(record.kind, record.status, 'in_review', [
+    'in_review',
+  ])
+
   const change = useInstantRetire(record)
 
   if (!isRegistry)
@@ -115,7 +120,7 @@ export function useRegistryEntryControls({
   return {
     more: (
       <>
-        {canWrite && !retired && !record.lockedAt ? (
+        {canWrite && !retired && !record.lockedAt && !inReview ? (
           <DropdownMenuItem icon="archive" onClick={() => setConfirming(true)}>
             {t('registry.entry.retire')}
           </DropdownMenuItem>

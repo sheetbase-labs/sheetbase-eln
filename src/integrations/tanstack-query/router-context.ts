@@ -1,6 +1,10 @@
 import { QueryClient } from '@tanstack/react-query'
 
-import { DataClientError, onRowsChanged } from '#/lib/data-client'
+import {
+  DataClientError,
+  dropSharedReads,
+  onRowsChanged,
+} from '#/lib/data-client'
 import { requestShellRefresh } from '#/lib/shell-refresh'
 
 export function shouldRetryQuery(failureCount: number, error: Error): boolean {
@@ -98,6 +102,30 @@ export function refreshAfterWrites(
   }
 }
 
+/**
+ * The data client answers a repeated read from memory for a second. Saves and
+ * live events clear that memory, but work done elsewhere (a pipeline run, a
+ * server route) changes rows without either, and its refresh then got the
+ * answer from before the work ended. Asking for fresh data now always reads.
+ */
+export function readFreshAfterInvalidation(queryClient: QueryClient): void {
+  const invalidate = queryClient.invalidateQueries.bind(queryClient)
+  let clearedThisTick = false
+
+  queryClient.invalidateQueries = (...args) => {
+    // One refresh often names several keys; reads they share still go out once.
+    if (!clearedThisTick) {
+      clearedThisTick = true
+      dropSharedReads()
+      queueMicrotask(() => {
+        clearedThisTick = false
+      })
+    }
+
+    return invalidate(...args)
+  }
+}
+
 export function createRouterContext() {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -110,7 +138,10 @@ export function createRouterContext() {
     },
   })
 
-  if (typeof window !== 'undefined') refreshAfterWrites(queryClient)
+  if (typeof window !== 'undefined') {
+    readFreshAfterInvalidation(queryClient)
+    refreshAfterWrites(queryClient)
+  }
 
   return {
     queryClient,

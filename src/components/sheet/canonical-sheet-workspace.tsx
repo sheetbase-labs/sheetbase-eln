@@ -128,10 +128,10 @@ import type {
 } from '#/lib/canonical-sheet-grid'
 import type { ComposedSheetSnapshot } from '#/lib/sheet-composition-data'
 import {
-  fetchSheetInstance,
   sheetInstanceDataClient,
   updateSheetInstance,
 } from '#/lib/sheet-instance-data'
+import { sheetInstanceQuery } from '#/lib/sheet-instance-query'
 import type { SheetPresentation } from '#/lib/sheet-instance'
 import {
   hasSavedSheetView,
@@ -284,10 +284,7 @@ export function CanonicalSheetWorkspace({
 }) {
   const { auth } = useRouteContext({ from: '__root__' })
 
-  const instanceQuery = useQuery({
-    queryKey: ['sheet-instance', instanceId],
-    queryFn: () => fetchSheetInstance(instanceId, sheetInstanceDataClient),
-  })
+  const instanceQuery = useQuery(sheetInstanceQuery(instanceId))
 
   if (instanceQuery.isPending) {
     return (
@@ -732,10 +729,8 @@ function useCanonicalWorkspaceSession({
 
   const refreshInstanceForRetry = useCallback(async (): Promise<boolean> => {
     const fresh = await queryClient.fetchQuery({
-      queryKey: ['sheet-instance', instance.id],
-
+      ...sheetInstanceQuery(instance.id),
       staleTime: 0,
-      queryFn: () => fetchSheetInstance(instance.id, sheetInstanceDataClient),
     })
 
     if (!fresh) return false

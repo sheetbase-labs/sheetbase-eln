@@ -41,10 +41,7 @@ import type {
   SheetCommentAnchor,
   SuggestedEdit,
 } from '#/lib/sheet-comment-anchor'
-import {
-  fetchSheetInstance,
-  sheetInstanceDataClient,
-} from '#/lib/sheet-instance-data'
+import { sheetInstanceQuery } from '#/lib/sheet-instance-query'
 import { Field } from '#/components/ui/input'
 import { SectionHeading } from '#/components/ui/section-heading'
 
@@ -606,10 +603,7 @@ function NotebookInstanceSheetEmbed({
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
   onChart?: ComponentProps<typeof CanonicalSheetWorkspace>['onChart']
 }) {
-  const instance = useQuery({
-    queryKey: ['sheet-instance', instanceId],
-    queryFn: () => fetchSheetInstance(instanceId, sheetInstanceDataClient),
-  })
+  const instance = useQuery(sheetInstanceQuery(instanceId))
 
   const unsyncedCellState = useUnsyncedCellState(instanceId)
 

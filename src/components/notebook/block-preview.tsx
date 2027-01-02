@@ -157,10 +157,7 @@ import type {
   WellSampleResolution,
   WellSelectionContext,
 } from '#/lib/plate-map'
-import {
-  fetchSheetInstance,
-  sheetInstanceDataClient,
-} from '#/lib/sheet-instance-data'
+import { sheetInstanceQuery } from '#/lib/sheet-instance-query'
 import { GateBlockView, StepWaitNote } from '#/components/notebook/gates'
 import { sheetBlockInstanceId } from '#/lib/sheet-block'
 import { useDatasetNames } from '#/components/pipelines/pipelines-data'
@@ -966,10 +963,7 @@ function SheetBlockPreview({ payload }: { payload: unknown }) {
 }
 
 function CanonicalSheetBlockPreview({ instanceId }: { instanceId: string }) {
-  const instanceQuery = useQuery({
-    queryKey: ['sheet-instance', instanceId],
-    queryFn: () => fetchSheetInstance(instanceId, sheetInstanceDataClient),
-  })
+  const instanceQuery = useQuery(sheetInstanceQuery(instanceId))
 
   if (instanceQuery.isLoading) {
     return (

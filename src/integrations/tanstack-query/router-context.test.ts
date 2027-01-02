@@ -1,9 +1,13 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 
 import { DataClientError, createDataClient } from '#/lib/data-client'
 
-import { refreshAfterWrites, shouldRetryQuery } from './router-context'
+import {
+  readFreshAfterInvalidation,
+  refreshAfterWrites,
+  shouldRetryQuery,
+} from './router-context'
 
 describe('shouldRetryQuery', () => {
   it('does not retry a request the server refused', () => {
@@ -25,6 +29,64 @@ describe('shouldRetryQuery', () => {
 
   it('retries a network failure', () => {
     expect(shouldRetryQuery(1, new TypeError('Failed to fetch'))).toBe(true)
+  })
+})
+
+describe('readFreshAfterInvalidation', () => {
+  function watchedRun() {
+    let status = 'running'
+
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      Response.json([{ status }]),
+    )
+
+    const rows = createDataClient(fetchImpl)
+    const qc = new QueryClient()
+    readFreshAfterInvalidation(qc)
+
+    const read = () => rows.list<{ status: string }>('runs', '?id=eq.1')
+
+    const stops = ['run', 'copy'].map((name) =>
+      new QueryObserver(qc, {
+        queryKey: ['runs', name],
+        queryFn: read,
+      }).subscribe(() => undefined),
+    )
+
+    return {
+      qc,
+      fetchImpl,
+      finish: () => {
+        status = 'succeeded'
+      },
+      shown: () => qc.getQueryData<{ status: string }[]>(['runs', 'run']),
+      stop: () => stops.forEach((stop) => stop()),
+    }
+  }
+
+  it('reads again when a job ends within a second of the last read', async () => {
+    const run = watchedRun()
+    await vi.waitFor(() => expect(run.shown()).toEqual([{ status: 'running' }]))
+
+    run.finish()
+    await run.qc.invalidateQueries({ queryKey: ['runs'] })
+
+    expect(run.shown()).toEqual([{ status: 'succeeded' }])
+    run.stop()
+  })
+
+  it('sends a read shared by keys refreshed together once', async () => {
+    const run = watchedRun()
+    await vi.waitFor(() => expect(run.shown()).toBeDefined())
+    run.fetchImpl.mockClear()
+
+    await Promise.all([
+      run.qc.invalidateQueries({ queryKey: ['runs', 'run'] }),
+      run.qc.invalidateQueries({ queryKey: ['runs', 'copy'] }),
+    ])
+
+    expect(run.fetchImpl).toHaveBeenCalledTimes(1)
+    run.stop()
   })
 })
 

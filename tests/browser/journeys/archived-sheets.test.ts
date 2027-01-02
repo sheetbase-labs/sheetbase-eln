@@ -15,9 +15,9 @@ import {
 } from './helpers'
 
 /**
- * An archived experiment stays readable: a draft shows the sheet, chart and
- * fit it held, read-only, while one in review or signed keeps showing the
- * values its revision froze, whatever the sheet behind it says now.
+ * An archived draft stays readable: it shows the sheet, chart and fit it held,
+ * read-only. One in review can't be archived until it is withdrawn, and a signed
+ * one not at all, so an archived experiment can always be restored.
  */
 test.setTimeout(240_000)
 test.use({ viewport: { width: 1280, height: 900 } })
@@ -174,6 +174,38 @@ async function restore(page: Page, id: string) {
   ).toHaveCount(0)
 }
 
+async function submitTo(page: Page, id: string, reviewer: string) {
+  await page
+    .getByRole('button', { name: 'Submit for review', exact: true })
+    .click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('checkbox', { name: new RegExp(reviewer) }).check()
+  const send = dialog.getByRole('button', { name: 'Submit', exact: true })
+  await expect(send).toBeEnabled({ timeout: 30_000 })
+  await send.click()
+  await expect.poll(() => submissionState(id)).toBe('submitted')
+}
+
+async function withdraw(page: Page, id: string) {
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await page.getByRole('menuitem', { name: 'Withdraw from review…' }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /^Withdraw/ })
+    .click()
+  await expect.poll(() => submissionState(id)).toBe('withdrawn')
+}
+
+/** The menu is open and complete, and Archive is not in it. */
+async function expectNoArchive(page: Page) {
+  await page.getByRole('button', { name: 'More experiment actions' }).click()
+  await expect(
+    page.getByRole('menuitem', { name: 'Save as template' }),
+  ).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Archive' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+}
+
 async function expectDraftReadable(page: Page) {
   await expect(
     page.getByRole('button', { name: 'Restore notebook' }),
@@ -232,13 +264,7 @@ test('ARCH-01 an archived draft still shows its sheet, chart and fit, and restor
   await send.click()
   await expect.poll(() => submissionState(id)).toBe('submitted')
   await open(page, `/experiments/${id}/notebook`)
-  await page.getByRole('button', { name: 'More experiment actions' }).click()
-  await page.getByRole('menuitem', { name: 'Withdraw from review…' }).click()
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: /^Withdraw/ })
-    .click()
-  await expect.poll(() => submissionState(id)).toBe('withdrawn')
+  await withdraw(page, id)
   await reload(page)
   await page.getByText(NEW_ROW).click()
   await page.keyboard.type('4.4')
@@ -254,7 +280,7 @@ test('ARCH-01 an archived draft still shows its sheet, chart and fit, and restor
   ).toHaveCount(0)
 })
 
-test('ARCH-02 an archived experiment in review or signed shows its frozen values, never the sheet behind them', async ({
+test('ARCH-02 an experiment in review is not archived until it is withdrawn, and a signed one keeps its frozen values', async ({
   page,
   browser,
   baseURL,
@@ -282,31 +308,35 @@ test('ARCH-02 an archived experiment in review or signed shows its frozen values
     const title = uniqueName('Archive review')
     const id = await experimentWithSheet(page, AAV9_PROJECT, title)
 
-    await page
-      .getByRole('button', { name: 'Submit for review', exact: true })
-      .click()
-    const dialog = page.getByRole('dialog')
-    await dialog
-      .getByRole('checkbox', { name: new RegExp(signer.user.name) })
-      .check()
-    const send = dialog.getByRole('button', { name: 'Submit', exact: true })
-    await expect(send).toBeEnabled({ timeout: 30_000 })
-    await send.click()
-    await expect.poll(() => submissionState(id)).toBe('submitted')
+    await submitTo(page, id, signer.user.name)
 
-    // In review.
+    // In review: neither its menu nor the list archives it.
     await open(page, `/experiments/${id}/notebook`)
-    await archive(page, id)
-    await swapStoredValue(id, 207, 999)
-    await reload(page)
-    await expectFrozen(page)
-    await swapStoredValue(id, 999, 207)
-    await restore(page, id)
-    expect(await submissionState(id)).toBe('submitted')
+    await expectNoArchive(page)
+    await open(page, '/experiments?tab=all')
+    await page
+      .getByRole('searchbox', { name: 'Search experiments' })
+      .fill(title)
+    const row = page.getByRole('row', { name: new RegExp(title) })
+    await expect(row).toHaveCount(1)
+    await row.getByText('In review').click({ modifiers: ['ControlOrMeta'] })
+    await expect(row.getByRole('checkbox')).toBeChecked()
+    await page.getByRole('button', { name: 'Archive', exact: true }).click()
+    await page.getByRole('button', { name: 'Archive 1 record' }).click()
+    await expect(
+      page.getByText(/It is in review. Withdraw it first/),
+    ).toBeVisible()
+    await expect(row).toHaveCount(1)
+    expect(await archivedAt(id)).toBe(false)
 
-    // Signed. A signed experiment can't be archived, so it is one that was
-    // signed after it was put away.
+    // Withdrawn: it archives and restores, and can go back for review.
+    await open(page, `/experiments/${id}/notebook`)
+    await withdraw(page, id)
+    await reload(page)
     await archive(page, id)
+    await restore(page, id)
+    await submitTo(page, id, signer.user.name)
+
     const reviewer = signer.page
     await open(reviewer, '/inbox')
     await reviewer.getByText(title).first().click()
@@ -321,6 +351,7 @@ test('ARCH-02 an archived experiment in review or signed shows its frozen values
     await expect.poll(() => submissionState(id)).toBe('approved')
 
     await open(page, `/experiments/${id}/notebook`)
+    await expectNoArchive(page)
     await swapStoredValue(id, 207, 999)
     await reload(page)
     await expectFrozen(page)

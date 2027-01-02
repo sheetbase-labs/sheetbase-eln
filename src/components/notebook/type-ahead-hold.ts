@@ -26,6 +26,11 @@ export function holdTypeAhead(
   insert: Insert = insertIntoFocused,
 ): TypeAheadHold {
   let held = ''
+  let clickedAway = false
+
+  const onPointerDown = () => {
+    clickedAway = true
+  }
 
   const onBeforeInput = (event: InputEvent) => {
     event.preventDefault()
@@ -55,26 +60,31 @@ export function holdTypeAhead(
 
   root.addEventListener('beforeinput', onBeforeInput, true)
   root.addEventListener('keydown', onKeyDown, true)
+  root.addEventListener('pointerdown', onPointerDown, true)
 
   return {
     release: async (findTarget) => {
       try {
-        if (!findTarget || held === '') return
+        if (!findTarget) return
 
         const deadline = Date.now() + FOCUS_WAIT_MS
 
+        // The new block takes the cursor a moment after it is saved. Until then
+        // a first letter would still go into the old one, so keep holding even
+        // when nothing has been typed yet.
         while (!isCursorIn(findTarget())) {
-          if (Date.now() > deadline) return
+          if (Date.now() > deadline || (clickedAway && held === '')) return
 
           await new Promise<void>((resolve) => {
             requestAnimationFrame(() => resolve())
           })
         }
 
-        insert(held)
+        if (held !== '') insert(held)
       } finally {
         root.removeEventListener('beforeinput', onBeforeInput, true)
         root.removeEventListener('keydown', onKeyDown, true)
+        root.removeEventListener('pointerdown', onPointerDown, true)
       }
     },
   }

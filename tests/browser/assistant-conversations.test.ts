@@ -1,7 +1,7 @@
 import { config } from 'dotenv'
 import { Client } from 'pg'
 import { expect, test } from 'playwright/test'
-import type { Page } from 'playwright/test'
+import type { Page, Request } from 'playwright/test'
 
 import { startMockModel, BROWSER_MODEL_PORT } from '../api/assistant/mock-model'
 import type { MockModel } from '../api/assistant/mock-model'
@@ -359,6 +359,85 @@ for (const [device, viewport] of [
     await button.click()
     await expect.poll(fromBottom).toBeLessThan(24)
     await expect(button).toHaveCount(0)
+  })
+
+  test(`a page refresh that ends while the person reads leaves the chat where it is (${device})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    model.use(() => ({ text: LONG_ANSWER }))
+
+    await openAgent(page)
+
+    const scroller = page.getByTestId('conversation').locator('> div').first()
+    const scrollTop = () => scroller.evaluate((el) => el.scrollTop)
+
+    const isShellRead = (request: Request) =>
+      request.url().includes('/_serverFn/') && request.method() === 'GET'
+
+    let release = () => {}
+    const released = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let holding = false
+    let held = 0
+    let read = 0
+    let finished = 0
+
+    await page.route('**/_serverFn/**', async (route) => {
+      if (holding && isShellRead(route.request())) {
+        held += 1
+        await released
+      }
+
+      await route.continue()
+    })
+    page.on('request', (request) => {
+      if (isShellRead(request)) read += 1
+    })
+    page.on('requestfinished', (request) => {
+      if (isShellRead(request)) finished += 1
+    })
+
+    await ask(page, 'Tell me a lot')
+    await expect(page.getByTestId('assistant-answer').last()).toContainText(
+      'Line 40',
+    )
+    await expect(page).toHaveURL(/[?&]c=/)
+    await expect.poll(() => read > 0 && finished === read).toBe(true)
+    await expect.poll(scrollTop).toBeGreaterThan(400)
+
+    await page.getByTestId('conversation').hover()
+    await page.mouse.wheel(0, -100)
+    await expect(page.getByTestId('assistant-scroll-latest')).toBeVisible()
+
+    // Every save refreshes the page around the chat a moment later. Ask for
+    // that refresh now, and let it end only once the person reads further up.
+    holding = true
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event('sheetbase:shell-refresh')),
+    )
+    await expect.poll(() => held).toBeGreaterThan(0)
+
+    const before = await scrollTop()
+    await page.mouse.wheel(0, -400)
+    await expect.poll(scrollTop).toBeLessThan(before)
+
+    let reading = -1
+    await expect
+      .poll(async () => {
+        const now = await scrollTop()
+        const settled = now === reading
+        reading = now
+
+        return settled
+      })
+      .toBe(true)
+
+    release()
+    await expect.poll(() => finished === read).toBe(true)
+    await page.waitForTimeout(500)
+    expect(await scrollTop()).toBe(reading)
   })
 }
 

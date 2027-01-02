@@ -356,7 +356,7 @@ function WriteBackExplain({
 }
 
 function useCanonicalWorkspaceSession({
-  instance,
+  instance: savedInstance,
   projectId,
   readOnly = false,
   commentActor = null,
@@ -387,20 +387,41 @@ function useCanonicalWorkspaceSession({
   onCellSelectionChange?: (selection: SheetCellSelection | null) => void
 }) {
   const queryClient = useQueryClient()
-  const instanceRef = useRef(instance)
-
-  useLayoutEffect(() => {
-    instanceRef.current = instance
-  }, [instance])
-  const composed = Boolean(instance.sourceDefinitionVersionId)
-
   const paneReadOnly = usePaneReadOnly()
 
   const canWrite =
     Boolean(projectId) &&
     !readOnly &&
     !paneReadOnly &&
-    instance.lifecycle === 'active'
+    savedInstance.lifecycle === 'active'
+
+  // Someone who can't change the sheet can still sort, filter and arrange it
+  // for themselves. That view is theirs until they leave, and is never saved.
+  const [readerView, setReaderView] = useState<Partial<SheetPresentation>>({})
+
+  const instance = useMemo(
+    () =>
+      canWrite
+        ? savedInstance
+        : {
+            ...savedInstance,
+            state: {
+              ...savedInstance.state,
+              presentation: {
+                ...savedInstance.state.presentation,
+                ...readerView,
+              },
+            },
+          },
+    [canWrite, readerView, savedInstance],
+  )
+
+  const instanceRef = useRef(instance)
+
+  useLayoutEffect(() => {
+    instanceRef.current = instance
+  }, [instance])
+  const composed = Boolean(instance.sourceDefinitionVersionId)
 
   const gridContainerRef = useRef<HTMLDivElement | null>(null)
 
@@ -949,6 +970,12 @@ function useCanonicalWorkspaceSession({
       patch: Partial<SheetPresentation>,
       attempt = 0,
     ): Promise<boolean> => {
+      if (!canWrite) {
+        setReaderView((view) => ({ ...view, ...patch }))
+
+        return true
+      }
+
       const current = instanceRef.current
 
       try {
@@ -987,7 +1014,7 @@ function useCanonicalWorkspaceSession({
         return false
       }
     },
-    [instance.id, queryClient, refreshInstanceForRetry],
+    [canWrite, instance.id, queryClient, refreshInstanceForRetry],
   )
 
   async function addColumn() {

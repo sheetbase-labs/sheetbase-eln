@@ -546,6 +546,34 @@ describe('CanonicalSheetEditor sort, filter, freeze & view ergonomics (GRID-04)'
     expect(workspaceHttp.update.mock.calls).toHaveLength(callsAfterFirst)
   })
 
+  it('lets a reader sort and rearrange the sheet for themselves without saving it', async () => {
+    await mountWorkspace(
+      <AdHocSheetWorkspace instance={typedInstance()} readOnly />,
+    )
+
+    const headers = () =>
+      screen.getAllByRole('columnheader').map((header) => header.textContent)
+
+    expect(headers()[0]).toMatch(/Count/)
+    openColumnMenu(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Move right' }))
+    await waitFor(() =>
+      expect(headers().slice(0, 2)).toEqual([
+        expect.stringContaining('Observed'),
+        expect.stringContaining('Count'),
+      ]),
+    )
+    openColumnMenu(0)
+    fireEvent.click(screen.getByRole('button', { name: '↓ Desc' }))
+
+    await waitFor(() =>
+      expect(screen.getAllByRole('columnheader')[0].textContent).toMatch(
+        /[↓▼]/,
+      ),
+    )
+    expect(workspaceHttp.update).not.toHaveBeenCalled()
+  })
+
   it('persists filters as canonical presentation state and guards identical restores', async () => {
     const current = typedInstance()
 

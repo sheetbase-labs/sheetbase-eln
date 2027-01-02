@@ -71,6 +71,37 @@ describe('holdTypeAhead', () => {
     expect(typed).toEqual(['e'])
   })
 
+  it('holds a first letter typed after the save but before the cursor moves', async () => {
+    document.body.innerHTML =
+      '<div id="root"><div id="new"><div id="field" tabindex="0"></div></div></div>'
+    const root = document.getElementById('root')!
+    const field = document.getElementById('field')!
+    Object.defineProperty(field, 'isContentEditable', { value: true })
+    const typed: string[] = []
+
+    const hold = holdTypeAhead(root, (text) => typed.push(text))
+    const released = hold.release(() => document.getElementById('new'))
+
+    expect(typeInto(root, 'insertText', 'W').defaultPrevented).toBe(true)
+    field.focus()
+    await released
+
+    expect(typed).toEqual(['W'])
+    expect(typeInto(root, 'insertText', 'e').defaultPrevented).toBe(false)
+  })
+
+  it('lets go when the person clicks elsewhere instead of typing', async () => {
+    document.body.innerHTML = '<div id="root"></div>'
+    const root = document.getElementById('root')!
+    const hold = holdTypeAhead(root, () => undefined)
+    const released = hold.release(() => null)
+
+    root.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await released
+
+    expect(typeInto(root, 'insertText', 'x').defaultPrevented).toBe(false)
+  })
+
   it('stops holding once released', async () => {
     document.body.innerHTML = '<div id="root"></div>'
     const root = document.getElementById('root')!
